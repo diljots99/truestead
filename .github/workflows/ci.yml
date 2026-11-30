@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "30 20 * * *"  # nightly, 02:00 IST: long property run and mutation testing
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: truestead
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    env:
+      DJANGO_DEBUG: "1"
+      DJANGO_SECRET_KEY: ci-only-not-secret
+      DATABASE_URL: postgresql://postgres:ci-only@localhost:5432/truestead
+      TEST_DATABASE_URL: postgresql://postgres:ci-only@localhost:5432/truestead
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - run: uv sync --frozen
+      - name: Lint and format
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Types
+        run: uv run mypy pfm config
+      - name: Module boundaries
+        run: uv run lint-imports ../.importlinter
+      - name: No float money
+        run: uv run python tools/check_no_float_money.py
+      - name: Migrations in sync
+        run: uv run python manage.py makemigrations --check --dry-run
+      - name: Migrations apply and reverse
+        run: |
+          uv run python manage.py migrate
+          uv run python manage.py migrate ledger 0001
+          uv run python manage.py migrate
+          uv run python manage.py db_grants
+      - name: Tests, contract drift and 100% coverage
+        run: uv run pytest --cov --cov-branch --cov-fail-under=100
+      - name: Dependency audit
+        run: uvx pip-audit --strict --progress-spinner off -r <(uv export --no-hashes --no-dev)
+
+  nightly:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    env:
+      DJANGO_DEBUG: "1"
+      DJANGO_SECRET_KEY: ci-only-not-secret
+      TEST_DATABASE_URL: postgresql://postgres:ci-only@localhost:5432/postgres
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - run: uv sync --frozen
+      - name: Property tests (>= 10,000 examples, SC-002)
+        run: uv run pytest -m property --hypothesis-profile=nightly
+      - name: Mutation testing (ledger domain and money)
+        run: uv run mutmut run --paths-to-mutate pfm/ledger/domain,pfm/common/money.py || true
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  frontend:
+    runs-on: ubuntu-latest
+    if: hashFiles('frontend/package.json') != ''
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm lint
+      - run: pnpm test --coverage

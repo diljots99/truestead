@@ -1,0 +1,102 @@
+[project]
+name = "truestead-backend"
+version = "0.1.0"
+description = "Truestead API: double-entry personal finance for Indian households"
+requires-python = ">=3.13,<3.14"
+license = "MIT"
+authors = [{ name = "Diljot Singh" }]
+dependencies = [
+    "django>=5.2,<5.3",
+    "djangorestframework>=3.16,<3.17",
+    "drf-spectacular>=0.28",
+    "django-allauth[mfa]>=65.0",
+    "celery[redis]>=5.4,<6",
+    "boto3>=1.35",
+    "cryptography>=44",
+    "psycopg[binary]>=3.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-django>=4.9",
+    "pytest-cov>=6.0",
+    "hypothesis>=6.120",
+    "testcontainers[postgres]>=4.9",
+    "schemathesis>=3.38",
+    "import-linter>=2.1",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "django-stubs[compatible-mypy]>=5.1",
+    "djangorestframework-stubs>=3.15",
+    "mutmut>=3.2",
+]
+
+[tool.uv]
+package = false
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers"
+markers = [
+    "property: Hypothesis property-based tests (nightly profile runs >= 10,000 examples)",
+    "performance: volume and timing tests against the 50,000-entry ledger",
+]
+
+# ---------------------------------------------------------------- coverage (constitution IX: 100% line + branch)
+[tool.coverage.run]
+branch = true
+source = ["pfm", "config"]
+omit = [
+    "*/migrations/*",
+    "config/settings.py",
+    "config/asgi.py",
+    "config/wsgi.py",
+    "manage.py",
+]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+skip_covered = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@(abc\\.)?abstractmethod",
+]
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "DTZ", "TID", "SIM", "RUF"]
+ignore = ["S101", "RUF012"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S608", "SIM117"]
+# Migration SQL built only from constant table and role names, never from input.
+"pfm/common/db.py" = ["S608"]
+
+# Money packages must never use floats (research R5).
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"math.fsum".msg = "Money uses Decimal only; float maths is banned."
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+exclude = ["migrations/", "tests/"]
+
+[[tool.mypy.overrides]]
+module = ["allauth.*", "celery.*", "testcontainers.*", "pgserver", "tzdata", "yaml"]
+ignore_missing_imports = true
+
+[tool.django-stubs]
+django_settings_module = "config.settings"

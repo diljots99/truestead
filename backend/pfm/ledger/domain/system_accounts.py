@@ -1,0 +1,13 @@
+"""System ledger accounts every household gets (data-model.md LedgerAccount.is_system)."""
+
+SYSTEM_ACCOUNTS: tuple[tuple[str, str, str], ...] = (
+    ("SYS-OPENING-EQUITY", "Opening balance equity", "equity"),
+    ("SYS-FX", "Currency exchange", "equity"),
+    ("SYS-TRANSFER-IN-TRANSIT", "Transfer in transit", "liability"),
+    ("SYS-UNCAT-INCOME", "Uncategorised income", "income"),
+    ("SYS-UNCAT-EXPENSE", "Uncategorised expense", "expense"),
+    ("SYS-RECEIVABLES", "Receivables from persons", "asset"),
+    ("SYS-PAYABLES", "Payables to persons", "liability"),
+    ("SYS-HOUSEHOLD-INCOME", "Household income", "income"),
+    ("SYS-HOUSEHOLD-EXPENSES", "Household expenses", "expense"),
+)

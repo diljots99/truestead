@@ -1,0 +1,79 @@
+"""Household membership services: the identity module's public interface."""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+from typing import Any
+
+from django.db import connection, transaction
+
+from pfm.common.ids import uuid7
+from pfm.common.tenancy import current_tenant_id, tenant_context
+from pfm.identity.infrastructure.models import Membership, Person, Tenant
+
+__all__ = ["Actor", "Membership", "actor_for", "add_member", "create_household"]
+
+
+@dataclass(frozen=True)
+class Actor:
+    """Who is acting: the user, their role in the household, and their Person record."""
+
+    user_id: int
+    role: str
+    person_id: uuid.UUID
+
+    @property
+    def is_owner(self) -> bool:
+        return self.role == Membership.Role.OWNER
+
+
+def user_tenant_id(user_id: int) -> uuid.UUID | None:
+    """Look up the user's household before any tenant is active (SECURITY DEFINER function)."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT user_tenant_id(%s)", [user_id])
+        row = cursor.fetchone()
+    return row[0] if row and row[0] else None
+
+
+def resolve_request_tenant(request: Any) -> uuid.UUID | None:
+    return user_tenant_id(request.user.pk)
+
+
+def actor_for(user_id: int) -> Actor:
+    membership = Membership.objects.get(user_id=user_id, active=True)
+    return Actor(user_id=user_id, role=membership.role, person_id=membership.person_id)
+
+
+@transaction.atomic
+def create_household(name: str, owner_user: Any, owner_name: str) -> Tenant:
+    """Create a household with its owner. Bootstraps ledger data through registered hooks."""
+    tenant_id = uuid7()
+    with tenant_context(tenant_id):
+        tenant = Tenant.objects.create(id=tenant_id, name=name)
+        person = Person.objects.create(display_name=owner_name, kind=Person.Kind.HOUSEHOLD_MEMBER)
+        Membership.objects.create(user=owner_user, role=Membership.Role.OWNER, person=person)
+        for hook in _household_created_hooks:
+            hook(tenant_id)
+    return tenant
+
+
+@transaction.atomic
+def add_member(user: Any, display_name: str) -> Membership:
+    person = Person.objects.create(display_name=display_name, kind=Person.Kind.HOUSEHOLD_MEMBER)
+    membership: Membership = Membership.objects.create(
+        user=user, role=Membership.Role.MEMBER, person=person
+    )
+    return membership
+
+
+def current_tenant() -> Tenant:
+    return Tenant.objects.get(id=current_tenant_id())
+
+
+_household_created_hooks: list[Any] = []
+
+
+def on_household_created(hook: Any) -> None:
+    """Other modules register bootstrap work (system accounts, categories) without import cycles."""
+    _household_created_hooks.append(hook)

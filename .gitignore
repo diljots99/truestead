@@ -38,3 +38,7 @@ htmlcov/
 .mypy_cache/
 .DS_Store
 Thumbs.db
+
+# --- Local dev database (embedded PostgreSQL) ---
+backend/.pgdata/
+.env.dev-users

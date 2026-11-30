@@ -1,0 +1,49 @@
+"""T038: the live OpenAPI schema must not drift from contracts/openapi.yaml.
+
+Every path and method the API serves must exist in the contract (the contract is written first,
+constitution VIII). Endpoints from later stories appear in the contract before they are built.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+import yaml  # type: ignore[import-untyped]
+from django.conf import settings
+from drf_spectacular.generators import SchemaGenerator
+
+METHODS = {"get", "post", "put", "patch", "delete"}
+
+
+def normalise(path: str) -> str:
+    """'/api/v1/ledger-accounts/{account_id}' and '/ledger-accounts/{accountId}' compare equal."""
+    import re
+
+    path = path.removeprefix("/api/v1")
+    return re.sub(r"\{[^}]+\}", "{}", path)
+
+
+def contract() -> dict[str, Any]:
+    path = settings.BASE_DIR.parent / "specs" / "001-ledger-core" / "contracts" / "openapi.yaml"
+    return yaml.safe_load(path.read_text(encoding="utf-8"))  # type: ignore[no-any-return]
+
+
+def operations(spec: dict[str, Any]) -> set[tuple[str, str]]:
+    return {(normalise(p), m) for p, item in spec["paths"].items() for m in item if m in METHODS}
+
+
+def test_every_served_operation_is_in_the_contract() -> None:
+    live = SchemaGenerator().get_schema(request=None, public=True)
+    served = {op for op in operations(live) if not op[0].startswith("/schema")}
+    missing = served - operations(contract())
+    assert served, "no operations found"
+    assert missing == set(), f"served but not in the contract: {sorted(missing)}"
+
+
+@pytest.mark.parametrize(
+    "path", ["/ledger-accounts", "/ledger-accounts/{}", "/ledger-accounts/{}/balance"]
+)
+def test_phase_two_endpoints_are_served(path: str) -> None:
+    live = SchemaGenerator().get_schema(request=None, public=True)
+    assert path in {normalise(p) for p in live["paths"]}

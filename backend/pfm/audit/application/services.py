@@ -1,0 +1,125 @@
+"""record_audit(): the audit module's public interface (research R8, FR-010, FR-040c)."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from dataclasses import dataclass
+from typing import Any
+
+from django.db import connection, transaction
+
+from pfm.audit.infrastructure.models import AuditRecord
+from pfm.common.clock import get_clock
+from pfm.common.tenancy import current_tenant_id
+
+GENESIS = "0" * 64
+_LONG_DIGITS = re.compile(r"\d{6,}")
+_PAN = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b")
+MASKED_KEYS = {"account_number", "pan", "phone", "card_number", "policy_number"}
+
+
+@dataclass(frozen=True)
+class AuditActor:
+    actor_type: str  # "user" or "system"
+    actor_id: str
+    channel: str = AuditRecord.Channel.API
+    request_id: str = ""
+
+
+SYSTEM = AuditActor("system", "system", AuditRecord.Channel.SYSTEM)
+
+
+def mask(value: Any) -> Any:
+    """Mask identifiers in before/after snapshots (constitution X: no identifiers in clear)."""
+    if isinstance(value, dict):
+        return {k: ("***" if k in MASKED_KEYS else mask(v)) for k, v in value.items()}
+    if isinstance(value, list):
+        return [mask(v) for v in value]
+    if isinstance(value, str):
+        value = _PAN.sub("*****####*", value)
+        return _LONG_DIGITS.sub(lambda m: "*" * (len(m.group()) - 4) + m.group()[-4:], value)
+    return value
+
+
+def canonical(record: dict[str, Any]) -> str:
+    return json.dumps(record, sort_keys=True, separators=(",", ":"), default=str)
+
+
+def compute_hash(prev_hash: str, record: dict[str, Any]) -> str:
+    return hashlib.sha256((prev_hash + canonical(record)).encode()).hexdigest()
+
+
+def hashed_fields(rec: AuditRecord) -> dict[str, Any]:
+    return {
+        "tenant_id": str(rec.tenant_id),
+        "sequence": rec.sequence,
+        "actor_type": rec.actor_type,
+        "actor_id": rec.actor_id,
+        "action": rec.action,
+        "object_type": rec.object_type,
+        "object_id": rec.object_id,
+        "before": rec.before,
+        "after": rec.after,
+        "channel": rec.channel,
+        "request_id": rec.request_id,
+        "recorded_at": rec.recorded_at.isoformat(),
+    }
+
+
+def record_audit(
+    actor: AuditActor,
+    action: str,
+    object_type: str,
+    object_id: Any,
+    before: Any = None,
+    after: Any = None,
+) -> AuditRecord:
+    """Append one record to the household's chain, in the caller's transaction."""
+    tenant_id = current_tenant_id()
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", [str(tenant_id)]
+            )
+        last = AuditRecord.objects.order_by("-sequence").only("sequence", "hash").first()
+        rec = AuditRecord(
+            tenant_id=tenant_id,
+            sequence=(last.sequence + 1) if last else 1,
+            actor_type=actor.actor_type,
+            actor_id=str(actor.actor_id),
+            action=action,
+            object_type=object_type,
+            object_id=str(object_id),
+            before=mask(before),
+            after=mask(after),
+            channel=actor.channel,
+            request_id=actor.request_id,
+            recorded_at=get_clock().now(),
+            prev_hash=last.hash if last else GENESIS,
+        )
+        rec.hash = compute_hash(rec.prev_hash, hashed_fields(rec))
+        rec.save(force_insert=True)
+    return rec
+
+
+def verify_chain() -> tuple[bool, int, int | None]:
+    """Recompute the active household's chain. Returns (ok, records checked, first bad sequence)."""
+    prev, expected_seq, count = GENESIS, 1, 0
+    for rec in AuditRecord.objects.order_by("sequence").iterator():
+        count += 1
+        if rec.sequence != expected_seq or rec.prev_hash != prev:
+            return False, count, rec.sequence
+        if compute_hash(rec.prev_hash, hashed_fields(rec)) != rec.hash:
+            return False, count, rec.sequence
+        prev, expected_seq = rec.hash, expected_seq + 1
+    return True, count, None
+
+
+def history(object_type: str, object_id: Any) -> list[AuditRecord]:
+    return list(
+        AuditRecord.objects.filter(object_type=object_type, object_id=str(object_id)).order_by(
+            "sequence"
+        )
+    )
