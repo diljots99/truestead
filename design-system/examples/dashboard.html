@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · Truestead</title>
+<meta name="description" content="Proof screen: the Truestead net-worth dashboard built only from design-system tokens.">
+<meta name="author" content="Diljot Singh">
+<script>
+  /* Apply saved theme and density before first paint (no flash). */
+  (function () {
+    try {
+      var t = localStorage.getItem("ts-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      var d = localStorage.getItem("ts-density"); if (d === "compact") document.documentElement.dataset.density = d;
+    } catch (e) {}
+  })();
+</script>
+<!-- Example only: the app self-hosts these fonts (specs/022-design-system FR-012). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../tokens/theme.css">
+<style>
+/* Every value below is a design token (var(--ts-…)) or a .ts-text-* style from theme.css.
+   Media-query widths mirror primitive.breakpoint tokens (CSS cannot read variables there). */
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--ts-color-bg-canvas); color: var(--ts-color-text-primary); }
+body { margin: 0; font-family: var(--ts-font-sans); background: var(--ts-color-bg-canvas); }
+:focus-visible { outline: var(--ts-c-focus-ring-width) solid var(--ts-c-focus-ring-color); outline-offset: var(--ts-c-focus-ring-offset); }
+a { color: var(--ts-color-text-link); }
+a:hover { color: var(--ts-color-text-link-hover); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip { position: absolute; left: var(--ts-space-inset-md); top: calc(-1 * var(--ts-size-topbar)); background: var(--ts-color-bg-surface-raised); padding: var(--ts-space-inset-sm) var(--ts-space-inset-md); border-radius: var(--ts-radius-control); z-index: 2; }
+.skip:focus { top: var(--ts-space-inset-sm); }
+svg.icon { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+svg.icon-sm { width: 16px; height: 16px; stroke-width: 1.5; }
+
+/* Shell */
+.shell { display: grid; grid-template-columns: 1fr; min-height: 100vh; }
+.sidebar { display: none; background: var(--ts-c-nav-sidebar-bg); border-right: 1px solid var(--ts-color-border-subtle); padding: var(--ts-space-inset-lg) var(--ts-space-inset-md); }
+.brand-name { font-family: var(--ts-font-serif); }
+.brand { display: flex; align-items: center; gap: var(--ts-space-inline-sm); padding: var(--ts-space-inset-sm); margin-bottom: var(--ts-space-stack-md); text-decoration: none; color: var(--ts-color-text-primary); }
+.brand-mark .roof, .brand-mark .walls { stroke: var(--ts-color-action-primary); }
+.brand-mark .check { stroke: var(--ts-color-text-accent); }
+.nav-group { margin: var(--ts-space-stack-md) 0 var(--ts-space-stack-xs); padding: 0 var(--ts-space-inset-sm); color: var(--ts-color-text-muted); }
+.nav a { display: flex; align-items: center; gap: var(--ts-space-inline-md); min-height: var(--ts-size-control-comfortable); padding: 0 var(--ts-space-inset-sm); border-radius: var(--ts-radius-control); color: var(--ts-color-text-secondary); text-decoration: none; transition: background-color var(--ts-motion-duration-fast) var(--ts-motion-easing-standard); }
+.nav a:hover { background: var(--ts-color-bg-hover); color: var(--ts-color-text-primary); }
+.nav a[aria-current="page"] { background: var(--ts-c-nav-item-active-bg); color: var(--ts-c-nav-item-active-fg); }
+.nav .count { margin-left: auto; }
+.topbar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--ts-space-inline-md); min-height: var(--ts-c-nav-topbar-height); padding: 0 var(--ts-space-gutter-mobile); background: var(--ts-color-bg-surface); border-bottom: 1px solid var(--ts-color-border-subtle); flex-wrap: wrap; }
+.topbar .spacer { flex: 1; }
+.filters { display: flex; gap: var(--ts-space-inline-sm); order: 3; flex: 1 1 100%; padding-bottom: var(--ts-space-inset-sm); }
+.filters .select { flex: 1 1 0; min-width: 0; }
+.actions { display: flex; align-items: center; gap: var(--ts-space-inline-xs); }
+#density { display: none; }
+.btn { text-decoration: none; }
+.card-link, .list a { min-height: 24px; align-items: center; }
+.list a { display: inline-flex; }
+.figure.range { white-space: normal; }
+.figure-note { display: block; }
+@media (pointer: coarse) {
+  .btn, .select, .card-link, .list a { min-height: var(--ts-size-touch-target-min); }
+  .btn-sm { min-width: var(--ts-size-touch-target-min); }
+}
+.main { min-width: 0; }
+.content { max-width: var(--ts-size-content-max); margin: 0 auto; padding: var(--ts-space-stack-lg) var(--ts-space-gutter-mobile) var(--ts-space-stack-xl); scroll-padding-top: var(--ts-size-topbar); }
+
+/* Controls */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--ts-space-inline-sm); min-height: var(--ts-c-button-height); padding: 0 var(--ts-space-inset-lg); border-radius: var(--ts-c-button-radius); border: 1px solid transparent; cursor: pointer; font: inherit; font-weight: 500; font-size: 0.875rem; transition: background-color var(--ts-motion-duration-fast) var(--ts-motion-easing-standard); }
+.btn-primary { background: var(--ts-c-button-primary-bg); color: var(--ts-c-button-primary-fg); }
+.btn-primary:hover { background: var(--ts-c-button-primary-bg-hover); }
+.btn-primary:active { background: var(--ts-c-button-primary-bg-active); }
+.btn-secondary { background: var(--ts-c-button-secondary-bg); color: var(--ts-c-button-secondary-fg); border-color: var(--ts-c-button-secondary-border); }
+.btn-secondary:hover { background: var(--ts-c-button-secondary-bg-hover); }
+.btn-ghost { background: transparent; color: var(--ts-color-text-secondary); }
+.btn-ghost:hover { background: var(--ts-color-bg-hover); color: var(--ts-color-text-primary); }
+.btn-sm { min-height: var(--ts-c-button-height-compact); padding: 0 var(--ts-space-inset-md); }
+.select { min-height: var(--ts-c-button-height-compact); padding: 0 var(--ts-space-inset-md); border-radius: var(--ts-c-input-radius); border: 1px solid var(--ts-c-input-border); background: var(--ts-c-input-bg); color: var(--ts-c-input-fg); font: inherit; font-size: 0.875rem; }
+
+/* Page header */
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--ts-space-stack-md); margin-bottom: var(--ts-space-stack-lg); }
+.page-head h1 { margin: 0 0 var(--ts-space-stack-xs); }
+.page-head p { margin: 0; color: var(--ts-color-text-secondary); }
+
+/* Cards */
+.grid { display: grid; gap: var(--ts-space-stack-md); grid-template-columns: 1fr; }
+.card { background: var(--ts-c-card-bg); border: 1px solid var(--ts-c-card-border); border-radius: var(--ts-c-card-radius); box-shadow: var(--ts-c-card-shadow); padding: var(--ts-c-card-padding); min-width: 0; }
+.card h2, .card h3 { margin: 0; }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ts-space-inline-sm); margin-bottom: var(--ts-space-stack-sm); }
+.label { color: var(--ts-color-text-secondary); }
+.figure { margin: var(--ts-space-stack-xs) 0 var(--ts-space-stack-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.muted { color: var(--ts-color-text-muted); }
+.secondary { color: var(--ts-color-text-secondary); }
+.inflow { color: var(--ts-color-money-inflow); }
+.unknown-money { color: var(--ts-color-money-unknown); text-decoration: underline dashed; text-underline-offset: 3px; }
+
+/* Fact mix bar: thin segments with a 2px surface gap, always with a legend */
+.mix { display: flex; gap: 2px; height: 8px; margin: var(--ts-space-stack-sm) 0 var(--ts-space-stack-xs); }
+.mix span { border-radius: 2px; }
+.mix .v { background: var(--ts-color-fact-verified-icon); }
+.mix .d { background: var(--ts-color-fact-derived-icon); }
+.mix .i { background: var(--ts-color-fact-inferred-icon); }
+.mix-legend { display: flex; flex-wrap: wrap; gap: var(--ts-space-inline-xs) var(--ts-space-inline-md); margin: 0; padding: 0; list-style: none; color: var(--ts-color-text-secondary); }
+.mix-legend li { display: inline-flex; align-items: center; gap: var(--ts-space-inline-xs); }
+.mix-legend .v svg { stroke: var(--ts-color-fact-verified-icon); }
+.mix-legend .d svg { stroke: var(--ts-color-fact-derived-icon); }
+.mix-legend .i svg { stroke: var(--ts-color-fact-inferred-icon); }
+.fresh { display: flex; align-items: center; gap: var(--ts-space-inline-xs); margin-top: var(--ts-space-stack-sm); color: var(--ts-color-text-muted); }
+.fresh.stale { color: var(--ts-color-status-warning-fg); }
+.card-link { display: inline-flex; align-items: center; gap: var(--ts-space-inline-xs); margin-top: var(--ts-space-stack-sm); }
+
+/* Badges */
+.badge { display: inline-flex; align-items: center; gap: var(--ts-space-inline-xs); padding: 0 var(--ts-c-badge-padding-x); min-height: 24px; border-radius: var(--ts-c-badge-radius); border: 1px solid; white-space: nowrap; }
+.badge.verified { background: var(--ts-color-fact-verified-bg); color: var(--ts-color-fact-verified-fg); border-color: var(--ts-color-fact-verified-border); }
+.badge.derived { background: var(--ts-color-fact-derived-bg); color: var(--ts-color-fact-derived-fg); border-color: var(--ts-color-fact-derived-border); }
+.badge.inferred { background: var(--ts-color-fact-inferred-bg); color: var(--ts-color-fact-inferred-fg); border-color: var(--ts-color-fact-inferred-border); }
+.badge.unknown { background: var(--ts-color-fact-unknown-bg); color: var(--ts-color-fact-unknown-fg); border-color: var(--ts-color-fact-unknown-border); border-style: dashed; }
+.badge.warning { background: var(--ts-color-status-warning-bg); color: var(--ts-color-status-warning-fg); border-color: var(--ts-color-status-warning-border); }
+.badge.estimate { background: var(--ts-color-status-info-bg); color: var(--ts-color-status-info-fg); border-color: var(--ts-color-status-info-border); }
+
+/* Lists and tables */
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; align-items: center; justify-content: space-between; gap: var(--ts-space-inline-md); min-height: var(--ts-c-table-row-height); border-top: 1px solid var(--ts-c-table-border); }
+.list li:first-child { border-top: 0; }
+.list .what { min-width: 0; }
+.list .what small { display: block; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+caption { text-align: left; padding-bottom: var(--ts-space-stack-xs); color: var(--ts-color-text-secondary); }
+th, td { padding: 0 var(--ts-space-inset-sm); height: var(--ts-c-table-row-height); border-top: 1px solid var(--ts-c-table-border); text-align: left; }
+thead th { background: var(--ts-c-table-header-bg); color: var(--ts-color-text-secondary); font-weight: 500; border-top: 0; }
+td.num, th.num { text-align: right; }
+tbody tr:hover { background: var(--ts-c-table-row-hover); }
+html[data-density="compact"] th, html[data-density="compact"] td, html[data-density="compact"] .list li { height: var(--ts-c-table-row-height-compact); min-height: var(--ts-c-table-row-height-compact); }
+html[data-density="compact"] .card { padding: var(--ts-space-inset-md); }
+
+/* Charts */
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart .grid-line { stroke: var(--ts-color-data-grid); stroke-width: 1; }
+.chart .axis-text { fill: var(--ts-color-data-axis); font-size: 12px; font-family: inherit; }
+.chart .series { stroke: var(--ts-color-data-series-1); stroke-width: 2; fill: none; }
+.chart .area { fill: var(--ts-color-data-series-1); opacity: 0.08; }
+.chart .dot { fill: var(--ts-color-data-series-1); stroke: var(--ts-color-bg-surface); stroke-width: 2; }
+.chart .crosshair { stroke: var(--ts-color-border-default); stroke-width: 1; }
+.chart-wrap { position: relative; }
+.tip { position: absolute; pointer-events: none; background: var(--ts-c-tooltip-bg); color: var(--ts-c-tooltip-fg); border-radius: var(--ts-c-tooltip-radius); padding: var(--ts-space-inset-xs) var(--ts-space-inset-sm); white-space: nowrap; transform: translate(-50%, calc(-100% - 12px)); opacity: 0; transition: opacity var(--ts-motion-duration-base) var(--ts-motion-easing-standard); }
+.tip.on { opacity: 1; }
+.stack { display: flex; gap: 2px; height: 24px; margin: var(--ts-space-stack-sm) 0; }
+.stack span { border-radius: 2px; min-width: 2px; }
+.s1 { background: var(--ts-color-data-series-1); } .s2 { background: var(--ts-color-data-series-2); } .s3 { background: var(--ts-color-data-series-3); } .s4 { background: var(--ts-color-data-series-4); } .s5 { background: var(--ts-color-data-series-5); }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--ts-space-inline-xs); vertical-align: baseline; }
+.toggle-row { display: flex; justify-content: flex-end; }
+[hidden] { display: none !important; }
+
+/* Alerts */
+.alert { display: flex; gap: var(--ts-space-inline-md); padding: var(--ts-space-inset-md); border-radius: var(--ts-radius-control); border: 1px solid; }
+.alert.info { background: var(--ts-color-status-info-bg); color: var(--ts-color-status-info-fg); border-color: var(--ts-color-status-info-border); }
+.alert p { margin: 0; }
+.estimate-card { border-style: dashed; border-color: var(--ts-color-border-default); }
+
+footer { max-width: var(--ts-size-content-max); margin: 0 auto; padding: var(--ts-space-stack-lg) var(--ts-space-gutter-mobile); color: var(--ts-color-text-muted); border-top: 1px solid var(--ts-color-border-subtle); }
+
+/* Responsive: md 768px, lg 1024px (primitive.breakpoint) */
+@media (min-width: 768px) {
+  .filters { order: 0; flex: 0 1 auto; padding-bottom: 0; }
+  .filters .select { flex: none; }
+  #density { display: inline-flex; }
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .topbar, .content, footer { padding-left: var(--ts-space-gutter-tablet); padding-right: var(--ts-space-gutter-tablet); }
+}
+@media (min-width: 1024px) {
+  .shell { grid-template-columns: var(--ts-c-nav-sidebar-width) 1fr; }
+  .sidebar { display: block; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .grid-8-4 { grid-template-columns: 2fr 1fr; }
+  .topbar, .content, footer { padding-left: var(--ts-space-gutter-desktop); padding-right: var(--ts-space-gutter-desktop); }
+  .mobile-brand { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<a class="skip ts-text-label" href="#content">Skip to content</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2M3 9h18"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12Z"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M3.9 8.6a2 2 0 0 1 2.4-2.4 2 2 0 0 1 3.4-1.4 2 2 0 0 1 3.4 0 2 2 0 0 1 3.4 1.4 2 2 0 0 1 2.4 2.4 2 2 0 0 1 1.4 3.4 2 2 0 0 1-1.4 3.4 2 2 0 0 1-2.4 2.4 2 2 0 0 1-3.4 1.4 2 2 0 0 1-3.4 0 2 2 0 0 1-3.4-1.4 2 2 0 0 1-2.4-2.4 2 2 0 0 1-1.4-3.4 2 2 0 0 1 1.4-3.4Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M13 21h8"/><path d="M16.4 3.6a2 2 0 0 1 2.9 2.9L7 18.8l-4 1 1-4Z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></symbol>
+  <symbol id="i-rows" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></symbol>
+</svg>
+
+<div class="shell">
+  <aside class="sidebar" aria-label="Sidebar">
+    <a class="brand" href="#" aria-label="Truestead home">
+      <svg class="brand-mark" width="28" height="28" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <path class="roof" d="M5 21 L24 6 L43 21"/><path class="walls" d="M10 18 V40 H38 V18"/><path class="check" d="M17 29 L22 34 L31 24"/>
+      </svg>
+      <span class="brand-name ts-text-heading-3">Truestead</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#" aria-current="page"><svg class="icon"><use href="#i-home"/></svg><span class="ts-text-label">Dashboard</span></a>
+      <a href="#"><svg class="icon"><use href="#i-plus"/></svg><span class="ts-text-label">Record</span></a>
+      <div class="nav-group ts-text-caption">Control</div>
+      <a href="#"><svg class="icon"><use href="#i-wallet"/></svg><span class="ts-text-label">Accounts</span></a>
+      <a href="#"><svg class="icon"><use href="#i-list"/></svg><span class="ts-text-label">Review</span><span class="count badge warning ts-text-caption">12</span></a>
+      <a href="#"><svg class="icon"><use href="#i-cal"/></svg><span class="ts-text-label">Bills</span></a>
+      <div class="nav-group ts-text-caption">Insight</div>
+      <a href="#"><svg class="icon"><use href="#i-chart"/></svg><span class="ts-text-label">Reports</span></a>
+      <a href="#"><svg class="icon"><use href="#i-chat"/></svg><span class="ts-text-label">Assistant</span></a>
+      <a href="#"><svg class="icon"><use href="#i-cog"/></svg><span class="ts-text-label">Settings</span></a>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="mobile-brand brand-name ts-text-heading-3">Truestead</span>
+      <div class="filters">
+        <label class="sr-only" for="scope">Show figures for</label>
+        <select id="scope" class="select"><option>Whole household</option><option>Asha (member)</option></select>
+        <label class="sr-only" for="asof">As of date</label>
+        <select id="asof" class="select"><option>As of 30 Nov 2026</option><option>As of 31 Oct 2026</option></select>
+      </div>
+      <span class="spacer"></span>
+      <div class="actions">
+        <button class="btn btn-ghost btn-sm" id="density" type="button" aria-pressed="false"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rows"/></svg><span>Compact</span></button>
+        <button class="btn btn-ghost btn-sm" id="theme" type="button" aria-label="Switch to dark theme"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-moon"/></svg></button>
+        <a class="btn btn-primary btn-sm" href="#"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>Record</a>
+      </div>
+    </header>
+
+    <main id="content" tabindex="-1" class="content">
+      <div class="page-head">
+        <div>
+          <h1 class="ts-text-heading-1">Your household at a glance</h1>
+          <p class="ts-text-body-sm">Figures from your recorded facts. Sample household; not real data.</p>
+        </div>
+        <p class="fresh stale ts-text-caption" style="margin:0"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"/></svg>Up to date to 30 Nov 2026 · 2 accounts need a newer statement</p>
+      </div>
+
+      <!-- Row 1: the four fact questions -->
+      <section aria-labelledby="q-heading">
+        <h2 id="q-heading" class="sr-only">The five questions</h2>
+        <div class="grid grid-4">
+          <article class="card" aria-labelledby="own-l">
+            <div class="card-head"><h3 id="own-l" class="label ts-text-label">What you own</h3></div>
+            <p class="figure ts-text-heading-2">₹84,37,250.00</p>
+            <div class="mix" role="img" aria-label="By value: 71% verified, 22% derived, 7% inferred"><span class="v" style="flex:71"></span><span class="d" style="flex:22"></span><span class="i" style="flex:7"></span></div>
+            <ul class="mix-legend ts-text-caption">
+              <li class="v"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Verified 71%</li>
+              <li class="d"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calc"/></svg>Derived 22%</li>
+              <li class="i"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-pencil"/></svg>Inferred 7%</li>
+            </ul>
+            <a class="card-link ts-text-label" href="#unknowns">3 items not counted yet<svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </article>
+
+          <article class="card" aria-labelledby="owe-l">
+            <div class="card-head"><h3 id="owe-l" class="label ts-text-label">What you owe</h3></div>
+            <p class="figure ts-text-heading-2">₹23,18,400.00</p>
+            <div class="mix" role="img" aria-label="By value: 88% verified, 12% derived"><span class="v" style="flex:88"></span><span class="d" style="flex:12"></span></div>
+            <ul class="mix-legend ts-text-caption">
+              <li class="v"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Verified 88%</li>
+              <li class="d"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calc"/></svg>Derived 12%</li>
+            </ul>
+            <a class="card-link ts-text-label" href="#">See loans and cards<svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </article>
+
+          <article class="card" aria-labelledby="nw-l">
+            <div class="card-head"><h3 id="nw-l" class="label ts-text-label">Net worth</h3><span class="badge derived ts-text-caption"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calc"/></svg>Derived</span></div>
+            <p class="figure ts-text-heading-2">₹61,18,850.00</p>
+            <p class="ts-text-body-sm secondary" style="margin:0"><span class="inflow">+₹58,850.00</span> since 31 Oct</p>
+            <p class="fresh ts-text-caption"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"/></svg>Own minus owe, by economic responsibility</p>
+            <a class="card-link ts-text-label" href="#">What changed<svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </article>
+
+          <article class="card" aria-labelledby="av-l">
+            <div class="card-head"><h3 id="av-l" class="label ts-text-label">Available now</h3><span class="badge verified ts-text-caption"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg>Verified</span></div>
+            <p class="figure ts-text-heading-2">₹3,42,610.00</p>
+            <p class="ts-text-body-sm secondary" style="margin:0">₹2,96,110.00 after ₹46,500.00 of bills due</p>
+            <p class="fresh ts-text-caption"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"/></svg>Bank, cash and wallets</p>
+            <a class="card-link ts-text-label" href="#">See what's due<svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </article>
+        </div>
+      </section>
+
+      <!-- Row 2: trend + saving -->
+      <div class="grid grid-8-4" style="margin-top:var(--ts-space-stack-md)">
+        <section class="card" aria-labelledby="trend-h">
+          <div class="card-head">
+            <h2 id="trend-h" class="ts-text-heading-3">Net worth over 12 months</h2>
+            <button class="btn btn-ghost btn-sm" type="button" data-toggle-table="trend" aria-pressed="false"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-table"/></svg>View as table</button>
+          </div>
+          <div class="chart-wrap" id="trend-chart">
+            <svg class="chart" viewBox="0 0 640 220" role="img" aria-labelledby="trend-desc"><desc id="trend-desc">Line chart: net worth rose from ₹55.2 lakh in Dec 2025 to ₹61.2 lakh in Nov 2026.</desc></svg>
+            <div class="tip ts-text-caption" aria-hidden="true"></div>
+          </div>
+          <div id="trend-table" hidden></div>
+        </section>
+
+        <section class="card" aria-labelledby="save-h">
+          <div class="card-head"><h2 id="save-h" class="ts-text-heading-3">Saved in November</h2></div>
+          <p class="figure ts-text-figure-hero inflow">+₹72,600.00</p>
+          <p class="ts-text-body-sm secondary" style="margin:0 0 var(--ts-space-stack-sm)">39.2% of take-home income</p>
+          <table class="ts-text-body-sm">
+            <caption class="sr-only">November income and expenses</caption>
+            <tbody>
+              <tr><th scope="row">Income</th><td class="num"><span class="inflow">+₹1,85,000.00</span></td></tr>
+              <tr><th scope="row">Expenses</th><td class="num">−₹1,12,400.00</td></tr>
+              <tr><th scope="row">Uncategorised (included)</th><td class="num">−₹6,240.00</td></tr>
+            </tbody>
+          </table>
+          <a class="card-link ts-text-label" href="#">Categorise 12 items<svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </section>
+      </div>
+
+      <!-- Row 3: composition, unknowns, attention -->
+      <div class="grid grid-2" style="margin-top:var(--ts-space-stack-md)">
+        <section class="card" aria-labelledby="mix-h">
+          <div class="card-head">
+            <h2 id="mix-h" class="ts-text-heading-3">What you own, by type</h2>
+            <button class="btn btn-ghost btn-sm" type="button" data-toggle-table="own" aria-pressed="false"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-table"/></svg>View as table</button>
+          </div>
+          <div id="own-chart">
+            <div class="stack" role="img" aria-label="Property 62%, investments 22%, deposits 7%, gold 5%, bank and cash 4%">
+              <span class="s1" style="flex:52"></span><span class="s2" style="flex:18.9464"></span><span class="s3" style="flex:6"></span><span class="s4" style="flex:4"></span><span class="s5" style="flex:3.4261"></span>
+            </div>
+            <ul class="list ts-text-body-sm">
+              <li><span class="what"><span class="key s1"></span>Property</span><span>₹52,00,000.00 · 62%</span></li>
+              <li><span class="what"><span class="key s2"></span>Investments</span><span>₹18,94,640.00 · 22%</span></li>
+              <li><span class="what"><span class="key s3"></span>Deposits</span><span>₹6,00,000.00 · 7%</span></li>
+              <li><span class="what"><span class="key s4"></span>Gold</span><span>₹4,00,000.00 · 5%</span></li>
+              <li><span class="what"><span class="key s5"></span>Bank and cash</span><span>₹3,42,610.00 · 4%</span></li>
+            </ul>
+          </div>
+          <div id="own-table" hidden>
+            <table class="ts-text-body-sm"><caption>What you own, by type, 30 Nov 2026</caption>
+              <thead><tr><th scope="col">Type</th><th scope="col" class="num">Value</th><th scope="col" class="num">Share</th></tr></thead>
+              <tbody>
+                <tr><td>Property</td><td class="num">₹52,00,000.00</td><td class="num">62%</td></tr>
+                <tr><td>Investments</td><td class="num">₹18,94,640.00</td><td class="num">22%</td></tr>
+                <tr><td>Deposits</td><td class="num">₹6,00,000.00</td><td class="num">7%</td></tr>
+                <tr><td>Gold</td><td class="num">₹4,00,000.00</td><td class="num">5%</td></tr>
+                <tr><td>Bank and cash</td><td class="num">₹3,42,610.00</td><td class="num">4%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="grid">
+          <section class="card" id="unknowns" aria-labelledby="unk-h">
+            <div class="card-head"><h2 id="unk-h" class="ts-text-heading-3">Not counted yet</h2><span class="badge unknown ts-text-caption"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-help"/></svg>Unknown</span></div>
+            <p class="ts-text-body-sm secondary" style="margin:0 0 var(--ts-space-stack-xs)">These have no value yet. They are not counted as ₹0.</p>
+            <ul class="list ts-text-body-sm">
+              <li><span class="what">Car (2019 hatchback)<small class="muted ts-text-caption">No valuation recorded</small></span><span class="unknown-money">Unknown</span></li>
+              <li><span class="what">NPS Tier I<small class="muted ts-text-caption">Statement for Nov missing</small></span><span class="unknown-money">Unknown</span></li>
+              <li><span class="what">Gold loan (in a parent's name, you repay)<small class="muted ts-text-caption">Lender statement not uploaded</small></span><span class="unknown-money">Unknown</span></li>
+            </ul>
+          </section>
+
+          <section class="card" aria-labelledby="att-h">
+            <div class="card-head"><h2 id="att-h" class="ts-text-heading-3">Needs attention</h2></div>
+            <ul class="list ts-text-body-sm">
+              <li><span class="what"><span class="badge warning ts-text-caption"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"/></svg>Stale</span> HDFC Savings: last statement 42 days ago</span><a href="#" class="ts-text-label">Import</a></li>
+              <li><span class="what"><span class="badge inferred ts-text-caption"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-pencil"/></svg>Inferred</span> 9 cash entries not yet matched</span><a href="#" class="ts-text-label">Review</a></li>
+            </ul>
+          </section>
+        </div>
+      </div>
+
+      <!-- Row 4: the fifth question, clearly an estimate -->
+      <section class="card estimate-card" style="margin-top:var(--ts-space-stack-md)" aria-labelledby="six-h">
+        <div class="card-head"><h2 id="six-h" class="ts-text-heading-3">In six months</h2><span class="badge estimate ts-text-caption"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calc"/></svg>Estimate</span></div>
+        <p class="figure range ts-text-figure-hero">₹4,10,000 – ₹5,20,000 <span class="figure-note ts-text-body-sm secondary">available by 31 May 2027</span></p>
+        <div class="alert info ts-text-body-sm" role="note">
+          <svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>
+          <p>Assumes salary on the 1st, current EMIs and bills, and spending in your usual range. Guidance only; it changes nothing.</p>
+        </div>
+      </section>
+
+      <p class="ts-text-caption muted" style="margin-top:var(--ts-space-stack-md)">Not yet tracked here: insurance cash values, credit score. <a href="#">What's covered</a></p>
+    </main>
+
+    <footer class="ts-text-caption">Truestead by Diljot Singh · Open source (MIT)</footer>
+  </div>
+</div>
+
+<script>
+(function () {
+  const months = ["Dec 25","Jan 26","Feb 26","Mar 26","Apr 26","May 26","Jun 26","Jul 26","Aug 26","Sep 26","Oct 26","Nov 26"];
+  const values = [5520000,5590000,5640000,5610000,5700000,5780000,5830000,5890000,5940000,6010000,6060000,6118850];
+  const inr = n => "₹" + new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  const lakh = n => "₹" + (n / 100000).toFixed(1) + " L";
+
+  // Line chart (single series: no legend; title names it)
+  const W = 640, H = 220, L = 56, R = 16, T = 12, B = 28;
+  const min = 5400000, max = 6200000;
+  const x = i => L + i * (W - L - R) / (values.length - 1);
+  const y = v => T + (max - v) * (H - T - B) / (max - min);
+  const svg = document.querySelector("#trend-chart svg");
+  const ns = "http://www.w3.org/2000/svg";
+  const el = (n, a) => { const e = document.createElementNS(ns, n); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+  [5400000, 5800000, 6200000].forEach(v => { el("line", { class: "grid-line", x1: L, x2: W - R, y1: y(v), y2: y(v) }); el("text", { class: "axis-text", x: L - 8, y: y(v) + 4, "text-anchor": "end" }).textContent = lakh(v); });
+  months.forEach((m, i) => { if (i % 3 === 0 || i === months.length - 1) el("text", { class: "axis-text", x: x(i), y: H - 8, "text-anchor": "middle" }).textContent = m; });
+  const pts = values.map((v, i) => x(i) + "," + y(v)).join(" ");
+  el("polygon", { class: "area", points: `${x(0)},${y(min)} ${pts} ${x(values.length - 1)},${y(min)}` });
+  el("polyline", { class: "series", points: pts });
+  const last = values.length - 1;
+  el("circle", { class: "dot", cx: x(last), cy: y(values[last]), r: 4 });
+  el("text", { class: "axis-text", x: x(last) - 8, y: y(values[last]) - 10, "text-anchor": "end" }).textContent = lakh(values[last]);
+  const cross = el("line", { class: "crosshair", y1: T, y2: H - B, x1: -10, x2: -10 });
+  const hover = el("circle", { class: "dot", r: 5, cx: -10, cy: -10 });
+  const tip = document.querySelector("#trend-chart .tip");
+  const wrap = document.getElementById("trend-chart");
+  svg.addEventListener("pointermove", e => {
+    const r = svg.getBoundingClientRect(); const sx = (e.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(last, Math.round((sx - L) / ((W - L - R) / last))));
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i));
+    hover.setAttribute("cx", x(i)); hover.setAttribute("cy", y(values[i]));
+    tip.textContent = months[i] + " · " + inr(values[i]);
+    tip.style.left = (x(i) * r.width / W) + "px"; tip.style.top = (y(values[i]) * r.height / H) + "px";
+    tip.classList.add("on");
+  });
+  svg.addEventListener("pointerleave", () => { tip.classList.remove("on"); cross.setAttribute("x1", -10); cross.setAttribute("x2", -10); hover.setAttribute("cx", -10); });
+
+  // Table views
+  document.getElementById("trend-table").innerHTML =
+    '<table class="ts-text-body-sm"><caption>Net worth at each month-end</caption><thead><tr><th scope="col">Month</th><th scope="col" class="num">Net worth</th></tr></thead><tbody>' +
+    months.map((m, i) => `<tr><td>${m}</td><td class="num">${inr(values[i])}</td></tr>`).join("") + "</tbody></table>";
+  document.querySelectorAll("[data-toggle-table]").forEach(btn => btn.addEventListener("click", () => {
+    const id = btn.dataset.toggleTable, on = btn.getAttribute("aria-pressed") !== "true";
+    btn.setAttribute("aria-pressed", on);
+    btn.lastChild.textContent = on ? "View as chart" : "View as table";
+    document.getElementById(id + "-table").hidden = !on;
+    document.getElementById(id + "-chart").hidden = on;
+  }));
+
+  // Theme toggle: follows the OS until the user picks
+  const root = document.documentElement, themeBtn = document.getElementById("theme");
+  const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  const paintThemeBtn = () => { const d = isDark(); themeBtn.setAttribute("aria-label", d ? "Switch to light theme" : "Switch to dark theme"); themeBtn.querySelector("use").setAttribute("href", d ? "#i-sun" : "#i-moon"); };
+  themeBtn.addEventListener("click", () => { root.dataset.theme = isDark() ? "light" : "dark"; try { localStorage.setItem("ts-theme", root.dataset.theme); } catch (e) {} paintThemeBtn(); });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintThemeBtn);
+  paintThemeBtn();
+
+  // Density toggle
+  const dBtn = document.getElementById("density");
+  const paintDensity = () => dBtn.setAttribute("aria-pressed", root.dataset.density === "compact");
+  dBtn.addEventListener("click", () => { if (root.dataset.density === "compact") delete root.dataset.density; else root.dataset.density = "compact"; try { localStorage.setItem("ts-density", root.dataset.density || "comfortable"); } catch (e) {} paintDensity(); });
+  paintDensity();
+})();
+</script>
+</body>
+</html>

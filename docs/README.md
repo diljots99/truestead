@@ -15,6 +15,7 @@ Start here to find your way around the project.
 
 | Document | Read it when you want to… |
 |---|---|
+| [Brand guidelines](brand/brand-guidelines.md) · [visual preview](brand/brand-guidelines.html) | see the voice, logo, colours, type and components |
 | [Constitution](../.specify/memory/constitution.md) | know the rules no feature may break (money, evidence, privacy, testing) |
 | [Architecture](architecture.md) | understand modules, data flow, ledger invariants and security |
 | [Feature specs](../specs/) | read what a feature must do, one folder per feature |

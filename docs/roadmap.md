@@ -11,7 +11,7 @@ are built in the order listed.
 | Phase | Status |
 |---|---|
 | Requirements (R-001 to R-067) | ✅ Captured |
-| Constitution | ✅ v1.5.0 |
+| Constitution | ✅ v1.6.0 (UI & Brand Consistency added) |
 | Specifications (21) | ✅ Written |
 | Clarification | ✅ 20 of 21 (F18 AI assistant pending) |
 | F01 plan, tasks and analysis | ✅ Done; 0 critical or high issues |

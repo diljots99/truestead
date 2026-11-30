@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 48" width="248" height="48" role="img" aria-labelledby="ts-title">
+  <title id="ts-title">Truestead</title>
+  <!-- Draft wordmark. Symbol: a homestead roofline whose interior holds a check mark (the proven home).
+       Before production use, convert the text to outlines so it does not depend on the installed font. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 21 L24 6 L43 21" stroke="#12564F" stroke-width="4"/>
+    <path d="M10 18 V40 H38 V18" stroke="#12564F" stroke-width="4"/>
+    <path d="M17 29 L22 34 L31 24" stroke="#91470E" stroke-width="4"/>
+  </g>
+  <text x="56" y="35" fill="#24221F" font-family="'Source Serif 4', Georgia, serif" font-size="30" font-weight="600" letter-spacing="-0.4">Truestead</text>
+</svg>

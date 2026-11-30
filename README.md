@@ -144,7 +144,7 @@ collaboration a repeatable shape:
 
 ```mermaid
 flowchart LR
-    R["Owner's words<br/>67 requirements"] --> C["Constitution<br/>11 principles"]
+    R["Owner's words<br/>67 requirements"] --> C["Constitution<br/>12 principles"]
     C --> S["Specify<br/>21 specs"]
     S --> Q["Clarify<br/>57 questions<br/>answered by owner"]
     Q --> P["Plan<br/>research · data model ·<br/>API contract"]
@@ -159,7 +159,7 @@ flowchart LR
 | Artefact | Count |
 |---|---|
 | Owner requirements captured verbatim | 67 ([register](docs/requirements/requirements-register.md)) |
-| Constitution principles (versioned, amended 5 times) | 11 ([constitution](.specify/memory/constitution.md)) |
+| Constitution principles (versioned, amended 6 times) | 12 ([constitution](.specify/memory/constitution.md)) |
 | Feature specifications | 21 (~9,700 lines) |
 | User stories / functional requirements / success criteria | 159 / 625 / 189 |
 | Clarification questions resolved by the owner | 57 across 20 specs |
@@ -168,7 +168,7 @@ flowchart LR
 
 **What keeps an AI-built finance app honest:**
 
-- **A binding constitution.** Eleven principles (two non-negotiable) that every spec and plan must pass.
+- **A binding constitution.** Twelve principles (two non-negotiable) that every spec and plan must pass.
   The AI checks itself against them at every stage, and a violation stops the work.
 - **The human decides.** Ambiguities are never guessed. The AI asks, offers a recommendation, and the
   owner answers; the answer is written back into the spec with a date.
@@ -239,7 +239,7 @@ See [docs/building-with-ai.md](docs/building-with-ai.md#reproduce-the-workflow) 
 .
 ├── .claude/skills/            Spec Kit commands for Claude Code (specify, clarify, plan, tasks, analyze, implement)
 ├── .specify/
-│   ├── memory/constitution.md The project's binding principles (v1.5.0)
+│   ├── memory/constitution.md The project's binding principles (v1.6.0)
 │   ├── templates/             Spec, plan, tasks and checklist templates
 │   └── scripts/powershell/    Helper scripts used by the commands
 ├── docs/

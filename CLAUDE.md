@@ -34,6 +34,11 @@ section or `docs/building-with-ai.md`) is allowed: that is documentation, not au
   `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement`. Ask the owner rather than guess when
   a requirement is unclear.
 
+## Building UI
+
+Before writing or changing any user interface, read and follow [`DESIGN_RULES.md`](DESIGN_RULES.md):
+tokens only, reuse components, voice rules, banned patterns, and the pre-ship UI checklist.
+
 ## Project map
 
 - `specs/NNN-feature/`: spec, plan, research, data model, API contract, quickstart and tasks per

@@ -1,0 +1,104 @@
+/* Generated from tokens.json (DTCG 2025.10). Do not edit by hand. */
+
+@import "./theme.css";
+
+@theme inline {
+  --color-canvas: var(--ts-color-bg-canvas);
+  --color-surface: var(--ts-color-bg-surface);
+  --color-surface-raised: var(--ts-color-bg-surface-raised);
+  --color-surface-sunken: var(--ts-color-bg-surface-sunken);
+  --color-hover: var(--ts-color-bg-hover);
+  --color-selected: var(--ts-color-bg-selected);
+  --color-inverse: var(--ts-color-bg-inverse);
+  --color-fg-primary: var(--ts-color-text-primary);
+  --color-fg-secondary: var(--ts-color-text-secondary);
+  --color-fg-muted: var(--ts-color-text-muted);
+  --color-fg-disabled: var(--ts-color-text-disabled);
+  --color-fg-inverse: var(--ts-color-text-inverse);
+  --color-fg-link: var(--ts-color-text-link);
+  --color-fg-link-hover: var(--ts-color-text-link-hover);
+  --color-fg-on-primary: var(--ts-color-text-on-primary);
+  --color-fg-on-danger: var(--ts-color-text-on-danger);
+  --color-fg-accent: var(--ts-color-text-accent);
+  --color-line-subtle: var(--ts-color-border-subtle);
+  --color-line-default: var(--ts-color-border-default);
+  --color-line-input: var(--ts-color-border-input);
+  --color-line-focus: var(--ts-color-border-focus);
+  --color-action-primary: var(--ts-color-action-primary);
+  --color-action-primary-hover: var(--ts-color-action-primary-hover);
+  --color-action-primary-active: var(--ts-color-action-primary-active);
+  --color-action-secondary: var(--ts-color-action-secondary);
+  --color-action-secondary-hover: var(--ts-color-action-secondary-hover);
+  --color-action-danger: var(--ts-color-action-danger);
+  --color-action-danger-hover: var(--ts-color-action-danger-hover);
+  --color-success-fg: var(--ts-color-status-success-fg);
+  --color-success-bg: var(--ts-color-status-success-bg);
+  --color-success-border: var(--ts-color-status-success-border);
+  --color-success-icon: var(--ts-color-status-success-icon);
+  --color-warning-fg: var(--ts-color-status-warning-fg);
+  --color-warning-bg: var(--ts-color-status-warning-bg);
+  --color-warning-border: var(--ts-color-status-warning-border);
+  --color-warning-icon: var(--ts-color-status-warning-icon);
+  --color-danger-fg: var(--ts-color-status-danger-fg);
+  --color-danger-bg: var(--ts-color-status-danger-bg);
+  --color-danger-border: var(--ts-color-status-danger-border);
+  --color-danger-icon: var(--ts-color-status-danger-icon);
+  --color-info-fg: var(--ts-color-status-info-fg);
+  --color-info-bg: var(--ts-color-status-info-bg);
+  --color-info-border: var(--ts-color-status-info-border);
+  --color-info-icon: var(--ts-color-status-info-icon);
+  --color-fact-verified-fg: var(--ts-color-fact-verified-fg);
+  --color-fact-verified-bg: var(--ts-color-fact-verified-bg);
+  --color-fact-verified-border: var(--ts-color-fact-verified-border);
+  --color-fact-verified-icon: var(--ts-color-fact-verified-icon);
+  --color-fact-derived-fg: var(--ts-color-fact-derived-fg);
+  --color-fact-derived-bg: var(--ts-color-fact-derived-bg);
+  --color-fact-derived-border: var(--ts-color-fact-derived-border);
+  --color-fact-derived-icon: var(--ts-color-fact-derived-icon);
+  --color-fact-inferred-fg: var(--ts-color-fact-inferred-fg);
+  --color-fact-inferred-bg: var(--ts-color-fact-inferred-bg);
+  --color-fact-inferred-border: var(--ts-color-fact-inferred-border);
+  --color-fact-inferred-icon: var(--ts-color-fact-inferred-icon);
+  --color-fact-unknown-fg: var(--ts-color-fact-unknown-fg);
+  --color-fact-unknown-bg: var(--ts-color-fact-unknown-bg);
+  --color-fact-unknown-border: var(--ts-color-fact-unknown-border);
+  --color-fact-unknown-icon: var(--ts-color-fact-unknown-icon);
+  --color-money-inflow: var(--ts-color-money-inflow);
+  --color-money-outflow: var(--ts-color-money-outflow);
+  --color-money-unknown: var(--ts-color-money-unknown);
+  --color-series-1: var(--ts-color-data-series-1);
+  --color-series-2: var(--ts-color-data-series-2);
+  --color-series-3: var(--ts-color-data-series-3);
+  --color-series-4: var(--ts-color-data-series-4);
+  --color-series-5: var(--ts-color-data-series-5);
+  --color-grid: var(--ts-color-data-grid);
+  --color-axis: var(--ts-color-data-axis);
+  --font-sans: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Gurmukhi", system-ui, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --radius-control: var(--ts-radius-control);
+  --radius-card: var(--ts-radius-card);
+  --radius-dialog: var(--ts-radius-dialog);
+  --radius-badge: var(--ts-radius-badge);
+  --shadow-card: var(--ts-elevation-card);
+  --shadow-popover: var(--ts-elevation-popover);
+  --shadow-dialog: var(--ts-elevation-dialog);
+  --ease-standard: var(--ts-motion-easing-standard);
+  --ease-enter: var(--ts-motion-easing-enter);
+  --ease-exit: var(--ts-motion-easing-exit);
+}
+
+@theme {
+  --spacing: 0.25rem; /* 4px base: p-1 = 4px, p-4 = 16px */
+  --breakpoint-sm: 40rem; --breakpoint-md: 48rem; --breakpoint-lg: 64rem; --breakpoint-xl: 80rem; --breakpoint-2xl: 96rem;
+  --text-xs: 0.75rem; --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem; --text-sm--line-height: 1.25rem;
+  --text-base: 1rem; --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem; --text-lg--line-height: 1.75rem;
+  --text-xl: 1.25rem; --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem; --text-2xl--line-height: 2rem;
+  --text-3xl: 1.875rem; --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2.25rem; --text-4xl--line-height: 2.75rem;
+}
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

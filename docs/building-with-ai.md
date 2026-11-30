@@ -53,10 +53,10 @@ where meaning gets lost, so the original words are kept and every later document
 
 ### 2. Write a constitution
 
-The [constitution](../.specify/memory/constitution.md) turns the owner's values into eleven binding
+The [constitution](../.specify/memory/constitution.md) turns the owner's values into twelve binding
 principles, for example *Facts are accurate and provable* and *Security and privacy by default*
 (both non-negotiable), *Guidance, never action*, and *Test-proven correctness*. It also fixes money
-rules and the technology stack. It is versioned (currently 1.5.0), and every amendment records what
+rules and the technology stack. It is versioned (currently 1.6.0), and every amendment records what
 changed and why.
 
 The constitution is what makes AI output reviewable: instead of asking "is this good?", every

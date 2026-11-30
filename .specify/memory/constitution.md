@@ -1,4 +1,13 @@
 <!--
+Sync Impact Report (1.6.0)
+- Version change: 1.5.0 → 1.6.0 (MINOR: adds Principle XII UI & Brand Consistency; adds an
+  accessibility and design-token CI gate). Source: design-system work, docs/brand/ (2026-12-01).
+- Principles added: XII UI & Brand Consistency
+- Sections changed: Development Workflow & Quality Gates (new CI gate)
+- Templates requiring updates: none (plans read this file at runtime; each plan's Constitution
+  Check must now cover Principles I–XII)
+- Follow-up: specs with UI reference the design system (list in specs/022-design-system/plan.md)
+
 Sync Impact Report (1.5.0)
 - Version change: 1.4.0 → 1.5.0 (MINOR: new constraint separating personal and company finance;
   GST module deferred). Source: clarification Q-02 / R-066, R-067 (2026-11-28).
@@ -275,6 +284,23 @@ rewrite.
   tenant-admin features are built until a SaaS spec exists (YAGNI). Only the foundations above are
   mandatory.
 
+### XII. UI & Brand Consistency
+
+Every screen MUST look, read and behave like one product, whoever (or whatever) builds it.
+
+- **Tokens only:** all UI MUST use the Truestead design tokens (`design-system/tokens/tokens.json`
+  and its generated CSS). Hard-coded colours, spacing, radii, shadows or font sizes are not allowed.
+- **Components first:** UI MUST be composed from the Truestead component inventory
+  (`design-system/components.md`). A new component needs a written reason in the plan and MUST
+  specify every state (default, hover, focus-visible, active, disabled, loading, error, empty).
+- **Accessible:** all UI MUST meet WCAG 2.2 Level AA in light and dark mode, verified by the
+  checklist in `design-system/accessibility.md`. Colour MUST never be the only way meaning is
+  conveyed.
+- **Agent rules:** every person and AI agent building UI MUST follow `DESIGN_RULES.md`, including its
+  pre-ship checklist.
+- **Voice:** copy MUST follow the voice and microcopy rules in `docs/brand/brand-guidelines.md`:
+  plain language, exact money formatting, and unknowns shown as unknown (Principle I).
+
 ## Scope of Records
 
 The system MUST support at least the following record types, each with its own lifecycle
@@ -384,7 +410,9 @@ backend-for-frontend only. Business rules and money calculations stay in the Dja
   - module-boundary contracts;
   - OpenAPI contract diff;
   - migration checks (reversible, no float money columns);
-  - dependency and secret scanning.
+  - dependency and secret scanning;
+  - UI checks: automated accessibility scan (zero violations) and a lint that rejects
+    raw colour and spacing values outside `design-system/tokens/`.
 - **No real data in the repo:** real financial documents MUST never be committed. Parser fixtures
   MUST be anonymised and stored under `tests/fixtures/anonymised/`.
 - **Migrations:** database migrations are backward-compatible. Destructive changes need a
@@ -405,4 +433,4 @@ Tracking. Requirements are traced through `docs/requirements/requirements-regist
 `docs/requirements/feature-catalogue.md`. Targets marked "(proposed)" become binding when the owner
 confirms them (PATCH amendment).
 
-**Version**: 1.5.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-28
+**Version**: 1.6.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-01
