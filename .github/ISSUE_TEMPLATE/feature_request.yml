@@ -1,0 +1,38 @@
+name: Feature request
+description: Suggest a new capability or a change to an existing feature.
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Truestead follows a [constitution](../blob/main/.specify/memory/constitution.md). Requests that fit it
+        and the [roadmap](../blob/main/docs/roadmap.md) move fastest.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the situation in your own words, as you would to a friend.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like Truestead to do?
+    validations:
+      required: true
+  - type: input
+    id: feature
+    attributes:
+      label: Related feature
+      description: For example F04 Categorisation & budgets, or "new".
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you have considered
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Fit with the constitution
+      options:
+        - label: It records or explains; it does not move money or act on my behalf.
+        - label: It keeps data private by default.

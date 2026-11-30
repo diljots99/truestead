@@ -1,0 +1,175 @@
+# Architecture
+
+This document describes how Truestead is put together and why. The binding rules live in the
+[constitution](../.specify/memory/constitution.md); the detailed decisions for the first feature live
+in [F01 research](../specs/001-ledger-core/research.md). Where this page and those differ, they win.
+
+## Goals that shape the design
+
+1. **The numbers must be right and provable.** A finance tool that is sometimes wrong is worse than
+   none. Correctness is enforced as close to the data as possible, in the database itself.
+2. **It must stay easy to change.** Twenty-one features will land over time; module boundaries keep
+   each one from leaking into the others.
+3. **It must be private.** The data is a household's whole financial life. Isolation, encryption and
+   an audit trail are designed in from the first migration, not added later.
+
+## System overview
+
+```mermaid
+flowchart TB
+    user(["Owner / household member"])
+    subgraph web["frontend/ (Next.js 16 PWA)"]
+        ui["Pages and forms<br/>plain-language, mobile-friendly"]
+        bff["Backend-for-frontend<br/>same-site session cookie, CSRF"]
+    end
+    subgraph api["backend/ (Django 5.2 modular monolith)"]
+        rest["REST API /api/v1<br/>DRF + drf-spectacular"]
+        mods["Modules<br/>common · identity · audit · documents · ledger · …"]
+        worker["Celery worker<br/>recurring entries, imports, reminders"]
+    end
+    pg[("PostgreSQL 17")]
+    obj[("S3-compatible storage")]
+    redis[("Redis 7")]
+
+    user --> ui --> bff --> rest --> mods
+    mods --> pg
+    mods --> obj
+    worker --> mods
+    worker <--> redis
+```
+
+- The **front end** renders and forwards. It holds no business rules and does no money arithmetic;
+  it calls the API through a TypeScript client generated from the OpenAPI contract.
+- The **API** owns every rule and every calculation.
+- **PostgreSQL** is the final guard: the ledger's invariants are triggers and constraints, so even a
+  bug in application code cannot post an unbalanced or edited entry.
+
+## Modules and layers
+
+Each module under `backend/pfm/` has four layers. Dependencies point inward only, and other modules
+may import only a module's `application` layer. [import-linter](https://import-linter.readthedocs.io/)
+enforces this in CI.
+
+```text
+pfm/<module>/
+├── domain/          Pure Python: value objects, rules, posting templates. No Django.
+├── application/     Use cases and services, DTOs, ports (interfaces) such as AccountVisibility.
+├── infrastructure/  Django models, repositories, migrations (with triggers and RLS), Celery tasks.
+└── api/             DRF views, serializers and routes.
+```
+
+| Module | Responsibility | Arrives with |
+|---|---|---|
+| `common` | `Money`, decimal context, clock, tenancy context, idempotency, problem details | F01 |
+| `identity` | Households (tenants), members, people, sign-in with MFA | F01 |
+| `audit` | Append-only, hash-chained audit records and chain verification | F01 |
+| `documents` | Encrypted, de-duplicated file storage | F01, grows in F09 |
+| `ledger` | Accounts, journal entries, templates, categories, recurring items, periods | F01 |
+| `accounts`, `ingestion`, `budgets`, `cards`, `loans`, `investments`, … | One module per later feature | F02 onward |
+
+## The ledger
+
+Everything financial is a **journal entry** made of two or more **lines**. Each line has a side (debit
+or credit) and a positive amount.
+
+```mermaid
+stateDiagram-v2
+    [*] --> draft: create
+    draft --> draft: edit
+    draft --> [*]: delete
+    draft --> posted: post (must balance)
+    posted --> posted: reversal + replacement<br/>(new linked entries)
+    note right of posted: Immutable.<br/>Database trigger rejects<br/>UPDATE and DELETE.
+```
+
+### Invariants enforced by the database
+
+| Invariant | Mechanism |
+|---|---|
+| Every posted entry balances, per currency | Deferred constraint trigger at commit |
+| Posted entries and lines never change | Immutability trigger; the app role has no `UPDATE`/`DELETE` on them |
+| An entry is reversed at most once | Unique partial index on `reverses_entry_id` |
+| Nothing is posted into a locked month | Locked-period trigger |
+| History tables only grow | Append-only triggers on status, notes, tags, links, period events, audit |
+| Households never see each other's data | `tenant_id NOT NULL` + row-level security on every table |
+
+### Plain language on top, double entry underneath
+
+Owners never pick debits and credits. They fill in forms such as *expense*, *transfer*,
+*card payment*, *loan payment* or *split*, and a **posting template** turns each form into balanced
+lines. One template exists per event type, which is why a card payment can never be counted as an
+expense or a transfer as income. The lines are always one click away for anyone who wants to see them.
+
+### Facts, status and evidence
+
+- Every entry records its **source**: the owner, a document (with page, row and reference) or another
+  feature.
+- Every entry has a **status history**: *Inferred* when entered, *Verified* once evidence such as a
+  statement line or receipt confirms it, *Derived* when computed.
+- Status never changes the numbers. Inferred entries count in full; status shows how much of a
+  figure is proven.
+- **Expected entries** from recurring items are kept outside the journal and never affect balances
+  until they are confirmed against a real posted entry.
+
+### Corrections
+
+A mistake is fixed by posting a **reversal** of the original and, if needed, a **replacement**, all
+three linked in one correction group with a required reason. Category changes are new versions of a
+tag, not new entries. Nothing is ever lost.
+
+## Money
+
+- Stored as `NUMERIC(19,4)` with a currency code; INR values are held to 2 decimals.
+- Python uses `Decimal` with a project-wide context; rounding is half-up and happens only at named
+  points. Splits use a largest-remainder allocator, so ₹100.00 in three parts is 33.33 + 33.33 + 33.34
+  and the part that carries the extra paisa is shown.
+- The API sends money as decimal strings with a currency. The front end uses decimal.js and a lint
+  rule forbids arithmetic on raw money values. A CI check fails on any float money field.
+
+## API
+
+- **Contract first.** The OpenAPI 3.1 file for each feature is written and reviewed before code; CI
+  diffs the live schema against it.
+- `/api/v1` versioning, cursor pagination, RFC 9457 problem details with stable error codes
+  (`unbalanced_entry`, `period_locked`, `already_corrected`, …).
+- Every POST that changes data takes an `Idempotency-Key`; a repeat returns the original response,
+  so a double-tap or a retry never records something twice.
+
+## Security and privacy
+
+| Threat | Mitigation |
+|---|---|
+| One household reading another's data | Fail-closed tenant-scoped repositories, row-level security, isolation tests on every endpoint |
+| A member seeing accounts they do not hold or pay for | `AccountVisibility` port; hidden lines are redacted server-side as "another household account" |
+| Tampering with history | Immutable ledger rows, append-only tables, hash-chained audit log with a verification command |
+| Replay or double submission | Idempotency keys with request fingerprints |
+| Session theft, CSRF | Same-site BFF, HttpOnly Secure cookies, CSRF tokens, TOTP or passkeys, re-authentication for sensitive actions |
+| Malicious uploads | Content sniffing, type allow-list, 25 MB limit, never executed or rendered server-side |
+| Stolen storage | Per-document data keys wrapped by a per-household key held outside the database |
+| Sensitive data in logs | Structured logging with an allow-list of fields; identifiers masked in audit records |
+
+Truestead never initiates payments and never shares data with third parties without explicit consent.
+Optional AI features use the owner's own API key, and identifiers are masked before anything leaves
+the system.
+
+## Testing strategy
+
+| Layer | Tooling | Purpose |
+|---|---|---|
+| Unit | pytest | Domain rules, money, allocator, schedules |
+| Property | Hypothesis state machines (10,000+ runs nightly) | Ledger always balances; reversals restore balances |
+| Integration | pytest + Testcontainers PostgreSQL | Triggers, RLS, audit chain, storage, real SQL |
+| Contract | schemathesis | The running API matches the OpenAPI contract |
+| Isolation | pytest | Cross-household and cross-member access refused |
+| Mutation | mutmut (nightly) | Tests actually catch bugs in ledger and money code |
+| Front end | Vitest, Playwright | Components and end-to-end flows |
+| Performance | pytest marker | Balance with supporting entries under 2 s on a 50,000-entry ledger |
+
+The CI gate is **100% line and branch coverage** on both back end and front end, with every exception
+justified in writing.
+
+## Deployment
+
+Docker Compose runs PostgreSQL, Redis, MinIO, the API, the worker and the web app. Truestead is designed
+for self-hosting by a single household first and is multi-tenant ready, but sign-up and billing are
+out of scope.

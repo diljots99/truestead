@@ -1,0 +1,40 @@
+# --- Financial data must never enter this repository ---
+# Real statements, exports and analysis live outside the repo in ../RnD/Finance Statements/
+*.pdf
+*.xls
+*.xlsx
+*.csv
+*.kmy
+*.kmy.*
+*.zip
+**/statements/
+**/private-data/
+# Allow anonymised parser fixtures only from this explicit path
+!tests/fixtures/anonymised/**
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+*.age
+
+# --- Agent-local settings (may hold tokens/permissions) ---
+.claude/settings.local.json
+
+# --- Python / Node / OS ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+dist/
+build/
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.DS_Store
+Thumbs.db

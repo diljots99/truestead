@@ -1,0 +1,842 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Ledger Core (F01)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F01 ledger endpoints (Principle VIII). The implementation's
+    drf-spectacular schema MUST match this file; CI diffs them.
+    Conventions: money is {amount: decimal string, currency: ISO 4217}; dates are ISO 8601;
+    list endpoints use cursor pagination; every POST that creates a financial record requires an
+    Idempotency-Key header; errors use application/problem+json (RFC 9457).
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Accounts
+  - name: Entries
+  - name: Categories
+  - name: Recurring
+  - name: Attachments
+  - name: Periods
+  - name: Reports
+
+paths:
+  /ledger-accounts:
+    get:
+      tags: [Accounts]
+      summary: List ledger accounts visible to the caller
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - in: query
+          name: type
+          schema: { $ref: '#/components/schemas/AccountType' }
+        - in: query
+          name: state
+          schema: { type: string, enum: [active, closed] }
+      responses:
+        '200':
+          description: Page of accounts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LedgerAccountPage' }
+    post:
+      tags: [Accounts]
+      summary: Create a ledger account (owner only)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LedgerAccountCreate' }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/LedgerAccount' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /ledger-accounts/{accountId}:
+    parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+    get:
+      tags: [Accounts]
+      summary: Get one ledger account
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/LedgerAccount' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Accounts]
+      summary: Rename, re-parent, close or reopen (delete is not offered; FR-038)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LedgerAccountUpdate' }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/LedgerAccount' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /ledger-accounts/{accountId}/balance:
+    parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+    get:
+      tags: [Accounts]
+      summary: Balance as of a date, with the entries that make it up (FR-033)
+      parameters:
+        - in: query
+          name: as_of
+          required: true
+          schema: { type: string, format: date }
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Balance and supporting entries
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountBalance' }
+
+  /ledger-accounts/{accountId}/opening-balance:
+    parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+    post:
+      tags: [Accounts]
+      summary: Set an opening balance as of a start date (FR-023)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [as_of, amount]
+              properties:
+                as_of: { type: string, format: date }
+                amount: { $ref: '#/components/schemas/Money' }
+      responses:
+        '201': { description: Posted, content: { application/json: { schema: { $ref: '#/components/schemas/Entry' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /transactions:
+    post:
+      tags: [Entries]
+      summary: Record a plain-language transaction (income, expense, transfer, card payment, loan payment, split)
+      description: |
+        Builds the journal lines from the matching posting template (data-model.md). With
+        post=false a draft is saved. Unbalanced splits are refused with the unallocated amount (FR-022).
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransactionCreate' }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/Entry' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /entries:
+    get:
+      tags: [Entries]
+      summary: List entries visible to the caller
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: account_id, schema: { type: string, format: uuid } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+        - { in: query, name: state, schema: { type: string, enum: [draft, posted] } }
+        - { in: query, name: uncategorised, schema: { type: boolean } }
+      responses:
+        '200': { description: Page of entries, content: { application/json: { schema: { $ref: '#/components/schemas/EntryPage' } } } }
+    post:
+      tags: [Entries]
+      summary: Create a manual journal entry (draft or posted) (FR-028)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JournalEntryCreate' }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Entry' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /entries/{entryId}:
+    parameters: [ { $ref: '#/components/parameters/EntryId' } ]
+    get:
+      tags: [Entries]
+      summary: Entry with lines, status, source, links, tags, notes and attachments
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Entry' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Entries]
+      summary: Edit a draft (posted entries return 409)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JournalEntryCreate' }
+      responses:
+        '200': { description: Draft updated, content: { application/json: { schema: { $ref: '#/components/schemas/Entry' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Entries]
+      summary: Discard a draft (posted entries return 409)
+      responses:
+        '204': { description: Discarded }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /entries/{entryId}/post:
+    parameters: [ { $ref: '#/components/parameters/EntryId' } ]
+    post:
+      tags: [Entries]
+      summary: Post a draft
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '200': { description: Posted, content: { application/json: { schema: { $ref: '#/components/schemas/Entry' } } } }
+        '422': { description: Unbalanced, future-dated, zero or in a locked period, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /entries/{entryId}/corrections:
+    parameters: [ { $ref: '#/components/parameters/EntryId' } ]
+    post:
+      tags: [Entries]
+      summary: Correct a posted entry by reversal plus optional replacement (FR-007)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1 }
+                replacement:
+                  oneOf:
+                    - $ref: '#/components/schemas/TransactionCreate'
+                    - $ref: '#/components/schemas/JournalEntryCreate'
+                  description: Omit to reverse only.
+      responses:
+        '201':
+          description: Correction group posted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CorrectionResult' }
+        '409': { description: Already corrected (concurrent correction), content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /entries/{entryId}/reclassifications:
+    parameters: [ { $ref: '#/components/parameters/EntryId' } ]
+    post:
+      tags: [Entries]
+      summary: Move an amount to a different account type (for example expense → transfer); not for category changes
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [line_no, to_account_id, reason]
+              properties:
+                line_no: { type: integer }
+                to_account_id: { type: string, format: uuid }
+                reason: { type: string }
+      responses:
+        '201': { description: Reclassification entry posted, content: { application/json: { schema: { $ref: '#/components/schemas/Entry' } } } }
+
+  /entries/{entryId}/links:
+    parameters: [ { $ref: '#/components/parameters/EntryId' } ]
+    post:
+      tags: [Entries]
+      summary: Link a transfer counterpart (FR-020)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to_entry_id, link_type]
+              properties:
+                to_entry_id: { type: string, format: uuid }
+                link_type: { type: string, enum: [transfer_counterpart] }
+      responses:
+        '201': { description: Linked }
+
+  /entries/{entryId}/status:
+    parameters: [ { $ref: '#/components/parameters/EntryId' } ]
+    post:
+      tags: [Entries]
+      summary: Record a status change with evidence (for example Inferred → Verified)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, reason]
+              properties:
+                status: { $ref: '#/components/schemas/FactStatus' }
+                reason: { type: string }
+                evidence_ref: { type: object, additionalProperties: true }
+      responses:
+        '201': { description: Recorded }
+
+  /entries/{entryId}/notes:
+    parameters: [ { $ref: '#/components/parameters/EntryId' } ]
+    put:
+      tags: [Entries]
+      summary: Replace the note (new version; financial content unchanged) (FR-030)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [text], properties: { text: { type: string } } }
+      responses:
+        '200': { description: Note saved }
+
+  /entries/{entryId}/attachments:
+    parameters: [ { $ref: '#/components/parameters/EntryId' } ]
+    post:
+      tags: [Attachments]
+      summary: Attach a file (de-duplicated by SHA-256) (FR-029)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                is_evidence: { type: boolean, default: false }
+      responses:
+        '201': { description: Attached, content: { application/json: { schema: { $ref: '#/components/schemas/Attachment' } } } }
+        '415': { $ref: '#/components/responses/Problem' }
+
+  /entries/{entryId}/audit:
+    parameters: [ { $ref: '#/components/parameters/EntryId' } ]
+    get:
+      tags: [Entries]
+      summary: Audit history of an entry (FR-011)
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Audit records, content: { application/json: { schema: { $ref: '#/components/schemas/AuditPage' } } } }
+
+  /documents/{documentId}/content:
+    get:
+      tags: [Attachments]
+      summary: Download an attachment byte-for-byte
+      parameters: [ { in: path, name: documentId, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: File, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+
+  /categories:
+    get:
+      tags: [Categories]
+      summary: Category tree
+      responses:
+        '200': { description: Tree, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Category' } } } } }
+    post:
+      tags: [Categories]
+      summary: Add a category
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryCreate' }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Category' } } } }
+
+  /categories/{categoryId}:
+    patch:
+      tags: [Categories]
+      summary: Rename, move or deactivate (delete not offered)
+      parameters: [ { in: path, name: categoryId, required: true, schema: { type: string, format: uuid } } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                parent_id: { type: [string, 'null'], format: uuid }
+                active: { type: boolean }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Category' } } } }
+
+  /category-tags:
+    post:
+      tags: [Categories]
+      summary: Assign or change categories on one or many lines (bulk, FR-008/FR-017)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [entry_id, line_no, category_id]
+                    properties:
+                      entry_id: { type: string, format: uuid }
+                      line_no: { type: integer }
+                      category_id: { type: string, format: uuid }
+      responses:
+        '201': { description: New tag versions recorded (all or nothing) }
+        '422': { description: A line is in a locked period or not an income/expense line, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /recurring-items:
+    get:
+      tags: [Recurring]
+      summary: List recurring items
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/RecurringItem' } } } } }
+    post:
+      tags: [Recurring]
+      summary: Create a recurring item (FR-024)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecurringItem' }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/RecurringItem' } } } }
+
+  /recurring-items/{itemId}:
+    patch:
+      tags: [Recurring]
+      summary: Change future occurrences or end the series (past entries untouched, FR-027)
+      parameters: [ { in: path, name: itemId, required: true, schema: { type: string, format: uuid } } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecurringItem' }
+      responses:
+        '200': { description: Updated }
+
+  /expected-entries:
+    get:
+      tags: [Recurring]
+      summary: Upcoming, overdue, fulfilled and skipped expected entries (never facts)
+      parameters:
+        - { in: query, name: state, schema: { type: string, enum: [upcoming, overdue, fulfilled, skipped] } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ExpectedEntry' } } } } }
+
+  /expected-entries/{expectedId}/confirm:
+    post:
+      tags: [Recurring]
+      summary: Confirm against an actual posted entry (no second entry is posted, FR-026)
+      parameters:
+        - { in: path, name: expectedId, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [entry_id], properties: { entry_id: { type: string, format: uuid } } }
+      responses:
+        '200': { description: Fulfilled, content: { application/json: { schema: { $ref: '#/components/schemas/ExpectedEntry' } } } }
+
+  /expected-entries/{expectedId}/skip:
+    post:
+      tags: [Recurring]
+      summary: Skip one occurrence
+      parameters:
+        - { in: path, name: expectedId, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '200': { description: Skipped }
+
+  /settings/period-locking:
+    put:
+      tags: [Periods]
+      summary: Turn optional period locking on or off (owner only; off does not unlock locked months)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [enabled], properties: { enabled: { type: boolean } } }
+      responses:
+        '200': { description: Saved }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /periods:
+    get:
+      tags: [Periods]
+      summary: Months with state and reconciliation prompts
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Period' } } } } }
+
+  /periods/{month}/lock:
+    post:
+      tags: [Periods]
+      summary: Lock a month (owner only, locking enabled)
+      parameters: [ { $ref: '#/components/parameters/Month' }, { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '200': { description: Locked }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /periods/{month}/unlock:
+    post:
+      tags: [Periods]
+      summary: Unlock a month (owner only; requires recent re-authentication and a reason, FR-032)
+      parameters: [ { $ref: '#/components/parameters/Month' }, { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 1 } } }
+      responses:
+        '200': { description: Unlocked }
+        '401': { description: Re-authentication required, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /reports/trial-balance:
+    get:
+      tags: [Reports]
+      summary: Trial balance as of a date (always nets to zero per currency, FR-034)
+      parameters:
+        - { in: query, name: as_of, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TrialBalance' } } } }
+
+  /reports/category-totals:
+    get:
+      tags: [Reports]
+      summary: Totals by current category tag for a period (Uncategorised included)
+      parameters:
+        - { in: query, name: from, required: true, schema: { type: string, format: date } }
+        - { in: query, name: to, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CategoryTotal' } } } } }
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: sessionid
+
+  parameters:
+    IdempotencyKey:
+      in: header
+      name: Idempotency-Key
+      required: true
+      schema: { type: string, minLength: 16, maxLength: 128 }
+    Cursor:
+      in: query
+      name: cursor
+      schema: { type: string }
+    AccountId:
+      in: path
+      name: accountId
+      required: true
+      schema: { type: string, format: uuid }
+    EntryId:
+      in: path
+      name: entryId
+      required: true
+      schema: { type: string, format: uuid }
+    Month:
+      in: path
+      name: month
+      required: true
+      schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' }
+
+  responses:
+    Problem:
+      description: Problem details
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: string, pattern: '^-?[0-9]{1,15}(\.[0-9]{1,4})?$', examples: ['450.00'] }
+        currency: { type: string, pattern: '^[A-Z]{3}$', examples: [INR] }
+    AccountType:
+      type: string
+      enum: [asset, liability, equity, income, expense]
+    FactStatus:
+      type: string
+      enum: [Verified, Derived, Inferred, Unknown]
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string, description: Plain-language explanation, for example "Debits exceed credits by ₹100.00" }
+        instance: { type: string }
+        code: { type: string, examples: [unbalanced_entry, future_dated, period_locked, already_corrected, not_visible] }
+        errors:
+          type: array
+          items: { type: object, properties: { field: { type: string }, message: { type: string } } }
+    LedgerAccountCreate:
+      type: object
+      required: [code, name, type, currency]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        type: { $ref: '#/components/schemas/AccountType' }
+        parent_id: { type: [string, 'null'], format: uuid }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+    LedgerAccountUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        parent_id: { type: [string, 'null'], format: uuid }
+        state: { type: string, enum: [active, closed] }
+    LedgerAccount:
+      allOf:
+        - $ref: '#/components/schemas/LedgerAccountCreate'
+        - type: object
+          required: [id, state]
+          properties:
+            id: { type: string, format: uuid }
+            state: { type: string, enum: [active, closed] }
+            is_system: { type: boolean }
+    LedgerAccountPage:
+      type: object
+      properties:
+        next: { type: [string, 'null'] }
+        results: { type: array, items: { $ref: '#/components/schemas/LedgerAccount' } }
+    SplitPart:
+      type: object
+      required: [amount]
+      properties:
+        amount: { $ref: '#/components/schemas/Money' }
+        category_id: { type: [string, 'null'], format: uuid }
+        owed_by_person_id: { type: [string, 'null'], format: uuid, description: Turns the part into a receivable from that person }
+        memo: { type: string }
+    TransactionCreate:
+      type: object
+      required: [kind, date, amount]
+      properties:
+        kind: { type: string, enum: [income, expense, transfer, card_payment, loan_payment, split] }
+        date: { type: string, format: date }
+        description: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        from_account_id:
+          type: string
+          format: uuid
+          description: >-
+            Account the money leaves. For a `transfer`, leave out this field or `to_account_id`
+            (not both) to record one side only: that side posts against Transfer in transit and the
+            entry is flagged `awaiting_counterpart` until the other side is linked (FR-020, FR-040b).
+            A member uses this to record a transfer to "another household account". Required for
+            `expense`, `card_payment` and `loan_payment`.
+        to_account_id:
+          type: string
+          format: uuid
+          description: >-
+            Account the money arrives in. May be left out for a one-sided `transfer` (see
+            `from_account_id`). Required for `income`, `card_payment` and `loan_payment`.
+        category_id: { type: [string, 'null'], format: uuid }
+        interest_amount: { $ref: '#/components/schemas/Money' }
+        parts: { type: array, items: { $ref: '#/components/schemas/SplitPart' } }
+        original_amount: { $ref: '#/components/schemas/Money' }
+        post: { type: boolean, default: true }
+    JournalLineInput:
+      type: object
+      required: [account_id, side, amount]
+      properties:
+        account_id: { type: string, format: uuid }
+        side: { type: string, enum: [D, C] }
+        amount: { $ref: '#/components/schemas/Money' }
+        original_amount: { $ref: '#/components/schemas/Money' }
+        exchange_rate: { type: string, pattern: '^[0-9]+(\.[0-9]{1,10})?$' }
+        counterparty_person_id: { type: [string, 'null'], format: uuid }
+        category_id: { type: [string, 'null'], format: uuid }
+        memo: { type: string }
+    JournalEntryCreate:
+      type: object
+      required: [date, description, lines]
+      properties:
+        date: { type: string, format: date }
+        description: { type: string }
+        reason: { type: string, description: Required for adjustments }
+        lines: { type: array, minItems: 2, items: { $ref: '#/components/schemas/JournalLineInput' } }
+        post: { type: boolean, default: false }
+    JournalLine:
+      type: object
+      properties:
+        line_no: { type: integer }
+        account_id: { type: [string, 'null'], format: uuid, description: Null when the account is not visible to the caller }
+        account_label: { type: string, examples: [HDFC Savings, another household account] }
+        side: { type: string, enum: [D, C] }
+        amount: { $ref: '#/components/schemas/Money' }
+        original_amount: { $ref: '#/components/schemas/Money' }
+        category: { $ref: '#/components/schemas/CategoryRef' }
+        counterparty_person_id: { type: [string, 'null'], format: uuid }
+    CategoryRef:
+      type: [object, 'null']
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        tag_version: { type: integer }
+    Entry:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        state: { type: string, enum: [draft, posted] }
+        kind: { type: string }
+        date: { type: string, format: date }
+        description: { type: string }
+        plain_summary: { type: string, examples: ['Paid ₹450.00 for Groceries from HDFC Savings'] }
+        lines: { type: array, items: { $ref: '#/components/schemas/JournalLine' } }
+        status: { $ref: '#/components/schemas/FactStatus' }
+        source: { type: object, additionalProperties: true }
+        reverses_entry_id: { type: [string, 'null'], format: uuid }
+        correction_group_id: { type: [string, 'null'], format: uuid }
+        links: { type: array, items: { type: object, properties: { to_entry_id: { type: string, format: uuid }, link_type: { type: string } } } }
+        awaiting_counterpart: { type: boolean }
+        note: { type: [string, 'null'] }
+        attachments: { type: array, items: { $ref: '#/components/schemas/Attachment' } }
+        posted_at: { type: [string, 'null'], format: date-time }
+    EntryPage:
+      type: object
+      properties:
+        next: { type: [string, 'null'] }
+        results: { type: array, items: { $ref: '#/components/schemas/Entry' } }
+    CorrectionResult:
+      type: object
+      properties:
+        correction_group_id: { type: string, format: uuid }
+        original: { $ref: '#/components/schemas/Entry' }
+        reversal: { $ref: '#/components/schemas/Entry' }
+        replacement: { oneOf: [ { $ref: '#/components/schemas/Entry' }, { type: 'null' } ] }
+    Attachment:
+      type: object
+      properties:
+        document_id: { type: string, format: uuid }
+        sha256: { type: string }
+        media_type: { type: string }
+        size_bytes: { type: integer }
+        original_filename: { type: string }
+        is_evidence: { type: boolean }
+        deduplicated: { type: boolean }
+    Category:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        kind: { type: string, enum: [income, expense] }
+        parent_id: { type: [string, 'null'], format: uuid }
+        is_uncategorised: { type: boolean }
+        active: { type: boolean }
+    CategoryCreate:
+      type: object
+      required: [name, kind]
+      properties:
+        name: { type: string }
+        kind: { type: string, enum: [income, expense] }
+        parent_id: { type: [string, 'null'], format: uuid }
+    RecurringItem:
+      type: object
+      required: [name, kind, currency, frequency, start_date]
+      properties:
+        id: { type: string, format: uuid, readOnly: true }
+        name: { type: string }
+        kind: { type: string, enum: [income, expense, transfer] }
+        amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: Null means the amount varies }
+        currency: { type: string }
+        from_account_id: { type: string, format: uuid }
+        to_account_id: { type: string, format: uuid }
+        category_id: { type: [string, 'null'], format: uuid }
+        frequency: { type: string, enum: [weekly, monthly, quarterly, yearly, every_n_days, every_n_months] }
+        interval_n: { type: [integer, 'null'] }
+        anchor_day: { type: [integer, 'null'] }
+        start_date: { type: string, format: date }
+        end_date: { type: [string, 'null'], format: date }
+        occurrence_limit: { type: [integer, 'null'] }
+        state: { type: string, enum: [active, ended] }
+    ExpectedEntry:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        recurring_item_id: { type: string, format: uuid }
+        occurrence_date: { type: string, format: date }
+        expected_amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: Null is shown as Unknown, never zero }
+        state: { type: string, enum: [upcoming, overdue, fulfilled, skipped] }
+        fulfilled_entry_id: { type: [string, 'null'], format: uuid }
+        difference: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        label: { type: string, const: expected }
+    Period:
+      type: object
+      properties:
+        month: { type: string }
+        state: { type: string, enum: [open, locked] }
+        fully_reconciled: { type: boolean }
+    AccountBalance:
+      type: object
+      properties:
+        account_id: { type: string, format: uuid }
+        as_of: { type: string, format: date }
+        balance: { $ref: '#/components/schemas/Money' }
+        nature: { type: string, enum: [owned, owed] }
+        entries: { $ref: '#/components/schemas/EntryPage' }
+    TrialBalance:
+      type: object
+      properties:
+        as_of: { type: string, format: date }
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              account_id: { type: string, format: uuid }
+              account_name: { type: string }
+              type: { $ref: '#/components/schemas/AccountType' }
+              debit: { $ref: '#/components/schemas/Money' }
+              credit: { $ref: '#/components/schemas/Money' }
+        totals_by_currency:
+          type: array
+          items:
+            type: object
+            properties:
+              currency: { type: string }
+              debit: { type: string }
+              credit: { type: string }
+              net: { type: string, const: '0.00' }
+    CategoryTotal:
+      type: object
+      properties:
+        category_id: { type: string, format: uuid }
+        name: { type: string }
+        kind: { type: string, enum: [income, expense] }
+        total: { $ref: '#/components/schemas/Money' }
+    AuditPage:
+      type: object
+      properties:
+        next: { type: [string, 'null'] }
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              sequence: { type: integer }
+              actor: { type: string }
+              action: { type: string }
+              channel: { type: string }
+              before: { type: [object, 'null'] }
+              after: { type: [object, 'null'] }
+              recorded_at: { type: string, format: date-time }
