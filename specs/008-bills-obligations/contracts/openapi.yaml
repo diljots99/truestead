@@ -1,0 +1,907 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Bills, Obligations, Reminders & Subscriptions (F08)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F08 endpoints (Principle VIII). The implementation's
+    drf-spectacular schema MUST match this file; CI diffs them.
+    Conventions as F01: money is {amount: decimal string, currency: ISO 4217}; an unknown amount is
+    null (never "0.00"); dates are ISO 8601; list endpoints use cursor pagination; every POST that
+    creates a record requires an Idempotency-Key header; errors use application/problem+json (RFC 9457).
+    No endpoint initiates a payment (FR-029). Consumer numbers, addresses and chat ids are never
+    returned in full.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Upcoming
+  - name: Obligations
+  - name: Occurrences
+  - name: Matching
+  - name: Advance coverage
+  - name: Mandates
+  - name: Subscriptions
+  - name: Reminder rules
+  - name: Notification channels
+  - name: Alerts
+  - name: Connector
+
+paths:
+  /upcoming:
+    get:
+      tags: [Upcoming]
+      summary: Upcoming and overdue occurrences for a horizon (FR-010, FR-011)
+      parameters:
+        - { in: query, name: horizon_days, schema: { type: integer, minimum: 1, maximum: 365, default: 30 } }
+        - { in: query, name: status, schema: { type: array, items: { $ref: '#/components/schemas/DisplayStatus' } } }
+        - { in: query, name: account_id, schema: { type: string, format: uuid } }
+        - { in: query, name: category_id, schema: { type: string, format: uuid } }
+        - { in: query, name: source, schema: { $ref: '#/components/schemas/ObligationSource' } }
+        - { in: query, name: responsible_person_id, schema: { type: string, format: uuid } }
+        - { in: query, name: property, schema: { type: string } }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Overdue first, then by due date; totals cover known amounts only
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UpcomingPage' }
+  /upcoming/calendar:
+    get:
+      tags: [Upcoming]
+      summary: Occurrences grouped by day for one month
+      parameters:
+        - { in: query, name: month, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
+      responses:
+        '200':
+          description: Days with their occurrences
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CalendarMonth' }
+
+  /obligations:
+    get:
+      tags: [Obligations]
+      summary: List obligations visible to the caller
+      parameters:
+        - { in: query, name: state, schema: { type: string, enum: [active, ended, archived] } }
+        - { in: query, name: kind, schema: { $ref: '#/components/schemas/ObligationKind' } }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/ObligationPage' } } } }
+    post:
+      tags: [Obligations]
+      summary: Create an obligation (recurring or one-off)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ObligationCreate' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Obligation' } } } }
+        '409': { description: Probable duplicate; body lists candidates, resubmit with confirm_duplicate, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /obligations/{obligationId}:
+    parameters: [ { $ref: '#/components/parameters/ObligationId' } ]
+    get:
+      tags: [Obligations]
+      summary: One obligation with its terms history
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Obligation' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Obligations]
+      summary: Change future terms (appends a version; history untouched) or non-term fields
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ObligationUpdate' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Obligation' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /obligations/{obligationId}/end:
+    post:
+      tags: [Obligations]
+      summary: End the series; past occurrences are kept
+      parameters:
+        - { $ref: '#/components/parameters/ObligationId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [ended_on], properties: { ended_on: { type: string, format: date } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Obligation' } } } }
+  /obligations/{obligationId}/occurrences:
+    get:
+      tags: [Occurrences]
+      summary: Occurrences of one obligation
+      parameters:
+        - { $ref: '#/components/parameters/ObligationId' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/OccurrencePage' } } } }
+  /obligations/{obligationId}/duplicates:
+    get:
+      tags: [Obligations]
+      summary: Probable duplicates of this obligation (FR-002)
+      parameters: [ { $ref: '#/components/parameters/ObligationId' } ]
+      responses:
+        '200': { description: Candidates, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/DuplicateCandidate' } } } } }
+  /duplicate-candidates/{candidateId}/merge:
+    post:
+      tags: [Obligations]
+      summary: Merge duplicates; the externally owned obligation is kept
+      parameters:
+        - { in: path, name: candidateId, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '200': { description: Merged, content: { application/json: { schema: { $ref: '#/components/schemas/Obligation' } } } }
+  /duplicate-candidates/{candidateId}/dismiss:
+    post:
+      tags: [Obligations]
+      summary: Say these are not duplicates
+      parameters: [ { in: path, name: candidateId, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '204': { description: Dismissed }
+
+  /occurrences/{occurrenceId}:
+    parameters: [ { $ref: '#/components/parameters/OccurrenceId' } ]
+    get:
+      tags: [Occurrences]
+      summary: One occurrence with bill, matches, proposals and coverage
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OccurrenceDetail' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /occurrences/{occurrenceId}/bill:
+    put:
+      tags: [Occurrences]
+      summary: Record the received bill for this occurrence only (FR-004, FR-004b); optionally attach a vault document
+      parameters: [ { $ref: '#/components/parameters/OccurrenceId' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/BillInput' } } }
+      responses:
+        '200': { description: Occurrence is now received, content: { application/json: { schema: { $ref: '#/components/schemas/OccurrenceDetail' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /occurrences/{occurrenceId}/skip:
+    post:
+      tags: [Occurrences]
+      summary: Skip this occurrence only
+      parameters: [ { $ref: '#/components/parameters/OccurrenceId' }, { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OccurrenceDetail' } } } }
+  /occurrences/{occurrenceId}/waive:
+    post:
+      tags: [Occurrences]
+      summary: Waive or cancel with a reason; reminders stop (FR-013)
+      parameters: [ { $ref: '#/components/parameters/OccurrenceId' }, { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [outcome, reason], properties: { outcome: { type: string, enum: [waived, cancelled] }, reason: { type: string, minLength: 1 } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OccurrenceDetail' } } } }
+  /occurrences/{occurrenceId}/restore:
+    post:
+      tags: [Occurrences]
+      summary: Restore a skipped, waived or cancelled occurrence
+      parameters: [ { $ref: '#/components/parameters/OccurrenceId' }, { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OccurrenceDetail' } } } }
+
+  /occurrences/{occurrenceId}/matches:
+    post:
+      tags: [Matching]
+      summary: Link a posted ledger line (including a cash entry) to this occurrence; never marks paid without it
+      parameters: [ { $ref: '#/components/parameters/OccurrenceId' }, { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/MatchCreate' } } }
+      responses:
+        '201': { description: Matched, content: { application/json: { schema: { $ref: '#/components/schemas/Match' } } } }
+        '409': { description: Line already allocated or occurrence owned by another feature, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /matches/{matchId}:
+    delete:
+      tags: [Matching]
+      summary: Un-match (voids the match; the row is kept)
+      parameters: [ { in: path, name: matchId, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: Voided, content: { application/json: { schema: { $ref: '#/components/schemas/Match' } } } }
+  /match-proposals:
+    get:
+      tags: [Matching]
+      summary: Open proposals, ambiguous ones grouped
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/MatchProposalPage' } } } }
+  /match-proposals/{proposalId}/accept:
+    post:
+      tags: [Matching]
+      summary: Accept a proposal (creates the match)
+      parameters:
+        - { in: path, name: proposalId, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '201': { description: Matched, content: { application/json: { schema: { $ref: '#/components/schemas/Match' } } } }
+  /match-proposals/{proposalId}/reject:
+    post:
+      tags: [Matching]
+      summary: Reject a proposal
+      parameters: [ { in: path, name: proposalId, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '204': { description: Rejected }
+  /payment-credits:
+    get:
+      tags: [Matching]
+      summary: Excess payments waiting to be assigned (FR-006)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PaymentCredit' } } } } }
+  /payment-credits/{creditId}/assign:
+    post:
+      tags: [Matching]
+      summary: Assign a credit to another occurrence of the same obligation, or dismiss it
+      parameters:
+        - { in: path, name: creditId, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { occurrence_id: { type: string, format: uuid }, dismiss: { type: boolean } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PaymentCredit' } } } }
+
+  /obligations/{obligationId}/advance-coverage:
+    post:
+      tags: [Advance coverage]
+      summary: Record one payment covering several consecutive occurrences, with an optional offer (FR-004c)
+      parameters: [ { $ref: '#/components/parameters/ObligationId' }, { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AdvanceCoverageCreate' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/AdvanceCoverage' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /advance-coverage/{coverageId}:
+    delete:
+      tags: [Advance coverage]
+      summary: Void a coverage; covered occurrences return to their computed status
+      parameters: [ { in: path, name: coverageId, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: Voided, content: { application/json: { schema: { $ref: '#/components/schemas/AdvanceCoverage' } } } }
+
+  /obligations/{obligationId}/mandates:
+    get:
+      tags: [Mandates]
+      summary: Mandates on an obligation
+      parameters: [ { $ref: '#/components/parameters/ObligationId' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Mandate' } } } } }
+    post:
+      tags: [Mandates]
+      summary: Record an auto-debit mandate (information only; no bank connection)
+      parameters: [ { $ref: '#/components/parameters/ObligationId' }, { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/MandateInput' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Mandate' } } } }
+  /mandates/{mandateId}:
+    patch:
+      tags: [Mandates]
+      summary: Change or end a mandate
+      parameters: [ { in: path, name: mandateId, required: true, schema: { type: string, format: uuid } } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/MandateInput' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Mandate' } } } }
+  /autopay-checks:
+    get:
+      tags: [Mandates]
+      summary: Current low-balance picture for auto-debits due soon (read-only preview of FR-026)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AutopayCheck' } } } } }
+
+  /subscriptions:
+    get:
+      tags: [Subscriptions]
+      summary: Subscriptions with annualised cost and the household total
+      parameters:
+        - { in: query, name: status, schema: { $ref: '#/components/schemas/SubscriptionStatus' } }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SubscriptionPage' } } } }
+    post:
+      tags: [Subscriptions]
+      summary: Create a subscription (creates its obligation); accepts a detected proposal via proposal_id
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/SubscriptionCreate' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Subscription' } } } }
+  /subscriptions/{subscriptionId}:
+    parameters: [ { in: path, name: subscriptionId, required: true, schema: { type: string, format: uuid } } ]
+    get:
+      tags: [Subscriptions]
+      summary: One subscription with price history and open alerts
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Subscription' } } } }
+    patch:
+      tags: [Subscriptions]
+      summary: Change price, status (trial, active, paused, cancelled with date), trial end or plan
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/SubscriptionUpdate' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Subscription' } } } }
+  /subscription-alerts/{alertId}/answer:
+    post:
+      tags: [Subscriptions]
+      summary: Answer a missing-renewal question or acknowledge a price change or post-cancellation charge
+      parameters:
+        - { in: path, name: alertId, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [answer], properties: { answer: { type: string, enum: [cancelled, moved, acknowledged, ignored] }, new_price: { $ref: '#/components/schemas/Money' } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Subscription' } } } }
+
+  /reminder-rules:
+    get:
+      tags: [Reminder rules]
+      summary: Effective rules (household, per kind, per obligation)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ReminderRule' } } } } }
+    put:
+      tags: [Reminder rules]
+      summary: Set a rule for a scope; future reminders follow it
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ReminderRule' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ReminderRule' } } } }
+
+  /me/notification-settings:
+    get:
+      tags: [Notification channels]
+      summary: The caller's channels, alert types, amount opt-ins and quiet hours (own settings only)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/NotificationSettings' } } } }
+    patch:
+      tags: [Notification channels]
+      summary: Change quiet hours
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { quiet_start: { type: string, example: '22:00' }, quiet_end: { type: string, example: '08:00' } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/NotificationSettings' } } } }
+  /me/channels/{channel}:
+    parameters: [ { $ref: '#/components/parameters/Channel' } ]
+    patch:
+      tags: [Notification channels]
+      summary: Enable or disable, set the address, opt in to amounts, choose alert types
+      description: In-app cannot be disabled; coming-soon channels are refused. Changing an address makes the channel unverified.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ChannelUpdate' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/NotificationChannel' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/channels/{channel}/verification:
+    parameters: [ { $ref: '#/components/parameters/Channel' } ]
+    post:
+      tags: [Notification channels]
+      summary: Start verification (email link, Telegram code, web push subscription test)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '202': { description: Challenge issued; the response never contains the secret code, content: { application/json: { schema: { $ref: '#/components/schemas/VerificationStarted' } } } }
+    put:
+      tags: [Notification channels]
+      summary: Complete verification
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string } } } } }
+      responses:
+        '200': { description: Verified, content: { application/json: { schema: { $ref: '#/components/schemas/NotificationChannel' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/web-push-subscription:
+    put:
+      tags: [Notification channels]
+      summary: Register the browser's push subscription after permission is granted
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [endpoint, keys], properties: { endpoint: { type: string, format: uri }, keys: { type: object, additionalProperties: { type: string } } } } } }
+      responses:
+        '204': { description: Stored (encrypted); channel still needs verification }
+
+  /me/alerts:
+    get:
+      tags: [Alerts]
+      summary: In-app notifications, newest first
+      parameters:
+        - { in: query, name: unread, schema: { type: boolean } }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/NotificationPage' } } } }
+  /me/alerts/{notificationId}/read:
+    post:
+      tags: [Alerts]
+      summary: Mark read
+      parameters: [ { in: path, name: notificationId, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '204': { description: Marked }
+  /me/delivery-history:
+    get:
+      tags: [Alerts]
+      summary: Per-channel delivery status of the caller's reminders (FR-022, US6 AS3)
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/DeliveryHistoryPage' } } } }
+  /notification-health:
+    get:
+      tags: [Alerts]
+      summary: Owner view of channel failures per member (no addresses)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ChannelHealth' } } } } }
+
+  /connector/pending-changes:
+    get:
+      tags: [Connector]
+      summary: Changes proposed by the assistant, awaiting the owner
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PendingChange' } } } } }
+    post:
+      tags: [Connector]
+      summary: Propose a change; takes effect only after the owner confirms (FR-004d)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/PendingChangeCreate' } } }
+      responses:
+        '202': { description: Recorded as pending, content: { application/json: { schema: { $ref: '#/components/schemas/PendingChange' } } } }
+  /connector/pending-changes/{changeId}/confirm:
+    post:
+      tags: [Connector]
+      summary: Owner confirms (runs the same service as the UI; audited)
+      parameters:
+        - { in: path, name: changeId, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '200': { description: Executed, content: { application/json: { schema: { $ref: '#/components/schemas/PendingChange' } } } }
+  /connector/pending-changes/{changeId}/reject:
+    post:
+      tags: [Connector]
+      summary: Owner rejects
+      parameters: [ { in: path, name: changeId, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: Rejected, content: { application/json: { schema: { $ref: '#/components/schemas/PendingChange' } } } }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: sessionid }
+  parameters:
+    Cursor: { in: query, name: cursor, schema: { type: string } }
+    IdempotencyKey: { in: header, name: Idempotency-Key, required: true, schema: { type: string, minLength: 8, maxLength: 128 } }
+    ObligationId: { in: path, name: obligationId, required: true, schema: { type: string, format: uuid } }
+    OccurrenceId: { in: path, name: occurrenceId, required: true, schema: { type: string, format: uuid } }
+    Channel: { in: path, name: channel, required: true, schema: { $ref: '#/components/schemas/ChannelKind' } }
+  responses:
+    Problem:
+      description: Problem details
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code: { type: string, description: 'for example unknown_amount, line_already_allocated, owned_by_other_feature, channel_not_verified, channel_coming_soon, in_app_cannot_be_disabled, coverage_overlap, bill_total_mismatch' }
+        candidates: { type: array, items: { $ref: '#/components/schemas/DuplicateCandidate' } }
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: string, pattern: '^-?\d+(\.\d{1,4})?$' }
+        currency: { type: string, minLength: 3, maxLength: 3 }
+    ObligationKind: { type: string, enum: [bill, emi, card_bill, premium, tax, fee, maintenance, subscription, other] }
+    ObligationSource: { type: string, enum: [manual, ledger_recurring, loan_emi, card_bill, subscription_proposal, document_expiry, bill_email] }
+    ScheduleKind: { type: string, enum: [one_off, weekly, monthly, quarterly, half_yearly, yearly, every_n_months] }
+    PaymentMethod: { type: string, enum: [manual, nach, upi_autopay, card_si] }
+    DisplayStatus: { type: string, enum: [expected, received, paid, partly_paid, paid_in_advance, overdue, waived, cancelled, skipped] }
+    SubscriptionStatus: { type: string, enum: [trial, active, paused, cancelled] }
+    ChannelKind: { type: string, enum: [in_app, email, web_push, telegram, whatsapp, sms] }
+    AlertType: { type: string, enum: [bill_reminder, overdue, low_balance, renewal_trial, subscription, budget, unusual_spending, import_result] }
+    Terms:
+      type: object
+      required: [effective_from, schedule_kind, anchor_date, payment_method, responsible_person_id]
+      properties:
+        effective_from: { type: string, format: date }
+        amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: 'null means the amount varies' }
+        estimate: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        amount_is_fixed: { type: boolean }
+        schedule_kind: { $ref: '#/components/schemas/ScheduleKind' }
+        interval_n: { type: [integer, 'null'], minimum: 1, maximum: 60 }
+        anchor_date: { type: string, format: date }
+        paying_account_id: { type: [string, 'null'], format: uuid }
+        payment_method: { $ref: '#/components/schemas/PaymentMethod' }
+        responsible_person_id: { type: string, format: uuid }
+        reminder_offsets: { type: [array, 'null'], items: { type: integer, minimum: 0, maximum: 60 } }
+    Obligation:
+      type: object
+      required: [id, kind, payee_label, source, state, terms]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/ObligationKind' }
+        payee_label: { type: string }
+        category_id: { type: [string, 'null'], format: uuid }
+        source: { $ref: '#/components/schemas/ObligationSource' }
+        owned_by_other_feature: { type: boolean, description: 'EMI or card bill; status follows the owning feature' }
+        linked: { type: [object, 'null'], properties: { type: { type: string }, id: { type: string, format: uuid } } }
+        property_label: { type: [string, 'null'] }
+        notify_owner_when_overdue: { type: boolean }
+        state: { type: string, enum: [active, ended, archived] }
+        terms: { type: array, items: { $ref: '#/components/schemas/Terms' } }
+        has_subscription: { type: boolean }
+    ObligationCreate:
+      type: object
+      required: [kind, payee_label, terms]
+      properties:
+        kind: { $ref: '#/components/schemas/ObligationKind' }
+        payee_label: { type: string, minLength: 1 }
+        payee_counterparty: { type: string }
+        category_id: { type: string, format: uuid }
+        linked: { type: object, properties: { type: { type: string }, id: { type: string, format: uuid } } }
+        property_label: { type: string }
+        notify_owner_when_overdue: { type: boolean, default: true }
+        confirm_duplicate: { type: boolean, default: false }
+        terms: { $ref: '#/components/schemas/Terms' }
+    ObligationUpdate:
+      type: object
+      properties:
+        payee_label: { type: string }
+        category_id: { type: string, format: uuid }
+        property_label: { type: string }
+        notify_owner_when_overdue: { type: boolean }
+        new_terms: { $ref: '#/components/schemas/Terms' }
+    ObligationPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Obligation' } }
+        next_cursor: { type: [string, 'null'] }
+    OccurrenceSummary:
+      type: object
+      required: [id, obligation_id, payee_label, due_date, status]
+      properties:
+        id: { type: string, format: uuid }
+        obligation_id: { type: string, format: uuid }
+        payee_label: { type: string }
+        due_date: { type: string, format: date }
+        amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: 'null renders as "amount not yet known"' }
+        amount_basis: { type: string, enum: [expected, estimated, received] }
+        recent_range: { type: [object, 'null'], properties: { low: { $ref: '#/components/schemas/Money' }, high: { $ref: '#/components/schemas/Money' } } }
+        status: { $ref: '#/components/schemas/DisplayStatus' }
+        days_overdue: { type: [integer, 'null'] }
+        remainder: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        paying_account_label: { type: [string, 'null'] }
+        payment_method: { $ref: '#/components/schemas/PaymentMethod' }
+        responsible_person_id: { type: string, format: uuid }
+        above_mandate_limit: { type: boolean }
+        paid_in_advance_coverage_id: { type: [string, 'null'], format: uuid }
+    UpcomingPage:
+      type: object
+      required: [items, known_total, unknown_amount_count]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/OccurrenceSummary' } }
+        known_total: { $ref: '#/components/schemas/Money' }
+        unknown_amount_count: { type: integer, description: 'total states it excludes these' }
+        next_cursor: { type: [string, 'null'] }
+    OccurrencePage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/OccurrenceSummary' } }
+        next_cursor: { type: [string, 'null'] }
+    CalendarMonth:
+      type: object
+      required: [month, days]
+      properties:
+        month: { type: string }
+        days: { type: array, items: { type: object, required: [date, occurrences], properties: { date: { type: string, format: date }, occurrences: { type: array, items: { $ref: '#/components/schemas/OccurrenceSummary' } } } } }
+    BillInput:
+      type: object
+      required: [amount_due]
+      properties:
+        document_id: { type: string, format: uuid }
+        bill_number: { type: string }
+        consumer_number: { type: string, writeOnly: true, description: 'stored encrypted; responses return masked only' }
+        period_start: { type: string, format: date }
+        period_end: { type: string, format: date }
+        units_used: { type: string }
+        reading_previous: { type: string }
+        reading_current: { type: string }
+        previous_balance: { $ref: '#/components/schemas/Money' }
+        current_charges: { $ref: '#/components/schemas/Money' }
+        taxes: { $ref: '#/components/schemas/Money' }
+        rebates: { $ref: '#/components/schemas/Money' }
+        late_fees: { $ref: '#/components/schemas/Money' }
+        amount_due: { $ref: '#/components/schemas/Money' }
+        due_date: { type: string, format: date }
+        amount_after_due: { $ref: '#/components/schemas/Money' }
+        components: { type: array, items: { type: object, required: [label, amount, kind], properties: { label: { type: string }, amount: { $ref: '#/components/schemas/Money' }, kind: { type: string, enum: [charge, tax, rebate, fee] } } } }
+        extras: { type: object, additionalProperties: { type: string } }
+    Bill:
+      allOf:
+        - $ref: '#/components/schemas/BillInput'
+        - type: object
+          required: [origin, status]
+          properties:
+            origin: { type: string, enum: [email_reader, manual, assistant] }
+            reader: { type: [string, 'null'] }
+            status: { type: string, enum: [read, needs_review, confirmed] }
+            consumer_number_masked: { type: [string, 'null'] }
+    Match:
+      type: object
+      required: [id, occurrence_id, entry_id, amount, how, state]
+      properties:
+        id: { type: string, format: uuid }
+        occurrence_id: { type: string, format: uuid }
+        entry_id: { type: string, format: uuid }
+        line_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        how: { type: string, enum: [auto, confirmed_proposal, manual, cash_link] }
+        reasons: { type: array, items: { type: string } }
+        state: { type: string, enum: [active, voided] }
+    MatchCreate:
+      type: object
+      required: [entry_id, line_id, amount]
+      properties:
+        entry_id: { type: string, format: uuid }
+        line_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+    MatchProposal:
+      type: object
+      required: [id, occurrence_id, entry_id, line_id, proposed_amount, reasons]
+      properties:
+        id: { type: string, format: uuid }
+        occurrence_id: { type: string, format: uuid }
+        entry_id: { type: string, format: uuid }
+        line_id: { type: string, format: uuid }
+        proposed_amount: { $ref: '#/components/schemas/Money' }
+        reasons: { type: array, items: { type: string } }
+        ambiguity_group: { type: [string, 'null'], format: uuid }
+    MatchProposalPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/MatchProposal' } }
+        next_cursor: { type: [string, 'null'] }
+    PaymentCredit:
+      type: object
+      required: [id, obligation_id, amount, state]
+      properties:
+        id: { type: string, format: uuid }
+        obligation_id: { type: string, format: uuid }
+        payee_label: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        state: { type: string, enum: [open, assigned, dismissed] }
+    OccurrenceDetail:
+      allOf:
+        - $ref: '#/components/schemas/OccurrenceSummary'
+        - type: object
+          properties:
+            bill: { oneOf: [ { $ref: '#/components/schemas/Bill' }, { type: 'null' } ] }
+            matches: { type: array, items: { $ref: '#/components/schemas/Match' } }
+            proposals: { type: array, items: { $ref: '#/components/schemas/MatchProposal' } }
+            coverage: { oneOf: [ { $ref: '#/components/schemas/AdvanceCoverage' }, { type: 'null' } ] }
+            documents: { type: array, items: { type: string, format: uuid } }
+            reminders: { type: array, items: { type: object, properties: { due_at: { type: string, format: date-time }, state: { type: string } } } }
+    AdvanceCoverageCreate:
+      type: object
+      required: [match_id, first_occurrence_id, periods_covered]
+      properties:
+        match_id: { type: string, format: uuid }
+        first_occurrence_id: { type: string, format: uuid }
+        periods_covered: { type: integer, minimum: 2, maximum: 60 }
+        offer_text: { type: string }
+        offer_paid_periods: { type: integer }
+        offer_free_periods: { type: integer }
+    AdvanceCoverage:
+      type: object
+      required: [id, total_paid, periods_covered, effective_per_period, items, state]
+      properties:
+        id: { type: string, format: uuid }
+        total_paid: { $ref: '#/components/schemas/Money' }
+        periods_covered: { type: integer }
+        offer_text: { type: [string, 'null'] }
+        effective_per_period: { $ref: '#/components/schemas/Money' }
+        state: { type: string, enum: [active, voided] }
+        items: { type: array, items: { type: object, properties: { occurrence_id: { type: string, format: uuid }, due_date: { type: string, format: date }, allocated: { $ref: '#/components/schemas/Money' }, is_free_period: { type: boolean } } } }
+    MandateInput:
+      type: object
+      required: [type, paying_account_id, frequency]
+      properties:
+        type: { type: string, enum: [nach, upi_autopay, card_si] }
+        payee_label: { type: string }
+        paying_account_id: { type: string, format: uuid }
+        max_amount: { $ref: '#/components/schemas/Money' }
+        frequency: { $ref: '#/components/schemas/ScheduleKind' }
+        reference: { type: string, writeOnly: true }
+        ended_on: { type: string, format: date }
+    Mandate:
+      allOf:
+        - $ref: '#/components/schemas/MandateInput'
+        - type: object
+          required: [id, state]
+          properties:
+            id: { type: string, format: uuid }
+            state: { type: string, enum: [active, ended] }
+            reference_masked: { type: [string, 'null'] }
+    AutopayCheck:
+      type: object
+      required: [paying_account_id, due_date, amount_due_total, shortfall]
+      properties:
+        paying_account_id: { type: string, format: uuid }
+        due_date: { type: string, format: date }
+        balance: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        balance_as_of: { type: [string, 'null'], format: date }
+        balance_may_be_out_of_date: { type: boolean }
+        amount_due_total: { $ref: '#/components/schemas/Money' }
+        unknown_amount_count: { type: integer }
+        shortfall: { $ref: '#/components/schemas/Money' }
+    SubscriptionCreate:
+      type: object
+      required: [provider, price, terms]
+      properties:
+        proposal_id: { type: string, format: uuid }
+        provider: { type: string }
+        plan: { type: string }
+        price: { $ref: '#/components/schemas/Money' }
+        status: { $ref: '#/components/schemas/SubscriptionStatus' }
+        started_on: { type: string, format: date }
+        trial_ends_on: { type: string, format: date }
+        payment_method_label: { type: string }
+        category_id: { type: string, format: uuid }
+        terms: { $ref: '#/components/schemas/Terms' }
+    SubscriptionUpdate:
+      type: object
+      properties:
+        plan: { type: string }
+        price: { $ref: '#/components/schemas/Money' }
+        status: { $ref: '#/components/schemas/SubscriptionStatus' }
+        cancelled_on: { type: string, format: date }
+        trial_ends_on: { type: string, format: date }
+    Subscription:
+      type: object
+      required: [id, obligation_id, provider, status, price, annualised_cost]
+      properties:
+        id: { type: string, format: uuid }
+        obligation_id: { type: string, format: uuid }
+        provider: { type: string }
+        plan: { type: [string, 'null'] }
+        status: { $ref: '#/components/schemas/SubscriptionStatus' }
+        price: { $ref: '#/components/schemas/Money' }
+        price_history: { type: array, items: { type: object, properties: { effective_from: { type: string, format: date }, price: { $ref: '#/components/schemas/Money' }, source: { type: string } } } }
+        frequency: { $ref: '#/components/schemas/ScheduleKind' }
+        next_renewal: { type: [string, 'null'], format: date }
+        trial_ends_on: { type: [string, 'null'], format: date }
+        cancelled_on: { type: [string, 'null'], format: date }
+        payment_method_label: { type: [string, 'null'] }
+        annualised_cost: { $ref: '#/components/schemas/Money' }
+        open_alerts: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, kind: { type: string, enum: [price_change, charged_after_cancel, renewal_missing] }, detail: { type: string } } } }
+    SubscriptionPage:
+      type: object
+      required: [items, yearly_total]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Subscription' } }
+        yearly_total: { $ref: '#/components/schemas/Money' }
+        next_cursor: { type: [string, 'null'] }
+    DuplicateCandidate:
+      type: object
+      required: [id, obligation_a, obligation_b, reasons]
+      properties:
+        id: { type: string, format: uuid }
+        obligation_a: { type: string, format: uuid }
+        obligation_b: { type: string, format: uuid }
+        reasons: { type: array, items: { type: string } }
+    ReminderRule:
+      type: object
+      required: [scope, offsets_before]
+      properties:
+        scope: { type: string, enum: [household, kind, obligation] }
+        scope_ref: { type: [string, 'null'] }
+        offsets_before: { type: array, items: { type: integer, minimum: 0, maximum: 60 }, example: [7, 2, 0] }
+        overdue_offsets_after: { type: array, items: { type: integer, minimum: 1, maximum: 30 }, example: [1] }
+        annual_renewal_days: { type: [integer, 'null'] }
+        trial_days: { type: [integer, 'null'] }
+    NotificationChannel:
+      type: object
+      required: [channel, availability, enabled, verified, alert_types, include_amounts]
+      properties:
+        channel: { $ref: '#/components/schemas/ChannelKind' }
+        availability: { type: string, enum: [available, coming_soon] }
+        enabled: { type: boolean }
+        verified: { type: boolean }
+        address_hint: { type: [string, 'null'] }
+        include_amounts: { type: boolean }
+        alert_types: { type: array, items: { $ref: '#/components/schemas/AlertType' } }
+        failing: { type: boolean }
+    ChannelUpdate:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        address: { type: string, writeOnly: true }
+        include_amounts: { type: boolean }
+        alert_types: { type: array, items: { $ref: '#/components/schemas/AlertType' } }
+    NotificationSettings:
+      type: object
+      required: [channels, quiet_start, quiet_end]
+      properties:
+        channels: { type: array, items: { $ref: '#/components/schemas/NotificationChannel' } }
+        quiet_start: { type: string }
+        quiet_end: { type: string }
+    VerificationStarted:
+      type: object
+      properties:
+        method: { type: string, enum: [email_link, telegram_code, push_test] }
+        deep_link: { type: [string, 'null'], description: 'Telegram deep link; the code is inside the link, never echoed separately' }
+        expires_at: { type: string, format: date-time }
+    Notification:
+      type: object
+      required: [id, title, body, deep_link, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        body: { type: string }
+        deep_link: { type: string }
+        read: { type: boolean }
+        created_at: { type: string, format: date-time }
+    NotificationPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+        next_cursor: { type: [string, 'null'] }
+    DeliveryHistoryPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              alert_id: { type: string, format: uuid }
+              alert_type: { $ref: '#/components/schemas/AlertType' }
+              channel: { $ref: '#/components/schemas/ChannelKind' }
+              status: { type: string, enum: [queued, sent, delivered, failed, skipped_preference, skipped_unverified, cancelled, deferred_cap] }
+              attempts: { type: integer }
+              at: { type: string, format: date-time }
+              preview: { type: string }
+        next_cursor: { type: [string, 'null'] }
+    ChannelHealth:
+      type: object
+      properties:
+        member_id: { type: string, format: uuid }
+        channel: { $ref: '#/components/schemas/ChannelKind' }
+        consecutive_failures: { type: integer }
+        last_success_at: { type: [string, 'null'], format: date-time }
+    PendingChangeCreate:
+      type: object
+      required: [kind, payload]
+      properties:
+        kind: { type: string, enum: [create_obligation, update_obligation, create_coverage] }
+        payload: { type: object }
+    PendingChange:
+      allOf:
+        - $ref: '#/components/schemas/PendingChangeCreate'
+        - type: object
+          required: [id, state]
+          properties:
+            id: { type: string, format: uuid }
+            state: { type: string, enum: [pending, confirmed, rejected, expired] }
+            result_ref: { type: [string, 'null'], format: uuid }
