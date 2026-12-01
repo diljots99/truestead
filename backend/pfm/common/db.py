@@ -23,6 +23,7 @@ APPEND_ONLY_TABLES = (
     "holding_version",
     "holding_share",
     "statement_event",
+    "transfer_match_event",
 )
 
 

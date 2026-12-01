@@ -1,6 +1,6 @@
 from django.urls import path
 
-from pfm.accounts.api import accounts, institutions, statements
+from pfm.accounts.api import accounts, institutions, settings, statements, transfers
 
 urlpatterns = [
     path("institutions", institutions.InstitutionListView.as_view(), name="institutions"),
@@ -69,4 +69,45 @@ urlpatterns = [
         statements.UnreconcileView.as_view(),
         name="statement-unreconcile",
     ),
+    path("transfer-proposals", transfers.ProposalListView.as_view(), name="transfer-proposals"),
+    path(
+        "transfer-proposals/refresh",
+        transfers.ProposalRefreshView.as_view(),
+        name="transfer-proposals-refresh",
+    ),
+    path(
+        "transfer-proposals/bulk-confirm",
+        transfers.BulkConfirmView.as_view(),
+        name="transfer-proposals-bulk-confirm",
+    ),
+    path(
+        "transfer-proposals/<uuid:proposal_id>/confirm",
+        transfers.ProposalConfirmView.as_view(),
+        name="transfer-proposal-confirm",
+    ),
+    path(
+        "transfer-proposals/<uuid:proposal_id>/dismiss",
+        transfers.ProposalDismissView.as_view(),
+        name="transfer-proposal-dismiss",
+    ),
+    path("transfer-matches", transfers.MatchListView.as_view(), name="transfer-matches"),
+    path(
+        "transfer-matches/<uuid:match_id>/review",
+        transfers.MatchReviewView.as_view(),
+        name="transfer-match-review",
+    ),
+    path(
+        "transfer-matches/<uuid:match_id>/unlink",
+        transfers.MatchUnlinkView.as_view(),
+        name="transfer-match-unlink",
+    ),
+    path(
+        "outside-transfers", transfers.OutsideTransferListView.as_view(), name="outside-transfers"
+    ),
+    path(
+        "outside-transfers/<uuid:entry_id>/classify",
+        transfers.OutsideTransferClassifyView.as_view(),
+        name="outside-transfer-classify",
+    ),
+    path("settings/accounts", settings.AccountSettingsView.as_view(), name="account-settings"),
 ]

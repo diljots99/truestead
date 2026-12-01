@@ -82,6 +82,7 @@ export function RecordForm({
     }
     setBusy(true);
     setProblem(null);
+    const reference = (data.get("reference") as string).trim();
     const { data: entry, error } = await api.POST("/transactions", {
       params: { header: { "Idempotency-Key": key.current } },
       headers: { "X-CSRFToken": csrfToken() },
@@ -90,6 +91,7 @@ export function RecordForm({
         date: String(data.get("date")),
         description: String(data.get("description")),
         amount: { amount, currency: "INR" },
+        ...(reference ? { reference } : {}),
         ...(MOVES.includes(kind)
           ? {
               ...(fromAccount ? { from_account_id: fromAccount } : {}),
@@ -268,6 +270,16 @@ export function RecordForm({
           Note <span className="font-normal text-fg-muted">(optional)</span>
         </label>
         <input id="description" name="description" maxLength={500} className={FIELD} />
+      </div>
+
+      <div className="space-y-1">
+        <label htmlFor="reference" className="block text-sm font-medium">
+          Payment reference <span className="font-normal text-fg-muted">(optional)</span>
+        </label>
+        <input id="reference" name="reference" maxLength={64} className={FIELD} aria-describedby="reference-help" />
+        <p id="reference-help" className="text-sm text-fg-secondary">
+          A UPI, NEFT or cheque number. It helps match the other side of a transfer.
+        </p>
       </div>
 
       <div className="flex flex-wrap gap-3">

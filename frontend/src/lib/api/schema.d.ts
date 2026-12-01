@@ -3871,6 +3871,8 @@ export interface components {
             interest_amount?: components["schemas"]["Money"];
             parts?: components["schemas"]["SplitPart"][];
             original_amount?: components["schemas"]["Money"];
+            /** @description A payment reference such as a UTR, UPI reference or cheque number. Stored normalised (upper case, no separators) and used by F02 to match the two sides of a transfer. */
+            reference?: string | null;
             /** @default true */
             post: boolean;
         };
@@ -4490,6 +4492,11 @@ export interface components {
             reference?: string | null;
             /** @enum {string} */
             current_classification?: "one_sided_transfer" | "income" | "expense";
+            /**
+             * @description Whether money left the account or arrived in it
+             * @enum {string}
+             */
+            direction?: "out" | "in";
         };
         TransferSidePage: components["schemas"]["PageInfo"] & {
             results?: components["schemas"]["TransferSide"][];

@@ -98,6 +98,11 @@ storage) is taken as given and not re-litigated.
   version per line in one transaction with one audit record per line.
 - **Rationale**: The F01 clarification (categories never change posted entries) and FR-008; keeps
   reclassification entries only for moves between account types.
+- **Exception (added by F02, research R8)**: a reclassification between two accounts of the same
+  type is allowed only when both are system accounts (`is_system`). Moving Transfer in transit to
+  Payables to persons for a loan received is the case: both are liabilities. Category changes
+  between income or expense accounts are still made by re-tagging, and a move between two
+  non-system accounts of one type is still refused.
 - **Alternatives considered**: one income/expense ledger account per category (rejected by the
   clarification: recategorising would require reversal entries); a mutable `category_id` column
   (rejected: loses history, breaks locked-period reproducibility).

@@ -17,7 +17,7 @@ from pfm.common.money import Money, MoneyError
 from pfm.common.problems import NotVisible, Problem
 from pfm.identity.application import membership as people
 from pfm.identity.application.membership import Actor
-from pfm.ledger.application import categories, posting
+from pfm.ledger.application import accounts_port, categories, posting
 from pfm.ledger.application.posting import PostingContext
 from pfm.ledger.application.visibility import can_use
 from pfm.ledger.domain.allocator import allocate
@@ -72,6 +72,7 @@ class TransactionRequest:
     interest_amount: Money | None = None
     parts: tuple[SplitPart, ...] = ()
     original_amount: Money | None = None  # foreign-currency spend, kept as reference (FR-039)
+    reference: str | None = None  # a payment reference the owner typed (UTR, cheque number, ...)
 
 
 def _account(actor: Actor, account_id: uuid.UUID | None, role: str) -> LedgerAccount:
@@ -254,6 +255,10 @@ def record(request: TransactionRequest, actor: Actor, ctx: PostingContext) -> Jo
         lines = (replace(lines[0], original_amount=request.original_amount), *lines[1:])
     draft = EntryDraft(request.date, request.description, entry_kind, lines)
     entry = posting.post(draft, ctx) if request.post else posting.save_draft(draft, ctx)
+    if request.reference and request.reference.strip():
+        accounts_port.add_reference(
+            entry.id, "other", request.reference, "owner", ctx.actor.actor_id
+        )
     if request.kind == "split":
         source = CategoryTag.Source.OWNER if actor.is_owner else CategoryTag.Source.MEMBER
         part_lines = list(

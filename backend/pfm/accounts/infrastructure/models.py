@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
@@ -323,3 +324,138 @@ class ClearedMark(TenantOwnedModel):
                 condition=Q(kind="cleared") | Q(reason__isnull=False), name="explained_needs_reason"
             ),
         ]
+
+
+class AccountSettings(TenantOwnedModel):
+    """One row per household: how closely two entries must agree to be proposed as a transfer."""
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    transfer_window_days = models.IntegerField(default=3)
+    fee_tolerance_amount = models.DecimalField(max_digits=19, decimal_places=4, default=500)
+    fee_tolerance_pct = models.DecimalField(max_digits=5, decimal_places=2, default=1)
+    fx_tolerance_pct = models.DecimalField(max_digits=5, decimal_places=2, default=3)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.CharField(max_length=64, default="system")
+
+    class Meta:
+        db_table = "account_settings"
+        constraints = [
+            models.UniqueConstraint(fields=["tenant_id"], name="account_settings_one_per_tenant"),
+            models.CheckConstraint(
+                condition=Q(transfer_window_days__gte=0) & Q(transfer_window_days__lte=10),
+                name="transfer_window_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(fee_tolerance_amount__gte=0)
+                & Q(fee_tolerance_pct__gte=0)
+                & Q(fx_tolerance_pct__gte=0),
+                name="tolerances_not_negative",
+            ),
+        ]
+
+
+class TransferProposal(TenantOwnedModel):
+    """A suggested pairing of two entries as one transfer. Never changes the ledger by itself."""
+
+    class Kind(models.TextChoices):
+        TRANSFER = "transfer"
+        CURRENCY_EXCHANGE = "currency_exchange"
+
+    class State(models.TextChoices):
+        OPEN = "open"
+        CONFIRMED = "confirmed"
+        DISMISSED = "dismissed"
+        STALE = "stale"
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    outflow_line_id = models.UUIDField()  # foreign key to journal_line(id) in the migration
+    inflow_line_id = models.UUIDField()  # foreign key to journal_line(id) in the migration
+    outflow_account = models.ForeignKey(
+        FinancialAccount, on_delete=models.PROTECT, related_name="+"
+    )
+    inflow_account = models.ForeignKey(FinancialAccount, on_delete=models.PROTECT, related_name="+")
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.TRANSFER)
+    fee_difference = models.DecimalField(max_digits=19, decimal_places=4, null=True, blank=True)
+    implied_rate = models.DecimalField(max_digits=20, decimal_places=10, null=True, blank=True)
+    reasons = models.JSONField(default=list)
+    state = models.CharField(max_length=10, choices=State.choices, default=State.OPEN)
+    created_at = models.DateTimeField(auto_now_add=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decided_by = models.CharField(max_length=64, null=True, blank=True)
+
+    class Meta:
+        db_table = "transfer_proposal"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant_id", "outflow_line_id", "inflow_line_id"],
+                name="transfer_proposal_pair",
+            ),
+            models.CheckConstraint(
+                condition=~Q(outflow_account=models.F("inflow_account")),
+                name="transfer_proposal_two_accounts",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["tenant_id", "state"], name="transfer_proposal_state"),
+            models.Index(fields=["tenant_id", "outflow_line_id"], name="transfer_proposal_out"),
+            models.Index(fields=["tenant_id", "inflow_line_id"], name="transfer_proposal_in"),
+        ]
+
+
+class TransferMatch(TenantOwnedModel):
+    """Two entries linked as one transfer, and everything done to link them."""
+
+    class Method(models.TextChoices):
+        AUTO = "auto"
+        PROPOSAL = "proposal"
+        MANUAL = "manual"
+
+    class State(models.TextChoices):
+        LINKED = "linked"
+        UNLINKED = "unlinked"
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    outflow_entry_id = models.UUIDField()  # foreign key to journal_entry(id) in the migration
+    inflow_entry_id = models.UUIDField()  # foreign key to journal_entry(id) in the migration
+    entry_link_id = models.UUIDField()  # foreign key to entry_link(id) in the migration
+    method = models.CharField(max_length=10, choices=Method.choices)
+    kind = models.CharField(
+        max_length=20, choices=TransferProposal.Kind.choices, default=TransferProposal.Kind.TRANSFER
+    )
+    proposal = models.ForeignKey(
+        TransferProposal, null=True, blank=True, on_delete=models.PROTECT, related_name="matches"
+    )
+    fee_entry_id = models.UUIDField(null=True, blank=True)
+    reclassification_entry_ids = ArrayField(models.UUIDField(), default=list)
+    realised_fx_entry_id = models.UUIDField(null=True, blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    state = models.CharField(max_length=10, choices=State.choices, default=State.LINKED)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.CharField(max_length=64)
+
+    class Meta:
+        db_table = "transfer_match"
+        indexes = [
+            models.Index(fields=["tenant_id", "state", "method"], name="transfer_match_list")
+        ]
+
+
+class TransferMatchEvent(TenantOwnedModel):
+    """Append-only history of a match: linked, reviewed, unlinked."""
+
+    class Action(models.TextChoices):
+        LINKED = "linked"
+        REVIEWED = "reviewed"
+        UNLINKED = "unlinked"
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    match = models.ForeignKey(TransferMatch, on_delete=models.PROTECT, related_name="events")
+    action = models.CharField(max_length=10, choices=Action.choices)
+    unlink_entry_link_id = models.UUIDField(null=True, blank=True)
+    fee_reversal_entry_id = models.UUIDField(null=True, blank=True)
+    reason = models.TextField(null=True, blank=True)
+    recorded_at = models.DateTimeField()
+    recorded_by = models.CharField(max_length=64)
+
+    class Meta:
+        db_table = "transfer_match_event"

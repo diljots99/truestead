@@ -100,14 +100,54 @@ def reversal(*, lines: tuple[Line, ...]) -> tuple[Line, ...]:
 
 
 @template("reclassification")
-def reclassification(*, line: Line, to_account: AccountRef) -> tuple[Line, ...]:
-    """The old account takes the opposite side; the new account takes the original side."""
+def reclassification(
+    *,
+    line: Line,
+    to_account: AccountRef,
+    counterparty_person_id: uuid.UUID | None = None,
+) -> tuple[Line, ...]:
+    """The old account takes the opposite side; the new account takes the original side.
+
+    `counterparty_person_id` names the person when the amount moves to Receivables from, or
+    Payables to, persons.
+    """
     if to_account.currency != line.account_currency:
         raise ValueError("The new account must use the line's currency")
     flip = Side.CREDIT if line.side is Side.DEBIT else Side.DEBIT
     return (
         _line(AccountRef(line.account_id, line.account_currency, ""), flip, line.amount),
-        _line(to_account, line.side, line.amount),
+        _line(
+            to_account,
+            line.side,
+            line.amount,
+            counterparty_person_id=counterparty_person_id,
+        ),
+    )
+
+
+@template("fee")
+def fee(
+    *,
+    amount: Money,
+    expense_account: AccountRef,
+    charged_to: AccountRef,
+    category_id: uuid.UUID | None = None,
+    memo: str = "",
+) -> tuple[Line, ...]:
+    """A charge the bank took on top of a transfer: D expense (+ category) / C where it came from.
+
+    `charged_to` is Transfer in transit while linking a transfer, or the deposit account for a
+    premature-closure penalty.
+    """
+    if expense_account.type != "expense":
+        raise ValueError("A fee posts to an expense account")
+    if charged_to.type not in ("asset", "liability"):
+        raise ValueError("A fee is charged to an asset or liability account")
+    if amount.is_zero() or not amount.is_positive():
+        raise ValueError("A fee is a positive amount")
+    return (
+        _line(expense_account, Side.DEBIT, amount, category_id=category_id, memo=memo),
+        _line(charged_to, Side.CREDIT, amount),
     )
 
 

@@ -14,14 +14,24 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Case, DecimalField, F, Sum, Value, When
+from django.db.models import Case, DecimalField, Exists, F, OuterRef, Q, Sum, Value, When
 
+from pfm.audit.application.services import AuditActor
 from pfm.common.clock import get_clock
 from pfm.common.money import Money
 from pfm.common.problems import NotVisible, Problem
+from pfm.identity.application.membership import Actor
+from pfm.ledger.application import categories, corrections, links, posting, reclassification
+from pfm.ledger.application.categorisation import settled_entry_ids
+from pfm.ledger.application.posting import PostingContext
 from pfm.ledger.application.queries import DEBIT_NORMAL
+from pfm.ledger.domain.entries import EntryDraft
+from pfm.ledger.domain.templates import AccountRef, get_template
 from pfm.ledger.infrastructure import repositories
 from pfm.ledger.infrastructure.models import (
+    Category,
+    CategoryTag,
+    EntryLink,
     EntryReference,
     EntryStatus,
     JournalEntry,
@@ -279,3 +289,278 @@ def mark_verified(
         )
         changed += 1
     return changed
+
+
+# ------------------------------------------------------------------ transfers (F02 US3, R8)
+
+TRANSIT = "SYS-TRANSFER-IN-TRANSIT"
+
+
+@dataclass(frozen=True)
+class TransferCandidate:
+    """A posted line on a tracked account that could be one side of an own-account transfer.
+
+    `other_side` says what the entry's other line currently is: `transit` (a one-sided transfer),
+    or `income` or `expense` (money recorded as earned or spent). `other_line_no` is that line,
+    which linking moves to Transfer in transit when it isn't there already.
+    """
+
+    line: PostedLine
+    other_side: str
+    other_line_no: int
+
+    @property
+    def is_outflow(self) -> bool:
+        """Credits leave an asset and also add to a liability, so a credit is money going out."""
+        return self.line.side == "C"
+
+
+def _posted_line(row: JournalLine) -> PostedLine:
+    return PostedLine(
+        line_id=row.id,
+        entry_id=row.entry_id,
+        entry_date=row.entry.entry_date,
+        entry_kind=row.entry.kind,
+        description=row.entry.description,
+        memo=row.memo,
+        side=row.side,
+        amount=Money(row.amount, row.currency),
+        ledger_account_id=row.ledger_account_id,
+    )
+
+
+def transfer_candidates(tracked_ledger_ids: Iterable[uuid.UUID]) -> list[TransferCandidate]:
+    """Unlinked posted lines on tracked accounts that could pair up as an own-account transfer.
+
+    An entry qualifies when it has exactly two lines, one on a tracked account and the other on
+    Transfer in transit or an income or expense account, was not corrected, and is not linked.
+    Reclassifications are followed: an income entry that was moved to transit counts as a
+    one-sided transfer again after it is unlinked.
+    """
+    tracked = set(tracked_ledger_ids)
+    qs = JournalLine.objects.filter(
+        ledger_account_id__in=tracked,
+        entry__state=JournalEntry.State.POSTED,
+        entry__kind__in=("transfer", "income", "expense"),
+    ).select_related("entry")
+    rows = list(qs)
+    entry_ids = {r.entry_id for r in rows}
+    if not entry_ids:
+        return []
+    entry_ids -= settled_entry_ids(entry_ids)
+    linked = _linked_entry_ids(entry_ids)
+    entry_ids -= linked
+    lines_by_entry: dict[uuid.UUID, list[JournalLine]] = {}
+    for row in JournalLine.objects.filter(entry_id__in=entry_ids).select_related("ledger_account"):
+        lines_by_entry.setdefault(row.entry_id, []).append(row)
+    reclass: dict[uuid.UUID, list[uuid.UUID]] = {}
+    for link in EntryLink.objects.filter(
+        to_entry_id__in=entry_ids, link_type=EntryLink.LinkType.RECLASSIFIES
+    ).order_by("id"):
+        reclass.setdefault(link.to_entry_id, []).append(link.from_entry_id)
+    reclass_lines: dict[uuid.UUID, list[JournalLine]] = {}
+    for row in (
+        JournalLine.objects.filter(entry_id__in={r for rs in reclass.values() for r in rs})
+        .select_related("ledger_account")
+        .order_by("line_no")
+    ):
+        reclass_lines.setdefault(row.entry_id, []).append(row)
+    found: list[TransferCandidate] = []
+    for row in sorted(rows, key=lambda r: (r.entry.entry_date, r.entry_id, r.line_no)):
+        if row.entry_id not in entry_ids:
+            continue
+        pair = lines_by_entry[row.entry_id]
+        others = [ln for ln in pair if ln.id != row.id]
+        if len(pair) != 2 or others[0].ledger_account_id in tracked:
+            continue
+        other = others[0]
+        account = other.ledger_account
+        for reclass_id in reclass.get(row.entry_id, []):
+            account = reclass_lines[reclass_id][1].ledger_account  # the new side of a move
+        side = (
+            "transit"
+            if account.code == TRANSIT
+            else account.type
+            if account.type in ("income", "expense")
+            else None
+        )
+        # a one-sided transfer that was classified (a gift, a loan) no longer waits for a partner
+        if side is None or (row.entry.kind == "transfer" and side != "transit"):
+            continue
+        found.append(TransferCandidate(_posted_line(row), side, other.line_no))
+    return found
+
+
+def _linked_entry_ids(entry_ids: set[uuid.UUID]) -> set[uuid.UUID]:
+    undone = EntryLink.objects.filter(unlinks_link_id=OuterRef("pk"))
+    rows = (
+        EntryLink.objects.filter(
+            Q(from_entry_id__in=entry_ids) | Q(to_entry_id__in=entry_ids),
+            link_type=EntryLink.LinkType.TRANSFER_COUNTERPART,
+            unlinks_link__isnull=True,
+        )
+        .filter(~Exists(undone))
+        .values_list("from_entry_id", "to_entry_id")
+    )
+    return {e for pair in rows for e in pair}
+
+
+def entry_descriptions(entry_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, str]:
+    return dict(
+        JournalEntry.objects.filter(id__in=list(entry_ids)).values_list("id", "description")
+    )
+
+
+def is_linked(entry_id: uuid.UUID) -> bool:
+    return links.is_linked(entry_id)
+
+
+def move_to_transit(
+    actor: Actor, entry_id: uuid.UUID, line_no: int, reason: str, ctx: PostingContext
+) -> uuid.UUID:
+    """Reclassify one line of an entry onto Transfer in transit; returns the new entry's id."""
+    entry = _entry(entry_id)
+    transit = repositories.system_account(TRANSIT)
+    moved = reclassification.reclassify(entry, line_no, transit.id, reason, actor, ctx)
+    return moved.id
+
+
+def link_pair(
+    actor: Actor, outflow_entry_id: uuid.UUID, inflow_entry_id: uuid.UUID, audit: AuditActor
+) -> uuid.UUID:
+    """Link the entry that sent money to the one that received it; returns the link id."""
+    link = links.link_entries(_entry(outflow_entry_id), _entry(inflow_entry_id), actor, audit)
+    return link.id
+
+
+def unlink_pair(link_id: uuid.UUID, reason: str, actor: Actor, audit: AuditActor) -> uuid.UUID:
+    link = EntryLink.objects.select_related("from_entry", "to_entry").get(id=link_id)
+    return links.unlink(link, reason, actor, audit).id
+
+
+def default_fee_category_id() -> uuid.UUID | None:
+    """Bank charges > Transfer fees, when the household still has it."""
+    found: uuid.UUID | None = (
+        Category.objects.filter(kind="expense", name="Transfer fees", active=True)
+        .values_list("id", flat=True)
+        .first()
+    )
+    return found
+
+
+def post_transfer_fee(
+    actor: Actor,
+    *,
+    on: dt.date,
+    amount: Money,
+    category_id: uuid.UUID | None,
+    description: str,
+    ctx: PostingContext,
+) -> uuid.UUID:
+    """Post the difference between what left one account and what reached the other as a fee,
+    charged to Transfer in transit so the transit account nets to zero."""
+    category = categories.get_category(category_id) if category_id else None
+    expense = repositories.system_account("SYS-HOUSEHOLD-EXPENSES")
+    transit = repositories.system_account(TRANSIT)
+    if category is not None:
+        categories.check_fits(category, expense.type)
+    lines = get_template("fee")(
+        amount=amount,
+        expense_account=AccountRef(expense.id, expense.currency, expense.type),
+        charged_to=AccountRef(transit.id, transit.currency, transit.type),
+        category_id=category.id if category else None,
+    )
+    entry = posting.post(EntryDraft(on, description, JournalEntry.Kind.EXPENSE, lines), ctx)
+    if category is not None:
+        for line in JournalLine.objects.filter(entry=entry).select_related("ledger_account"):
+            if line.ledger_account.type in categories.CATEGORY_KINDS:
+                categories.tag_line(
+                    line,
+                    category,
+                    source=CategoryTag.Source.OWNER
+                    if actor.is_owner
+                    else CategoryTag.Source.MEMBER,
+                    actor=ctx.actor,
+                )
+    return entry.id
+
+
+def reverse_entry(actor: Actor, entry_id: uuid.UUID, reason: str, ctx: PostingContext) -> uuid.UUID:
+    """Reverse a posted entry with no replacement; returns the reversal's id."""
+    result = corrections.correct(_entry(entry_id), reason, None, actor, ctx)
+    return result.reversal.id
+
+
+def classify_outside_transfer(
+    actor: Actor,
+    entry_id: uuid.UUID,
+    *,
+    to_account_code: str,
+    category_id: uuid.UUID | None,
+    person_id: uuid.UUID | None,
+    reason: str,
+    ctx: PostingContext,
+) -> uuid.UUID:
+    """Move the Transfer-in-transit side of a one-sided transfer to a category, a receivable or a
+    payable. Returns the reclassification entry's id."""
+    entry = _entry(entry_id)
+    transit = repositories.system_account(TRANSIT)
+    line = JournalLine.objects.get(entry=entry, ledger_account_id=transit.id)
+    target = repositories.system_account(to_account_code)
+    category = categories.get_category(category_id) if category_id else None
+    moved = reclassification.reclassify(
+        entry,
+        line.line_no,
+        target.id,
+        reason,
+        actor,
+        ctx,
+        counterparty_person_id=person_id,
+        category=category,
+    )
+    return moved.id
+
+
+def already_classified(entry_id: uuid.UUID) -> bool:
+    """True when the entry's Transfer-in-transit line has been moved elsewhere."""
+    return EntryLink.objects.filter(
+        to_entry_id=entry_id, link_type=EntryLink.LinkType.RECLASSIFIES
+    ).exists()
+
+
+def one_sided_transfers(
+    tracked_ledger_ids: Iterable[uuid.UUID],
+) -> list[TransferCandidate]:
+    """Candidates whose other side is Transfer in transit and that were never reclassified away."""
+    return [
+        c
+        for c in transfer_candidates(tracked_ledger_ids)
+        if c.other_side == "transit" and c.line.entry_kind == "transfer"
+    ]
+
+
+def _entry(entry_id: uuid.UUID) -> JournalEntry:
+    entry: JournalEntry = JournalEntry.objects.get(id=entry_id)
+    return entry
+
+
+def derived_context(audit: AuditActor, reason: str) -> PostingContext:
+    """A posting context for entries the system makes on the owner's behalf (status Derived)."""
+    return PostingContext(
+        actor=audit,
+        source_type=JournalEntry.SourceType.FEATURE,
+        status=EntryStatus.Status.DERIVED,
+        status_reason=reason,
+        relocate_locked=True,
+    )
+
+
+def ledger_accounts_of_entries(
+    entry_ids: Iterable[uuid.UUID], among: Iterable[uuid.UUID]
+) -> dict[uuid.UUID, uuid.UUID]:
+    """For each entry, the ledger account (out of `among`) one of its lines is on."""
+    return dict(
+        JournalLine.objects.filter(
+            entry_id__in=list(entry_ids), ledger_account_id__in=list(among)
+        ).values_list("entry_id", "ledger_account_id")
+    )

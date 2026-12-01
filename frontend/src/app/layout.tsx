@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "@fontsource/ibm-plex-sans/400.css";
 import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
@@ -24,7 +25,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="antialiased">
-        <ShellGate>{children}</ShellGate>
+        {/* the current path is only known per request, so the shell streams in after prerendering */}
+        <Suspense fallback={null}>
+          <ShellGate>{children}</ShellGate>
+        </Suspense>
       </body>
     </html>
   );

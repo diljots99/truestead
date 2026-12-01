@@ -46,6 +46,13 @@ def actor_for(user_id: int) -> Actor:
 
 
 @transaction.atomic
+def owner_actor() -> Actor | None:
+    """The household owner as an Actor, for work the system does on the owner's behalf (such as
+    linking two sides of a transfer that match beyond doubt). None if there is no active owner."""
+    row = Membership.objects.filter(role=Membership.Role.OWNER, active=True).first()
+    return Actor(row.user_id, row.role, row.person_id) if row else None
+
+
 def create_household(name: str, owner_user: Any, owner_name: str) -> Tenant:
     """Create a household with its owner. Bootstraps ledger data through registered hooks."""
     tenant_id = uuid7()

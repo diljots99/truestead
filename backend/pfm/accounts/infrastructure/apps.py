@@ -8,7 +8,7 @@ class Config(AppConfig):
 
     def ready(self) -> None:
         """Composition root: connect this module to the others (they never import it)."""
-        from pfm.accounts.application import break_detection, holdings
+        from pfm.accounts.application import break_detection, holdings, transfer_events
         from pfm.common import events
         from pfm.identity.application import people
         from pfm.ledger.application.events import EntriesPosted
@@ -18,3 +18,5 @@ class Config(AppConfig):
 
         # a posting that changes a reconciled statement's balance flags it, in the same transaction
         events.register(EntriesPosted, break_detection.on_entries_posted)
+        # references are read from narrations as entries are posted, and matching is queued
+        events.register(EntriesPosted, transfer_events.on_entries_posted)

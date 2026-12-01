@@ -22,6 +22,8 @@ from pfm.ledger.application.visibility import can_use
 from pfm.ledger.domain.entries import EntryDraft, Line, Side
 from pfm.ledger.domain.templates import AccountRef, get_template
 from pfm.ledger.infrastructure.models import (
+    Category,
+    CategoryTag,
     EntryLink,
     EntryStatus,
     JournalEntry,
@@ -41,7 +43,10 @@ def _target(actor: Actor, account_id: uuid.UUID, line: JournalLine) -> LedgerAcc
         raise NotVisible("No such account.")
     if account.state != LedgerAccount.State.ACTIVE:
         raise WrongReclassification(f"{account.name} is closed. Choose another account.")
-    if account.type == line.ledger_account.type:
+    # Moving between two accounts of one type is a category change, except between two system
+    # accounts, such as Transfer in transit to Payables to persons for a loan received (F02 R8).
+    both_system = account.is_system and line.ledger_account.is_system
+    if account.type == line.ledger_account.type and not both_system:
         raise WrongReclassification(
             "Both accounts are the same type. To change a category, change the line's category "
             "instead."
@@ -57,7 +62,12 @@ def reclassify(
     reason: str,
     actor: Actor,
     ctx: PostingContext,
+    *,
+    counterparty_person_id: uuid.UUID | None = None,
+    category: Category | None = None,
 ) -> JournalEntry:
+    """Move a line's amount to another account. `category` tags the new line when it lands on an
+    income or expense account; `counterparty_person_id` names the person for a loan."""
     if not reason.strip():
         raise Problem("Say why you are moving this amount.")
     if entry.state != JournalEntry.State.POSTED:
@@ -80,7 +90,9 @@ def reclassify(
     )
     try:
         lines = get_template("reclassification")(
-            line=source, to_account=AccountRef(target.id, target.currency, target.type)
+            line=source,
+            to_account=AccountRef(target.id, target.currency, target.type),
+            counterparty_person_id=counterparty_person_id,
         )
     except ValueError as exc:
         raise WrongReclassification(f"{target.name} doesn't use {row.currency}.") from exc
@@ -102,6 +114,17 @@ def reclassify(
     if tag is not None:  # the old line's category reverses with it, so totals net out
         first = JournalLine.objects.select_related("ledger_account").get(entry=new_entry, line_no=1)
         categories.tag_line(first, tag.category, source=tag.source, actor=ctx.actor)
+    if category is not None:
+        second = JournalLine.objects.select_related("ledger_account").get(
+            entry=new_entry, line_no=2
+        )
+        categories.check_fits(category, target.type)
+        categories.tag_line(
+            second,
+            category,
+            source=CategoryTag.Source.OWNER if actor.is_owner else CategoryTag.Source.MEMBER,
+            actor=ctx.actor,
+        )
     EntryLink.objects.create(
         from_entry=new_entry,
         to_entry=entry,

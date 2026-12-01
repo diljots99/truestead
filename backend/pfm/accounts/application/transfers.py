@@ -1,0 +1,326 @@
+"""TransferMatchingService: propose, and where certain link, own-account transfers (FR-021, R8).
+
+Matching only reads the ledger and writes proposals, so it is safe to run as often as needed:
+proposals are unique per pair of lines, a dismissed pair is never proposed again, and a run twice
+over the same entries changes nothing.
+"""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from dataclasses import dataclass
+from typing import Any
+
+from django.conf import settings as django_settings
+from django.db import connection, transaction
+
+from pfm.accounts.application import balances, candidates, linking
+from pfm.accounts.application import settings as account_settings
+from pfm.accounts.application.errors import OwnerOnly
+from pfm.accounts.domain import matching as m
+from pfm.accounts.infrastructure import repositories
+from pfm.accounts.infrastructure.models import TransferMatch, TransferProposal
+from pfm.audit.application.services import SYSTEM, AuditActor, record_audit
+from pfm.common.clock import get_clock
+from pfm.common.problems import Conflict, NotVisible, Problem
+from pfm.identity.application import membership
+from pfm.identity.application.membership import Actor
+from pfm.ledger.application import accounts_port
+from pfm.ledger.application.visibility import get_visibility
+
+log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class RunResult:
+    proposed: int
+    auto_linked: int
+    stale: int
+
+
+def _lock_household() -> None:
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+            [f"transfer-matching:{membership.current_tenant().id}"],
+        )
+
+
+def run_matching(audit: AuditActor = SYSTEM) -> RunResult:
+    """Find transfers among the household's accounts: link the certain ones, propose the rest."""
+    with transaction.atomic():
+        _lock_household()
+        return _run(audit)
+
+
+def _run(audit: AuditActor) -> RunResult:
+    outflows, inflows = candidates.load()
+    by_line = {c.candidate.line_id: c for c in (*outflows, *inflows)}
+    by_pair = {
+        (o.candidate.line_id, i.candidate.line_id): (o, i) for o in outflows for i in inflows
+    }
+    existing = {(p.outflow_line_id, p.inflow_line_id): p for p in TransferProposal.objects.all()}
+    dismissed = {k for k, p in existing.items() if p.state == TransferProposal.State.DISMISSED}
+    pairings = [
+        p
+        for p in m.pair_all(
+            [o.candidate for o in outflows],
+            [i.candidate for i in inflows],
+            account_settings.match_settings(),
+        )
+        if p.key not in dismissed
+    ]
+    owner = membership.owner_actor()
+    proposed = auto_linked = 0
+    for decision in m.decide(pairings):
+        pairing = decision.pairing
+        out, inn = by_pair[pairing.key]
+        if decision.auto_link and owner is not None:
+            try:
+                with transaction.atomic():
+                    linking.link(owner, audit, out, inn, method="auto")
+                auto_linked += 1
+                continue
+            except Problem as problem:  # fall back to asking the owner
+                log.info("auto-link skipped: %s", problem.detail or problem.title)
+        if _upsert_proposal(existing, decision, out, inn):
+            proposed += 1
+    stale = _mark_stale(set(by_line))
+    return RunResult(proposed, auto_linked, stale)
+
+
+def _upsert_proposal(
+    existing: dict[tuple[uuid.UUID, uuid.UUID], TransferProposal],
+    decision: m.Decision,
+    out: candidates.Loaded,
+    inn: candidates.Loaded,
+) -> bool:
+    """Create the proposal, or refresh an open or stale one. True when a new row was made."""
+    pairing = decision.pairing
+    reasons = [{"code": r.code, "value": r.value} for r in pairing.reasons]
+    fee = pairing.fee_difference.amount if pairing.fee_difference else None
+    row = existing.get(pairing.key)
+    if row is None:
+        TransferProposal.objects.create(
+            outflow_line_id=out.candidate.line_id,
+            inflow_line_id=inn.candidate.line_id,
+            outflow_account=out.account,
+            inflow_account=inn.account,
+            reasons=reasons,
+            fee_difference=fee,
+        )
+        return True
+    if (
+        row.state == TransferProposal.State.CONFIRMED
+        and not TransferMatch.objects.filter(
+            proposal=row, state=TransferMatch.State.LINKED
+        ).exists()
+    ):
+        row.state = (
+            TransferProposal.State.STALE
+        )  # the match was unlinked: the pair may be asked again
+    # dismissed pairs never get here, and a pair with a live link is not a candidate
+    row.state = TransferProposal.State.OPEN
+    row.reasons = reasons
+    row.fee_difference = fee
+    row.save()
+    return False
+
+
+def _mark_stale(candidate_lines: set[uuid.UUID]) -> int:
+    """An open proposal is stale once either line is no longer an unlinked candidate."""
+    stale = [
+        p.id
+        for p in TransferProposal.objects.filter(state=TransferProposal.State.OPEN)
+        if p.outflow_line_id not in candidate_lines or p.inflow_line_id not in candidate_lines
+    ]
+    if stale:
+        TransferProposal.objects.filter(id__in=stale).update(state=TransferProposal.State.STALE)
+    return len(stale)
+
+
+def queue_matching() -> None:
+    """Run matching after the current transaction commits: on a worker if there is one, and
+    inline if the broker is unreachable (matching is advisory, so a miss is only a delay)."""
+    from pfm.accounts.infrastructure import tasks
+
+    tenant_id = membership.current_tenant().id
+
+    def start() -> None:
+        try:
+            if django_settings.CELERY_TASK_ALWAYS_EAGER:
+                tasks.run_transfer_matching(str(tenant_id))
+            else:
+                tasks.run_transfer_matching.delay(str(tenant_id))
+        except Exception:  # a broker outage must never break a posting
+            log.warning("transfer matching could not be queued; the nightly sweep will run it")
+
+    transaction.on_commit(start)
+
+
+# ------------------------------------------------------------------ reading proposals
+
+
+def _visible_accounts(actor: Actor) -> set[uuid.UUID] | None:
+    visible = get_visibility().visible_ids(actor)
+    if visible is None:
+        return None
+    return {a.id for a in repositories.accounts().filter(ledger_account_id__in=visible)}
+
+
+def list_proposals(actor: Actor, state: str) -> list[dict[str, Any]]:
+    if state not in TransferProposal.State.values:
+        raise Problem("State is open, confirmed, dismissed or stale.")
+    rows = TransferProposal.objects.filter(state=state).select_related(
+        "outflow_account", "inflow_account"
+    )
+    seen = _visible_accounts(actor)
+    if seen is not None:
+        rows = rows.filter(outflow_account_id__in=seen, inflow_account_id__in=seen)
+    ordered = list(rows.order_by("-created_at", "id"))
+    if state != TransferProposal.State.OPEN:
+        return [_proposal_json(p, {}, {}, ordered) for p in ordered]
+    outflows, inflows = candidates.load()
+    out = {o.candidate.line_id: o for o in outflows}
+    inn = {i.candidate.line_id: i for i in inflows}
+    return [_proposal_json(p, out, inn, ordered) for p in ordered]
+
+
+def _proposal_json(
+    p: TransferProposal,
+    out: dict[uuid.UUID, candidates.Loaded],
+    inn: dict[uuid.UUID, candidates.Loaded],
+    peers: list[TransferProposal],
+) -> dict[str, Any]:
+    o, i = out.get(p.outflow_line_id), inn.get(p.inflow_line_id)
+    competing = [
+        str(q.id)
+        for q in peers
+        if q.id != p.id
+        and q.state == TransferProposal.State.OPEN
+        and (q.outflow_line_id == p.outflow_line_id or q.inflow_line_id == p.inflow_line_id)
+    ]
+    return {
+        "id": str(p.id),
+        "kind": p.kind,
+        "outflow": candidates.side_json(o) if o else _closed_side(p.outflow_account, "out"),
+        "inflow": candidates.side_json(i) if i else _closed_side(p.inflow_account, "in"),
+        "fee_difference": balances.money_json(_fee(p, o)),
+        "implied_rate": None if p.implied_rate is None else f"{p.implied_rate:f}",
+        "reasons": p.reasons,
+        "competing_proposal_ids": competing,
+        "state": p.state,
+    }
+
+
+def _fee(p: TransferProposal, o: candidates.Loaded | None) -> Any:
+    from pfm.common.money import Money
+
+    if p.fee_difference is None:
+        return None
+    currency = o.candidate.amount.currency if o else "INR"
+    return Money(p.fee_difference, currency)
+
+
+def _closed_side(account: Any, direction: str) -> dict[str, Any]:
+    """A side that is no longer an open candidate (linked or corrected): only its account."""
+    return {
+        "entry_id": None,
+        "journal_line_id": None,
+        "account": {
+            "id": str(account.id),
+            "nickname": account.nickname,
+            "type": account.type,
+            "last4": account.last4,
+        },
+        "entry_date": None,
+        "amount": None,
+        "description": "",
+        "reference": None,
+        "current_classification": "one_sided_transfer",
+        "direction": direction,
+    }
+
+
+def dismiss(actor: Actor, audit: AuditActor, proposal_id: uuid.UUID) -> TransferProposal:
+    if not actor.is_owner:
+        raise OwnerOnly("Ask the household owner to review transfers.")
+    proposal = linking.get_proposal(proposal_id)
+    if proposal.state != TransferProposal.State.OPEN:
+        raise Conflict("This proposal was already handled or is out of date.")
+    proposal.state = TransferProposal.State.DISMISSED
+    proposal.decided_at = get_clock().now()
+    proposal.decided_by = audit.actor_id
+    proposal.save()
+    record_audit(
+        audit,
+        "dismiss",
+        "transfer_proposal",
+        proposal.id,
+        after={
+            "outflow_line_id": str(proposal.outflow_line_id),
+            "inflow_line_id": str(proposal.inflow_line_id),
+        },
+    )
+    return proposal
+
+
+# ------------------------------------------------------------------ reading matches
+
+
+def list_matches(
+    actor: Actor, *, method: str | None, reviewed: bool | None, state: str
+) -> list[dict[str, Any]]:
+    if state not in TransferMatch.State.values:
+        raise Problem("State is linked or unlinked.")
+    if method is not None and method not in TransferMatch.Method.values:
+        raise Problem("Method is auto, proposal or manual.")
+    rows = TransferMatch.objects.filter(state=state)
+    if method:
+        rows = rows.filter(method=method)
+    if reviewed is not None:
+        rows = rows.filter(reviewed_at__isnull=not reviewed)
+    shown = []
+    for row in rows.order_by("-created_at", "-id"):
+        try:
+            shown.append(match_json(actor, row))
+        except NotVisible:  # a transfer between accounts this member can't see stays hidden
+            continue
+    return shown
+
+
+def match_json(actor: Actor | None, match: TransferMatch) -> dict[str, Any]:
+    entries = [match.outflow_entry_id, match.inflow_entry_id]
+    owners = _entry_accounts(entries)
+    seen = _visible_accounts(actor) if actor is not None else None
+    if seen is not None and any(a.id not in seen for a in owners.values()):
+        raise NotVisible("No such transfer.")
+    sides = [
+        candidates.side_json_for_entry(entry_id, owners[entry_id], direction)
+        if entry_id in owners
+        else None
+        for entry_id, direction in zip(entries, ("out", "in"), strict=True)
+    ]
+    return {
+        "id": str(match.id),
+        "method": match.method,
+        "kind": match.kind,
+        "outflow": sides[0],
+        "inflow": sides[1],
+        "fee_entry_id": str(match.fee_entry_id) if match.fee_entry_id else None,
+        "reclassification_entry_ids": [str(i) for i in match.reclassification_entry_ids],
+        "realised_fx_entry_id": str(match.realised_fx_entry_id)
+        if match.realised_fx_entry_id
+        else None,
+        "effective_rate": None,
+        "reviewed_at": match.reviewed_at.isoformat() if match.reviewed_at else None,
+        "state": match.state,
+    }
+
+
+def _entry_accounts(entry_ids: list[uuid.UUID]) -> dict[uuid.UUID, Any]:
+    """The financial account on each entry (the one that is tracked)."""
+    tracked = {a.ledger_account_id: a for a in repositories.accounts()}
+    on = accounts_port.ledger_accounts_of_entries(entry_ids, tracked)
+    return {entry_id: tracked[ledger_id] for entry_id, ledger_id in on.items()}

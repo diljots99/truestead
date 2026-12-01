@@ -84,3 +84,60 @@ def link_counterpart(
         after={"counterpart_entry_id": str(other.id), "link_id": str(link.id)},
     )
     return link
+
+
+@transaction.atomic
+def link_entries(
+    sender: JournalEntry, receiver: JournalEntry, actor: Actor, audit: AuditActor
+) -> EntryLink:
+    """Link the entry that sent money to the entry that received it, whatever their other sides.
+
+    The accounts module reclassifies income or expense sides to Transfer in transit first, so
+    the transit account nets to zero (F02 R8). Nothing is posted here and nothing is edited.
+    """
+    if not actor.is_owner:
+        raise NotVisible("Only the owner can link the two sides of a transfer.")
+    if sender.id == receiver.id:
+        raise NotACounterpart("An entry can't be its own counterpart.")
+    if is_linked(sender.id) or is_linked(receiver.id):
+        raise Conflict("One of these transfers is already linked.")
+    link: EntryLink = EntryLink.objects.create(
+        from_entry=sender,
+        to_entry=receiver,
+        link_type=EntryLink.LinkType.TRANSFER_COUNTERPART,
+        created_by=audit.actor_id,
+    )
+    record_audit(
+        audit,
+        "link_counterpart",
+        "journal_entry",
+        sender.id,
+        after={"counterpart_entry_id": str(receiver.id), "link_id": str(link.id)},
+    )
+    return link
+
+
+@transaction.atomic
+def unlink(link: EntryLink, reason: str, actor: Actor, audit: AuditActor) -> EntryLink:
+    """Undo a counterpart link by appending an unlink row. The link row itself stays."""
+    if not actor.is_owner:
+        raise NotVisible("Only the owner can unlink a transfer.")
+    if not reason.strip():
+        raise Problem("Say why you are unlinking these entries.")
+    if EntryLink.objects.filter(unlinks_link=link).exists():
+        raise Conflict("These entries are already unlinked.")
+    row: EntryLink = EntryLink.objects.create(
+        from_entry=link.from_entry,
+        to_entry=link.to_entry,
+        link_type=EntryLink.LinkType.TRANSFER_COUNTERPART,
+        unlinks_link=link,
+        created_by=audit.actor_id,
+    )
+    record_audit(
+        audit,
+        "unlink_counterpart",
+        "journal_entry",
+        link.from_entry_id,
+        after={"link_id": str(link.id), "unlink_id": str(row.id), "reason": reason},
+    )
+    return row

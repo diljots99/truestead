@@ -1113,6 +1113,7 @@ components:
         description: { type: string }
         reference: { type: [string, 'null'] }
         current_classification: { type: string, enum: [one_sided_transfer, income, expense] }
+        direction: { type: string, enum: [out, in], description: Whether money left the account or arrived in it }
     TransferSidePage:
       allOf:
         - $ref: '#/components/schemas/PageInfo'

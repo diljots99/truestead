@@ -116,20 +116,16 @@ def _apply_one(
         raise Problem("Say why this entry is explained, for example “reversed pair”.")
     kind = ClearedMark.Kind.EXPLAINED if item.mark == "explained" else ClearedMark.Kind.CLEARED
     reason = (item.reason or "").strip() or None
+    if existing is not None and existing.kind == kind and existing.reason == reason:
+        return 0
+    if statement.state == rules.RECONCILED:
+        raise statements.StatementReconciled(
+            "This statement is reconciled. Unreconcile it before changing its marks."
+        )
     if existing is not None:
-        if existing.kind == kind and existing.reason == reason:
-            return 0
-        if statement.state == rules.RECONCILED:
-            raise statements.StatementReconciled(
-                "This statement is reconciled. Unreconcile it before changing its marks."
-            )
         existing.kind, existing.reason = kind, reason
         existing.save()
     else:
-        if statement.state == rules.RECONCILED:
-            raise statements.StatementReconciled(
-                "This statement is reconciled. Unreconcile it before changing its marks."
-            )
         try:
             with transaction.atomic():
                 ClearedMark.objects.create(

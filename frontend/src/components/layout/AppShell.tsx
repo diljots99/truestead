@@ -11,6 +11,7 @@ import {
   NotebookPen,
   PlusCircle,
   Scale,
+  SlidersHorizontal,
   Users,
 } from "lucide-react";
 
@@ -25,6 +26,7 @@ const NAV = [
   { href: "/review", label: "Review", icon: ListChecks },
   { href: "/recurring", label: "Recurring", icon: CalendarClock },
   { href: "/journal", label: "Journal", icon: NotebookPen },
+  { href: "/settings/accounts", label: "Transfer matching", icon: SlidersHorizontal },
   { href: "/settings/periods", label: "Month locking", icon: Lock },
   { href: "/trial-balance", label: "Trial balance", icon: Scale },
 ] as const;

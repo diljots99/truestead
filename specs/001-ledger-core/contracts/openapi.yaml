@@ -717,6 +717,10 @@ components:
         interest_amount: { $ref: '#/components/schemas/Money' }
         parts: { type: array, items: { $ref: '#/components/schemas/SplitPart' } }
         original_amount: { $ref: '#/components/schemas/Money' }
+        reference:
+          type: [string, 'null']
+          maxLength: 64
+          description: A payment reference such as a UTR, UPI reference or cheque number. Stored normalised (upper case, no separators) and used by F02 to match the two sides of a transfer.
         post: { type: boolean, default: true }
     JournalLineInput:
       type: object

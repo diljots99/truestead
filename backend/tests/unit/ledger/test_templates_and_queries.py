@@ -141,3 +141,23 @@ def test_idempotent_does_not_store_server_errors(monkeypatch: Any) -> None:
     view = idempotency.idempotent(lambda self, req: Response({"err": 1}, status=500))
     assert view(None, request).status_code == 500
     assert stored == []
+
+
+def test_fee_template_debits_the_expense_and_credits_where_it_was_charged() -> None:
+    cat = uuid.uuid4()
+    lines = get_template("fee")(
+        amount=Money("10"), expense_account=EXP, charged_to=CARD, category_id=cat, memo="m"
+    )
+    assert [(ln.account_id, ln.side) for ln in lines] == [
+        (EXP.id, Side.DEBIT),
+        (CARD.id, Side.CREDIT),
+    ]
+    assert lines[0].category_id == cat
+    for bad in (
+        {"expense_account": INC, "charged_to": CARD, "amount": Money("10")},
+        {"expense_account": EXP, "charged_to": INC, "amount": Money("10")},
+        {"expense_account": EXP, "charged_to": CARD, "amount": Money("0")},
+        {"expense_account": EXP, "charged_to": CARD, "amount": Money("-1")},
+    ):
+        with pytest.raises(ValueError):
+            get_template("fee")(**bad)

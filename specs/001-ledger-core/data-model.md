@@ -335,5 +335,6 @@ every change ─▶ AuditRecord
 | Opening balance | asset: D account / C opening-balance equity; liability: D opening-balance equity / C account |
 | Reversal | every original line with its side flipped, same date unless the period is locked |
 | Reclassification | C the old account / D the new account, `Derived`, linked to the original |
+| Fee (F02) | D expense account (+ category tag) / C Transfer in transit, or the account it was charged to |
 | Currency exchange | per-currency pairs through the currency-exchange account, rate on both legs |
 | Adjustment / manual journal | owner-supplied balanced lines with a reason |

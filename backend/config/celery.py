@@ -13,6 +13,10 @@ app.conf.beat_schedule = {
         "task": "accounts.verify_reconciled_statements",
         "schedule": 24 * 60 * 60,
     },
+    "accounts-sweep-transfer-matching": {
+        "task": "accounts.sweep_transfer_matching",
+        "schedule": 24 * 60 * 60,
+    },
     "ledger-generate-expected-entries": {
         "task": "ledger.generate_expected_entries",
         "schedule": 24 * 60 * 60,

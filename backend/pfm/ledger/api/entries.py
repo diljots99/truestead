@@ -62,6 +62,9 @@ class TransactionIn(serializers.Serializer):  # type: ignore[type-arg]
     interest_amount = MoneyIn(required=False, allow_null=True)
     original_amount = MoneyIn(required=False, allow_null=True)
     parts = SplitPartIn(many=True, required=False)
+    reference = serializers.CharField(
+        max_length=64, required=False, allow_null=True, allow_blank=True
+    )
 
 
 class LineIn(serializers.Serializer):  # type: ignore[type-arg]
@@ -149,6 +152,7 @@ def transaction_request(
         if data.get("interest_amount")
         else None,
         original_amount=_original(data.get("original_amount")),
+        reference=data.get("reference"),
         parts=tuple(
             transactions.SplitPart(
                 amount=journal.parse_money(p["amount"]["amount"], p["amount"]["currency"]),

@@ -348,7 +348,7 @@ proposed. Confirming links them, and the month's income and expense each fall by
 
 ### Tests for User Story 3
 
-- [ ] T058 [P] [US3] Unit tests for the pairing rule in backend/tests/unit/accounts/test_matching.py (research.md R8):
+- [X] T058 [P] [US3] Unit tests for the pairing rule in backend/tests/unit/accounts/test_matching.py (research.md R8):
   - direction by account nature;
   - the date window;
   - an equal amount, and the fee tolerance as the lower of the amount and percentage limits;
@@ -356,11 +356,11 @@ proposed. Confirming links them, and the month's income and expense each fall by
   - competing candidates are reported;
   - auto-link only for a sole candidate on both sides with the same amount, same currency and same reference;
   - accounts that are not tracked are never candidates.
-- [ ] T059 [P] [US3] Unit tests for reference extraction and normalisation in backend/tests/unit/accounts/test_references.py:
+- [X] T059 [P] [US3] Unit tests for reference extraction and normalisation in backend/tests/unit/accounts/test_references.py:
   - UPI RRN, UTR, IMPS and cheque numbers (cheque only with "chq" or "cheque");
   - non-matching narrations produce nothing.
-- [ ] T060 [P] [US3] Hypothesis property in backend/tests/property/accounts/test_auto_link_safety.py: for random candidate sets, a pair is auto-linked if and only if every auto-link condition holds. Ambiguous sets are never auto-linked (SC-002: 0 incorrect auto-links).
-- [ ] T061 [P] [US3] Contract tests for these endpoints and the optional `reference` field on F01 `POST /transactions` in backend/tests/contract/test_transfers_us3.py:
+- [X] T060 [P] [US3] Hypothesis property in backend/tests/property/accounts/test_auto_link_safety.py: for random candidate sets, a pair is auto-linked if and only if every auto-link condition holds. Ambiguous sets are never auto-linked (SC-002: 0 incorrect auto-links).
+- [X] T061 [P] [US3] Contract tests for these endpoints and the optional `reference` field on F01 `POST /transactions` in backend/tests/contract/test_transfers_us3.py:
   - `/transfer-proposals`, `/transfer-proposals/refresh`, `/transfer-proposals/bulk-confirm`
   - `/transfer-proposals/{id}/confirm`, `/transfer-proposals/{id}/dismiss`
   - `/transfer-matches` (list, manual link), `/transfer-matches/{id}/review`, `/transfer-matches/{id}/unlink`
@@ -368,7 +368,7 @@ proposed. Confirming links them, and the month's income and expense each fall by
   - `/outside-transfers`, `/outside-transfers/{entryId}/classify` (requires an Idempotency-Key)
 
   Assert that `/transfer-matches/{id}/unlink` requires an Idempotency-Key, because it posts the fee reversal (Principle VIII). A repeat with the same key reverses nothing twice.
-- [ ] T062 [P] [US3] Integration tests in backend/tests/integration/accounts/test_us3_transfers.py:
+- [X] T062 [P] [US3] Integration tests in backend/tests/integration/accounts/test_us3_transfers.py:
   - US3 scenarios 1–7;
   - a fee difference posts a "Transfer fees" expense;
   - unlinking reverses the fee entry and keeps the reclassifications;
@@ -381,28 +381,28 @@ proposed. Confirming links them, and the month's income and expense each fall by
 
 ### Implementation for User Story 3
 
-- [ ] T063 [US3] Add these models with tenant_id NOT NULL and RLS in backend/pfm/accounts/infrastructure/models.py and backend/pfm/accounts/infrastructure/migrations/0006_transfers.py:
+- [X] T063 [US3] Add these models with tenant_id NOT NULL and RLS in backend/pfm/accounts/infrastructure/models.py and backend/pfm/accounts/infrastructure/migrations/0006_transfers.py:
   - AccountSettings (data-model.md AccountSettings.transfer_window_days, AccountSettings.fee_tolerance_amount, AccountSettings.fee_tolerance_pct, AccountSettings.fx_tolerance_pct), one row per tenant;
   - TransferProposal (data-model.md TransferProposal.outflow_line_id, TransferProposal.inflow_line_id, TransferProposal.outflow_account_id, TransferProposal.inflow_account_id, TransferProposal.kind, TransferProposal.fee_difference, TransferProposal.implied_rate, TransferProposal.reasons, TransferProposal.state), unique on the line pair;
   - TransferMatch (data-model.md TransferMatch.outflow_entry_id, TransferMatch.inflow_entry_id, TransferMatch.entry_link_id, TransferMatch.method, TransferMatch.kind, TransferMatch.proposal_id, TransferMatch.fee_entry_id, TransferMatch.reclassification_entry_ids, TransferMatch.realised_fx_entry_id, TransferMatch.reviewed_at, TransferMatch.state);
   - TransferMatchEvent (data-model.md TransferMatchEvent.action, TransferMatchEvent.unlink_entry_link_id, TransferMatchEvent.fee_reversal_entry_id), append-only.
-- [ ] T064 [US3] Add the `fee` posting template in backend/pfm/ledger/domain/templates.py. Add unlink support to F01 counterpart links in backend/pfm/ledger/application/links.py: append an EntryLink row with data-model.md EntryLink.unlinks_link_id, and a "current link" query (data-model.md "Posting templates used"). Add the `fee` template to the "Posting templates" table in specs/001-ledger-core/data-model.md.
-- [ ] T065 [US3] Add an optional `reference` to F01 `POST /transactions`, stored as an owner-sourced EntryReference. Update specs/001-ledger-core/contracts/openapi.yaml `TransactionCreate`, backend/pfm/ledger/application/transactions.py and backend/pfm/ledger/api/entries.py.
-- [ ] T066 [P] [US3] Implement the pure matching domain in backend/pfm/accounts/domain/matching.py (pairing, reasons, competing sets, the auto-link decision) and reference extraction and normalisation in backend/pfm/accounts/domain/references.py (research.md R8)
-- [ ] T067 [US3] Implement `SettingsService` and `GET/PUT /settings/accounts` (owner-only, audited) in backend/pfm/accounts/application/settings.py and backend/pfm/accounts/api/settings.py (research.md R18)
-- [ ] T068 [US3] Implement `TransferMatchingService` in backend/pfm/accounts/application/transfers.py:
+- [X] T064 [US3] Add the `fee` posting template in backend/pfm/ledger/domain/templates.py. Add unlink support to F01 counterpart links in backend/pfm/ledger/application/links.py: append an EntryLink row with data-model.md EntryLink.unlinks_link_id, and a "current link" query (data-model.md "Posting templates used"). Add the `fee` template to the "Posting templates" table in specs/001-ledger-core/data-model.md.
+- [X] T065 [US3] Add an optional `reference` to F01 `POST /transactions`, stored as an owner-sourced EntryReference. Update specs/001-ledger-core/contracts/openapi.yaml `TransactionCreate`, backend/pfm/ledger/application/transactions.py and backend/pfm/ledger/api/entries.py.
+- [X] T066 [P] [US3] Implement the pure matching domain in backend/pfm/accounts/domain/matching.py (pairing, reasons, competing sets, the auto-link decision) and reference extraction and normalisation in backend/pfm/accounts/domain/references.py (research.md R8)
+- [X] T067 [US3] Implement `SettingsService` and `GET/PUT /settings/accounts` (owner-only, audited) in backend/pfm/accounts/application/settings.py and backend/pfm/accounts/api/settings.py (research.md R18)
+- [X] T068 [US3] Implement `TransferMatchingService` in backend/pfm/accounts/application/transfers.py:
   - load candidates through `accounts_port`;
   - create proposals idempotently;
   - auto-link under the R8 rule;
   - skip dismissed pairs;
   - mark proposals stale when either line is linked elsewhere.
-- [ ] T069 [US3] Implement `TransferLinkService` in backend/pfm/accounts/application/linking.py. Each of confirm, bulk confirm (≤ 200, each atomic, per-item outcome), manual link, review, unlink (reason required) and dismiss runs in its own transaction. Linking:
+- [X] T069 [US3] Implement `TransferLinkService` in backend/pfm/accounts/application/linking.py. Each of confirm, bulk confirm (≤ 200, each atomic, per-item outcome), manual link, review, unlink (reason required) and dismiss runs in its own transaction. Linking:
   - reclassifies income or expense sides to Transfer in transit through the F01 reclassification service;
   - posts the fee difference with the `fee` template;
   - creates the ledger link and the TransferMatch;
   - writes the audit record.
   Unlink reverses the fee entry and appends the unlink rows.
-- [ ] T070 [US3] Implement `OutsideTransferService` in backend/pfm/accounts/application/outside_transfers.py (research.md R8, "Money to or from untracked accounts"):
+- [X] T070 [US3] Implement `OutsideTransferService` in backend/pfm/accounts/application/outside_transfers.py (research.md R8, "Money to or from untracked accounts"):
   - list one-sided transfers on tracked accounts that have no open proposal and no link;
   - classify them as gift_given, expense, gift_received, income, loan_given or loan_received through the F01 reclassification service, moving the Transfer-in-transit side to the chosen category or to Receivables or Payables from persons, with the counterparty person;
   - refuse while a proposal is open on the entry;
@@ -411,11 +411,11 @@ proposed. Confirming links them, and the month's income and expense each fall by
   Narrow the F01 same-type rule in backend/pfm/ledger/application/reclassification.py: a move between two accounts of the same type is allowed only when both are system accounts. This is needed for loan_received (Transfer in transit → Payables to persons, both liabilities; research.md R8). Record the exception in specs/001-ledger-core/research.md R6. Extend F01's corrections tests so a same-type move between non-system accounts is still refused.
 
   Also implement `GET /outside-transfers` and `POST /outside-transfers/{entryId}/classify` in backend/pfm/accounts/api/outside_transfers.py.
-- [ ] T071 [US3] Register an `EntriesPosted` handler that extracts references into EntryReference and queues the matching Celery task with `on_commit`. Add a nightly sweep task. Files: backend/pfm/accounts/application/transfer_events.py, backend/pfm/accounts/infrastructure/tasks.py and backend/pfm/accounts/infrastructure/apps.py.
-- [ ] T072 [US3] Implement the `/transfer-proposals*` and `/transfer-matches*` endpoints from contracts/openapi.yaml in backend/pfm/accounts/api/transfers.py
-- [ ] T073 [P] [US3] Frontend: a transfers page with tabs for Proposals (reasons, competing proposals, bulk confirm), Auto-linked for review (keep or unlink), Outside transfers (choose gift, loan, expense or income, with a category or person) and Linked, plus a manual link dialog, in frontend/src/app/transfers/page.tsx. Add an optional reference field to frontend/src/components/ledger/RecordForm.tsx.
-- [ ] T074 [P] [US3] Frontend: an owner-only matching settings page (matching window in days, fee tolerance as an amount and a percentage, currency-exchange tolerance), using design-system Form layout and Input, with each setting explained in plain language, in frontend/src/app/settings/accounts/page.tsx
-- [ ] T075 [P] [US3] Vitest tests in frontend/tests/unit/accounts/transfers.test.tsx and frontend/tests/unit/accounts/settings.test.tsx:
+- [X] T071 [US3] Register an `EntriesPosted` handler that extracts references into EntryReference and queues the matching Celery task with `on_commit`. Add a nightly sweep task. Files: backend/pfm/accounts/application/transfer_events.py, backend/pfm/accounts/infrastructure/tasks.py and backend/pfm/accounts/infrastructure/apps.py.
+- [X] T072 [US3] Implement the `/transfer-proposals*` and `/transfer-matches*` endpoints from contracts/openapi.yaml in backend/pfm/accounts/api/transfers.py
+- [X] T073 [P] [US3] Frontend: a transfers page with tabs for Proposals (reasons, competing proposals, bulk confirm), Auto-linked for review (keep or unlink), Outside transfers (choose gift, loan, expense or income, with a category or person) and Linked, plus a manual link dialog, in frontend/src/app/transfers/page.tsx. Add an optional reference field to frontend/src/components/ledger/RecordForm.tsx.
+- [X] T074 [P] [US3] Frontend: an owner-only matching settings page (matching window in days, fee tolerance as an amount and a percentage, currency-exchange tolerance), using design-system Form layout and Input, with each setting explained in plain language, in frontend/src/app/settings/accounts/page.tsx
+- [X] T075 [P] [US3] Vitest tests in frontend/tests/unit/accounts/transfers.test.tsx and frontend/tests/unit/accounts/settings.test.tsx:
   - transfers page: reasons render as text, competing proposals are flagged, bulk confirm shows per-item outcomes;
   - outside-transfer classification: a category is required for gift, expense or income, and a person for a loan;
   - settings page: validation of the range 0–10 days, and members see the settings read-only.

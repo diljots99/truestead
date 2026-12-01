@@ -71,3 +71,18 @@ def register(owner_client: APIClient, folks: dict[str, Any]) -> Any:
         return post(owner_client, "/financial-accounts", payload(folks, **overrides))
 
     return go
+
+
+@pytest.fixture
+def pair(register: Any) -> dict[str, Any]:
+    """Two tracked savings accounts: HDFC Savings (₹50,000) and SBI Savings (₹1,000)."""
+    hdfc = register(nickname="HDFC Savings", opening_balance=inr("50000.00")).json()
+    sbi = register(
+        nickname="SBI Savings", institution_code="SBI", last4="5678", opening_balance=inr("1000.00")
+    ).json()
+    return {
+        "hdfc": hdfc,
+        "sbi": sbi,
+        "out": hdfc["ledger_account_id"],
+        "in": sbi["ledger_account_id"],
+    }

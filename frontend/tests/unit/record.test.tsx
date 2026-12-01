@@ -97,6 +97,16 @@ describe("RecordForm", () => {
     });
   });
 
+  it("sends a payment reference only when one is typed", async () => {
+    POST.mockResolvedValue({ data: { id: "e3" } });
+    renderForm();
+    await userEvent.type(screen.getByLabelText("Amount"), "10");
+    await userEvent.type(screen.getByLabelText(/Payment reference/), " UTR 7788 ");
+    await userEvent.click(screen.getByRole("button", { name: "Record money out" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/entries/e3"));
+    expect(POST.mock.calls[0][1].body.reference).toBe("UTR 7788");
+  });
+
   it("saves income as a draft into the chosen account", async () => {
     POST.mockResolvedValue({ data: { id: "e2" } });
     renderForm();
