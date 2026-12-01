@@ -1,0 +1,1054 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Tax Planner (F14)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F14 tax endpoints (Principle VIII). The implementation's
+    drf-spectacular schema MUST match this file; CI diffs them.
+    Conventions: money is {amount: decimal string, currency: ISO 4217}; dates are ISO 8601;
+    list endpoints use cursor pagination; every POST that creates a record requires an
+    Idempotency-Key header; errors use application/problem+json (RFC 9457).
+    Every estimate-bearing response carries `label` (the estimate statement), `assessment_year`,
+    `rule_set` (version, hash, approval state) and a `status` on each figure. No endpoint files a
+    return, pays tax or contacts the tax portal (FR-021). No endpoint has a delete for snapshots,
+    approvals or imports. Safe POSTs (no side effects) are marked `x-side-effects: none`.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Years
+  - name: Profiles
+  - name: Estimates
+  - name: Deductions
+  - name: Payments
+  - name: AdvanceTax
+  - name: AIS
+  - name: WhatIf
+  - name: Packs
+  - name: RuleSets
+  - name: Planning
+
+paths:
+  /tax/years:
+    get:
+      tags: [Years]
+      summary: Financial years with their rule-set state (which years can be estimated)
+      responses:
+        '200':
+          description: Years
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/YearStatus' }
+
+  /tax/people/{personId}/profile:
+    parameters: [ { $ref: '#/components/parameters/PersonId' } ]
+    get:
+      tags: [Profiles]
+      summary: Tax profile (PAN masked)
+      responses:
+        '200': { description: Profile, content: { application/json: { schema: { $ref: '#/components/schemas/TaxProfile' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [Profiles]
+      summary: Set the profile (creates a new effective-dated version)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/TaxProfileWrite' } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/TaxProfile' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /tax/people/{personId}/owner-entries:
+    parameters: [ { $ref: '#/components/parameters/PersonId' }, { $ref: '#/components/parameters/Year' } ]
+    get:
+      tags: [Profiles]
+      summary: Owner-entered figures for the year (salary gross, other income, losses, landlord)
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/OwnerEntryPage' } } } }
+    post:
+      tags: [Profiles]
+      summary: Add or supersede an owner-entered figure
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/OwnerEntryWrite' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/OwnerEntry' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /tax/people/{personId}/estimate:
+    parameters: [ { $ref: '#/components/parameters/PersonId' }, { $ref: '#/components/parameters/Year' } ]
+    get:
+      tags: [Estimates]
+      summary: Live estimate under both regimes (computed on read)
+      description: |
+        Returns 409 `no-approved-rule-set` (with a link to draft one) when the year has no
+        owner-approved rule set; no figures are produced in that case (FR-020).
+      parameters:
+        - in: query
+          name: as_of
+          schema: { type: string, format: date }
+          description: Basis date for the actual-to-date and projected split; defaults to today.
+      responses:
+        '200': { description: Estimate, content: { application/json: { schema: { $ref: '#/components/schemas/Estimate' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /tax/people/{personId}/estimate/lines/{lineId}/sources:
+    parameters:
+      - $ref: '#/components/parameters/PersonId'
+      - $ref: '#/components/parameters/Year'
+      - { in: path, name: lineId, required: true, schema: { type: string } }
+    get:
+      tags: [Estimates]
+      summary: Drill-down — the transactions, documents or holdings behind a figure
+      responses:
+        '200': { description: Sources, content: { application/json: { schema: { $ref: '#/components/schemas/SourceList' } } } }
+
+  /tax/people/{personId}/snapshots:
+    parameters: [ { $ref: '#/components/parameters/PersonId' } ]
+    get:
+      tags: [Estimates]
+      summary: Saved estimates
+      parameters: [ { $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/YearOptional' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/SnapshotPage' } } } }
+    post:
+      tags: [Estimates]
+      summary: Save a snapshot of the current estimate
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/SnapshotCreate' } } }
+      responses:
+        '201': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/Snapshot' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /tax/snapshots/{snapshotId}:
+    parameters: [ { $ref: '#/components/parameters/SnapshotId' } ]
+    get:
+      tags: [Estimates]
+      summary: A saved estimate exactly as computed, with the rule-set version it used
+      responses:
+        '200': { description: Snapshot, content: { application/json: { schema: { $ref: '#/components/schemas/Snapshot' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /tax/snapshots/{snapshotId}/refresh-preview:
+    parameters: [ { $ref: '#/components/parameters/SnapshotId' } ]
+    get:
+      tags: [Estimates]
+      summary: Whether a newer approved rule-set version exists, and what changed
+      responses:
+        '200': { description: Preview, content: { application/json: { schema: { $ref: '#/components/schemas/RefreshPreview' } } } }
+
+  /tax/snapshots/{snapshotId}/refresh:
+    parameters: [ { $ref: '#/components/parameters/SnapshotId' } ]
+    post:
+      tags: [Estimates]
+      summary: Create a new snapshot using the newer rule-set version (the old one is kept)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '201': { description: New snapshot, content: { application/json: { schema: { $ref: '#/components/schemas/Snapshot' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /tax/people/{personId}/deductions:
+    parameters: [ { $ref: '#/components/parameters/PersonId' }, { $ref: '#/components/parameters/Year' } ]
+    get:
+      tags: [Deductions]
+      summary: Deductions by section — items, limit, allowed, excess and remaining room
+      responses:
+        '200': { description: Sections, content: { application/json: { schema: { $ref: '#/components/schemas/DeductionSections' } } } }
+
+  /tax/people/{personId}/deductions/classify:
+    parameters: [ { $ref: '#/components/parameters/PersonId' }, { $ref: '#/components/parameters/Year' } ]
+    post:
+      tags: [Deductions]
+      summary: Confirm or reject a "possibly eligible" payment
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ClassifyRequest' } } }
+      responses:
+        '200': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/DeductionSections' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /tax/people/{personId}/paid:
+    parameters: [ { $ref: '#/components/parameters/PersonId' }, { $ref: '#/components/parameters/Year' } ]
+    get:
+      tags: [Payments]
+      summary: Tax paid so far (TDS by source, advance tax, self-assessment) against the estimate
+      responses:
+        '200': { description: Paid, content: { application/json: { schema: { $ref: '#/components/schemas/TaxPaid' } } } }
+
+  /tax/people/{personId}/payments:
+    parameters: [ { $ref: '#/components/parameters/PersonId' }, { $ref: '#/components/parameters/Year' } ]
+    post:
+      tags: [Payments]
+      summary: Classify a ledger transaction as a tax payment and optionally attach its challan
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/TaxPaymentCreate' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/TaxPayment' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /tax/people/{personId}/advance-tax:
+    parameters: [ { $ref: '#/components/parameters/PersonId' }, { $ref: '#/components/parameters/Year' } ]
+    get:
+      tags: [AdvanceTax]
+      summary: Advance-tax schedule with due, paid and shortfall (empty with a reason if under the threshold)
+      responses:
+        '200': { description: Schedule, content: { application/json: { schema: { $ref: '#/components/schemas/AdvanceTaxSchedule' } } } }
+    post:
+      tags: [AdvanceTax]
+      summary: Create or refresh the instalment obligations (idempotent per instalment)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '200': { description: Schedule with obligation references, content: { application/json: { schema: { $ref: '#/components/schemas/AdvanceTaxSchedule' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /tax/people/{personId}/ais-imports:
+    parameters: [ { $ref: '#/components/parameters/PersonId' } ]
+    get:
+      tags: [AIS]
+      summary: AIS and 26AS imports
+      parameters: [ { $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/YearOptional' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/AisImportPage' } } } }
+    post:
+      tags: [AIS]
+      summary: Read an AIS or 26AS document already stored in the vault
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AisImportCreate' } } }
+      responses:
+        '201': { description: Imported, content: { application/json: { schema: { $ref: '#/components/schemas/AisImport' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /tax/ais-imports/{importId}/reconciliation:
+    parameters: [ { $ref: '#/components/parameters/ImportId' } ]
+    get:
+      tags: [AIS]
+      summary: Matched, differing and missing items, plus platform items absent from the document
+      parameters:
+        - { in: query, name: status, schema: { type: string, enum: [matched, differs, missing_in_platform, platform_only, unexplained] } }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200': { description: Reconciliation, content: { application/json: { schema: { $ref: '#/components/schemas/Reconciliation' } } } }
+
+  /tax/ais-items/{itemId}/note:
+    parameters: [ { $ref: '#/components/parameters/ItemId' } ]
+    post:
+      tags: [AIS]
+      summary: Mark a mismatch explained (with a note) or reopen it
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AisNoteCreate' } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/AisItem' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /tax/people/{personId}/what-ifs:
+    parameters: [ { $ref: '#/components/parameters/PersonId' }, { $ref: '#/components/parameters/Year' } ]
+    post:
+      tags: [WhatIf]
+      summary: Compute the effect of hypothetical deductions or income (no records change)
+      x-side-effects: none
+      description: |
+        Stateless. Takes hypothetical items, returns both regimes with and without them, the delta
+        per regime, whether the lower regime changes, and the part of each item that has no effect
+        because it exceeds a section limit. Labelled a scenario. It writes nothing; contract tests
+        assert no table changes.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/WhatIfRequest' } } }
+      responses:
+        '200': { description: Result, content: { application/json: { schema: { $ref: '#/components/schemas/WhatIfResult' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /tax/people/{personId}/packs:
+    parameters: [ { $ref: '#/components/parameters/PersonId' } ]
+    get:
+      tags: [Packs]
+      summary: Exported summary packs
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/PackPage' } } } }
+    post:
+      tags: [Packs]
+      summary: Build a summary pack (Excel and PDF); requires re-authentication
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - { in: header, name: X-Reauth-Token, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/PackCreate' } } }
+      responses:
+        '202': { description: Queued, content: { application/json: { schema: { $ref: '#/components/schemas/Pack' } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /tax/packs/{packId}:
+    parameters: [ { $ref: '#/components/parameters/PackId' } ]
+    get:
+      tags: [Packs]
+      summary: Pack status and vault document ids (download through the vault)
+      responses:
+        '200': { description: Pack, content: { application/json: { schema: { $ref: '#/components/schemas/Pack' } } } }
+
+  /tax/rule-sets:
+    get:
+      tags: [RuleSets]
+      summary: Rule-set versions, per assessment year, with this household's approval state
+      parameters: [ { $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/YearOptional' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/RuleSetPage' } } } }
+
+  /tax/rule-sets/{ruleSetId}:
+    parameters: [ { $ref: '#/components/parameters/RuleSetId' } ]
+    get:
+      tags: [RuleSets]
+      summary: One version, with sources and worked examples
+      responses:
+        '200': { description: Rule set, content: { application/json: { schema: { $ref: '#/components/schemas/RuleSet' } } } }
+
+  /tax/rule-sets/{ruleSetId}/diff:
+    parameters: [ { $ref: '#/components/parameters/RuleSetId' } ]
+    get:
+      tags: [RuleSets]
+      summary: What changed against the previous version or the same rules of another year
+      parameters:
+        - { in: query, name: against, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Diff, content: { application/json: { schema: { $ref: '#/components/schemas/RuleSetDiff' } } } }
+
+  /tax/rule-set-drafts:
+    get:
+      tags: [RuleSets]
+      summary: Drafts
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/DraftPage' } } } }
+    post:
+      tags: [RuleSets]
+      summary: Submit a drafted rule set (the assistant's connector is a client of this endpoint)
+      description: |
+        The body is data only and is validated against the rule-set schema. Nothing is used for
+        estimates until the owner approves it. (Open question OQ-2 in research.md.)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/DraftCreate' } } }
+      responses:
+        '201': { description: Draft with its check report, content: { application/json: { schema: { $ref: '#/components/schemas/Draft' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /tax/rule-set-drafts/{draftId}/check:
+    parameters: [ { $ref: '#/components/parameters/DraftId' } ]
+    post:
+      tags: [RuleSets]
+      summary: Re-run the schema, source and worked-example checks
+      x-side-effects: updates the draft's check report only
+      responses:
+        '200': { description: Report, content: { application/json: { schema: { $ref: '#/components/schemas/Draft' } } } }
+
+  /tax/rule-set-drafts/{draftId}/approve:
+    parameters: [ { $ref: '#/components/parameters/DraftId' } ]
+    post:
+      tags: [RuleSets]
+      summary: Owner approves a draft that passed its checks; publishes it as a new version
+      description: Owner only; requires re-authentication. Fails with 409 unless the checks passed on the same content hash.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - { in: header, name: X-Reauth-Token, required: true, schema: { type: string } }
+      responses:
+        '201': { description: Published and approved, content: { application/json: { schema: { $ref: '#/components/schemas/RuleSet' } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /tax/rule-sets/{ruleSetId}/revoke-approval:
+    parameters: [ { $ref: '#/components/parameters/RuleSetId' } ]
+    post:
+      tags: [RuleSets]
+      summary: Owner withdraws this household's approval (the year then has no estimate)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - { in: header, name: X-Reauth-Token, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Revoked, content: { application/json: { schema: { $ref: '#/components/schemas/RuleSet' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /tax/rule-sets/{ruleSetId}/ca-verifications:
+    parameters: [ { $ref: '#/components/parameters/RuleSetId' } ]
+    post:
+      tags: [RuleSets]
+      summary: Record that a chartered accountant verified this version (optional; who, when)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CaVerificationCreate' } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/CaVerification' } } } }
+
+  /tax/people/{personId}/planning-facts:
+    parameters: [ { $ref: '#/components/parameters/PersonId' }, { $ref: '#/components/parameters/Year' } ]
+    get:
+      tags: [Planning]
+      summary: Regime, marginal rate and remaining room per section (for the EMI optimizer)
+      responses:
+        '200': { description: Facts, content: { application/json: { schema: { $ref: '#/components/schemas/PlanningFacts' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: sessionid }
+
+  parameters:
+    IdempotencyKey: { in: header, name: Idempotency-Key, required: true, schema: { type: string, minLength: 8, maxLength: 128 } }
+    Cursor: { in: query, name: cursor, schema: { type: string } }
+    PersonId: { in: path, name: personId, required: true, schema: { type: string, format: uuid } }
+    Year:
+      in: query
+      name: financial_year
+      required: true
+      description: Starting calendar year of the financial year (2026 = FY 2026-27).
+      schema: { type: integer }
+    YearOptional: { in: query, name: financial_year, schema: { type: integer } }
+    SnapshotId: { in: path, name: snapshotId, required: true, schema: { type: string, format: uuid } }
+    ImportId: { in: path, name: importId, required: true, schema: { type: string, format: uuid } }
+    ItemId: { in: path, name: itemId, required: true, schema: { type: string, format: uuid } }
+    PackId: { in: path, name: packId, required: true, schema: { type: string, format: uuid } }
+    RuleSetId: { in: path, name: ruleSetId, required: true, schema: { type: string, format: uuid } }
+    DraftId: { in: path, name: draftId, required: true, schema: { type: string, format: uuid } }
+
+  responses:
+    Problem:
+      description: Problem details (RFC 9457)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          description: e.g. no-approved-rule-set, reauth-required, checks-not-passed, needs-confirmation, tie-out-failed
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        links: { type: array, items: { type: object, properties: { rel: { type: string }, href: { type: string } } } }
+
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: string, pattern: '^-?[0-9]+(\.[0-9]{1,4})?$' }
+        currency: { type: string, minLength: 3, maxLength: 3 }
+
+    FactStatus: { type: string, enum: [verified, derived, inferred, owner_entered, unknown] }
+    Regime: { type: string, enum: [old, new] }
+
+    SourceRef:
+      type: object
+      required: [module, kind, id]
+      properties:
+        module: { type: string }
+        kind: { type: string }
+        id: { type: string }
+        label: { type: string }
+
+    SourceList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/SourceRef' } }
+
+    YearStatus:
+      type: object
+      required: [financial_year, assessment_year, estimable]
+      properties:
+        financial_year: { type: integer }
+        assessment_year: { type: string, example: 2027-28 }
+        estimable: { type: boolean }
+        rule_set_id: { type: [string, 'null'], format: uuid }
+        approval_state: { type: string, enum: [none, owner_approved, owner_approved_ca_verified, revoked] }
+        reason: { type: [string, 'null'] }
+
+    TaxProfile:
+      type: object
+      required: [person_id, residential_status, interest_basis, valid_from]
+      properties:
+        person_id: { type: string, format: uuid }
+        date_of_birth: { type: [string, 'null'], format: date }
+        residential_status: { type: string, enum: [resident, other] }
+        pan_masked: { type: [string, 'null'], example: XXXXXX234F }
+        interest_basis: { type: string, enum: [receipt, accrual] }
+        valid_from: { type: string, format: date }
+
+    TaxProfileWrite:
+      type: object
+      required: [residential_status, interest_basis]
+      properties:
+        date_of_birth: { type: [string, 'null'], format: date }
+        residential_status: { type: string, enum: [resident, other] }
+        pan: { type: [string, 'null'], writeOnly: true }
+        interest_basis: { type: string, enum: [receipt, accrual] }
+
+    OwnerEntryKind:
+      type: string
+      enum: [gross_salary, other_income, business_income, loss_carry_forward, exemption_input, rent_paid, landlord, foreign_flag_note]
+
+    OwnerEntry:
+      type: object
+      required: [id, kind, label]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/OwnerEntryKind' }
+        label: { type: string }
+        amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        attrs: { type: object, additionalProperties: true }
+        landlord_pan_masked: { type: [string, 'null'] }
+        status: { $ref: '#/components/schemas/FactStatus' }
+
+    OwnerEntryWrite:
+      type: object
+      required: [kind, label]
+      properties:
+        kind: { $ref: '#/components/schemas/OwnerEntryKind' }
+        label: { type: string }
+        amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        attrs: { type: object, additionalProperties: true }
+        landlord_pan: { type: [string, 'null'], writeOnly: true }
+        supersedes_id: { type: [string, 'null'], format: uuid }
+        deleted: { type: boolean, default: false }
+
+    OwnerEntryPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/OwnerEntry' } }
+        next_cursor: { type: [string, 'null'] }
+
+    RuleSetRef:
+      type: object
+      required: [id, assessment_year, version, content_hash, approval_state]
+      properties:
+        id: { type: string, format: uuid }
+        assessment_year: { type: string }
+        version: { type: integer }
+        content_hash: { type: string }
+        approval_state:
+          type: string
+          enum: [owner_approved, owner_approved_ca_verified]
+          description: Shown as "rules approved by owner, not CA-verified" or "also CA-verified".
+
+    Line:
+      type: object
+      required: [id, label, section, amount, status]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        section: { type: string, description: Section id, shown with its plain name }
+        section_name: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        actual_to_date: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        projected: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        status: { $ref: '#/components/schemas/FactStatus' }
+        provisional: { type: boolean }
+        available: { type: boolean, description: false renders "not available" in this regime }
+        source_count: { type: integer }
+
+    RegimeComputation:
+      type: object
+      required: [regime, gross_total_income, taxable_income, tax_before_rebate, rebate, surcharge, cess, total_tax, heads, deductions]
+      properties:
+        regime: { $ref: '#/components/schemas/Regime' }
+        heads:
+          type: array
+          items:
+            type: object
+            required: [head, total, lines]
+            properties:
+              head: { type: string, enum: [salary, house_property, capital_gains, other_sources, business] }
+              total: { $ref: '#/components/schemas/Money' }
+              lines: { type: array, items: { $ref: '#/components/schemas/Line' } }
+        gross_total_income: { $ref: '#/components/schemas/Money' }
+        deductions: { type: array, items: { $ref: '#/components/schemas/Line' } }
+        taxable_income: { $ref: '#/components/schemas/Money' }
+        tax_before_rebate: { $ref: '#/components/schemas/Money' }
+        rebate: { $ref: '#/components/schemas/Money' }
+        surcharge: { $ref: '#/components/schemas/Money' }
+        cess: { $ref: '#/components/schemas/Money' }
+        total_tax: { $ref: '#/components/schemas/Money' }
+        sections_applied: { type: array, items: { type: string } }
+
+    Estimate:
+      type: object
+      required: [person_id, financial_year, assessment_year, label, rule_set, old, new, comparison, basis_date]
+      properties:
+        person_id: { type: string, format: uuid }
+        financial_year: { type: integer }
+        assessment_year: { type: string }
+        label:
+          type: string
+          description: Fixed statement that this is an estimate and the chartered accountant's view governs.
+        rule_set: { $ref: '#/components/schemas/RuleSetRef' }
+        basis_date: { type: string, format: date }
+        provisional_reasons: { type: array, items: { type: string } }
+        needs_confirmation: { type: array, items: { $ref: '#/components/schemas/Flag' } }
+        flags_for_ca: { type: array, items: { $ref: '#/components/schemas/Flag' } }
+        old: { $ref: '#/components/schemas/RegimeComputation' }
+        new: { $ref: '#/components/schemas/RegimeComputation' }
+        comparison:
+          type: object
+          required: [lower_regime, difference]
+          properties:
+            lower_regime: { $ref: '#/components/schemas/Regime' }
+            difference: { $ref: '#/components/schemas/Money' }
+        paid_so_far: { $ref: '#/components/schemas/Money' }
+        remaining_or_refund: { $ref: '#/components/schemas/Money' }
+        expected_refund: { type: boolean }
+
+    Flag:
+      type: object
+      required: [kind, message]
+      properties:
+        kind: { type: string, enum: [clubbing, foreign_income, foreign_asset_report, joint_share_unknown, missing_landlord_pan, interest_certificate_difference, residential_status, other] }
+        message: { type: string }
+        source_refs: { type: array, items: { $ref: '#/components/schemas/SourceRef' } }
+
+    SnapshotCreate:
+      type: object
+      required: [financial_year]
+      properties:
+        financial_year: { type: integer }
+        label: { type: [string, 'null'] }
+        as_of: { type: string, format: date }
+
+    Snapshot:
+      type: object
+      required: [id, person_id, financial_year, created_at, estimate, engine_version, reproduces]
+      properties:
+        id: { type: string, format: uuid }
+        person_id: { type: string, format: uuid }
+        financial_year: { type: integer }
+        label: { type: [string, 'null'] }
+        created_at: { type: string, format: date-time }
+        supersedes_id: { type: [string, 'null'], format: uuid }
+        engine_version: { type: string }
+        reproduces: { type: boolean, description: Result of the latest reproduction check }
+        estimate: { $ref: '#/components/schemas/Estimate' }
+
+    SnapshotPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Snapshot' } }
+        next_cursor: { type: [string, 'null'] }
+
+    RefreshPreview:
+      type: object
+      required: [available]
+      properties:
+        available: { type: boolean }
+        newer_rule_set: { oneOf: [ { $ref: '#/components/schemas/RuleSetRef' }, { type: 'null' } ] }
+        change_summary: { type: [string, 'null'] }
+        effect_on_total: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+
+    DeductionItem:
+      type: object
+      required: [source_ref, label, amount, state]
+      properties:
+        source_ref: { $ref: '#/components/schemas/SourceRef' }
+        label: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        state: { type: string, enum: [counted, possibly_eligible, rejected] }
+        status: { $ref: '#/components/schemas/FactStatus' }
+
+    DeductionSection:
+      type: object
+      required: [section, name, regimes, claimed, allowed, excess, items]
+      properties:
+        section: { type: string }
+        name: { type: string }
+        regimes: { type: array, items: { $ref: '#/components/schemas/Regime' } }
+        limit: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        claimed: { $ref: '#/components/schemas/Money' }
+        allowed: { $ref: '#/components/schemas/Money' }
+        excess: { $ref: '#/components/schemas/Money', description: Shown as not deductible }
+        room: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        items: { type: array, items: { $ref: '#/components/schemas/DeductionItem' } }
+
+    DeductionSections:
+      type: object
+      required: [items, rule_set]
+      properties:
+        rule_set: { $ref: '#/components/schemas/RuleSetRef' }
+        items: { type: array, items: { $ref: '#/components/schemas/DeductionSection' } }
+
+    ClassifyRequest:
+      type: object
+      required: [source_ref, decision]
+      properties:
+        source_ref: { $ref: '#/components/schemas/SourceRef' }
+        decision: { type: string, enum: [confirmed, rejected] }
+        section: { type: [string, 'null'], description: Required when confirmed }
+        note: { type: [string, 'null'] }
+
+    TaxPaidLine:
+      type: object
+      required: [kind, source_label, amount, source_refs]
+      properties:
+        kind: { type: string, enum: [tds_salary, tds_interest, tds_dividend, tds_other, advance_tax, self_assessment] }
+        source_label: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        status: { $ref: '#/components/schemas/FactStatus' }
+        source_refs: { type: array, items: { $ref: '#/components/schemas/SourceRef' } }
+
+    TaxPaid:
+      type: object
+      required: [lines, total_paid, estimated_liability, remaining_or_refund, label]
+      properties:
+        lines: { type: array, items: { $ref: '#/components/schemas/TaxPaidLine' } }
+        total_paid: { $ref: '#/components/schemas/Money' }
+        estimated_liability: { $ref: '#/components/schemas/Money' }
+        regime_used: { $ref: '#/components/schemas/Regime' }
+        remaining_or_refund: { $ref: '#/components/schemas/Money' }
+        is_refund: { type: boolean }
+        label: { type: string }
+
+    TaxPaymentCreate:
+      type: object
+      required: [kind, ledger_entry_ref]
+      properties:
+        kind: { type: string, enum: [advance_tax, self_assessment, tds_other] }
+        ledger_entry_ref: { $ref: '#/components/schemas/SourceRef' }
+        challan_document_id: { type: [string, 'null'], format: uuid }
+        instalment_id: { type: [string, 'null'], format: uuid }
+
+    TaxPayment:
+      allOf:
+        - $ref: '#/components/schemas/TaxPaymentCreate'
+        - type: object
+          required: [id, amount]
+          properties:
+            id: { type: string, format: uuid }
+            amount: { $ref: '#/components/schemas/Money' }
+
+    Instalment:
+      type: object
+      required: [id, sequence, due_date, cumulative_percent, cumulative_due, paid, shortfall]
+      properties:
+        id: { type: string, format: uuid }
+        sequence: { type: integer }
+        due_date: { type: string, format: date }
+        cumulative_percent: { type: string }
+        cumulative_due: { $ref: '#/components/schemas/Money' }
+        paid: { $ref: '#/components/schemas/Money' }
+        shortfall: { $ref: '#/components/schemas/Money' }
+        past_due: { type: boolean }
+        interest_estimate: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: Only when the rule set defines one; labelled estimate }
+        obligation_ref: { oneOf: [ { $ref: '#/components/schemas/SourceRef' }, { type: 'null' } ] }
+
+    AdvanceTaxSchedule:
+      type: object
+      required: [applies, label]
+      properties:
+        applies: { type: boolean }
+        reason: { type: [string, 'null'], description: Why no schedule (under the rule set's threshold) }
+        label: { type: string }
+        instalments: { type: array, items: { $ref: '#/components/schemas/Instalment' } }
+
+    AisImportCreate:
+      type: object
+      required: [document_id, kind, financial_year]
+      properties:
+        document_id: { type: string, format: uuid }
+        kind: { type: string, enum: [ais, form_26as] }
+        financial_year: { type: integer }
+
+    AisImport:
+      type: object
+      required: [id, kind, financial_year, status, document_id]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [ais, form_26as] }
+        financial_year: { type: integer }
+        document_id: { type: string, format: uuid }
+        reader: { type: string }
+        status: { type: string, enum: [read, needs_review, failed] }
+        item_count: { type: integer }
+        counts:
+          type: object
+          properties:
+            matched: { type: integer }
+            differs: { type: integer }
+            missing_in_platform: { type: integer }
+            platform_only: { type: integer }
+            unexplained: { type: integer }
+
+    AisImportPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AisImport' } }
+        next_cursor: { type: [string, 'null'] }
+
+    AisItem:
+      type: object
+      required: [id, category, source_name, reported_amount, match_status, explained]
+      properties:
+        id: { type: string, format: uuid }
+        category: { type: string }
+        source_name: { type: string }
+        period_from: { type: string, format: date }
+        period_to: { type: string, format: date }
+        reported_amount: { $ref: '#/components/schemas/Money' }
+        reported_tds: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        match_status: { type: string, enum: [matched, differs, missing_in_platform] }
+        platform_amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        matched_fact_ref: { oneOf: [ { $ref: '#/components/schemas/SourceRef' }, { type: 'null' } ] }
+        suggestion: { type: [string, 'null'] }
+        explained: { type: boolean }
+        note: { type: [string, 'null'] }
+
+    PlatformOnlyItem:
+      type: object
+      required: [fact_ref, label, amount]
+      properties:
+        fact_ref: { $ref: '#/components/schemas/SourceRef' }
+        label: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+
+    Reconciliation:
+      type: object
+      required: [items, platform_only]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AisItem' } }
+        platform_only: { type: array, items: { $ref: '#/components/schemas/PlatformOnlyItem' } }
+        next_cursor: { type: [string, 'null'] }
+
+    AisNoteCreate:
+      type: object
+      required: [state]
+      properties:
+        state: { type: string, enum: [explained, reopened] }
+        note: { type: [string, 'null'], description: Required when explained }
+        linked_fact_ref: { oneOf: [ { $ref: '#/components/schemas/SourceRef' }, { type: 'null' } ] }
+
+    WhatIfItem:
+      type: object
+      required: [kind, amount]
+      properties:
+        kind: { type: string, enum: [deduction, income, exemption] }
+        section: { type: [string, 'null'], description: Section id for deductions }
+        label: { type: [string, 'null'] }
+        amount: { $ref: '#/components/schemas/Money' }
+
+    WhatIfRequest:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, minItems: 1, maxItems: 50, items: { $ref: '#/components/schemas/WhatIfItem' } }
+        as_of: { type: string, format: date }
+
+    WhatIfRegimeDelta:
+      type: object
+      required: [regime, base_tax, scenario_tax, change]
+      properties:
+        regime: { $ref: '#/components/schemas/Regime' }
+        base_tax: { $ref: '#/components/schemas/Money' }
+        scenario_tax: { $ref: '#/components/schemas/Money' }
+        change: { $ref: '#/components/schemas/Money' }
+        unavailable_items: { type: array, items: { type: string }, description: Items with no effect in this regime }
+
+    WhatIfResult:
+      type: object
+      required: [scenario_label, rule_set, regimes, lower_regime_base, lower_regime_scenario, lower_regime_changed]
+      properties:
+        scenario_label: { type: string, description: States this is a scenario and not a recommendation }
+        rule_set: { $ref: '#/components/schemas/RuleSetRef' }
+        regimes: { type: array, items: { $ref: '#/components/schemas/WhatIfRegimeDelta' } }
+        lower_regime_base: { $ref: '#/components/schemas/Regime' }
+        lower_regime_scenario: { $ref: '#/components/schemas/Regime' }
+        lower_regime_changed: { type: boolean }
+        no_benefit:
+          type: array
+          items:
+            type: object
+            required: [label, amount]
+            properties:
+              label: { type: string }
+              amount: { $ref: '#/components/schemas/Money' }
+              reason: { type: string, description: e.g. exceeds the section limit }
+
+    PackCreate:
+      type: object
+      required: [financial_year]
+      properties:
+        financial_year: { type: integer }
+        snapshot_id: { type: [string, 'null'], format: uuid }
+        as_of: { type: string, format: date }
+        include_full_pan: { type: boolean, default: false }
+
+    Pack:
+      type: object
+      required: [id, financial_year, status, pan_mode]
+      properties:
+        id: { type: string, format: uuid }
+        financial_year: { type: integer }
+        status: { type: string, enum: [queued, building, ready, failed] }
+        pan_mode: { type: string, enum: [masked, full] }
+        xlsx_document_id: { type: [string, 'null'], format: uuid }
+        pdf_document_id: { type: [string, 'null'], format: uuid }
+        built_at: { type: [string, 'null'], format: date-time }
+        failure_reason: { type: [string, 'null'] }
+
+    PackPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Pack' } }
+        next_cursor: { type: [string, 'null'] }
+
+    RuleSet:
+      type: object
+      required: [id, assessment_year, version, content_hash, published_at, approval_state, change_summary]
+      properties:
+        id: { type: string, format: uuid }
+        assessment_year: { type: string }
+        version: { type: integer }
+        content_hash: { type: string }
+        published_at: { type: string, format: date-time }
+        change_summary: { type: string }
+        approval_state: { type: string, enum: [none, owner_approved, owner_approved_ca_verified, revoked] }
+        approved_at: { type: [string, 'null'], format: date-time }
+        ca_verifications: { type: array, items: { $ref: '#/components/schemas/CaVerification' } }
+        sources: { type: object, additionalProperties: { type: array, items: { type: object, properties: { url: { type: string }, reference: { type: string } } } } }
+        content: { type: object, additionalProperties: true, description: The rule-set document (see data-model.md) }
+
+    RuleSetPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/RuleSet' } }
+        next_cursor: { type: [string, 'null'] }
+
+    RuleSetDiff:
+      type: object
+      required: [changes]
+      properties:
+        against: { type: [string, 'null'], format: uuid }
+        changes:
+          type: array
+          items:
+            type: object
+            required: [rule_id, change]
+            properties:
+              rule_id: { type: string }
+              change: { type: string, enum: [added, removed, changed] }
+              before: { type: ['string', 'null'] }
+              after: { type: ['string', 'null'] }
+
+    DraftCreate:
+      type: object
+      required: [assessment_year, content]
+      properties:
+        assessment_year: { type: integer }
+        content: { type: object, additionalProperties: true }
+
+    ExampleResult:
+      type: object
+      required: [name, passed]
+      properties:
+        name: { type: string }
+        passed: { type: boolean }
+        differences:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              expected: { type: string }
+              actual: { type: string }
+
+    Draft:
+      type: object
+      required: [id, assessment_year, status, content_hash]
+      properties:
+        id: { type: string, format: uuid }
+        assessment_year: { type: integer }
+        status: { type: string, enum: [submitted, invalid, checked_failed, checked_passed, published, withdrawn] }
+        content_hash: { type: string }
+        schema_errors: { type: array, items: { type: string } }
+        rules_without_source: { type: array, items: { type: string } }
+        examples: { type: array, items: { $ref: '#/components/schemas/ExampleResult' } }
+        passing_note:
+          type: string
+          description: States that passing examples shows internal consistency, not legal correctness.
+        published_version_id: { type: [string, 'null'], format: uuid }
+
+    DraftPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Draft' } }
+        next_cursor: { type: [string, 'null'] }
+
+    CaVerificationCreate:
+      type: object
+      required: [verifier_name, verified_on]
+      properties:
+        verifier_name: { type: string }
+        verified_on: { type: string, format: date }
+        note: { type: [string, 'null'] }
+
+    CaVerification:
+      allOf:
+        - $ref: '#/components/schemas/CaVerificationCreate'
+        - type: object
+          required: [id, rule_set_id]
+          properties:
+            id: { type: string, format: uuid }
+            rule_set_id: { type: string, format: uuid }
+
+    PlanningFacts:
+      type: object
+      required: [regime, marginal_rate, sections, rule_set, label]
+      properties:
+        regime: { $ref: '#/components/schemas/Regime', description: The lower-tax regime for this year }
+        marginal_rate: { type: string, description: Decimal fraction including surcharge and cess }
+        sections:
+          type: array
+          items:
+            type: object
+            required: [section, regimes, room]
+            properties:
+              section: { type: string }
+              regimes: { type: array, items: { $ref: '#/components/schemas/Regime' } }
+              room: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        rule_set: { $ref: '#/components/schemas/RuleSetRef' }
+        label: { type: string }
