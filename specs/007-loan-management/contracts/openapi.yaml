@@ -1,0 +1,1099 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Loan Management (F05)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F05 endpoints (Principle VIII). The implementation's
+    drf-spectacular schema MUST match this file together with the F01 and F02 contracts; CI diffs them.
+    Shared components (Money, Problem, FactStatus, Cursor, Idempotency-Key) come from the F01 contract by
+    reference and are not redefined.
+    Conventions: money is {amount: decimal string, currency: ISO 4217}; rates and percentages are decimal
+    strings; dates are ISO 8601; list endpoints use cursor pagination; every POST that creates a financial
+    record requires an Idempotency-Key header; errors use application/problem+json (RFC 9457).
+    Projections and calculator results are never facts: every such response carries kind
+    "projection" or "estimate" and an assumptions list (FR-016, FR-017, FR-021). Calculator endpoints
+    create nothing and need no Idempotency-Key.
+    Security: no field in this API accepts or returns a password, PIN, CVV or OTP. Loan numbers are
+    accepted on create and returned only as last4, and in full only by reveal-number (FR-030). Nothing here
+    initiates a payment, prepayment or foreclosure (FR-028).
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Loans
+  - name: Terms
+  - name: Disbursals
+  - name: Repayments
+  - name: Charges
+  - name: Statements
+  - name: Schedule
+  - name: Calculators
+  - name: GoldLoans
+  - name: PrivateLoans
+  - name: Refinancing
+  - name: Tax
+  - name: Settings
+
+paths:
+  /loans:
+    get:
+      tags: [Loans]
+      summary: List loans (and card EMIs read-only) with outstanding, status, rate, EMI and next due date
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/AsOf'
+        - $ref: '#/components/parameters/Basis'
+        - { in: query, name: kind, schema: { $ref: '#/components/schemas/LoanKind' } }
+        - in: query
+          name: lifecycle
+          description: Default excludes closed and refinanced loans
+          schema: { type: array, items: { $ref: '#/components/schemas/LoanLifecycle' } }
+      responses:
+        '200': { description: Page of loans with totals, content: { application/json: { schema: { $ref: '#/components/schemas/LoanPage' } } } }
+    post:
+      tags: [Loans]
+      summary: Record a loan with its terms and, optionally, its current outstanding principal
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LoanCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Loan' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /loans/totals:
+    get:
+      tags: [Loans]
+      summary: Total outstanding principal today or on a future date (a projection when future)
+      parameters:
+        - $ref: '#/components/parameters/AsOf'
+        - $ref: '#/components/parameters/Basis'
+      responses:
+        '200': { description: Totals, content: { application/json: { schema: { $ref: '#/components/schemas/LoanTotals' } } } }
+
+  /loans/{loanId}:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    get:
+      tags: [Loans]
+      summary: One loan with derived figures and status
+      parameters: [ { $ref: '#/components/parameters/AsOf' } ]
+      responses:
+        '200': { description: The loan, content: { application/json: { schema: { $ref: '#/components/schemas/Loan' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Loans]
+      summary: Change non-term details (lender, repaying account, charge rules, purpose, limits); term changes use /terms
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LoanUpdate' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Loan' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /loans/{loanId}/reveal-number:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    post:
+      tags: [Loans]
+      summary: Reveal the full loan number (recent re-authentication required; audited; rate-limited)
+      responses:
+        '200':
+          description: Full number, Cache-Control no-store
+          content: { application/json: { schema: { type: object, required: [number], properties: { number: { type: string } } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+
+  /loans/{loanId}/close:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    post:
+      tags: [Loans]
+      summary: Close a loan; refused unless outstanding principal is exactly zero
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: false, content: { application/json: { schema: { type: object, properties: { closed_on: { type: string, format: date }, reason: { type: string } } } } } }
+      responses:
+        '200': { description: Closed, content: { application/json: { schema: { $ref: '#/components/schemas/Loan' } } } }
+        '409': { description: 'outstanding_not_zero, with the remaining amount', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /loans/{loanId}/terms:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    get:
+      tags: [Terms]
+      summary: Effective-dated history of rate, EMI, tenure and term changes
+      responses:
+        '200': { description: Versions, newest first, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TermVersion' } } } } }
+    post:
+      tags: [Terms]
+      summary: Record a rate, EMI, tenure or moratorium change from a date; past facts are never altered (FR-015)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TermVersionCreate' } } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/TermVersion' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /loans/{loanId}/disbursals:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    get:
+      tags: [Disbursals]
+      summary: List disbursals (drawdowns for a credit line)
+      responses:
+        '200': { description: Disbursals, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Disbursal' } } } } }
+    post:
+      tags: [Disbursals]
+      summary: Record a disbursal to the owner's account, to a seller or to close another loan
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DisbursalCreate' } } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/Disbursal' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /loans/{loanId}/repayments:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    get:
+      tags: [Repayments]
+      summary: List repayments with principal, interest, charges and split status
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/RepaymentPage' } } } }
+    post:
+      tags: [Repayments]
+      summary: Match a bank entry (or record a new payment) to the loan and split it (FR-006)
+      description: |
+        With `entry_id` the existing bank debit is reclassified into principal, interest and charges
+        (research R4). Without it, a payment is posted from `from_financial_account_id`, or from an
+        untracked payer when `payer_untracked` is true. If `split` is omitted the split is computed
+        from the schedule and marked Derived; if given, it is the lender's figure.
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RepaymentCreate' } } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/Repayment' } } } }
+        '409': { description: 'entry_already_matched', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+        '422': { description: 'split_does_not_add_up', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /loans/{loanId}/repayments/{repaymentId}/correct-split:
+    parameters: [ { $ref: '#/components/parameters/LoanId' }, { $ref: '#/components/parameters/RepaymentId' } ]
+    post:
+      tags: [Repayments]
+      summary: Correct a split by reclassification (never an edit)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SplitCorrection' } } } }
+      responses:
+        '201': { description: Corrected; the new repayment row supersedes the old, content: { application/json: { schema: { $ref: '#/components/schemas/Repayment' } } } }
+
+  /loans/{loanId}/expected-emis:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    get:
+      tags: [Repayments]
+      summary: Expected EMIs with status upcoming, paid, bounced or overdue (derived from matches)
+      parameters:
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Expected EMIs, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ExpectedEmi' } } } } }
+
+  /loans/{loanId}/charges:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    get:
+      tags: [Charges]
+      summary: Charges and the loan's total cost of charges
+      responses:
+        '200': { description: Charges, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/LoanCharge' } } } } }
+    post:
+      tags: [Charges]
+      summary: Record a processing fee, bounce charge, penal interest, prepayment or foreclosure charge
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LoanChargeCreate' } } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/LoanCharge' } } } }
+
+  /loans/{loanId}/schedule:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    get:
+      tags: [Schedule]
+      summary: Past rows as facts, future rows as projections (FR-016); lender schedule alongside (FR-018)
+      parameters: [ { $ref: '#/components/parameters/AsOf' } ]
+      responses:
+        '200': { description: Schedule, content: { application/json: { schema: { $ref: '#/components/schemas/Schedule' } } } }
+
+  /loans/{loanId}/projection:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    get:
+      tags: [Schedule]
+      summary: Projected outstanding principal on a future date, with assumptions (FR-017)
+      parameters:
+        - { in: query, name: date, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Projection, or null with a reason when inputs are unknown, content: { application/json: { schema: { $ref: '#/components/schemas/Projection' } } } }
+
+  /loans/{loanId}/lender-schedule:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    post:
+      tags: [Schedule]
+      summary: Attach a lender-provided repayment schedule (vault document plus rows from a spreadsheet or typed)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LenderScheduleCreate' } } } }
+      responses:
+        '201': { description: Attached, content: { application/json: { schema: { type: object, properties: { rows: { type: integer } } } } } }
+
+  /loans/{loanId}/soas:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    get:
+      tags: [Statements]
+      summary: Statements of account for the loan
+      responses:
+        '200': { description: SOAs, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Soa' } } } } }
+    post:
+      tags: [Statements]
+      summary: Attach an SOA (a vault document read by an F03 reader, a spreadsheet mapping, or a manual summary)
+      description: A failed gate creates no SOA and sends the file to the F03 review queue (response 202 with the review item).
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SoaCreate' } } } }
+      responses:
+        '201': { description: Imported, content: { application/json: { schema: { $ref: '#/components/schemas/Soa' } } } }
+        '202': { description: Sent to review (gate failed or format unknown); nothing posted, content: { application/json: { schema: { $ref: '#/components/schemas/ReviewReference' } } } }
+        '409': { description: 'soa_period_overlap', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /soas/{soaId}:
+    parameters: [ { $ref: '#/components/parameters/SoaId' } ]
+    get:
+      tags: [Statements]
+      summary: SOA with rows, matches, differences, likely causes and rate-change flag
+      responses:
+        '200': { description: SOA detail, content: { application/json: { schema: { $ref: '#/components/schemas/SoaDetail' } } } }
+
+  /soas/{soaId}/matches/propose:
+    parameters: [ { $ref: '#/components/parameters/SoaId' } ]
+    post:
+      tags: [Statements]
+      summary: Compute proposed matches for unmatched rows (no change to records)
+      responses:
+        '200': { description: Proposals with reasons, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SoaMatch' } } } } }
+
+  /soas/{soaId}/matches/confirm:
+    parameters: [ { $ref: '#/components/parameters/SoaId' } ]
+    post:
+      tags: [Statements]
+      summary: Confirm matches and apply corrections to the lender's figures by reclassification (FR-012)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SoaConfirm' } } } }
+      responses:
+        '200': { description: Result, content: { application/json: { schema: { $ref: '#/components/schemas/SoaDetail' } } } }
+        '422': { description: 'row_needs_decision (an unmatched row has no answer)', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /soas/{soaId}/rows/{rowId}/resolve:
+    parameters: [ { $ref: '#/components/parameters/SoaId' }, { $ref: '#/components/parameters/RowId' } ]
+    post:
+      tags: [Statements]
+      summary: Answer "how was this paid?" for an unmatched SOA row (FR-013)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RowResolution' } } } }
+      responses:
+        '200': { description: Resolved, content: { application/json: { schema: { $ref: '#/components/schemas/SoaDetail' } } } }
+
+  /calculators/part-payment:
+    post:
+      tags: [Calculators]
+      summary: Part-payment calculator, both options; creates nothing (FR-019, FR-021)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PartPaymentRequest' } } } }
+      responses:
+        '200': { description: Result with assumptions, content: { application/json: { schema: { $ref: '#/components/schemas/PartPaymentResult' } } } }
+        '422': { description: 'inputs_unknown (rate, tenure or outstanding is Unknown)', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /calculators/foreclosure:
+    post:
+      tags: [Calculators]
+      summary: Foreclosure amount on a date, an estimate to confirm with the lender (FR-020)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ForeclosureRequest' } } } }
+      responses:
+        '200': { description: Estimate with parts and assumptions, content: { application/json: { schema: { $ref: '#/components/schemas/ForeclosureResult' } } } }
+        '422': { description: 'inputs_unknown', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /loans/{loanId}/prepayment-effect:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    post:
+      tags: [Repayments]
+      summary: Record whether the lender reduced EMI or tenure after an actual part-payment (R15)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PrepaymentEffect' } } } }
+      responses:
+        '201': { description: Recorded as a term version, content: { application/json: { schema: { $ref: '#/components/schemas/TermVersion' } } } }
+
+  /loans/{loanId}/pledges:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    get:
+      tags: [GoldLoans]
+      summary: Pledged gold for the loan
+      responses:
+        '200': { description: Pledges, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Pledge' } } } } }
+    post:
+      tags: [GoldLoans]
+      summary: Record gold pledged against the loan; exposed to F06 as pledged
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PledgeCreate' } } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/Pledge' } } } }
+
+  /loans/{loanId}/ltv:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    get:
+      tags: [GoldLoans]
+      summary: Current loan-to-value from the day's gold rate, and the rates at which warning and limit trigger (FR-022a)
+      responses:
+        '200': { description: LTV (unknown, never zero, when no rate), content: { application/json: { schema: { $ref: '#/components/schemas/Ltv' } } } }
+
+  /loans/{loanId}/renew:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    post:
+      tags: [Refinancing]
+      summary: Renew a gold or bullet loan at maturity; closes the old loan, creates the successor, keeps the pledge
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RenewRequest' } } } }
+      responses:
+        '201': { description: New loan, content: { application/json: { schema: { $ref: '#/components/schemas/Loan' } } } }
+
+  /loans/{loanId}/refinance:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    post:
+      tags: [Refinancing]
+      summary: Link a new loan as replacing this one (refinance, balance transfer, top-up); one atomic posting
+      description: |
+        `loanId` is the old loan. The new loan's disbursal clears the old loan and pays any difference
+        to the owner's account. Nothing counts as income or spending other than fees (FR-025).
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RefinanceRequest' } } } }
+      responses:
+        '201': { description: Linked, content: { application/json: { schema: { $ref: '#/components/schemas/LoanLink' } } } }
+        '422': { description: 'refinance_amounts_do_not_balance', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /loans/{loanId}/history:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    get:
+      tags: [Refinancing]
+      summary: Full history of a loan, including predecessor and successor loans
+      responses:
+        '200': { description: History, content: { application/json: { schema: { $ref: '#/components/schemas/LoanHistory' } } } }
+
+  /loans/{loanId}/private-terms:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    get:
+      tags: [PrivateLoans]
+      summary: Terms and commitment of a private loan (every field optional)
+      responses:
+        '200': { description: Terms, content: { application/json: { schema: { $ref: '#/components/schemas/PrivateTerms' } } } }
+    put:
+      tags: [PrivateLoans]
+      summary: Set or change private-loan terms and commitment
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PrivateTerms' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/PrivateTerms' } } } }
+
+  /loans/{loanId}/commitment-guidance:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    get:
+      tags: [PrivateLoans]
+      summary: Suggested payment to meet the commitment and progress; guidance only (FR-024b)
+      responses:
+        '200': { description: Guidance, content: { application/json: { schema: { $ref: '#/components/schemas/CommitmentGuidance' } } } }
+
+  /loans/{loanId}/interest-due:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    get:
+      tags: [PrivateLoans]
+      summary: Interest accrued and due on a private loan or credit line, Derived (FR-024c)
+      parameters: [ { $ref: '#/components/parameters/AsOf' } ]
+      responses:
+        '200': { description: Interest due, content: { application/json: { schema: { $ref: '#/components/schemas/InterestDue' } } } }
+
+  /loans/{loanId}/tax-summary:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    get:
+      tags: [Tax]
+      summary: Interest paid and principal repaid in a financial year, with purpose, holders and certificate difference (FR-027)
+      parameters:
+        - { in: query, name: fy, required: true, description: 'Financial year, for example 2026-27', schema: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' } }
+      responses:
+        '200': { description: Summary, content: { application/json: { schema: { $ref: '#/components/schemas/TaxSummary' } } } }
+
+  /loans/{loanId}/interest-certificates:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    post:
+      tags: [Tax]
+      summary: Store a lender's interest certificate figures and link its vault document
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/InterestCertificateCreate' } } } }
+      responses:
+        '201': { description: Stored, content: { application/json: { schema: { $ref: '#/components/schemas/InterestCertificate' } } } }
+
+  /loan-settings:
+    get:
+      tags: [Settings]
+      summary: Household loan settings
+      responses:
+        '200': { description: Settings, content: { application/json: { schema: { $ref: '#/components/schemas/LoanSettings' } } } }
+    put:
+      tags: [Settings]
+      summary: Change loan settings (owner only)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LoanSettings' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/LoanSettings' } } } }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: sessionid }
+
+  parameters:
+    IdempotencyKey: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/IdempotencyKey' }
+    Cursor: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/Cursor' }
+    LoanId: { in: path, name: loanId, required: true, schema: { type: string, format: uuid } }
+    RepaymentId: { in: path, name: repaymentId, required: true, schema: { type: string, format: uuid } }
+    SoaId: { in: path, name: soaId, required: true, schema: { type: string, format: uuid } }
+    RowId: { in: path, name: rowId, required: true, schema: { type: string, format: uuid } }
+    AsOf: { in: query, name: as_of, description: Defaults to household today; a future date makes the answer a projection, schema: { type: string, format: date } }
+    Basis:
+      in: query
+      name: basis
+      description: Basis for "my" figures
+      schema: { type: string, enum: [responsibility, legal], default: responsibility }
+
+  responses:
+    Problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/responses/Problem' }
+
+  schemas:
+    Money: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+    FactStatus: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/FactStatus' }
+    Percent: { type: string, pattern: '^-?[0-9]{1,3}(\.[0-9]{1,6})?$', examples: ['8.50'] }
+    OptionalMoney:
+      description: Null means Unknown, never zero
+      oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ]
+    LoanKind:
+      type: string
+      enum: [home, personal, gold, vehicle, education, loan_against_property, credit_line, private_taken, private_given]
+    LoanLifecycle:
+      type: string
+      enum: [active, closed, refinanced]
+    RepaymentPattern:
+      type: string
+      enum: [emi, interest_only_bullet, drawdown, no_fixed_schedule]
+    InterestMethod:
+      type: string
+      enum: [monthly_reducing, daily_actual_365]
+    Assumption:
+      type: object
+      required: [key, label]
+      properties:
+        key: { type: string, examples: [rate_constant, no_part_payments, starting_outstanding, charge_rule] }
+        label: { type: string, description: Plain-language statement }
+        value: { type: string }
+    Outstanding:
+      type: object
+      required: [status]
+      properties:
+        amount: { $ref: '#/components/schemas/OptionalMoney' }
+        status: { $ref: '#/components/schemas/FactStatus' }
+        as_of: { type: string, format: date }
+        verified_by_soa_id: { type: [string, 'null'], format: uuid }
+    ChargeRule:
+      type: object
+      description: Recorded by the owner from the agreement; no regulatory rule is assumed
+      properties:
+        percent: { oneOf: [ { $ref: '#/components/schemas/Percent' }, { type: 'null' } ] }
+        tax_percent: { oneOf: [ { $ref: '#/components/schemas/Percent' }, { type: 'null' } ] }
+        free_amount_per_year: { $ref: '#/components/schemas/OptionalMoney' }
+        minimum_charge: { $ref: '#/components/schemas/OptionalMoney' }
+        applies_when: { type: string, enum: [always, only_part_payment, only_foreclosure, fixed_rate_only] }
+    LoanHolder:
+      type: object
+      required: [person_id, legal_percent, responsibility_percent]
+      properties:
+        person_id: { type: string, format: uuid }
+        legal_percent: { $ref: '#/components/schemas/Percent' }
+        responsibility_percent: { $ref: '#/components/schemas/Percent' }
+    Loan:
+      type: object
+      required: [id, kind, lifecycle, outstanding, held_by_others]
+      properties:
+        id: { type: string, format: uuid }
+        financial_account_id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/LoanKind' }
+        source: { type: string, enum: [loan, card_emi], description: 'card_emi rows are read-only from F19' }
+        purpose: { type: [string, 'null'], enum: [self_occupied, let_out, education, business, other, null] }
+        lender_name: { type: string }
+        number_last4: { type: [string, 'null'] }
+        sanctioned_amount: { $ref: '#/components/schemas/OptionalMoney' }
+        undisbursed_amount: { $ref: '#/components/schemas/OptionalMoney' }
+        outstanding: { $ref: '#/components/schemas/Outstanding' }
+        accrued_interest: { $ref: '#/components/schemas/OptionalMoney' }
+        current_rate: { oneOf: [ { $ref: '#/components/schemas/Percent' }, { type: 'null' } ] }
+        rate_kind: { type: [string, 'null'], enum: [fixed, floating, null] }
+        benchmark: { type: [string, 'null'] }
+        spread: { oneOf: [ { $ref: '#/components/schemas/Percent' }, { type: 'null' } ] }
+        emi: { $ref: '#/components/schemas/OptionalMoney' }
+        repayment_pattern: { $ref: '#/components/schemas/RepaymentPattern' }
+        next_due_date: { type: [string, 'null'], format: date }
+        remaining_tenure_months: { type: [integer, 'null'] }
+        projected_end_date: { type: [string, 'null'], format: date, description: A projection, null when inputs unknown }
+        interest_method: { $ref: '#/components/schemas/InterestMethod' }
+        credit_limit: { $ref: '#/components/schemas/OptionalMoney' }
+        available_limit: { $ref: '#/components/schemas/OptionalMoney' }
+        prepayment_charge_rule: { $ref: '#/components/schemas/ChargeRule' }
+        foreclosure_charge_rule: { $ref: '#/components/schemas/ChargeRule' }
+        holders: { type: array, items: { $ref: '#/components/schemas/LoanHolder' } }
+        held_by_others: { type: boolean, description: Viewer has no legal share }
+        lifecycle: { $ref: '#/components/schemas/LoanLifecycle' }
+        predecessor_loan_id: { type: [string, 'null'], format: uuid }
+        successor_loan_id: { type: [string, 'null'], format: uuid }
+        document_ids: { type: array, items: { type: string, format: uuid } }
+    LoanCreate:
+      type: object
+      required: [kind, lender, repayment_pattern, holders]
+      properties:
+        kind: { $ref: '#/components/schemas/LoanKind' }
+        purpose: { type: string, enum: [self_occupied, let_out, education, business, other] }
+        lender:
+          type: object
+          properties:
+            institution_code: { type: string }
+            person_id: { type: string, format: uuid }
+        loan_number: { type: string, description: Stored encrypted; only last4 is ever returned }
+        sanctioned_amount: { $ref: '#/components/schemas/Money' }
+        start_date: { type: string, format: date }
+        repayment_pattern: { $ref: '#/components/schemas/RepaymentPattern' }
+        emi_day: { type: integer, minimum: 1, maximum: 31 }
+        repaying_financial_account_id: { type: string, format: uuid }
+        interest_method: { $ref: '#/components/schemas/InterestMethod' }
+        initial_terms: { $ref: '#/components/schemas/TermVersionCreate' }
+        opening_outstanding:
+          type: object
+          description: Omit when unknown; the loan then shows Unknown, not zero
+          required: [amount, as_of]
+          properties:
+            amount: { $ref: '#/components/schemas/Money' }
+            as_of: { type: string, format: date }
+            source_document_id: { type: string, format: uuid, description: The lender statement that makes it Verified }
+        maturity_date: { type: string, format: date }
+        bullet_amount: { $ref: '#/components/schemas/Money' }
+        credit_limit: { $ref: '#/components/schemas/Money' }
+        prepayment_charge_rule: { $ref: '#/components/schemas/ChargeRule' }
+        foreclosure_charge_rule: { $ref: '#/components/schemas/ChargeRule' }
+        ltv_max_percent: { $ref: '#/components/schemas/Percent' }
+        ltv_warning_percent: { $ref: '#/components/schemas/Percent' }
+        holders: { type: array, minItems: 1, items: { $ref: '#/components/schemas/LoanHolder' } }
+    LoanUpdate:
+      type: object
+      properties:
+        purpose: { type: string }
+        repaying_financial_account_id: { type: string, format: uuid }
+        prepayment_charge_rule: { $ref: '#/components/schemas/ChargeRule' }
+        foreclosure_charge_rule: { $ref: '#/components/schemas/ChargeRule' }
+        credit_limit: { $ref: '#/components/schemas/Money' }
+        ltv_max_percent: { $ref: '#/components/schemas/Percent' }
+        ltv_warning_percent: { $ref: '#/components/schemas/Percent' }
+        interest_method: { $ref: '#/components/schemas/InterestMethod' }
+    LoanPage:
+      type: object
+      required: [items, totals]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Loan' } }
+        next_cursor: { type: [string, 'null'] }
+        totals: { $ref: '#/components/schemas/LoanTotals' }
+    LoanTotals:
+      type: object
+      required: [kind, outstanding_total, unknown_count]
+      properties:
+        kind: { type: string, enum: [fact, projection] }
+        as_of: { type: string, format: date }
+        outstanding_total: { $ref: '#/components/schemas/Money' }
+        mine_total: { $ref: '#/components/schemas/Money' }
+        verified_count: { type: integer }
+        derived_count: { type: integer }
+        unknown_count: { type: integer, description: Loans excluded from the total because their outstanding is unknown }
+        by_loan:
+          type: array
+          items:
+            type: object
+            properties:
+              loan_id: { type: string, format: uuid }
+              amount: { $ref: '#/components/schemas/OptionalMoney' }
+              status: { $ref: '#/components/schemas/FactStatus' }
+        assumptions: { type: array, items: { $ref: '#/components/schemas/Assumption' } }
+    TermVersion:
+      type: object
+      required: [id, effective_from, change_kind]
+      properties:
+        id: { type: string, format: uuid }
+        effective_from: { type: string, format: date }
+        rate_kind: { type: string, enum: [fixed, floating] }
+        fixed_rate: { $ref: '#/components/schemas/Percent' }
+        benchmark_name: { type: string }
+        benchmark_value: { $ref: '#/components/schemas/Percent' }
+        spread: { $ref: '#/components/schemas/Percent' }
+        effective_rate: { oneOf: [ { $ref: '#/components/schemas/Percent' }, { type: 'null' } ] }
+        emi: { $ref: '#/components/schemas/OptionalMoney' }
+        tenure_months_remaining: { type: [integer, 'null'] }
+        change_kind: { type: string, enum: [initial, rate_changed_emi_kept, rate_changed_tenure_kept, moratorium, emi_changed, part_payment_effect, other] }
+        moratorium_until: { type: string, format: date }
+        supersedes_id: { type: [string, 'null'], format: uuid }
+        note: { type: string }
+    TermVersionCreate:
+      type: object
+      required: [effective_from, change_kind]
+      properties:
+        effective_from: { type: string, format: date }
+        rate_kind: { type: string, enum: [fixed, floating] }
+        fixed_rate: { $ref: '#/components/schemas/Percent' }
+        benchmark_name: { type: string }
+        benchmark_value: { $ref: '#/components/schemas/Percent' }
+        spread: { $ref: '#/components/schemas/Percent' }
+        emi: { $ref: '#/components/schemas/Money' }
+        tenure_months_remaining: { type: integer, minimum: 0 }
+        change_kind: { type: string, enum: [initial, rate_changed_emi_kept, rate_changed_tenure_kept, moratorium, emi_changed, other] }
+        moratorium_until: { type: string, format: date }
+        supersedes_id: { type: string, format: uuid }
+        note: { type: string }
+    Disbursal:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        disbursal_date: { type: string, format: date }
+        amount: { $ref: '#/components/schemas/Money' }
+        recipient_kind: { type: string, enum: [own_account, party, refinance] }
+        recipient_financial_account_id: { type: [string, 'null'], format: uuid }
+        recipient_person_id: { type: [string, 'null'], format: uuid }
+        closes_loan_id: { type: [string, 'null'], format: uuid }
+        entry_id: { type: string, format: uuid }
+    DisbursalCreate:
+      type: object
+      required: [disbursal_date, amount, recipient_kind]
+      properties:
+        disbursal_date: { type: string, format: date }
+        amount: { $ref: '#/components/schemas/Money' }
+        recipient_kind: { type: string, enum: [own_account, party] }
+        recipient_financial_account_id: { type: string, format: uuid }
+        recipient_person_id: { type: string, format: uuid }
+        soa_row_id: { type: string, format: uuid }
+    Split:
+      type: object
+      required: [principal, interest, charges]
+      properties:
+        principal: { $ref: '#/components/schemas/Money' }
+        interest: { $ref: '#/components/schemas/Money' }
+        charges:
+          type: array
+          items:
+            type: object
+            required: [kind, amount]
+            properties:
+              kind: { type: string, enum: [processing_fee, bounce, penal_interest, late_fee, prepayment, foreclosure, other] }
+              amount: { $ref: '#/components/schemas/Money' }
+              tax_amount: { $ref: '#/components/schemas/Money' }
+    Repayment:
+      type: object
+      required: [id, paid_on, kind, split, split_status]
+      properties:
+        id: { type: string, format: uuid }
+        entry_id: { type: string, format: uuid }
+        paid_on: { type: string, format: date }
+        occurrence_date: { type: [string, 'null'], format: date }
+        kind: { type: string, enum: [emi, interest_only, part_payment, foreclosure, drawdown_repayment, private_repayment, capitalisation] }
+        split: { $ref: '#/components/schemas/Split' }
+        split_status: { type: string, enum: [derived, verified] }
+        payer_person_id: { type: [string, 'null'], format: uuid }
+        effect: { type: [string, 'null'], enum: [emi_reduced, tenure_reduced, closed, unknown, null] }
+        outstanding_after: { $ref: '#/components/schemas/Money' }
+        supersedes_id: { type: [string, 'null'], format: uuid }
+    RepaymentPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Repayment' } }
+        next_cursor: { type: [string, 'null'] }
+    RepaymentCreate:
+      type: object
+      required: [paid_on, kind]
+      properties:
+        paid_on: { type: string, format: date }
+        kind: { type: string, enum: [emi, interest_only, part_payment, foreclosure, drawdown_repayment, private_repayment] }
+        entry_id: { type: string, format: uuid, description: Existing bank debit to match }
+        amount: { $ref: '#/components/schemas/Money' }
+        from_financial_account_id: { type: string, format: uuid }
+        payer_person_id: { type: string, format: uuid }
+        payer_untracked: { type: boolean, default: false }
+        expected_entry_id: { type: string, format: uuid }
+        split: { $ref: '#/components/schemas/Split' }
+        soa_row_id: { type: string, format: uuid }
+    SplitCorrection:
+      type: object
+      required: [split, reason]
+      properties:
+        split: { $ref: '#/components/schemas/Split' }
+        reason: { type: string }
+        soa_id: { type: string, format: uuid }
+    ExpectedEmi:
+      type: object
+      properties:
+        expected_entry_id: { type: string, format: uuid }
+        occurrence_date: { type: string, format: date }
+        expected_amount: { $ref: '#/components/schemas/OptionalMoney' }
+        status: { type: string, enum: [upcoming, paid, bounced, overdue] }
+        paid_on: { type: [string, 'null'], format: date }
+        repayment_id: { type: [string, 'null'], format: uuid }
+    LoanCharge:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string }
+        charged_on: { type: string, format: date }
+        amount: { $ref: '#/components/schemas/Money' }
+        tax_amount: { $ref: '#/components/schemas/Money' }
+        entry_id: { type: string, format: uuid }
+    LoanChargeCreate:
+      type: object
+      required: [kind, charged_on, amount]
+      properties:
+        kind: { type: string, enum: [processing_fee, bounce, penal_interest, late_fee, prepayment, foreclosure, other] }
+        charged_on: { type: string, format: date }
+        amount: { $ref: '#/components/schemas/Money' }
+        tax_amount: { $ref: '#/components/schemas/Money' }
+        from_financial_account_id: { type: string, format: uuid }
+        entry_id: { type: string, format: uuid, description: Existing debit to reclassify }
+        soa_row_id: { type: string, format: uuid }
+    ScheduleRow:
+      type: object
+      required: [due_date, nature]
+      properties:
+        due_date: { type: string, format: date }
+        nature: { type: string, enum: [fact, projection], description: Shown with a text label, never by colour alone }
+        opening: { $ref: '#/components/schemas/OptionalMoney' }
+        emi: { $ref: '#/components/schemas/OptionalMoney' }
+        principal: { $ref: '#/components/schemas/OptionalMoney' }
+        interest: { $ref: '#/components/schemas/OptionalMoney' }
+        closing: { $ref: '#/components/schemas/OptionalMoney' }
+        status: { type: string, enum: [paid, bounced, overdue, upcoming] }
+        lender_row:
+          type: [object, 'null']
+          properties:
+            emi: { $ref: '#/components/schemas/Money' }
+            principal: { $ref: '#/components/schemas/Money' }
+            interest: { $ref: '#/components/schemas/Money' }
+            closing: { $ref: '#/components/schemas/Money' }
+            differs: { type: boolean }
+    Schedule:
+      type: object
+      required: [rows]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/ScheduleRow' } }
+        projection_available: { type: boolean }
+        reason_unavailable: { type: [string, 'null'], description: 'Plain words, for example "Rate is unknown"' }
+        assumptions: { type: array, items: { $ref: '#/components/schemas/Assumption' } }
+        projected_end_date: { type: [string, 'null'], format: date }
+        total_interest_remaining: { $ref: '#/components/schemas/OptionalMoney' }
+    Projection:
+      type: object
+      required: [kind, available]
+      properties:
+        kind: { type: string, const: projection }
+        available: { type: boolean }
+        reason_unavailable: { type: [string, 'null'] }
+        date: { type: string, format: date }
+        outstanding: { $ref: '#/components/schemas/OptionalMoney' }
+        starting_outstanding: { $ref: '#/components/schemas/Money' }
+        starting_date: { type: string, format: date }
+        rate: { $ref: '#/components/schemas/Percent' }
+        emi: { $ref: '#/components/schemas/Money' }
+        assumptions: { type: array, items: { $ref: '#/components/schemas/Assumption' } }
+    LenderScheduleCreate:
+      type: object
+      required: [document_id, rows]
+      properties:
+        document_id: { type: string, format: uuid }
+        rows:
+          type: array
+          items:
+            type: object
+            required: [due_date, emi]
+            properties:
+              due_date: { type: string, format: date }
+              emi: { $ref: '#/components/schemas/Money' }
+              principal: { $ref: '#/components/schemas/Money' }
+              interest: { $ref: '#/components/schemas/Money' }
+              closing: { $ref: '#/components/schemas/Money' }
+    SoaCreate:
+      type: object
+      required: [source]
+      properties:
+        source: { type: string, enum: [document, manual_summary] }
+        document_id: { type: string, format: uuid, description: F09 vault document; read by the F03 reader engine }
+        mapping_id: { type: string, format: uuid, description: Spreadsheet column mapping }
+        period_start: { type: string, format: date }
+        period_end: { type: string, format: date }
+        opening_principal: { $ref: '#/components/schemas/Money' }
+        closing_principal: { $ref: '#/components/schemas/Money' }
+        rows: { type: array, items: { $ref: '#/components/schemas/SoaRowInput' } }
+    SoaRowInput:
+      type: object
+      required: [row_date, row_kind]
+      properties:
+        row_date: { type: string, format: date }
+        row_kind: { type: string, enum: [emi, interest_only, disbursal, charge, rate_change, capitalisation, adjustment] }
+        principal: { $ref: '#/components/schemas/Money' }
+        interest: { $ref: '#/components/schemas/Money' }
+        charges: { $ref: '#/components/schemas/Money' }
+        tax: { $ref: '#/components/schemas/Money' }
+        total: { $ref: '#/components/schemas/Money' }
+        reference: { type: string }
+        new_rate: { $ref: '#/components/schemas/Percent' }
+    ReviewReference:
+      type: object
+      properties:
+        review_item_id: { type: string, format: uuid }
+        reason: { type: string, description: Plain words, for example "Opening plus disbursals minus principal does not equal closing, off by ₹1,200.00" }
+    Soa:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        loan_id: { type: string, format: uuid }
+        period_start: { type: string, format: date }
+        period_end: { type: string, format: date }
+        opening_principal: { $ref: '#/components/schemas/Money' }
+        closing_principal: { $ref: '#/components/schemas/Money' }
+        gate_result: { type: string, enum: [passed, failed] }
+        state: { type: string, enum: [imported, reconciling, reconciled, broken, superseded] }
+        source: { type: string, enum: [reader, spreadsheet, manual_summary] }
+        reader_ref: { type: [string, 'null'] }
+        reader_version: { type: [string, 'null'] }
+        document_id: { type: [string, 'null'], format: uuid }
+    SoaMatch:
+      type: object
+      properties:
+        row_id: { type: string, format: uuid }
+        entry_id: { type: [string, 'null'], format: uuid }
+        state: { type: string, enum: [proposed, confirmed, rejected, paid_otherwise, unmatched] }
+        reasons: { type: array, items: { type: string } }
+        difference_kind: { type: string, enum: [none, principal, interest, charges, missing_entry] }
+        platform_split: { $ref: '#/components/schemas/Split' }
+        lender_split: { $ref: '#/components/schemas/Split' }
+    SoaDetail:
+      allOf:
+        - { $ref: '#/components/schemas/Soa' }
+        - type: object
+          properties:
+            rows: { type: array, items: { $ref: '#/components/schemas/SoaRowInput' } }
+            matches: { type: array, items: { $ref: '#/components/schemas/SoaMatch' } }
+            ledger_closing_principal: { $ref: '#/components/schemas/Money' }
+            difference: { $ref: '#/components/schemas/Money' }
+            likely_causes: { type: array, items: { type: string } }
+            possible_rate_change:
+              type: [object, 'null']
+              properties:
+                implied_rate: { $ref: '#/components/schemas/Percent' }
+                recorded_rate: { $ref: '#/components/schemas/Percent' }
+    SoaConfirm:
+      type: object
+      required: [match_ids]
+      properties:
+        match_ids: { type: array, items: { type: string, format: uuid } }
+        apply_corrections: { type: boolean, default: true }
+    RowResolution:
+      type: object
+      required: [resolution]
+      properties:
+        resolution: { type: string, enum: [paid_from_account, paid_by_person, ignore] }
+        financial_account_id: { type: string, format: uuid }
+        person_id: { type: string, format: uuid }
+        reason: { type: string }
+    PartPaymentRequest:
+      type: object
+      required: [loan_id, amount, date]
+      properties:
+        loan_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        date: { type: string, format: date }
+    PartPaymentOption:
+      type: object
+      properties:
+        option: { type: string, enum: [reduce_emi, reduce_tenure] }
+        new_emi: { $ref: '#/components/schemas/Money' }
+        new_end_date: { type: string, format: date }
+        remaining_interest_before: { $ref: '#/components/schemas/Money' }
+        remaining_interest_after: { $ref: '#/components/schemas/Money' }
+        interest_saved: { $ref: '#/components/schemas/Money' }
+        prepayment_charge: { $ref: '#/components/schemas/Money' }
+        charge_tax: { $ref: '#/components/schemas/Money' }
+        net_saving: { $ref: '#/components/schemas/Money' }
+    PartPaymentResult:
+      type: object
+      required: [kind, options, assumptions]
+      properties:
+        kind: { type: string, const: projection }
+        inputs: { $ref: '#/components/schemas/PartPaymentRequest' }
+        options: { type: array, items: { $ref: '#/components/schemas/PartPaymentOption' } }
+        assumptions: { type: array, items: { $ref: '#/components/schemas/Assumption' } }
+    ForeclosureRequest:
+      type: object
+      required: [loan_id, date]
+      properties:
+        loan_id: { type: string, format: uuid }
+        date: { type: string, format: date }
+    ForeclosureResult:
+      type: object
+      required: [kind, total, assumptions]
+      properties:
+        kind: { type: string, const: estimate }
+        label: { type: string, examples: [Estimate. Confirm the exact amount with the lender.] }
+        outstanding_principal: { $ref: '#/components/schemas/Money' }
+        accrued_interest: { $ref: '#/components/schemas/Money' }
+        foreclosure_charge: { $ref: '#/components/schemas/Money' }
+        charge_tax: { $ref: '#/components/schemas/Money' }
+        total: { $ref: '#/components/schemas/Money' }
+        assumptions: { type: array, items: { $ref: '#/components/schemas/Assumption' } }
+    PrepaymentEffect:
+      type: object
+      required: [effective_from, effect]
+      properties:
+        effective_from: { type: string, format: date }
+        effect: { type: string, enum: [emi_reduced, tenure_reduced, closed, unknown] }
+        new_emi: { $ref: '#/components/schemas/Money' }
+        tenure_months_remaining: { type: integer }
+    Pledge:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        description: { type: string }
+        weight_grams: { type: string, examples: ['40.000'] }
+        purity: { type: object, properties: { karat: { type: integer }, fineness_per_thousand: { type: integer } } }
+        pledge_ref: { type: [string, 'null'] }
+        receipt_document_id: { type: [string, 'null'], format: uuid }
+        state: { type: string, enum: [active, released] }
+    PledgeCreate:
+      type: object
+      required: [description, weight_grams, purity]
+      properties:
+        description: { type: string }
+        weight_grams: { type: string }
+        purity: { type: object, properties: { karat: { type: integer }, fineness_per_thousand: { type: integer } } }
+        pledge_ref: { type: string }
+        receipt_document_id: { type: string, format: uuid }
+        pledged_on: { type: string, format: date }
+    Ltv:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: '#/components/schemas/FactStatus' }
+        ratio_percent: { oneOf: [ { $ref: '#/components/schemas/Percent' }, { type: 'null' } ] }
+        numerator: { $ref: '#/components/schemas/OptionalMoney' }
+        gold_value: { $ref: '#/components/schemas/OptionalMoney' }
+        rate_per_gram: { $ref: '#/components/schemas/OptionalMoney' }
+        rate_date: { type: [string, 'null'], format: date }
+        warning_percent: { $ref: '#/components/schemas/Percent' }
+        limit_percent: { $ref: '#/components/schemas/Percent' }
+        warning_rate_per_gram: { $ref: '#/components/schemas/OptionalMoney' }
+        limit_rate_per_gram: { $ref: '#/components/schemas/OptionalMoney' }
+        reason_unknown: { type: [string, 'null'], examples: [No gold rate for today] }
+    RenewRequest:
+      type: object
+      required: [renewed_on, new_terms]
+      properties:
+        renewed_on: { type: string, format: date }
+        interest_paid: { $ref: '#/components/schemas/Money' }
+        new_principal: { $ref: '#/components/schemas/Money' }
+        new_terms: { $ref: '#/components/schemas/TermVersionCreate' }
+        maturity_date: { type: string, format: date }
+    RefinanceRequest:
+      type: object
+      required: [new_loan_id, kind, date, cleared_amount]
+      properties:
+        new_loan_id: { type: string, format: uuid }
+        kind: { type: string, enum: [refinance, balance_transfer, top_up] }
+        date: { type: string, format: date }
+        cleared_amount: { $ref: '#/components/schemas/Money' }
+        paid_to_financial_account_id: { type: string, format: uuid }
+        paid_to_amount: { $ref: '#/components/schemas/Money' }
+        fees: { type: array, items: { $ref: '#/components/schemas/LoanChargeCreate' } }
+    LoanLink:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        old_loan_id: { type: string, format: uuid }
+        new_loan_id: { type: string, format: uuid }
+        kind: { type: string }
+        linked_on: { type: string, format: date }
+    LoanHistory:
+      type: object
+      properties:
+        chain: { type: array, items: { $ref: '#/components/schemas/LoanLink' } }
+        terms: { type: array, items: { $ref: '#/components/schemas/TermVersion' } }
+        repayments: { type: array, items: { $ref: '#/components/schemas/Repayment' } }
+        charges: { type: array, items: { $ref: '#/components/schemas/LoanCharge' } }
+        soas: { type: array, items: { $ref: '#/components/schemas/Soa' } }
+        document_ids: { type: array, items: { type: string, format: uuid } }
+    PrivateTerms:
+      type: object
+      description: Every field optional; null means unknown or not agreed, never zero
+      properties:
+        interest_rate: { oneOf: [ { $ref: '#/components/schemas/Percent' }, { type: 'null' } ] }
+        interest_kind: { type: [string, 'null'], enum: [simple, compound, null] }
+        interest_due: { type: [string, 'null'], enum: [monthly, quarterly, yearly, at_end, none, null] }
+        commitment_kind: { type: [string, 'null'], enum: [fixed_schedule, target_date, interest_only, best_effort, null] }
+        commitment_text: { type: [string, 'null'] }
+        target_date: { type: [string, 'null'], format: date }
+        instalment_amount: { $ref: '#/components/schemas/OptionalMoney' }
+        instalment_frequency: { type: [string, 'null'], enum: [weekly, monthly, quarterly, yearly, null] }
+        reminder_lead_days: { type: [integer, 'null'] }
+    CommitmentGuidance:
+      type: object
+      required: [kind, label]
+      properties:
+        kind: { type: string, const: guidance }
+        label: { type: string, examples: [Guidance. Nothing is paid or sent on your behalf.] }
+        suggested_payment: { $ref: '#/components/schemas/OptionalMoney' }
+        suggested_frequency: { type: string }
+        progress: { type: string, enum: [ahead, on_track, behind, not_applicable, unknown] }
+        paid_to_date: { $ref: '#/components/schemas/Money' }
+        planned_to_date: { $ref: '#/components/schemas/OptionalMoney' }
+        next_reminders: { type: array, items: { type: string, format: date } }
+        assumptions: { type: array, items: { $ref: '#/components/schemas/Assumption' } }
+    InterestDue:
+      type: object
+      properties:
+        kind: { type: string, const: derived }
+        as_of: { type: string, format: date }
+        accrued: { $ref: '#/components/schemas/OptionalMoney' }
+        paid_to_date: { $ref: '#/components/schemas/Money' }
+        due_now: { $ref: '#/components/schemas/OptionalMoney' }
+        method: { $ref: '#/components/schemas/InterestMethod' }
+    TaxSummary:
+      type: object
+      properties:
+        financial_year: { type: string }
+        interest_paid: { $ref: '#/components/schemas/Money' }
+        principal_repaid: { $ref: '#/components/schemas/Money' }
+        interest_status: { $ref: '#/components/schemas/FactStatus' }
+        purpose: { type: [string, 'null'] }
+        holders: { type: array, items: { $ref: '#/components/schemas/LoanHolder' } }
+        certificate:
+          type: [object, 'null']
+          properties:
+            interest_amount: { $ref: '#/components/schemas/Money' }
+            difference: { $ref: '#/components/schemas/Money' }
+            flagged: { type: boolean }
+    InterestCertificateCreate:
+      type: object
+      required: [financial_year, interest_amount, document_id]
+      properties:
+        financial_year: { type: string }
+        interest_amount: { $ref: '#/components/schemas/Money' }
+        principal_amount: { $ref: '#/components/schemas/Money' }
+        document_id: { type: string, format: uuid }
+    InterestCertificate:
+      allOf:
+        - { $ref: '#/components/schemas/InterestCertificateCreate' }
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            difference_interest: { $ref: '#/components/schemas/Money' }
+            flagged: { type: boolean }
+    LoanSettings:
+      type: object
+      properties:
+        soa_match_window_days: { type: integer, minimum: 0, maximum: 15, default: 3 }
+        rate_change_tolerance_pp: { $ref: '#/components/schemas/Percent' }
+        ltv_warning_default_percent: { $ref: '#/components/schemas/Percent' }
+        default_interest_method: { $ref: '#/components/schemas/InterestMethod' }
+        default_emi_rounding: { type: string, enum: [nearest, up] }
+        reminder_lead_days_instalment: { type: integer }
+        reminder_lead_days_target: { type: integer }
