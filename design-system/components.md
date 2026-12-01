@@ -607,6 +607,38 @@ with the reason.
 - **Accessibility:** every input has a visible label (the person's name or "Person 1 legal %"); the
   totals line is `role="status"` so a change is announced; Remove is named "Remove Asha".
 
+### CoverageMap
+- **Purpose:** show which months of an account have a statement, and how far each has got. New
+  component (F02 research R16): no existing component is a calendar-shaped status grid.
+- **Anatomy:** a list of month cells (two columns on a phone, up to four on a desktop). Each cell
+  has the month ("Apr 2026"), an icon, the state in words, and for a partly covered month the days
+  not covered. A gap cell can be a link to where it is fixed.
+- **Rules:** colour never carries the state alone; the icon and the words always do.
+
+| State | Icon and words | Colour family |
+|---|---|---|
+| Reconciled | check circle, "Reconciled" | success |
+| Received, not reconciled | document, "Received, not reconciled" | info |
+| Reconciliation broken | warning triangle, "Reconciliation broken" | danger |
+| Missing | crossed circle, "Missing" | danger |
+| Partly covered | dotted circle, "Partly covered" and "Not covered: 1 Oct 2026 to 14 Oct 2026" | warning |
+| Not due yet | clock, "Not due yet" | neutral |
+| Not applicable | dash, "Not applicable" (before opening or after closing, or statements not expected) | muted |
+
+| Interaction state | Treatment |
+|---|---|
+| Default | Cells as above |
+| Hover | A linked cell underlines its text |
+| Focus-visible | Ring on a linked cell; plain cells are not focusable |
+| Active | Pressed treatment on a linked cell |
+| Disabled | n/a: a cell is information, not a control |
+| Loading | Skeleton of the same height (the page shows one while the data loads) |
+| Error | The page shows an Alert instead of the grid |
+| Empty | "No months to show yet." |
+
+- **Accessibility:** the grid is a list with an accessible name; each cell reads as "Apr 2026,
+  Missing"; linked cells are reached with Tab and opened with Enter.
+
 ### MaskedNumber
 - **Purpose:** show an account number as `••1234` and reveal the full number only after the person
   confirms it is them. New component (F02 research R16): no inventory component holds a secret or

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { CoverageMap } from "@/components/accounts/CoverageMap";
 import { HoldingsEditor } from "@/components/accounts/HoldingsEditor";
 import { MaskedNumber } from "@/components/accounts/MaskedNumber";
 import { StatementForm } from "@/components/accounts/StatementForm";
@@ -26,11 +27,12 @@ async function AccountView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const api = await serverApi();
   const today = householdToday();
-  const [account, versions, people, statements] = await Promise.all([
+  const [account, versions, people, statements, coverage] = await Promise.all([
     api.GET("/financial-accounts/{accountId}", { params: { path: { accountId: id } } }),
     api.GET("/financial-accounts/{accountId}/holdings", { params: { path: { accountId: id } } }),
     api.GET("/people", { params: { query: { active: true } } }),
     api.GET("/statements", { params: { query: { account_id: id } } }),
+    api.GET("/financial-accounts/{accountId}/coverage", { params: { path: { accountId: id } } }),
   ]);
   if (!account.data) {
     return (
@@ -119,6 +121,19 @@ async function AccountView({ params }: { params: Promise<{ id: string }> }) {
           }))}
         />
         {!canEdit ? <p className="text-sm text-fg-muted">Only the owner can change this.</p> : null}
+      </section>
+      <section aria-labelledby="coverage-heading" className="space-y-3">
+        <h2 id="coverage-heading" className="text-lg font-semibold">
+          Statement coverage
+        </h2>
+        {a.statements_expected ? (
+          <CoverageMap months={coverage.data?.months ?? []} label="Statement coverage by month" />
+        ) : (
+          <p className="text-fg-secondary">Statements aren&apos;t expected for this account, so none are marked missing.</p>
+        )}
+        <Link href="/coverage" className="text-sm underline">
+          See every missing statement
+        </Link>
       </section>
       <section aria-labelledby="statements-heading" className="space-y-3">
         <h2 id="statements-heading" className="text-lg font-semibold">

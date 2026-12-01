@@ -437,23 +437,23 @@ scenario 4).
 
 ### Tests for User Story 4
 
-- [ ] T076 [P] [US4] Unit tests for coverage classification in backend/tests/unit/accounts/test_coverage.py (research.md R7):
+- [X] T076 [P] [US4] Unit tests for coverage classification in backend/tests/unit/accounts/test_coverage.py (research.md R7):
   - every state;
   - a cycle from 15-Oct to 14-Nov produces partial months with uncovered ranges;
   - not applicable before opening and after closing;
   - the current month is not yet due;
   - an account with statements not expected shows no gaps;
   - superseded statements are ignored.
-- [ ] T077 [P] [US4] Hypothesis property in backend/tests/property/accounts/test_coverage_no_false_gaps.py: for random statement layouts, every month without covered days is reported missing or partial, and no fully covered month is (SC-004).
-- [ ] T078 [P] [US4] Contract and integration tests for `/financial-accounts/{id}/coverage` and `/coverage` (US4 scenarios 1–3, with the clock fixed at 2026-11-20) in backend/tests/integration/accounts/test_us4_coverage.py
+- [X] T077 [P] [US4] Hypothesis property in backend/tests/property/accounts/test_coverage_no_false_gaps.py: for random statement layouts, every month without covered days is reported missing or partial, and no fully covered month is (SC-004).
+- [X] T078 [P] [US4] Contract and integration tests for `/financial-accounts/{id}/coverage` and `/coverage` (US4 scenarios 1–3, with the clock fixed at 2026-11-20) in backend/tests/integration/accounts/test_us4_coverage.py
 
 ### Implementation for User Story 4
 
-- [ ] T079 [P] [US4] Implement the pure coverage classifier (merge day ranges by state, classify each month) in backend/pfm/accounts/domain/coverage.py
-- [ ] T080 [US4] Implement `CoverageService` (per account; across all accounts, oldest first, cursor-paginated; cash counts attached for cash wallets; honours data-model.md FinancialAccount.statements_expected) in backend/pfm/accounts/application/coverage.py
-- [ ] T081 [US4] Implement `GET /financial-accounts/{id}/coverage` and `GET /coverage` in backend/pfm/accounts/api/coverage.py
-- [ ] T082 [P] [US4] Frontend: the `CoverageMap` component, a month grid with an icon plus a label for each state and never colour alone. Specify every state in design-system/components.md. Files: frontend/src/components/accounts/CoverageMap.tsx, the all-gaps page frontend/src/app/coverage/page.tsx, and a coverage strip on frontend/src/app/accounts/[id]/page.tsx (research.md R16).
-- [ ] T083 [P] [US4] Vitest tests for CoverageMap (every state has an icon and a text label; it is usable with the keyboard and a screen reader) and the all-gaps page (oldest first, each gap links to its account) in frontend/tests/unit/accounts/coverage-map.test.tsx and frontend/tests/unit/accounts/coverage-page.test.tsx
+- [X] T079 [P] [US4] Implement the pure coverage classifier (merge day ranges by state, classify each month) in backend/pfm/accounts/domain/coverage.py
+- [X] T080 [US4] Implement `CoverageService` (per account; across all accounts, oldest first, cursor-paginated; cash counts attached for cash wallets; honours data-model.md FinancialAccount.statements_expected) in backend/pfm/accounts/application/coverage.py
+- [X] T081 [US4] Implement `GET /financial-accounts/{id}/coverage` and `GET /coverage` in backend/pfm/accounts/api/coverage.py
+- [X] T082 [P] [US4] Frontend: the `CoverageMap` component, a month grid with an icon plus a label for each state and never colour alone. Specify every state in design-system/components.md. Files: frontend/src/components/accounts/CoverageMap.tsx, the all-gaps page frontend/src/app/coverage/page.tsx, and a coverage strip on frontend/src/app/accounts/[id]/page.tsx (research.md R16).
+- [X] T083 [P] [US4] Vitest tests for CoverageMap (every state has an icon and a text label; it is usable with the keyboard and a screen reader) and the all-gaps page (oldest first, each gap links to its account) in frontend/tests/unit/accounts/coverage-map.test.tsx and frontend/tests/unit/accounts/coverage-page.test.tsx
 
 **Checkpoint**: missing statements are visible for every account.
 

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from pfm.accounts.api import accounts, institutions, settings, statements, transfers
+from pfm.accounts.api import accounts, coverage, institutions, settings, statements, transfers
 
 urlpatterns = [
     path("institutions", institutions.InstitutionListView.as_view(), name="institutions"),
@@ -110,4 +110,10 @@ urlpatterns = [
         name="outside-transfer-classify",
     ),
     path("settings/accounts", settings.AccountSettingsView.as_view(), name="account-settings"),
+    path(
+        "financial-accounts/<uuid:account_id>/coverage",
+        coverage.AccountCoverageView.as_view(),
+        name="financial-account-coverage",
+    ),
+    path("coverage", coverage.CoverageGapsView.as_view(), name="coverage"),
 ]

@@ -4361,7 +4361,7 @@ export interface components {
         };
         CoverageGapPage: components["schemas"]["PageInfo"] & {
             results?: (components["schemas"]["CoverageMonth"] & {
-                account?: components["schemas"]["AccountSummary"];
+                account: components["schemas"]["AccountSummary"];
             })[];
         };
         /** @enum {string} */

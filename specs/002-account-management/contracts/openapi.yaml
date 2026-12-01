@@ -987,6 +987,7 @@ components:
                 allOf:
                   - $ref: '#/components/schemas/CoverageMonth'
                   - type: object
+                    required: [account]
                     properties:
                       account: { $ref: '#/components/schemas/AccountSummary' }
 
