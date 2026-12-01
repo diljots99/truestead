@@ -1,0 +1,306 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — AI Financial Assistant (F21)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F21 endpoints (Principle VIII). Conventions as F01: money is
+    {amount: decimal string, currency}; cursor pagination; Idempotency-Key on creating POSTs; errors are
+    application/problem+json. The assistant is read-only: no endpoint here changes financial records.
+servers:
+  - url: /api/v1/assistant
+security:
+  - sessionCookie: []
+tags:
+  - name: Settings
+  - name: Conversations
+  - name: Disclosures
+
+paths:
+  /settings:
+    get:
+      tags: [Settings]
+      summary: Current mode, provider, retention, limits (owner only)
+      responses:
+        '200': { description: Settings, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Settings]
+      summary: Change mode or retention. Choosing `external` requires an active opt-in; changes are audited.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/SettingsPatch' } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /providers/{provider}/opt-in:
+    parameters: [ { $ref: '#/components/parameters/Provider' } ]
+    get:
+      tags: [Settings]
+      summary: Notice of data categories that would be sent, and current opt-in state
+      responses:
+        '200': { description: Notice, content: { application/json: { schema: { $ref: '#/components/schemas/OptInNotice' } } } }
+    put:
+      tags: [Settings]
+      summary: Grant opt-in (requires recent re-authentication)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/OptInGrant' } } }
+      responses:
+        '200': { description: Granted, content: { application/json: { schema: { $ref: '#/components/schemas/OptInNotice' } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Settings]
+      summary: Withdraw opt-in. No further data is sent externally.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/OptInWithdraw' } } }
+      responses:
+        '200': { description: Withdrawn, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
+
+  /conversations:
+    get:
+      tags: [Conversations]
+      summary: List the caller's conversations (date, first question, processing mode)
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/ConversationPage' } } } }
+    post:
+      tags: [Conversations]
+      summary: Start a conversation in the current mode. Fails with 409 while mode is `off`.
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Conversation' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Conversations]
+      summary: Permanently delete all the caller's conversations (confirmation token required)
+      parameters:
+        - in: query
+          name: confirm
+          required: true
+          schema: { type: string, enum: [delete-all] }
+      responses:
+        '204': { description: Deleted }
+
+  /conversations/{conversationId}:
+    parameters: [ { $ref: '#/components/parameters/ConversationId' } ]
+    get:
+      tags: [Conversations]
+      summary: Conversation with messages
+      responses:
+        '200': { description: Conversation, content: { application/json: { schema: { $ref: '#/components/schemas/ConversationDetail' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Conversations]
+      summary: Permanently delete this conversation (disclosure metadata is kept)
+      parameters:
+        - in: query
+          name: confirm
+          required: true
+          schema: { type: string, enum: [delete] }
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /conversations/{conversationId}/messages:
+    parameters: [ { $ref: '#/components/parameters/ConversationId' } ]
+    post:
+      tags: [Conversations]
+      summary: Ask a question. Returns 202; follow progress on the events stream.
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AskRequest' } } }
+      responses:
+        '202': { description: Accepted, content: { application/json: { schema: { $ref: '#/components/schemas/MessageRef' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+
+  /conversations/{conversationId}/messages/{seq}:
+    parameters:
+      - { $ref: '#/components/parameters/ConversationId' }
+      - { in: path, name: seq, required: true, schema: { type: integer } }
+    get:
+      tags: [Conversations]
+      summary: One message (the final answer once status is not `pending`)
+      responses:
+        '200': { description: Message, content: { application/json: { schema: { $ref: '#/components/schemas/Message' } } } }
+
+  /conversations/{conversationId}/events:
+    parameters: [ { $ref: '#/components/parameters/ConversationId' } ]
+    get:
+      tags: [Conversations]
+      summary: Server-Sent Events for the pending message
+      description: |
+        Events: `status` (data: {seq, state}), `progress` (data: {seq, step, percent|null}),
+        `answer_final` (data: Message), `error` (data: problem details). Only validated text is ever sent.
+      responses:
+        '200': { description: Event stream, content: { text/event-stream: { schema: { type: string } } } }
+
+  /citations/{citationId}:
+    parameters: [ { name: citationId, in: path, required: true, schema: { type: string, format: uuid } } ]
+    get:
+      tags: [Conversations]
+      summary: Re-open the rows behind a figure (recomputed as the caller; 404 if no longer visible)
+      responses:
+        '200': { description: Citation target, content: { application/json: { schema: { $ref: '#/components/schemas/CitationTarget' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /export:
+    post:
+      tags: [Conversations]
+      summary: Export the caller's conversations with citations (requires re-authentication)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '200': { description: JSON export, content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /disclosures:
+    get:
+      tags: [Disclosures]
+      summary: What was sent to external providers (owner only)
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/DisclosurePage' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: sessionid }
+  parameters:
+    Cursor: { in: query, name: cursor, schema: { type: string } }
+    IdempotencyKey: { in: header, name: Idempotency-Key, required: true, schema: { type: string } }
+    ConversationId: { in: path, name: conversationId, required: true, schema: { type: string, format: uuid } }
+    Provider: { in: path, name: provider, required: true, schema: { type: string, enum: [anthropic] } }
+  responses:
+    Problem:
+      description: Problem details (RFC 9457)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties: { type: {type: string}, title: {type: string}, status: {type: integer}, detail: {type: string}, code: {type: string} }
+    Money:
+      type: object
+      required: [amount, currency]
+      properties: { amount: {type: string, pattern: '^-?\d+(\.\d{1,4})?$'}, currency: {type: string, minLength: 3, maxLength: 3} }
+    Mode: { type: string, enum: [off, in_platform, external] }
+    Settings:
+      type: object
+      required: [mode, retention_days]
+      properties:
+        mode: { $ref: '#/components/schemas/Mode' }
+        provider: { type: [string, 'null'] }
+        retention_days: { type: integer, minimum: 0, maximum: 365 }
+        daily_question_limit: { type: integer }
+        daily_external_token_limit: { type: integer }
+    SettingsPatch:
+      type: object
+      properties:
+        mode: { $ref: '#/components/schemas/Mode' }
+        provider: { type: string }
+        retention_days: { type: integer, minimum: 0, maximum: 365 }
+        on_withdraw_fallback: { type: string, enum: [in_platform, off] }
+    OptInNotice:
+      type: object
+      required: [provider, granted, data_categories]
+      properties:
+        provider: { type: string }
+        granted: { type: boolean }
+        data_categories: { type: array, items: { type: string } }
+        redaction_summary: { type: string }
+    OptInGrant:
+      type: object
+      required: [acknowledged_categories]
+      properties: { acknowledged_categories: { type: array, items: { type: string } } }
+    OptInWithdraw:
+      type: object
+      properties: { fallback_mode: { type: string, enum: [in_platform, off] } }
+    Conversation:
+      type: object
+      required: [id, mode, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        mode: { $ref: '#/components/schemas/Mode' }
+        provider: { type: [string, 'null'] }
+        created_at: { type: string, format: date-time }
+    ConversationPage:
+      type: object
+      properties: { items: { type: array, items: { $ref: '#/components/schemas/Conversation' } }, next: { type: [string, 'null'] } }
+    ConversationDetail:
+      allOf:
+        - $ref: '#/components/schemas/Conversation'
+        - type: object
+          properties: { messages: { type: array, items: { $ref: '#/components/schemas/Message' } } }
+    AskRequest:
+      type: object
+      required: [text]
+      properties: { text: { type: string, minLength: 1, maxLength: 2000 } }
+    MessageRef:
+      type: object
+      required: [seq, status]
+      properties: { seq: { type: integer }, status: { type: string, enum: [pending] } }
+    Message:
+      type: object
+      required: [seq, role, status]
+      properties:
+        seq: { type: integer }
+        role: { type: string, enum: [user, assistant] }
+        status: { type: string, enum: [pending, answered, not_in_data, declined, clarify, failed] }
+        text: { type: string, description: 'Prose with figure tokens {{fig:ID}} to be rendered from `figures`.' }
+        interpretation: { $ref: '#/components/schemas/Interpretation' }
+        figures: { type: array, items: { $ref: '#/components/schemas/Figure' } }
+        missing: { type: array, items: { type: string }, description: 'What is missing when status is not_in_data or partial.' }
+        processed_in: { type: object, properties: { mode: { $ref: '#/components/schemas/Mode' }, provider: { type: [string, 'null'] } } }
+        refusal_reason: { type: [string, 'null'], enum: [change_request, payment, recommendation, external_fact, permission, unsupported_language, null] }
+        link: { type: [object, 'null'], properties: { label: {type: string}, route: {type: string} } }
+        clarifying_options: { type: array, items: { type: string } }
+    Interpretation:
+      type: object
+      properties:
+        period: { type: object, properties: { from: {type: string, format: date}, to: {type: string, format: date} } }
+        accounts: { type: array, items: { type: string } }
+        categories: { type: array, items: { type: string } }
+        ownership_view: { type: string }
+        filters: { type: array, items: { type: string } }
+    Figure:
+      type: object
+      required: [id, kind, label]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [money, count, percent, rate, date] }
+        money: { $ref: '#/components/schemas/Money' }
+        value: { type: [string, 'null'], description: 'Decimal string for non-money kinds; null = unknown.' }
+        label: { type: string, enum: [fact, derived, estimate, projection, guidance] }
+        warnings: { type: array, items: { type: string } }
+        citation_id: { type: string, format: uuid }
+    CitationTarget:
+      type: object
+      required: [capability_key, route]
+      properties:
+        capability_key: { type: string }
+        route: { type: string }
+        rows: { type: array, items: { type: object } }
+    DisclosurePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              conversation_id: { type: string, format: uuid }
+              provider: { type: string }
+              sent_at: { type: string, format: date-time }
+              blocked: { type: boolean }
+              byte_size: { type: integer }
+              content: { type: [string, 'null'], description: 'Exact redacted payload; null after the conversation was deleted.' }
+        next: { type: [string, 'null'] }
