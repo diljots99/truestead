@@ -290,8 +290,9 @@ and link an upgraded card to its predecessor; confirm history, refusal and the s
   same account is flagged and not accepted until the owner resolves which one stands.
 - **Statement date falls in a locked month**: reconciliation can still be performed and recorded;
   any missing entry it reveals is posted in the earliest open month and linked to the statement.
-- **Ledger entries outside the statement period ticked by mistake**: the system warns and does not
-  count them toward that statement.
+- **Ledger entries outside the statement period ticked by mistake**: the system refuses the tick
+  with a plain explanation (the entry's date and the statement's period), so they never count toward
+  that statement.
 - **Unknown opening balance**: an account added without a known opening balance shows its balance
   as unknown (not ₹0.00) until an opening balance or a reconciled statement establishes it.
 - **Transfer amounts that differ** (for example ₹10,000.00 out, ₹9,990.00 in because of a fee): the
@@ -332,8 +333,9 @@ and link an upgraded card to its predecessor; confirm history, refusal and the s
   ledger entries only, with the entries behind it one click away.
 - **FR-005**: Credit-card accounts MUST record the credit limit and show the amount owed as a
   liability; an overpaid card MUST show as an amount owed to the owner.
-- **FR-005a**: Accounts MAY be held in any currency (for example USD bank accounts, forex cards,
-  foreign brokerage cash). Each account's balance, statements and reconciliation MUST be kept in its
+- **FR-005a**: Accounts MAY be held in any currency (for example a USD savings account, or a forex
+  card registered as a prepaid wallet). Cash held at a foreign broker belongs with investment
+  holdings (F06), not here. Each account's balance, statements and reconciliation MUST be kept in its
   own currency; INR values for totals MUST use a dated exchange rate with its source, and MUST be
   unknown when no rate exists for that date.
 - **FR-005b**: Changes in an account's INR value caused only by exchange-rate movement MUST be shown
@@ -454,13 +456,14 @@ and link an upgraded card to its predecessor; confirm history, refusal and the s
 - **Deposit terms**: FD or RD terms (principal or instalment, rate, compounding, payout basis,
   tenure, maturity date, auto-renewal, linked account).
 - **Statement**: an account's statement for a period (start, end, opening and closing balances,
-  optional source document, state: received, reconciled, broken).
+  optional source document, state: received, reconciled, broken, or superseded when the owner
+  replaces it with an overlapping statement).
 - **Cleared mark**: the link between a ledger entry and the statement on which it appears.
 - **Cash count**: a dated counted amount for a cash wallet, acting as its reconciliation.
 - **Transfer link**: the confirmed pairing of an outflow and an inflow between two tracked accounts,
   with any fee difference, and how it was made (proposed and confirmed, or manual).
 - **Transfer proposal**: a suggested pairing with its reasons and state (open, confirmed,
-  dismissed).
+  dismissed, or stale when either side has been linked through another pairing).
 
 ## Success Criteria *(mandatory)*
 
@@ -504,7 +507,9 @@ and link an upgraded card to its predecessor; confirm history, refusal and the s
 - **Foreign-currency accounts (clarified 2026-11-28)**: supported. INR remains the reporting
   currency; exchange rates come from a published reference rate per currency and date (the specific
   source is chosen in the plan), shared as reference data, and fetched without revealing household
-  holdings.
+  holdings. Reference rates are not published on weekends and holidays, so "the rate for a date"
+  means the latest published rate dated on or before it and no more than 4 calendar days earlier.
+  The rate's own date is always shown. If no such rate exists, the INR value is unknown.
 - **Deposit interest**: the platform records interest as credited by the bank (facts) and projects
   maturity from the stated terms; it does not accrue unpaid interest into balances.
 - **Cards**: F02 holds the card as an account with its limit and balance; everything about billing

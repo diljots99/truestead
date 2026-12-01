@@ -1,0 +1,1258 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Accounts & Reconciliation (F02)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F02 endpoints (Principle VIII). The implementation's
+    drf-spectacular schema MUST match this file together with the F01 contract; CI diffs them.
+    Shared components (Money, Problem, Cursor, Idempotency-Key, FactStatus) come from the F01
+    contract by reference and are not redefined.
+    Conventions: money is {amount: decimal string, currency: ISO 4217}; percentages and rates are
+    decimal strings; dates are ISO 8601; list endpoints use cursor pagination; every POST that
+    creates a financial record requires an Idempotency-Key header; errors use
+    application/problem+json (RFC 9457).
+    Security: no field in this API accepts or returns a password, PIN, CVV or OTP (FR-036). Full
+    account numbers are accepted on create/update and returned only by reveal-number (FR-035).
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Reference
+  - name: People
+  - name: Accounts
+  - name: Holdings
+  - name: Statements
+  - name: Coverage
+  - name: Transfers
+  - name: Deposits
+  - name: Rates
+  - name: Settings
+
+paths:
+  /institutions:
+    get:
+      tags: [Reference]
+      summary: List shared institutions plus the household's custom ones
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: kind, schema: { $ref: '#/components/schemas/InstitutionKind' } }
+      responses:
+        '200':
+          description: Institutions
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Institution' } } } }
+
+  /people:
+    get:
+      tags: [People]
+      summary: List people in the household's records (FR-010)
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page of people, content: { application/json: { schema: { $ref: '#/components/schemas/PersonPage' } } } }
+    post:
+      tags: [People]
+      summary: Add a person (owner only); need not be a platform user
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PersonCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Person' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /people/{personId}:
+    parameters: [ { $ref: '#/components/parameters/PersonId' } ]
+    patch:
+      tags: [People]
+      summary: Rename, change relationship or deactivate a person
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PersonUpdate' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Person' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /financial-accounts:
+    get:
+      tags: [Accounts]
+      summary: List accounts visible to the caller with balances and the caller's share
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/AsOf'
+        - $ref: '#/components/parameters/Basis'
+        - { in: query, name: type, schema: { $ref: '#/components/schemas/FinancialAccountType' } }
+        - in: query
+          name: state
+          description: Default excludes closed and replaced accounts (US7 scenario 1)
+          schema: { type: array, items: { $ref: '#/components/schemas/LifecycleState' } }
+      responses:
+        '200': { description: Page of accounts with totals, content: { application/json: { schema: { $ref: '#/components/schemas/FinancialAccountPage' } } } }
+    post:
+      tags: [Accounts]
+      summary: Register an account with holders and opening balance (owner only; FR-001–FR-007)
+      description: |
+        Creates the backing ledger account, the first holding version and, when given, the opening
+        balance entry, atomically. A possible duplicate (FR-006) still returns 201 with a warning.
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/FinancialAccountCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/FinancialAccount' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /financial-accounts/duplicate-check:
+    post:
+      tags: [Accounts]
+      summary: Check for a possible duplicate before creating (FR-006)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [type]
+              properties:
+                type: { $ref: '#/components/schemas/FinancialAccountType' }
+                institution_code: { type: [string, 'null'] }
+                custom_institution_id: { type: [string, 'null'], format: uuid }
+                account_number: { type: [string, 'null'], pattern: '^[0-9A-Za-z -]{4,34}$' }
+                last4: { type: [string, 'null'], pattern: '^[0-9]{4}$' }
+      responses:
+        '200':
+          description: Possible duplicates (ids and nicknames only)
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AccountSummary' } } } }
+
+  /financial-accounts/{accountId}:
+    parameters: [ { $ref: '#/components/parameters/FinancialAccountId' } ]
+    get:
+      tags: [Accounts]
+      summary: Account detail (masked number only)
+      parameters: [ { $ref: '#/components/parameters/AsOf' }, { $ref: '#/components/parameters/Basis' } ]
+      responses:
+        '200': { description: Account, content: { application/json: { schema: { $ref: '#/components/schemas/FinancialAccount' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Accounts]
+      summary: Change nickname, notes, statements_expected, card limit or account number (owner only)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/FinancialAccountUpdate' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/FinancialAccount' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /financial-accounts/{accountId}/balance:
+    parameters: [ { $ref: '#/components/parameters/FinancialAccountId' } ]
+    get:
+      tags: [Accounts]
+      summary: Balance on a date, with shares, INR value and the entries behind it (FR-004)
+      parameters: [ { $ref: '#/components/parameters/AsOf' }, { $ref: '#/components/parameters/Basis' } ]
+      responses:
+        '200': { description: Balance, content: { application/json: { schema: { $ref: '#/components/schemas/AccountBalanceView' } } } }
+
+  /financial-accounts/{accountId}/opening-balance:
+    parameters: [ { $ref: '#/components/parameters/FinancialAccountId' } ]
+    post:
+      tags: [Accounts]
+      summary: Set the opening balance (F01 opening-balance entry) or mark it unknown (FR-003)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [amount, date]
+                  properties:
+                    amount: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+                    date: { type: string, format: date }
+                - type: object
+                  additionalProperties: false
+                  required: [unknown]
+                  properties:
+                    unknown: { type: boolean, const: true }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/FinancialAccount' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /financial-accounts/{accountId}/reveal-number:
+    parameters: [ { $ref: '#/components/parameters/FinancialAccountId' } ]
+    post:
+      tags: [Accounts]
+      summary: Reveal the full account number (re-auth required, audited, rate-limited; FR-035)
+      description: Owner or a legal holder only. Response carries Cache-Control no-store.
+      responses:
+        '200':
+          description: Full number
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [account_number, revealed_at]
+                properties:
+                  account_number: { type: string }
+                  revealed_at: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+
+  /financial-accounts/{accountId}/holdings:
+    parameters: [ { $ref: '#/components/parameters/FinancialAccountId' } ]
+    get:
+      tags: [Holdings]
+      summary: Holding versions over time (FR-007, FR-008)
+      responses:
+        '200': { description: Versions, newest first, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/HoldingVersion' } } } } }
+    post:
+      tags: [Holdings]
+      summary: Add a new holding version effective from a date (owner only)
+      description: Shares must each sum to 100. Responsibility defaults to legal when omitted. Party links for visibility are rebuilt.
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/HoldingVersionCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/HoldingVersion' } } } }
+        '422': { description: 'Shares do not add to 100 (code shares_not_100, with the missing or excess amount)', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /financial-accounts/{accountId}/lifecycle:
+    parameters: [ { $ref: '#/components/parameters/FinancialAccountId' } ]
+    get:
+      tags: [Accounts]
+      summary: Lifecycle history
+      responses:
+        '200': { description: Events, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/LifecycleEvent' } } } } }
+    post:
+      tags: [Accounts]
+      summary: Change state — dormant, active, close, replace, reopen (FR-032–FR-034)
+      description: |
+        close is refused with 409 balance_not_zero unless the balance is zero on the date, or a
+        final_transfer / write_off is supplied and posted in the same transaction. reopen requires a reason.
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LifecycleChange' } } } }
+      responses:
+        '201': { description: Changed, content: { application/json: { schema: { $ref: '#/components/schemas/FinancialAccount' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /financial-accounts/{accountId}/coverage:
+    parameters: [ { $ref: '#/components/parameters/FinancialAccountId' } ]
+    get:
+      tags: [Coverage]
+      summary: Month-by-month statement coverage for one account (FR-019)
+      parameters:
+        - { in: query, name: from, schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' } }
+        - { in: query, name: to, schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' } }
+      responses:
+        '200': { description: Coverage, content: { application/json: { schema: { $ref: '#/components/schemas/AccountCoverage' } } } }
+
+  /coverage:
+    get:
+      tags: [Coverage]
+      summary: Every missing, partial, unreconciled or broken account-month, oldest first (FR-020)
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Gaps, content: { application/json: { schema: { $ref: '#/components/schemas/CoverageGapPage' } } } }
+
+  /statements:
+    get:
+      tags: [Statements]
+      summary: List statements
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: account_id, schema: { type: string, format: uuid } }
+        - { in: query, name: state, schema: { $ref: '#/components/schemas/StatementState' } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/StatementPage' } } } }
+    post:
+      tags: [Statements]
+      summary: Record a statement (FR-011, FR-014)
+      description: |
+        Overlap with a live statement returns 409 statement_overlap naming the conflict; resend with
+        supersedes_id to replace it. Chain and date gaps are accepted and flagged on the result.
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/StatementCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Statement' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /statements/{statementId}:
+    parameters: [ { $ref: '#/components/parameters/StatementId' } ]
+    get:
+      tags: [Statements]
+      summary: Statement with its reconciliation summary
+      responses:
+        '200': { description: Statement, content: { application/json: { schema: { $ref: '#/components/schemas/StatementDetail' } } } }
+
+  /statements/{statementId}/document:
+    parameters: [ { $ref: '#/components/parameters/StatementId' } ]
+    post:
+      tags: [Statements]
+      summary: Attach the statement file as its source (FR-011)
+      description: |
+        Stored unaltered through the documents module (SHA-256 de-duplication, envelope encryption,
+        content-sniffed PDF/JPEG/PNG/HEIC, 25 MB limit). Replaces a previous attachment only while the
+        statement is not reconciled.
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201': { description: Attached, content: { application/json: { schema: { $ref: '#/components/schemas/Statement' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+
+  /statements/{statementId}/lines:
+    parameters: [ { $ref: '#/components/parameters/StatementId' } ]
+    get:
+      tags: [Statements]
+      summary: Ledger lines of the account in the period (and near its boundaries) with their marks
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Lines, content: { application/json: { schema: { $ref: '#/components/schemas/ReconcileLinePage' } } } }
+
+  /statements/{statementId}/cleared-marks:
+    parameters: [ { $ref: '#/components/parameters/StatementId' } ]
+    post:
+      tags: [Statements]
+      summary: Mark or unmark lines, individually or in bulk (≤ 500; FR-012)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [journal_line_id, mark]
+                    properties:
+                      journal_line_id: { type: string, format: uuid }
+                      mark: { type: string, enum: [cleared, explained, none] }
+                      reason: { type: [string, 'null'], description: Required when mark is explained }
+      responses:
+        '200': { description: Updated summary, content: { application/json: { schema: { $ref: '#/components/schemas/ReconciliationSummary' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { description: 'line_outside_period or line_not_on_account', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /statements/{statementId}/missing-entry:
+    parameters: [ { $ref: '#/components/parameters/StatementId' } ]
+    post:
+      tags: [Statements]
+      summary: Post an entry found on the statement but missing from the ledger, and clear it (FR-015)
+      description: Body is the F01 TransactionCreate; the statement becomes the entry's source. Dated in the earliest open month if the date is locked.
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/TransactionCreate' } } } }
+      responses:
+        '201': { description: Posted and cleared, content: { application/json: { schema: { $ref: '#/components/schemas/ReconciliationSummary' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /statements/{statementId}/reconcile:
+    parameters: [ { $ref: '#/components/parameters/StatementId' } ]
+    post:
+      tags: [Statements]
+      summary: Mark reconciled when closing = ledger balance and every line is marked (FR-013)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      description: |
+        For the account's first statement with an unknown opening balance, set
+        post_opening_balance true to post the opening balance from the statement first.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                post_opening_balance: { type: boolean, default: false }
+      responses:
+        '200': { description: Reconciled, content: { application/json: { schema: { $ref: '#/components/schemas/StatementDetail' } } } }
+        '409': { description: 'not_balanced (with difference, unmarked lines and likely causes)', content: { application/problem+json: { schema: { $ref: '#/components/schemas/ReconcileRefusal' } } } }
+
+  /statements/{statementId}/unreconcile:
+    parameters: [ { $ref: '#/components/parameters/StatementId' } ]
+    post:
+      tags: [Statements]
+      summary: Return a reconciled statement to received (reason required; audited)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: false, required: [reason], properties: { reason: { type: string, minLength: 3 } } } } }
+      responses:
+        '200': { description: Unreconciled, content: { application/json: { schema: { $ref: '#/components/schemas/StatementDetail' } } } }
+
+  /cash-counts:
+    get:
+      tags: [Statements]
+      summary: List cash counts
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: account_id, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/CashCountPage' } } } }
+    post:
+      tags: [Statements]
+      summary: Record a cash count; returns the proposed adjustment (FR-017)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [account_id, counted_on, counted_amount]
+              properties:
+                account_id: { type: string, format: uuid }
+                counted_on: { type: string, format: date }
+                counted_amount: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/CashCount' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /cash-counts/{cashCountId}/settle:
+    parameters: [ { in: path, name: cashCountId, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      tags: [Statements]
+      summary: Post the adjustment with a category and settle the count
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [category_id]
+              properties:
+                category_id: { type: string, format: uuid }
+                memo: { type: [string, 'null'] }
+      responses:
+        '201': { description: Settled, content: { application/json: { schema: { $ref: '#/components/schemas/CashCount' } } } }
+
+  /transfer-proposals:
+    get:
+      tags: [Transfers]
+      summary: Open proposals with reasons (FR-021)
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: state, schema: { type: string, enum: [open, confirmed, dismissed, stale], default: open } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/TransferProposalPage' } } } }
+  /transfer-proposals/refresh:
+    post:
+      tags: [Transfers]
+      summary: Re-run matching now (idempotent)
+      responses:
+        '202': { description: Matching queued }
+  /transfer-proposals/{proposalId}/confirm:
+    parameters: [ { $ref: '#/components/parameters/ProposalId' } ]
+    post:
+      tags: [Transfers]
+      summary: Confirm a proposal; reclassifies, posts any fee, links (FR-023, FR-024)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                fee_category_id: { type: [string, 'null'], format: uuid, description: Defaults to Bank charges > Transfer fees }
+      responses:
+        '201': { description: Linked, content: { application/json: { schema: { $ref: '#/components/schemas/TransferMatch' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+  /transfer-proposals/{proposalId}/dismiss:
+    parameters: [ { $ref: '#/components/parameters/ProposalId' } ]
+    post:
+      tags: [Transfers]
+      summary: Dismiss a proposal (never proposed again)
+      responses:
+        '200': { description: Dismissed }
+  /transfer-proposals/bulk-confirm:
+    post:
+      tags: [Transfers]
+      summary: Confirm up to 200 proposals, each atomic; per-item results returned
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [proposal_ids]
+              properties:
+                proposal_ids: { type: array, minItems: 1, maxItems: 200, items: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Per-item outcome
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [proposal_id, outcome]
+                  properties:
+                    proposal_id: { type: string, format: uuid }
+                    outcome: { type: string, enum: [linked, stale, failed] }
+                    match_id: { type: [string, 'null'], format: uuid }
+                    problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' }
+
+  /transfer-matches:
+    get:
+      tags: [Transfers]
+      summary: Linked transfers; filter method=auto&reviewed=false for the auto-link review list (FR-022)
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: method, schema: { type: string, enum: [auto, proposal, manual] } }
+        - { in: query, name: reviewed, schema: { type: boolean } }
+        - { in: query, name: state, schema: { type: string, enum: [linked, unlinked], default: linked } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/TransferMatchPage' } } } }
+    post:
+      tags: [Transfers]
+      summary: Link two entries manually (outside the window, for example a cheque; FR-023)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [outflow_entry_id, inflow_entry_id]
+              properties:
+                outflow_entry_id: { type: string, format: uuid }
+                inflow_entry_id: { type: string, format: uuid }
+                fee_category_id: { type: [string, 'null'], format: uuid }
+      responses:
+        '201': { description: Linked, content: { application/json: { schema: { $ref: '#/components/schemas/TransferMatch' } } } }
+        '422': { description: 'not_own_accounts, same_account, already_linked, direction_mismatch', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+  /transfer-matches/{matchId}/review:
+    parameters: [ { $ref: '#/components/parameters/MatchId' } ]
+    post:
+      tags: [Transfers]
+      summary: Keep an auto-link after review
+      responses:
+        '200': { description: Reviewed, content: { application/json: { schema: { $ref: '#/components/schemas/TransferMatch' } } } }
+  /transfer-matches/{matchId}/unlink:
+    parameters: [ { $ref: '#/components/parameters/MatchId' } ]
+    post:
+      tags: [Transfers]
+      summary: Unlink; sides return to one-sided transfers, any fee entry is reversed (audited)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: false, required: [reason], properties: { reason: { type: string, minLength: 3 } } } } }
+      responses:
+        '200': { description: Unlinked, content: { application/json: { schema: { $ref: '#/components/schemas/TransferMatch' } } } }
+
+  /outside-transfers:
+    get:
+      tags: [Transfers]
+      summary: One-sided transfers to or from accounts that are not tracked, awaiting a choice (FR-026, US3 scenario 6)
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/TransferSidePage' } } } }
+  /outside-transfers/{entryId}/classify:
+    parameters: [ { in: path, name: entryId, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      tags: [Transfers]
+      summary: Say what money sent to (or received from) an untracked account was
+      description: |
+        Moves the Transfer-in-transit side by an F01 reclassification (never an edit): gifts and
+        expenses go to the chosen expense category, gifts received and income to the chosen income
+        category, loans to Receivables from persons (given) or Payables to persons (received) with
+        the person recorded. Refused if the entry has a candidate tracked-account counterpart that is
+        still open as a proposal.
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/OutsideTransferClassify' } } } }
+      responses:
+        '201': { description: Classified, content: { application/json: { schema: { $ref: '#/components/schemas/PostedEntries' } } } }
+        '409': { description: 'open_proposal_exists or already_classified', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /deposits:
+    post:
+      tags: [Deposits]
+      summary: Open an FD (posts the funding transfer) or an RD (creates the recurring instalment) (FR-027, FR-028)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DepositCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Deposit' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /deposits/{accountId}:
+    parameters: [ { $ref: '#/components/parameters/FinancialAccountId' } ]
+    get:
+      tags: [Deposits]
+      summary: Deposit with terms, actual balance and labelled projection (FR-029)
+      responses:
+        '200': { description: Deposit, content: { application/json: { schema: { $ref: '#/components/schemas/Deposit' } } } }
+  /deposits/{accountId}/interest-credits:
+    parameters: [ { $ref: '#/components/parameters/FinancialAccountId' } ]
+    post:
+      tags: [Deposits]
+      summary: Record an interest credit with TDS (FR-030)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [date, gross_interest]
+              properties:
+                date: { type: string, format: date }
+                gross_interest: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+                tds: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+      responses:
+        '201': { description: Posted, content: { application/json: { schema: { $ref: '#/components/schemas/PostedEntries' } } } }
+  /deposits/{accountId}/maturity:
+    parameters: [ { $ref: '#/components/parameters/FinancialAccountId' } ]
+    post:
+      tags: [Deposits]
+      summary: Record maturity or premature closure with the actual payout (FR-031)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [date, payout, premature]
+              properties:
+                date: { type: string, format: date }
+                payout: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+                tds: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+                premature: { type: boolean }
+                payout_account_id: { type: [string, 'null'], format: uuid, description: Defaults to the linked account }
+      responses:
+        '201': { description: Posted and closed, content: { application/json: { schema: { $ref: '#/components/schemas/PostedEntries' } } } }
+  /deposits/{accountId}/renewal:
+    parameters: [ { $ref: '#/components/parameters/FinancialAccountId' } ]
+    post:
+      tags: [Deposits]
+      summary: Renew into a successor deposit; closes the old one (FR-031)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DepositRenewal' } } } }
+      responses:
+        '201': { description: Renewed, content: { application/json: { schema: { $ref: '#/components/schemas/Deposit' } } } }
+
+  /exchange-rates:
+    get:
+      tags: [Rates]
+      summary: Rate used for a currency on a date (ECB reference, else household rate, else unknown)
+      parameters:
+        - { in: query, name: currency, required: true, schema: { type: string, pattern: '^[A-Z]{3}$' } }
+        - { in: query, name: date, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Rate or unknown, content: { application/json: { schema: { $ref: '#/components/schemas/RateView' } } } }
+  /household-rates:
+    post:
+      tags: [Rates]
+      summary: Add an owner-entered rate for a currency the ECB does not publish
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [currency, rate_date, inr_per_unit]
+              properties:
+                currency: { type: string, pattern: '^[A-Z]{3}$' }
+                rate_date: { type: string, format: date }
+                inr_per_unit: { $ref: '#/components/schemas/DecimalString' }
+                note: { type: [string, 'null'] }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/RateView' } } } }
+        '409': { description: 'ecb_rate_exists', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /settings/accounts:
+    get:
+      tags: [Settings]
+      summary: Matching settings
+      responses:
+        '200': { description: Settings, content: { application/json: { schema: { $ref: '#/components/schemas/AccountSettings' } } } }
+    put:
+      tags: [Settings]
+      summary: Change matching settings (owner only)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AccountSettings' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/AccountSettings' } } } }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: sessionid }
+
+  parameters:
+    IdempotencyKey: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/IdempotencyKey' }
+    Cursor: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/Cursor' }
+    FinancialAccountId: { in: path, name: accountId, required: true, schema: { type: string, format: uuid } }
+    PersonId: { in: path, name: personId, required: true, schema: { type: string, format: uuid } }
+    StatementId: { in: path, name: statementId, required: true, schema: { type: string, format: uuid } }
+    ProposalId: { in: path, name: proposalId, required: true, schema: { type: string, format: uuid } }
+    MatchId: { in: path, name: matchId, required: true, schema: { type: string, format: uuid } }
+    AsOf: { in: query, name: as_of, description: Defaults to household today, schema: { type: string, format: date } }
+    Basis:
+      in: query
+      name: basis
+      description: Basis for "my" figures (FR-009)
+      schema: { type: string, enum: [responsibility, legal], default: responsibility }
+
+  responses:
+    Problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/responses/Problem' }
+
+  schemas:
+    Money: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+    FactStatus: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/FactStatus' }
+    DecimalString: { type: string, pattern: '^-?[0-9]{1,12}(\.[0-9]{1,10})?$' }
+    Percent: { type: string, pattern: '^(100(\.0{1,6})?|[0-9]{1,2}(\.[0-9]{1,6})?)$', examples: ['50', '33.333334'] }
+    PageInfo:
+      type: object
+      properties:
+        next_cursor: { type: [string, 'null'] }
+
+    InstitutionKind:
+      type: string
+      enum: [bank, small_finance_bank, payments_bank, card_issuer, nbfc, post_office, wallet_provider, custom]
+    Institution:
+      type: object
+      required: [name, kind]
+      properties:
+        code: { type: [string, 'null'], description: Null for custom institutions }
+        custom_institution_id: { type: [string, 'null'], format: uuid }
+        name: { type: string }
+        short_name: { type: [string, 'null'] }
+        kind: { $ref: '#/components/schemas/InstitutionKind' }
+
+    Person:
+      type: object
+      required: [id, display_name, in_household, active]
+      properties:
+        id: { type: string, format: uuid }
+        display_name: { type: string }
+        relationship: { type: [string, 'null'], enum: [self, spouse, parent, child, sibling, other_family, friend, other, null] }
+        in_household: { type: boolean }
+        is_platform_user: { type: boolean }
+        active: { type: boolean }
+    PersonCreate:
+      type: object
+      additionalProperties: false
+      required: [display_name]
+      properties:
+        display_name: { type: string, minLength: 1, maxLength: 120 }
+        relationship: { type: [string, 'null'], enum: [self, spouse, parent, child, sibling, other_family, friend, other, null] }
+        in_household: { type: boolean, default: true }
+    PersonUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        display_name: { type: string, minLength: 1, maxLength: 120 }
+        relationship: { type: [string, 'null'], enum: [self, spouse, parent, child, sibling, other_family, friend, other, null] }
+        in_household: { type: boolean }
+        active: { type: boolean }
+    PersonPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - { type: object, properties: { results: { type: array, items: { $ref: '#/components/schemas/Person' } } } }
+
+    FinancialAccountType:
+      type: string
+      enum: [savings, current, salary, cash_wallet, prepaid_wallet, credit_card, fixed_deposit, recurring_deposit]
+    LifecycleState:
+      type: string
+      enum: [open, active, dormant, closed, replaced]
+
+    ShareInput:
+      type: object
+      additionalProperties: false
+      required: [person_id, legal_pct]
+      properties:
+        person_id: { type: string, format: uuid }
+        legal_pct: { $ref: '#/components/schemas/Percent' }
+        responsibility_pct: { oneOf: [ { $ref: '#/components/schemas/Percent' }, { type: 'null' } ], description: Defaults to legal_pct }
+    HoldingVersionCreate:
+      type: object
+      additionalProperties: false
+      required: [effective_from, shares]
+      properties:
+        effective_from: { type: string, format: date }
+        reason: { type: [string, 'null'] }
+        shares: { type: array, minItems: 1, items: { $ref: '#/components/schemas/ShareInput' } }
+    HoldingVersion:
+      type: object
+      required: [id, effective_from, shares]
+      properties:
+        id: { type: string, format: uuid }
+        effective_from: { type: string, format: date }
+        reason: { type: [string, 'null'] }
+        shares:
+          type: array
+          items:
+            type: object
+            required: [person_id, display_name, legal_pct, responsibility_pct]
+            properties:
+              person_id: { type: string, format: uuid }
+              display_name: { type: string }
+              legal_pct: { $ref: '#/components/schemas/Percent' }
+              responsibility_pct: { $ref: '#/components/schemas/Percent' }
+
+    FinancialAccountCreate:
+      type: object
+      additionalProperties: false
+      required: [type, nickname, currency, open_date, holders]
+      properties:
+        type: { $ref: '#/components/schemas/FinancialAccountType' }
+        institution_code: { type: [string, 'null'] }
+        custom_institution_id: { type: [string, 'null'], format: uuid }
+        new_institution_name: { type: [string, 'null'], description: Creates a custom ("other") institution }
+        nickname: { type: string, minLength: 1, maxLength: 80 }
+        currency: { type: string, pattern: '^[A-Z]{3}$', default: INR }
+        account_number: { type: [string, 'null'], pattern: '^[0-9A-Za-z -]{4,34}$', writeOnly: true, description: Stored encrypted; never returned here }
+        last4: { type: [string, 'null'], pattern: '^[0-9]{4}$', description: Used when the full number is not given }
+        open_date: { type: string, format: date }
+        opening_balance:
+          oneOf:
+            - { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+            - { type: 'null' }
+          description: Null means unknown (FR-003); the account balance then shows as Unknown
+        opening_balance_date: { type: [string, 'null'], format: date }
+        holders: { type: array, minItems: 1, items: { $ref: '#/components/schemas/ShareInput' } }
+        credit_limit: { oneOf: [ { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }, { type: 'null' } ] }
+        card_network: { type: [string, 'null'], enum: [visa, mastercard, rupay, amex, diners, other, null] }
+        statements_expected: { type: [boolean, 'null'], description: Defaults by type }
+        notes: { type: [string, 'null'] }
+    FinancialAccountUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        nickname: { type: string, minLength: 1, maxLength: 80 }
+        notes: { type: [string, 'null'] }
+        statements_expected: { type: boolean }
+        account_number: { type: [string, 'null'], pattern: '^[0-9A-Za-z -]{4,34}$', writeOnly: true }
+        credit_limit: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+    AccountSummary:
+      type: object
+      required: [id, nickname, type, last4]
+      properties:
+        id: { type: string, format: uuid }
+        nickname: { type: string }
+        type: { $ref: '#/components/schemas/FinancialAccountType' }
+        last4: { type: [string, 'null'] }
+    BalanceFigures:
+      type: object
+      required: [balance_status, held_by_others]
+      properties:
+        balance: { oneOf: [ { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }, { type: 'null' } ], description: Null when Unknown }
+        balance_status: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/FactStatus' }
+        nature: { type: [string, 'null'], enum: [owned, owed, owed_to_me, null], description: 'Cards: owed, or owed_to_me when overpaid (FR-005)' }
+        my_share: { oneOf: [ { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }, { type: 'null' } ] }
+        my_pct: { oneOf: [ { $ref: '#/components/schemas/Percent' }, { type: 'null' } ] }
+        basis: { type: string, enum: [responsibility, legal] }
+        held_by_others: { type: boolean, description: Shown in both views (FR-009) }
+        inr_value: { oneOf: [ { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }, { type: 'null' } ], description: Null when no rate (Unknown) }
+        my_inr_value: { oneOf: [ { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }, { type: 'null' } ] }
+        rate: { oneOf: [ { $ref: '#/components/schemas/RateView' }, { type: 'null' } ] }
+    FinancialAccount:
+      allOf:
+        - $ref: '#/components/schemas/AccountSummary'
+        - $ref: '#/components/schemas/BalanceFigures'
+        - type: object
+          required: [currency, state, open_date, ledger_account_id, institution, statements_expected, opening_balance_known]
+          properties:
+            currency: { type: string }
+            institution: { oneOf: [ { $ref: '#/components/schemas/Institution' }, { type: 'null' } ] }
+            state: { $ref: '#/components/schemas/LifecycleState' }
+            open_date: { type: string, format: date }
+            close_date: { type: [string, 'null'], format: date }
+            successor_id: { type: [string, 'null'], format: uuid }
+            predecessor_ids: { type: array, items: { type: string, format: uuid } }
+            ledger_account_id: { type: string, format: uuid }
+            has_full_number: { type: boolean }
+            opening_balance_known: { type: boolean }
+            statements_expected: { type: boolean }
+            credit_limit: { oneOf: [ { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }, { type: 'null' } ] }
+            current_holders: { $ref: '#/components/schemas/HoldingVersion' }
+            notes: { type: [string, 'null'] }
+            warnings:
+              type: array
+              items:
+                type: object
+                required: [code]
+                properties:
+                  code: { type: string, enum: [possible_duplicate] }
+                  account_id: { type: string, format: uuid }
+    FinancialAccountPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          properties:
+            results: { type: array, items: { $ref: '#/components/schemas/FinancialAccount' } }
+            totals:
+              type: object
+              description: INR totals of "my" figures; incomplete lists accounts left out as Unknown
+              properties:
+                my_assets: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+                my_liabilities: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+                incomplete: { type: boolean }
+                excluded_account_ids: { type: array, items: { type: string, format: uuid } }
+    AccountBalanceView:
+      allOf:
+        - $ref: '#/components/schemas/BalanceFigures'
+        - type: object
+          required: [as_of, entries_url]
+          properties:
+            as_of: { type: string, format: date }
+            entries_url: { type: string, description: 'F01 /entries?ledger_account_id=… link to the supporting entries' }
+            allocation:
+              type: array
+              description: Every person's amount on this basis; sums to the balance exactly
+              items:
+                type: object
+                properties:
+                  person_id: { type: string, format: uuid }
+                  display_name: { type: string }
+                  pct: { $ref: '#/components/schemas/Percent' }
+                  amount: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+
+    LifecycleChange:
+      type: object
+      additionalProperties: false
+      required: [action, effective_date]
+      properties:
+        action: { type: string, enum: [mark_dormant, mark_active, close, replace, reopen] }
+        effective_date: { type: string, format: date }
+        reason: { type: [string, 'null'], description: Required for reopen and mark_dormant }
+        successor_id: { type: [string, 'null'], format: uuid, description: Required for replace }
+        final_transfer_to_account_id: { type: [string, 'null'], format: uuid, description: Moves the remaining balance before closing or replacing }
+        write_off_category_id: { type: [string, 'null'], format: uuid, description: Writes off the remaining balance as an adjustment before closing }
+    LifecycleEvent:
+      type: object
+      properties:
+        from_state: { $ref: '#/components/schemas/LifecycleState' }
+        to_state: { $ref: '#/components/schemas/LifecycleState' }
+        effective_date: { type: string, format: date }
+        reason: { type: [string, 'null'] }
+        successor_id: { type: [string, 'null'], format: uuid }
+        final_entry_id: { type: [string, 'null'], format: uuid }
+        recorded_at: { type: string, format: date-time }
+
+    CoverageState:
+      type: string
+      enum: [reconciled, received_not_reconciled, broken, missing, partial, not_yet_due, not_applicable]
+    CoverageMonth:
+      type: object
+      required: [month, state]
+      properties:
+        month: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' }
+        state: { $ref: '#/components/schemas/CoverageState' }
+        uncovered_ranges:
+          type: array
+          items: { type: object, properties: { from: { type: string, format: date }, to: { type: string, format: date } } }
+        statement_ids: { type: array, items: { type: string, format: uuid } }
+        cash_count_ids: { type: array, items: { type: string, format: uuid } }
+    AccountCoverage:
+      type: object
+      required: [account_id, statements_expected, months]
+      properties:
+        account_id: { type: string, format: uuid }
+        statements_expected: { type: boolean }
+        months: { type: array, items: { $ref: '#/components/schemas/CoverageMonth' } }
+    CoverageGapPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          properties:
+            results:
+              type: array
+              items:
+                allOf:
+                  - $ref: '#/components/schemas/CoverageMonth'
+                  - type: object
+                    properties:
+                      account: { $ref: '#/components/schemas/AccountSummary' }
+
+    StatementState:
+      type: string
+      enum: [received, reconciled, broken, superseded]
+    StatementCreate:
+      type: object
+      additionalProperties: false
+      required: [account_id, period_start, period_end, opening_balance, closing_balance]
+      properties:
+        account_id: { type: string, format: uuid }
+        period_start: { type: string, format: date }
+        period_end: { type: string, format: date }
+        opening_balance: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+        closing_balance: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+        document_id: { type: [string, 'null'], format: uuid }
+        supersedes_id: { type: [string, 'null'], format: uuid }
+    Statement:
+      type: object
+      required: [id, account_id, period_start, period_end, opening_balance, closing_balance, state]
+      properties:
+        id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid }
+        period_start: { type: string, format: date }
+        period_end: { type: string, format: date }
+        opening_balance: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+        closing_balance: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+        document_id: { type: [string, 'null'], format: uuid }
+        state: { $ref: '#/components/schemas/StatementState' }
+        supersedes_id: { type: [string, 'null'], format: uuid }
+        chain_gap: { oneOf: [ { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }, { type: 'null' } ], description: Opening minus previous closing when not zero (FR-014) }
+        date_gap_days: { type: [integer, 'null'] }
+        broken_by_entry_id: { type: [string, 'null'], format: uuid }
+        source: { type: string, enum: [manual, import] }
+    StatementPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - { type: object, properties: { results: { type: array, items: { $ref: '#/components/schemas/Statement' } } } }
+    ReconciliationSummary:
+      type: object
+      required: [ledger_balance_at_end, difference, marked_count, unmarked_count, can_reconcile]
+      properties:
+        ledger_balance_at_end: { oneOf: [ { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }, { type: 'null' } ] }
+        difference: { oneOf: [ { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }, { type: 'null' } ], description: Ledger balance minus statement closing }
+        cleared_total: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+        marked_count: { type: integer }
+        unmarked_count: { type: integer }
+        can_reconcile: { type: boolean }
+        likely_causes:
+          type: array
+          items:
+            type: object
+            properties:
+              journal_line_id: { type: string, format: uuid }
+              reason: { type: string, enum: [unmarked_in_period, near_start_boundary, near_end_boundary, amount_equals_difference] }
+    StatementDetail:
+      allOf:
+        - $ref: '#/components/schemas/Statement'
+        - type: object
+          properties:
+            summary: { $ref: '#/components/schemas/ReconciliationSummary' }
+            events:
+              type: array
+              items:
+                type: object
+                properties:
+                  action: { type: string, enum: [created, reconciled, unreconciled, broken, superseded] }
+                  cause_entry_id: { type: [string, 'null'], format: uuid }
+                  reason: { type: [string, 'null'] }
+                  recorded_at: { type: string, format: date-time }
+    ReconcileRefusal:
+      allOf:
+        - $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem'
+        - type: object
+          properties:
+            summary: { $ref: '#/components/schemas/ReconciliationSummary' }
+    ReconcileLine:
+      type: object
+      required: [journal_line_id, entry_id, entry_date, description, amount, direction, in_period]
+      properties:
+        journal_line_id: { type: string, format: uuid }
+        entry_id: { type: string, format: uuid }
+        entry_date: { type: string, format: date }
+        description: { type: string }
+        amount: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+        direction: { type: string, enum: [in, out] }
+        in_period: { type: boolean, description: False for boundary lines shown for context only }
+        mark: { type: [string, 'null'], enum: [cleared, explained, null] }
+        mark_reason: { type: [string, 'null'] }
+        cleared_on_statement_id: { type: [string, 'null'], format: uuid }
+    ReconcileLinePage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - { type: object, properties: { results: { type: array, items: { $ref: '#/components/schemas/ReconcileLine' } } } }
+
+    CashCount:
+      type: object
+      required: [id, account_id, counted_on, counted_amount, ledger_balance, difference, state]
+      properties:
+        id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid }
+        counted_on: { type: string, format: date }
+        counted_amount: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+        ledger_balance: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+        difference: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+        proposed_kind: { type: [string, 'null'], enum: [shortfall, surplus, null] }
+        adjustment_entry_id: { type: [string, 'null'], format: uuid }
+        state: { type: string, enum: [proposed, settled, outdated] }
+    CashCountPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - { type: object, properties: { results: { type: array, items: { $ref: '#/components/schemas/CashCount' } } } }
+
+    TransferSide:
+      type: object
+      required: [entry_id, account, entry_date, amount]
+      properties:
+        entry_id: { type: string, format: uuid }
+        journal_line_id: { type: string, format: uuid }
+        account: { $ref: '#/components/schemas/AccountSummary' }
+        entry_date: { type: string, format: date }
+        amount: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+        description: { type: string }
+        reference: { type: [string, 'null'] }
+        current_classification: { type: string, enum: [one_sided_transfer, income, expense] }
+    TransferSidePage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - { type: object, properties: { results: { type: array, items: { $ref: '#/components/schemas/TransferSide' } } } }
+    OutsideTransferClassify:
+      type: object
+      additionalProperties: false
+      required: [choice]
+      properties:
+        choice: { type: string, enum: [gift_given, expense, loan_given, gift_received, income, loan_received] }
+        category_id: { type: [string, 'null'], format: uuid, description: Required for gift_given, expense, gift_received and income }
+        person_id: { type: [string, 'null'], format: uuid, description: Required for loan_given and loan_received; optional otherwise }
+        memo: { type: [string, 'null'] }
+    TransferProposal:
+      type: object
+      required: [id, kind, outflow, inflow, reasons, state]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [transfer, currency_exchange] }
+        outflow: { $ref: '#/components/schemas/TransferSide' }
+        inflow: { $ref: '#/components/schemas/TransferSide' }
+        fee_difference: { oneOf: [ { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }, { type: 'null' } ] }
+        implied_rate: { oneOf: [ { $ref: '#/components/schemas/DecimalString' }, { type: 'null' } ] }
+        reasons:
+          type: array
+          items:
+            type: object
+            required: [code]
+            properties:
+              code: { type: string, enum: [same_amount, fee_difference, days_apart, same_reference, narration_match, sole_candidate, rate_within_tolerance] }
+              value: { type: [string, 'null'] }
+        competing_proposal_ids: { type: array, items: { type: string, format: uuid }, description: Other proposals sharing a side (ambiguity, US3 scenario 3) }
+        state: { type: string, enum: [open, confirmed, dismissed, stale] }
+    TransferProposalPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - { type: object, properties: { results: { type: array, items: { $ref: '#/components/schemas/TransferProposal' } } } }
+    TransferMatch:
+      type: object
+      required: [id, method, kind, outflow, inflow, state]
+      properties:
+        id: { type: string, format: uuid }
+        method: { type: string, enum: [auto, proposal, manual] }
+        kind: { type: string, enum: [transfer, currency_exchange] }
+        outflow: { $ref: '#/components/schemas/TransferSide' }
+        inflow: { $ref: '#/components/schemas/TransferSide' }
+        fee_entry_id: { type: [string, 'null'], format: uuid }
+        reclassification_entry_ids: { type: array, items: { type: string, format: uuid } }
+        realised_fx_entry_id: { type: [string, 'null'], format: uuid }
+        effective_rate: { oneOf: [ { $ref: '#/components/schemas/DecimalString' }, { type: 'null' } ] }
+        reviewed_at: { type: [string, 'null'], format: date-time }
+        state: { type: string, enum: [linked, unlinked] }
+    TransferMatchPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - { type: object, properties: { results: { type: array, items: { $ref: '#/components/schemas/TransferMatch' } } } }
+
+    DepositTermsInput:
+      type: object
+      additionalProperties: false
+      required: [rate_pct, start_date, linked_account_id]
+      properties:
+        principal: { oneOf: [ { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }, { type: 'null' } ], description: FD only }
+        instalment: { oneOf: [ { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }, { type: 'null' } ], description: RD only (monthly) }
+        rate_pct: { $ref: '#/components/schemas/DecimalString' }
+        compounding: { type: string, enum: [quarterly, monthly, half_yearly, yearly, simple], default: quarterly }
+        payout: { type: string, enum: [cumulative, monthly, quarterly, half_yearly, yearly, on_maturity], default: cumulative }
+        start_date: { type: string, format: date }
+        tenure_months: { type: [integer, 'null'], minimum: 0 }
+        tenure_days: { type: [integer, 'null'], minimum: 0 }
+        maturity_date: { type: [string, 'null'], format: date }
+        linked_account_id: { type: string, format: uuid }
+        auto_renew: { type: string, enum: [none, principal, principal_and_interest], default: none }
+    DepositCreate:
+      type: object
+      additionalProperties: false
+      required: [kind, nickname, holders, terms]
+      properties:
+        kind: { type: string, enum: [fd, rd] }
+        nickname: { type: string }
+        institution_code: { type: [string, 'null'] }
+        custom_institution_id: { type: [string, 'null'], format: uuid }
+        account_number: { type: [string, 'null'], writeOnly: true }
+        holders: { type: array, minItems: 1, items: { $ref: '#/components/schemas/ShareInput' } }
+        terms: { $ref: '#/components/schemas/DepositTermsInput' }
+        existing:
+          type: boolean
+          default: false
+          description: True for a deposit opened before tracking began; posts an opening balance instead of a funding transfer
+        existing_balance: { oneOf: [ { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }, { type: 'null' } ] }
+    DepositRenewal:
+      type: object
+      additionalProperties: false
+      required: [date, terms]
+      properties:
+        date: { type: string, format: date }
+        terms: { $ref: '#/components/schemas/DepositTermsInput' }
+        nickname: { type: [string, 'null'] }
+    Projection:
+      type: object
+      required: [label, maturity_date, maturity_amount, rate_pct, compounding, method]
+      properties:
+        label: { type: string, const: Projection }
+        maturity_date: { type: string, format: date }
+        maturity_amount: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+        rate_pct: { $ref: '#/components/schemas/DecimalString' }
+        compounding: { type: string }
+        method: { type: string, examples: ['Quarterly compounding for whole quarters, simple interest on remaining days (actual/365)'] }
+    Deposit:
+      type: object
+      required: [account, terms, projection]
+      properties:
+        account: { $ref: '#/components/schemas/FinancialAccount' }
+        terms: { $ref: '#/components/schemas/DepositTermsInput' }
+        interest_credited_to_date: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+        tds_to_date: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+        projection: { $ref: '#/components/schemas/Projection' }
+        predecessor_id: { type: [string, 'null'], format: uuid }
+        recurring_item_id: { type: [string, 'null'], format: uuid }
+    PostedEntries:
+      type: object
+      required: [entry_ids]
+      properties:
+        entry_ids: { type: array, items: { type: string, format: uuid } }
+
+    RateView:
+      type: object
+      required: [currency, requested_date, status]
+      properties:
+        currency: { type: string }
+        requested_date: { type: string, format: date }
+        status: { type: string, enum: [known, unknown] }
+        inr_per_unit: { oneOf: [ { $ref: '#/components/schemas/DecimalString' }, { type: 'null' } ] }
+        rate_date: { type: [string, 'null'], format: date, description: The publication date actually used }
+        source: { type: [string, 'null'], enum: [ecb, owner, null] }
+
+    AccountSettings:
+      type: object
+      additionalProperties: false
+      required: [transfer_window_days, fee_tolerance_amount, fee_tolerance_pct, fx_tolerance_pct]
+      properties:
+        transfer_window_days: { type: integer, minimum: 0, maximum: 10 }
+        fee_tolerance_amount: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+        fee_tolerance_pct: { $ref: '#/components/schemas/DecimalString' }
+        fx_tolerance_pct: { $ref: '#/components/schemas/DecimalString' }
