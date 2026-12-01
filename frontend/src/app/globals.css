@@ -1,0 +1,19 @@
+@import "tailwindcss";
+/* Truestead design tokens (generated from design-system/tokens/tokens.json). Use token
+   utilities only: see DESIGN_RULES.md. */
+@import "../../../design-system/tokens/tailwind.css";
+
+html {
+  background: var(--ts-color-bg-canvas);
+  color: var(--ts-color-text-primary);
+  font-family: var(--ts-font-sans);
+}
+
+:focus-visible {
+  outline: var(--ts-c-focus-ring-width) solid var(--ts-c-focus-ring-color);
+  outline-offset: var(--ts-c-focus-ring-offset);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}

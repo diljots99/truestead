@@ -1,0 +1,66 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { BookOpen, ListChecks, PlusCircle, Scale } from "lucide-react";
+
+import { ThemeToggle } from "./ThemeToggle";
+
+const NAV = [
+  { href: "/record", label: "Record", icon: PlusCircle },
+  { href: "/review", label: "Review", icon: ListChecks },
+  { href: "/trial-balance", label: "Trial balance", icon: Scale },
+] as const;
+
+/** Sidebar + topbar navigation (design-system/components.md "Sidebar + Topbar navigation"). */
+export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-screen bg-canvas text-fg-primary lg:grid lg:grid-cols-[var(--ts-size-sidebar)_1fr]">
+      <a
+        href="#content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-control focus:bg-surface-raised focus:px-3 focus:py-2"
+      >
+        Skip to content
+      </a>
+      <aside className="hidden border-r border-line-subtle bg-surface p-4 lg:block" aria-label="Sidebar">
+        <Link href="/" className="mb-4 flex items-center gap-2 px-2 py-2 font-serif text-xl font-semibold">
+          <BookOpen aria-hidden="true" className="size-5 text-action-primary" />
+          Truestead
+        </Link>
+        <nav aria-label="Main">
+          <ul className="space-y-1">
+            {NAV.map(({ href, label, icon: Icon }) => (
+              <li key={href}>
+                <Link
+                  href={href}
+                  className="flex min-h-10 items-center gap-3 rounded-control px-2 text-sm font-medium text-fg-secondary hover:bg-hover hover:text-fg-primary"
+                >
+                  <Icon aria-hidden="true" className="size-5" />
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </aside>
+      <div className="flex min-w-0 flex-col">
+        <header className="sticky top-0 z-10 flex min-h-topbar items-center gap-3 border-b border-line-subtle bg-surface px-4 lg:px-8">
+          <span className="font-serif text-lg font-semibold lg:hidden">Truestead</span>
+          <span className="flex-1" />
+          <ThemeToggle />
+          <Link
+            href="/record"
+            className="inline-flex min-h-10 items-center gap-2 rounded-control bg-action-primary px-4 text-sm font-medium text-fg-on-primary hover:bg-action-primary-hover"
+          >
+            <PlusCircle aria-hidden="true" className="size-4" />
+            Record
+          </Link>
+        </header>
+        <main id="content" tabIndex={-1} className="mx-auto w-full max-w-content flex-1 px-4 py-6 lg:px-8">
+          {children}
+        </main>
+        <footer className="border-t border-line-subtle px-4 py-4 text-xs text-fg-muted lg:px-8">
+          Truestead by Diljot Singh · Open source (MIT)
+        </footer>
+      </div>
+    </div>
+  );
+}

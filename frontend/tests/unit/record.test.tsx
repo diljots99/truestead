@@ -1,0 +1,155 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const push = vi.fn();
+const POST = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/lib/api/client", async (original) => ({
+  ...(await original<typeof import("@/lib/api/client")>()),
+  api: { POST: (...args: unknown[]) => POST(...args) },
+}));
+
+import { FactStatusBadge } from "@/components/ledger/FactStatusBadge";
+import { RecordForm } from "@/components/ledger/RecordForm";
+import { Alert } from "@/components/ui/Alert";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { displayDate, householdToday } from "@/lib/dates";
+
+const ACCOUNTS = [
+  { id: "hdfc", name: "HDFC Savings", type: "asset" },
+  { id: "card", name: "ICICI Card", type: "liability" },
+  { id: "exp", name: "Household expenses", type: "expense" },
+];
+const CATEGORIES = [
+  { id: "groc", name: "Groceries", kind: "expense", active: true },
+  { id: "old", name: "Old", kind: "expense", active: false },
+  { id: "sal", name: "Salary", kind: "income", active: true },
+];
+
+function renderForm() {
+  return render(<RecordForm accounts={ACCOUNTS} categories={CATEGORIES} today="2026-11-30" />);
+}
+
+describe("RecordForm", () => {
+  beforeEach(() => {
+    push.mockReset();
+    POST.mockReset();
+  });
+
+  it("offers only money accounts and active categories of the chosen kind", async () => {
+    renderForm();
+    const account = screen.getByLabelText("Paid from");
+    expect([...account.querySelectorAll("option")].map((o) => o.textContent)).toEqual([
+      "HDFC Savings",
+      "ICICI Card",
+    ]);
+    const category = screen.getByLabelText(/Category/);
+    expect([...category.querySelectorAll("option")].map((o) => o.textContent)).toEqual([
+      "Uncategorised: decide later",
+      "Groceries",
+    ]);
+    await userEvent.click(screen.getByRole("radio", { name: "Money in" }));
+    expect(screen.getByLabelText("Received into")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Salary" })).toBeInTheDocument();
+  });
+
+  it("validates the amount on blur and clears the error when typing", async () => {
+    renderForm();
+    const amount = screen.getByLabelText("Amount");
+    await userEvent.type(amount, "1.5 lakh");
+    fireEvent.blur(amount);
+    expect(screen.getByText(/Enter an amount above/)).toBeInTheDocument();
+    expect(amount).toHaveAttribute("aria-invalid", "true");
+    await userEvent.type(amount, "x");
+    expect(screen.queryByText(/Enter an amount above/)).not.toBeInTheDocument();
+    fireEvent.blur(screen.getByLabelText("Amount"));
+  });
+
+  it("does not submit a zero amount", async () => {
+    renderForm();
+    await userEvent.type(screen.getByLabelText("Amount"), "0");
+    await userEvent.click(screen.getByRole("button", { name: "Record money out" }));
+    expect(POST).not.toHaveBeenCalled();
+    expect(screen.getByText(/Enter an amount above/)).toBeInTheDocument();
+  });
+
+  it("records an expense with an idempotency key and opens the entry", async () => {
+    POST.mockResolvedValue({ data: { id: "e1" } });
+    renderForm();
+    await userEvent.type(screen.getByLabelText("Amount"), "1,23,450.5");
+    await userEvent.selectOptions(screen.getByLabelText(/Category/), "groc");
+    await userEvent.click(screen.getByRole("button", { name: "Record money out" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/entries/e1"));
+    const [path, options] = POST.mock.calls[0];
+    expect(path).toBe("/transactions");
+    expect(options.params.header["Idempotency-Key"]).toMatch(/[0-9a-f-]{36}/);
+    expect(options.body).toMatchObject({
+      kind: "expense",
+      amount: { amount: "123450.50", currency: "INR" },
+      from_account_id: "hdfc",
+      category_id: "groc",
+      post: true,
+      date: "2026-11-30",
+    });
+  });
+
+  it("saves income as a draft into the chosen account", async () => {
+    POST.mockResolvedValue({ data: { id: "e2" } });
+    renderForm();
+    await userEvent.click(screen.getByRole("radio", { name: "Money in" }));
+    await userEvent.type(screen.getByLabelText("Amount"), "500");
+    await userEvent.click(screen.getByRole("button", { name: "Save as draft" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/entries/e2"));
+    expect(POST.mock.calls[0][1].body).toMatchObject({ kind: "income", to_account_id: "hdfc", post: false });
+    expect(POST.mock.calls[0][1].body).not.toHaveProperty("category_id");
+  });
+
+  it("shows the server's explanation and keeps the same key for a retry", async () => {
+    POST.mockResolvedValueOnce({ error: { detail: "This entry is off by ₹100.00." } });
+    POST.mockResolvedValueOnce({});
+    renderForm();
+    await userEvent.type(screen.getByLabelText("Amount"), "450");
+    await userEvent.click(screen.getByRole("button", { name: "Record money out" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("This entry is off by ₹100.00.");
+    await userEvent.click(screen.getByRole("button", { name: "Record money out" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't record this.");
+    expect(POST.mock.calls[0][1].params.header["Idempotency-Key"]).toBe(
+      POST.mock.calls[1][1].params.header["Idempotency-Key"],
+    );
+    expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe("small components", () => {
+  it("shows fact status as icon and word", () => {
+    const { rerender } = render(<FactStatusBadge status="Inferred" />);
+    expect(screen.getByText("Inferred")).toHaveAttribute("title", expect.stringContaining("Counted in full"));
+    rerender(<FactStatusBadge status={null} />);
+    expect(screen.getByText("Draft")).toBeInTheDocument();
+    rerender(<FactStatusBadge status="Mystery" />);
+    expect(screen.getByText("Unknown")).toBeInTheDocument();
+  });
+
+  it("renders alerts with and without a body and as a live region", () => {
+    const { rerender } = render(<Alert tone="success" title="Done" />);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    rerender(
+      <Alert tone="warning" title="Careful" live>
+        Body
+      </Alert>,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("CarefulBody");
+  });
+
+  it("renders a busy skeleton with a spoken label", () => {
+    render(<Skeleton label="Loading" rows={2} />);
+    expect(screen.getByText("Loading")).toHaveClass("sr-only");
+  });
+
+  it("formats household dates", () => {
+    expect(householdToday(new Date("2026-11-30T20:00:00Z"))).toBe("2026-12-01");
+    expect(householdToday()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(displayDate("2026-11-30")).toBe("30 Nov 2026");
+  });
+});
