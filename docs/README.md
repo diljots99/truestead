@@ -27,6 +27,7 @@ Start here to find your way around the project.
 |---|---|
 | [Contributing](../CONTRIBUTING.md) | propose a change, add a bank parser or fix a spec |
 | [Building with AI](building-with-ai.md) | use the same AI-assisted workflow the project is built with |
+| [Local development](local-development.md) | set up `.env` files and run the backend and frontend on your machine |
 | [F01 quickstart](../specs/001-ledger-core/quickstart.md) | set up a development environment and run the validation scenarios |
 | [Security policy](../SECURITY.md) | report a vulnerability privately |
 

@@ -162,14 +162,14 @@ expense totals unchanged while both balances move (quickstart scenario 7).
 
 ### Tests for User Story 3
 
-- [ ] T058 [P] [US3] Integration tests for US3 scenarios 1–2, loan payment principal and interest on separate lines (FR-019), and linking a counterpart in backend/tests/integration/ledger/test_us3_transfers.py
+- [X] T058 [P] [US3] Integration tests for US3 scenarios 1–2, loan payment principal and interest on separate lines (FR-019), and linking a counterpart in backend/tests/integration/ledger/test_us3_transfers.py
 
 ### Implementation for User Story 3
 
-- [ ] T059 [US3] Implement the Transfer, Card bill payment and Loan payment templates (one-sided transfers post against Transfer in transit) in backend/pfm/ledger/domain/templates.py
-- [ ] T060 [US3] Extend `TransactionService` for `transfer`, `card_payment` and `loan_payment`, and add counterpart linking (`transfer_counterpart`, data-model.md EntryLink.link_type), and let a member record a transfer to "another household account" against Transfer in transit for the owner to link (FR-040b) in backend/pfm/ledger/application/transactions.py and backend/pfm/ledger/application/links.py
-- [ ] T061 [US3] Implement `POST /entries/{id}/links` and the `awaiting_counterpart` flag in entry responses in backend/pfm/ledger/api/entries.py
-- [ ] T062 [P] [US3] Frontend: transfer, card-payment and loan-payment (principal and interest shown separately) forms; "awaiting counterpart" badge in frontend/src/app/record/page.tsx and frontend/src/components/EntryBadges.tsx
+- [X] T059 [US3] Implement the Transfer, Card bill payment and Loan payment templates (one-sided transfers post against Transfer in transit) in backend/pfm/ledger/domain/templates.py
+- [X] T060 [US3] Extend `TransactionService` for `transfer`, `card_payment` and `loan_payment`, and add counterpart linking (`transfer_counterpart`, data-model.md EntryLink.link_type), and let a member record a transfer to "another household account" against Transfer in transit for the owner to link (FR-040b) in backend/pfm/ledger/application/transactions.py and backend/pfm/ledger/application/links.py
+- [X] T061 [US3] Implement `POST /entries/{id}/links` and the `awaiting_counterpart` flag in entry responses in backend/pfm/ledger/api/entries.py
+- [X] T062 [P] [US3] Frontend: transfer, card-payment and loan-payment (principal and interest shown separately) forms; "awaiting counterpart" badge in frontend/src/app/record/page.tsx and frontend/src/components/EntryBadges.tsx
 
 **Checkpoint**: US1–US3 (all P1 stories) work.
 
@@ -184,13 +184,13 @@ friend (quickstart scenario 8).
 
 ### Tests for User Story 4
 
-- [ ] T063 [P] [US4] Integration tests for US4 scenarios 1–3 and the paisa-rounding edge case in backend/tests/integration/ledger/test_us4_splits.py
+- [X] T063 [P] [US4] Integration tests for US4 scenarios 1–3 and the paisa-rounding edge case in backend/tests/integration/ledger/test_us4_splits.py
 
 ### Implementation for User Story 4
 
-- [ ] T064 [US4] Implement the Split template (total line plus one line per part; receivable parts use data-model.md JournalLine.counterparty_person_id) and the unallocated-amount error in backend/pfm/ledger/domain/templates.py
-- [ ] T065 [US4] Extend `TransactionService` and `POST /transactions` for `split` parts in backend/pfm/ledger/application/transactions.py and backend/pfm/ledger/api/entries.py
-- [ ] T066 [P] [US4] Frontend: split editor showing the remaining unallocated amount and which part carries the extra paisa in frontend/src/components/SplitEditor.tsx with tests in frontend/tests/unit/split-editor.test.tsx
+- [X] T064 [US4] Implement the Split template (total line plus one line per part; receivable parts use data-model.md JournalLine.counterparty_person_id) and the unallocated-amount error in backend/pfm/ledger/domain/templates.py
+- [X] T065 [US4] Extend `TransactionService` and `POST /transactions` for `split` parts in backend/pfm/ledger/application/transactions.py and backend/pfm/ledger/api/entries.py
+- [X] T066 [P] [US4] Frontend: split editor showing the remaining unallocated amount and which part carries the extra paisa in frontend/src/components/SplitEditor.tsx with tests in frontend/tests/unit/split-editor.test.tsx
 
 ---
 
@@ -203,13 +203,13 @@ trial balance 0.00 (quickstart scenario 9).
 
 ### Tests for User Story 5
 
-- [ ] T067 [P] [US5] Integration tests for US5 scenarios 1–2 in backend/tests/integration/ledger/test_us5_opening.py
+- [X] T067 [P] [US5] Integration tests for US5 scenarios 1–2 in backend/tests/integration/ledger/test_us5_opening.py
 
 ### Implementation for User Story 5
 
-- [ ] T068 [US5] Implement the Opening balance template (asset and liability variants) and service in backend/pfm/ledger/domain/templates.py and backend/pfm/ledger/application/opening.py
-- [ ] T069 [US5] Implement `POST /ledger-accounts/{id}/opening-balance` and the `nature` (owned/owed) field in balances in backend/pfm/ledger/api/accounts.py
-- [ ] T070 [P] [US5] Frontend: opening-balance step in account setup and account page showing owned/owed in frontend/src/app/accounts/[id]/page.tsx
+- [X] T068 [US5] Implement the Opening balance template (asset and liability variants) and service in backend/pfm/ledger/domain/templates.py and backend/pfm/ledger/application/opening.py
+- [X] T069 [US5] Implement `POST /ledger-accounts/{id}/opening-balance` and the `nature` (owned/owed) field in balances in backend/pfm/ledger/api/accounts.py
+- [X] T070 [P] [US5] Frontend: opening-balance step in account setup and account page showing owned/owed in frontend/src/app/accounts/[id]/page.tsx
 
 ---
 
@@ -223,17 +223,17 @@ an actual entry.
 
 ### Tests for User Story 6
 
-- [ ] T071 [P] [US6] Unit tests for schedule generation (each frequency, data-model.md RecurringItem.anchor_day, end date and occurrence limit) in backend/tests/unit/ledger/test_schedules.py
-- [ ] T072 [P] [US6] Integration tests for US6 scenarios 1–5, idempotent generation, and expected entries contributing ₹0.00 to facts (SC-009) in backend/tests/integration/ledger/test_us6_recurring.py
+- [X] T071 [P] [US6] Unit tests for schedule generation (each frequency, data-model.md RecurringItem.anchor_day, end date and occurrence limit) in backend/tests/unit/ledger/test_schedules.py
+- [X] T072 [P] [US6] Integration tests for US6 scenarios 1–5, idempotent generation, and expected entries contributing ₹0.00 to facts (SC-009) in backend/tests/integration/ledger/test_us6_recurring.py
 
 ### Implementation for User Story 6
 
-- [ ] T073 [US6] Add RecurringItem (data-model.md RecurringItem.kind, RecurringItem.amount, RecurringItem.from_account_id, RecurringItem.to_account_id, RecurringItem.frequency, RecurringItem.interval_n, RecurringItem.anchor_day, RecurringItem.start_date, RecurringItem.end_date, RecurringItem.occurrence_limit, RecurringItem.state) and ExpectedEntry (data-model.md ExpectedEntry.occurrence_date, ExpectedEntry.expected_amount, ExpectedEntry.state, ExpectedEntry.fulfilled_entry_id, ExpectedEntry.difference) models and migration, with tenant_id NOT NULL and an RLS policy in backend/pfm/ledger/infrastructure/models.py and backend/pfm/ledger/infrastructure/migrations/0006_recurring.py
-- [ ] T074 [US6] Implement the pure schedule generator in backend/pfm/ledger/domain/schedules.py
-- [ ] T075 [US6] Implement `RecurringService` (create, change future, end, 12-month materialisation, confirm with difference, skip; upcoming rows only regenerated) in backend/pfm/ledger/application/recurring.py (research.md R11)
-- [ ] T076 [US6] Implement the daily Celery beat task for rolling generation in backend/pfm/ledger/infrastructure/tasks.py
-- [ ] T077 [US6] Implement `/recurring-items`, `/expected-entries`, `/expected-entries/{id}/confirm`, `/expected-entries/{id}/skip` in backend/pfm/ledger/api/recurring.py
-- [ ] T078 [P] [US6] Frontend: recurring items list and form; expected list labelled "expected" with overdue state, unknown amounts shown as Unknown, and confirm/skip actions in frontend/src/app/recurring/page.tsx
+- [X] T073 [US6] Add RecurringItem (data-model.md RecurringItem.kind, RecurringItem.amount, RecurringItem.from_account_id, RecurringItem.to_account_id, RecurringItem.frequency, RecurringItem.interval_n, RecurringItem.anchor_day, RecurringItem.start_date, RecurringItem.end_date, RecurringItem.occurrence_limit, RecurringItem.state) and ExpectedEntry (data-model.md ExpectedEntry.occurrence_date, ExpectedEntry.expected_amount, ExpectedEntry.state, ExpectedEntry.fulfilled_entry_id, ExpectedEntry.difference) models and migration, with tenant_id NOT NULL and an RLS policy in backend/pfm/ledger/infrastructure/models.py and backend/pfm/ledger/infrastructure/migrations/0006_recurring.py
+- [X] T074 [US6] Implement the pure schedule generator in backend/pfm/ledger/domain/schedules.py
+- [X] T075 [US6] Implement `RecurringService` (create, change future, end, 12-month materialisation, confirm with difference, skip; upcoming rows only regenerated) in backend/pfm/ledger/application/recurring.py (research.md R11)
+- [X] T076 [US6] Implement the daily Celery beat task for rolling generation in backend/pfm/ledger/infrastructure/tasks.py
+- [X] T077 [US6] Implement `/recurring-items`, `/expected-entries`, `/expected-entries/{id}/confirm`, `/expected-entries/{id}/skip` in backend/pfm/ledger/api/recurring.py
+- [X] T078 [P] [US6] Frontend: recurring items list and form; expected list labelled "expected" with overdue state, unknown amounts shown as Unknown, and confirm/skip actions in frontend/src/app/recurring/page.tsx
 
 ---
 
@@ -246,13 +246,13 @@ are refused.
 
 ### Tests for User Story 7
 
-- [ ] T079 [P] [US7] Integration tests for US7 scenarios 1–2, adjustments with a required reason (FR-021), and a currency exchange entry balanced per currency (FR-039) in backend/tests/integration/ledger/test_us7_journal.py
+- [X] T079 [P] [US7] Integration tests for US7 scenarios 1–2, adjustments with a required reason (FR-021), and a currency exchange entry balanced per currency (FR-039) in backend/tests/integration/ledger/test_us7_journal.py
 
 ### Implementation for User Story 7
 
-- [ ] T080 [US7] Extend `JournalService` (created in T045) with adjustment and currency-exchange entries (rate on both legs per data-model.md JournalLine.exchange_rate) in backend/pfm/ledger/application/journal.py
-- [ ] T081 [US7] Extend `POST /entries` (created in T047) with the `adjustment` (reason required) and `exchange` kinds in backend/pfm/ledger/api/entries.py
-- [ ] T082 [P] [US7] Frontend: journal-entry editor with a running debit/credit difference in frontend/src/app/journal/page.tsx
+- [X] T080 [US7] Extend `JournalService` (created in T045) with adjustment and currency-exchange entries (rate on both legs per data-model.md JournalLine.exchange_rate) in backend/pfm/ledger/application/journal.py
+- [X] T081 [US7] Extend `POST /entries` (created in T047) with the `adjustment` (reason required) and `exchange` kinds in backend/pfm/ledger/api/entries.py
+- [X] T082 [P] [US7] Frontend: journal-entry editor with a running debit/credit difference in frontend/src/app/journal/page.tsx
 
 ---
 
@@ -266,16 +266,16 @@ note → financial content unchanged, change audited (quickstart scenario 11).
 
 ### Tests for User Story 8
 
-- [ ] T083 [P] [US8] Integration tests for document storage (SHA-256 de-duplication per tenant, envelope encryption round trip, content sniffing and type allow-list, 25 MB limit) against MinIO in backend/tests/integration/documents/test_documents.py
-- [ ] T084 [P] [US8] Integration tests for US8 scenarios 1–3 and evidence turning Inferred into Verified in backend/tests/integration/ledger/test_us8_attachments.py
+- [X] T083 [P] [US8] Integration tests for document storage (SHA-256 de-duplication per tenant, envelope encryption round trip, content sniffing and type allow-list, 25 MB limit) against MinIO in backend/tests/integration/documents/test_documents.py
+- [X] T084 [P] [US8] Integration tests for US8 scenarios 1–3 and evidence turning Inferred into Verified in backend/tests/integration/ledger/test_us8_attachments.py
 
 ### Implementation for User Story 8
 
-- [ ] T085 [US8] Implement the documents module: Document model and migration (data-model.md Document.sha256, Document.media_type, Document.size_bytes, Document.storage_key, Document.wrapped_data_key), with tenant_id NOT NULL and an RLS policy, S3 storage adapter, per-tenant key wrapping, upload service in backend/pfm/documents/infrastructure/models.py, backend/pfm/documents/infrastructure/storage.py, backend/pfm/documents/application/services.py (research.md R12)
-- [ ] T086 [US8] Add EntryAttachment (data-model.md EntryAttachment.tenant_id, EntryAttachment.entry_id, EntryAttachment.document_id, EntryAttachment.is_evidence) and EntryNote (data-model.md EntryNote.version) models and migration, with tenant_id NOT NULL and an RLS policy and an append-only trigger on EntryNote, in backend/pfm/ledger/infrastructure/migrations/0007_attachments_notes.py
-- [ ] T087 [US8] Implement attachment, note and status services (evidence adds a Verified EntryStatus row with a reason per data-model.md EntryStatus.reason) in backend/pfm/ledger/application/evidence.py
-- [ ] T088 [US8] Implement `POST /entries/{id}/attachments`, `PUT /entries/{id}/notes`, `POST /entries/{id}/status`, `GET /documents/{id}/content` (served as attachment) in backend/pfm/ledger/api/evidence.py and backend/pfm/documents/api/views.py
-- [ ] T089 [P] [US8] Frontend: attachment upload and list, note editor, status badge with history in frontend/src/components/Attachments.tsx and frontend/src/app/entries/[id]/page.tsx
+- [X] T085 [US8] Implement the documents module: Document model and migration (data-model.md Document.sha256, Document.media_type, Document.size_bytes, Document.storage_key, Document.wrapped_data_key), with tenant_id NOT NULL and an RLS policy, S3 storage adapter, per-tenant key wrapping, upload service in backend/pfm/documents/infrastructure/models.py, backend/pfm/documents/infrastructure/storage.py, backend/pfm/documents/application/services.py (research.md R12)
+- [X] T086 [US8] Add EntryAttachment (data-model.md EntryAttachment.tenant_id, EntryAttachment.entry_id, EntryAttachment.document_id, EntryAttachment.is_evidence) and EntryNote (data-model.md EntryNote.version) models and migration, with tenant_id NOT NULL and an RLS policy and an append-only trigger on EntryNote, in backend/pfm/ledger/infrastructure/migrations/0007_attachments_notes.py
+- [X] T087 [US8] Implement attachment, note and status services (evidence adds a Verified EntryStatus row with a reason per data-model.md EntryStatus.reason) in backend/pfm/ledger/application/evidence.py
+- [X] T088 [US8] Implement `POST /entries/{id}/attachments`, `PUT /entries/{id}/notes`, `POST /entries/{id}/status`, `GET /documents/{id}/content` (served as attachment) in backend/pfm/ledger/api/evidence.py and backend/pfm/documents/api/views.py
+- [X] T089 [P] [US8] Frontend: attachment upload and list, note editor, status badge with history in frontend/src/components/Attachments.tsx and frontend/src/app/entries/[id]/page.tsx
 
 ---
 
@@ -289,14 +289,14 @@ locked, it is refused; unlock requires re-auth and a reason (quickstart scenario
 
 ### Tests for User Story 9
 
-- [ ] T090 [P] [US9] Integration tests for US9 scenarios 1–4, turning the setting off not unlocking months, owner-only lock, the locked-period trigger at the database level, and tag changes refused in locked months, in backend/tests/integration/ledger/test_us9_periods.py
+- [X] T090 [P] [US9] Integration tests for US9 scenarios 1–4, turning the setting off not unlocking months, owner-only lock, the locked-period trigger at the database level, and tag changes refused in locked months, in backend/tests/integration/ledger/test_us9_periods.py
 
 ### Implementation for User Story 9
 
-- [ ] T091 [US9] Add Period (data-model.md Period.month, Period.state, Period.reconciled_prompted_at) and PeriodEvent models, migration, with tenant_id NOT NULL and an RLS policy, an append-only trigger on PeriodEvent and the locked-period trigger, in backend/pfm/ledger/infrastructure/migrations/0008_periods.py
-- [ ] T092 [US9] Implement `PeriodService` (setting toggle, lock, unlock with re-auth and reason, earliest-open-month dating for corrections with data-model.md JournalEntry.reference_period_note, reconciliation prompt hook that nothing in F01 calls until F02/F03 add reconciliation, with a test that no prompt is raised) and wire it into `CorrectionService` and `CategoryTagService` in backend/pfm/ledger/application/periods.py
-- [ ] T093 [US9] Implement `PUT /settings/period-locking`, `GET /periods`, `POST /periods/{month}/lock`, `POST /periods/{month}/unlock` in backend/pfm/ledger/api/periods.py
-- [ ] T094 [P] [US9] Frontend: period-locking setting, month list with lock and unlock (with the re-auth prompt) in frontend/src/app/settings/periods/page.tsx
+- [X] T091 [US9] Add Period (data-model.md Period.month, Period.state, Period.reconciled_prompted_at) and PeriodEvent models, migration, with tenant_id NOT NULL and an RLS policy, an append-only trigger on PeriodEvent and the locked-period trigger, in backend/pfm/ledger/infrastructure/migrations/0008_periods.py
+- [X] T092 [US9] Implement `PeriodService` (setting toggle, lock, unlock with re-auth and reason, earliest-open-month dating for corrections with data-model.md JournalEntry.reference_period_note, reconciliation prompt hook that nothing in F01 calls until F02/F03 add reconciliation, with a test that no prompt is raised) and wire it into `CorrectionService` and `CategoryTagService` in backend/pfm/ledger/application/periods.py
+- [X] T093 [US9] Implement `PUT /settings/period-locking`, `GET /periods`, `POST /periods/{month}/lock`, `POST /periods/{month}/unlock` in backend/pfm/ledger/api/periods.py
+- [X] T094 [P] [US9] Frontend: period-locking setting, month list with lock and unlock (with the re-auth prompt) in frontend/src/app/settings/periods/page.tsx
 
 ---
 
@@ -304,18 +304,18 @@ locked, it is refused; unlock requires re-auth and a reason (quickstart scenario
 
 **Purpose**: access, isolation, performance and end-to-end checks across all stories
 
-- [ ] T095 [P] Isolation test suite: every endpoint refuses cross-tenant access (404), with and without the ORM filter (RLS forced) (SC-010) in backend/tests/isolation/test_cross_tenant.py
-- [ ] T096 [P] Member-permission test suite: a member sees and changes only linked accounts; hidden lines redacted; a member's transfer to "another household account" posts against Transfer in transit and the owner links the other side; every member action audited with their identity (FR-040a–c, SC-011) in backend/tests/isolation/test_member_access.py
-- [ ] T097 [P] Edge-case tests: zero-value entry, INR with more than 2 decimals, future-dated entry, foreign-currency spend keeping the original amount, deleting an account or category with entries, failure mid-way leaving nothing posted, in backend/tests/integration/ledger/test_edge_cases.py
-- [ ] T098 [P] Implement the `seed_volume` command (50,000 entries over two years) and performance tests for SC-001 and SC-006 in backend/pfm/ledger/infrastructure/management/commands/seed_volume.py and backend/tests/performance/test_balances.py
-- [ ] T099 [P] Playwright end-to-end flow: sign in → record expense → correct it → view account balance → trial balance → bulk categorise in frontend/tests/e2e/ledger.spec.ts
-- [ ] T100 [P] Logging allow-list (no PII or account identifiers in logs) and a test that asserts it in backend/pfm/common/logging.py and backend/tests/unit/common/test_logging.py
-- [ ] T101 [P] Schema test: every tenant-owned table in every module has `tenant_id NOT NULL` and an enabled, forced RLS policy (Principle XI) in backend/tests/integration/test_schema_invariants.py
-- [ ] T102 [P] Audit completeness test: each change listed under an "Audit" heading in data-model.md (accounts, categories, tags, recurring items, notes, attachments, links, status, corrections, period lock and setting) writes exactly one audit record with the actor (FR-010, SC-008) in backend/tests/integration/audit/test_audit_completeness.py
-- [ ] T103 [P] Seeded-month test: about 300 anonymised transactions across 8 accounts (fixture in tests/fixtures/anonymised/ledger_month.json) where transfers and card payments add ₹0.00 to income and expense totals (SC-007) in backend/tests/integration/ledger/test_representative_month.py
-- [ ] T104 [P] Append-only test for EntryLink, EntryStatus, CategoryTag, EntryNote and PeriodEvent: UPDATE and DELETE as the app role raise a database error in backend/tests/integration/ledger/test_append_only.py
-- [ ] T105 Run the quickstart.md validation end to end and record results in specs/001-ledger-core/checklists/quickstart-run.md
-- [ ] T106 Confirm both coverage gates are at 100% and list every `pragma: no cover` with its justification in specs/001-ledger-core/checklists/coverage-exceptions.md
+- [X] T095 [P] Isolation test suite: every endpoint refuses cross-tenant access (404), with and without the ORM filter (RLS forced) (SC-010) in backend/tests/isolation/test_cross_tenant.py
+- [X] T096 [P] Member-permission test suite: a member sees and changes only linked accounts; hidden lines redacted; a member's transfer to "another household account" posts against Transfer in transit and the owner links the other side; every member action audited with their identity (FR-040a–c, SC-011) in backend/tests/isolation/test_member_access.py
+- [X] T097 [P] Edge-case tests: zero-value entry, INR with more than 2 decimals, future-dated entry, foreign-currency spend keeping the original amount, deleting an account or category with entries, failure mid-way leaving nothing posted, in backend/tests/integration/ledger/test_edge_cases.py
+- [X] T098 [P] Implement the `seed_volume` command (50,000 entries over two years) and performance tests for SC-001 and SC-006 in backend/pfm/ledger/infrastructure/management/commands/seed_volume.py and backend/tests/performance/test_balances.py
+- [X] T099 [P] Playwright end-to-end flow: sign in → record expense → correct it → view account balance → trial balance → bulk categorise in frontend/tests/e2e/ledger.spec.ts
+- [X] T100 [P] Logging allow-list (no PII or account identifiers in logs) and a test that asserts it in backend/pfm/common/logging.py and backend/tests/unit/common/test_logging.py
+- [X] T101 [P] Schema test: every tenant-owned table in every module has `tenant_id NOT NULL` and an enabled, forced RLS policy (Principle XI) in backend/tests/integration/test_schema_invariants.py
+- [X] T102 [P] Audit completeness test: each change listed under an "Audit" heading in data-model.md (accounts, categories, tags, recurring items, notes, attachments, links, status, corrections, period lock and setting) writes exactly one audit record with the actor (FR-010, SC-008) in backend/tests/integration/audit/test_audit_completeness.py
+- [X] T103 [P] Seeded-month test: about 300 anonymised transactions across 8 accounts (fixture in tests/fixtures/anonymised/ledger_month.json) where transfers and card payments add ₹0.00 to income and expense totals (SC-007) in backend/tests/integration/ledger/test_representative_month.py
+- [X] T104 [P] Append-only test for EntryLink, EntryStatus, CategoryTag, EntryNote and PeriodEvent: UPDATE and DELETE as the app role raise a database error in backend/tests/integration/ledger/test_append_only.py
+- [X] T105 Run the quickstart.md validation end to end and record results in specs/001-ledger-core/checklists/quickstart-run.md
+- [X] T106 Confirm both coverage gates are at 100% and list every `pragma: no cover` with its justification in specs/001-ledger-core/checklists/coverage-exceptions.md
 
 ---
 

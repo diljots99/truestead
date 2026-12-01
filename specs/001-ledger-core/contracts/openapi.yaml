@@ -131,6 +131,50 @@ paths:
         '409': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
 
+  /transactions/split-preview:
+    get:
+      tags: [Entries]
+      summary: Share an amount equally so the parts add up exactly (spec edge case "Rounding")
+      description: >-
+        Returns equal parts that sum exactly to the amount, and the index of the part that carries
+        any extra paisa (the last one). Nothing is recorded, so no Idempotency-Key is needed.
+      parameters:
+        - { in: query, name: amount, required: true, schema: { type: string, pattern: '^[0-9]+(\.[0-9]{1,4})?$' } }
+        - { in: query, name: currency, schema: { type: string, default: INR } }
+        - { in: query, name: count, required: true, schema: { type: integer, minimum: 2, maximum: 50 } }
+      responses:
+        '200':
+          description: Equal parts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  parts: { type: array, items: { $ref: '#/components/schemas/Money' } }
+                  adjusted_index: { type: [integer, 'null'], description: Which part carries the extra paisa }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /people:
+    get:
+      tags: [People]
+      summary: Active people in this household (members and others), for "owed to me by" splits (F02 extends this)
+      responses:
+        '200':
+          description: People
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        display_name: { type: string }
+                        kind: { type: string, enum: [household_member, other] }
+
   /entries:
     get:
       tags: [Entries]
@@ -416,12 +460,26 @@ paths:
     patch:
       tags: [Recurring]
       summary: Change future occurrences or end the series (past entries untouched, FR-027)
+      description: "Send only the fields to change. Setting state to ended ends the series."
       parameters: [ { in: path, name: itemId, required: true, schema: { type: string, format: uuid } } ]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/RecurringItem' }
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+                from_account_id: { type: [string, 'null'], format: uuid }
+                to_account_id: { type: [string, 'null'], format: uuid }
+                category_id: { type: [string, 'null'], format: uuid }
+                frequency: { type: string, enum: [weekly, monthly, quarterly, yearly, every_n_days, every_n_months] }
+                interval_n: { type: [integer, 'null'] }
+                anchor_day: { type: [integer, 'null'] }
+                end_date: { type: [string, 'null'], format: date }
+                occurrence_limit: { type: [integer, 'null'] }
+                state: { type: string, enum: [ended] }
       responses:
         '200': { description: Updated }
 
@@ -462,6 +520,11 @@ paths:
         '200': { description: Skipped }
 
   /settings/period-locking:
+    get:
+      tags: [Periods]
+      summary: Whether optional period locking is on
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { enabled: { type: boolean } } } } } }
     put:
       tags: [Periods]
       summary: Turn optional period locking on or off (owner only; off does not unlock locked months)
@@ -673,6 +736,14 @@ components:
       properties:
         date: { type: string, format: date }
         description: { type: string }
+        kind:
+          type: string
+          enum: [journal, adjustment, exchange]
+          default: journal
+          description: >-
+            `adjustment` requires a reason (FR-021). `exchange` has legs in INR and one other
+            currency, the same `exchange_rate` (INR per unit of the foreign currency) on every
+            leg, and each currency balances on its own (FR-039).
         reason: { type: string, description: Required for adjustments }
         lines: { type: array, minItems: 2, items: { $ref: '#/components/schemas/JournalLineInput' } }
         post: { type: boolean, default: false }
@@ -704,9 +775,19 @@ components:
         plain_summary: { type: string, examples: ['Paid ₹450.00 for Groceries from HDFC Savings'] }
         lines: { type: array, items: { $ref: '#/components/schemas/JournalLine' } }
         status: { $ref: '#/components/schemas/FactStatus' }
+        status_history:
+          type: array
+          description: Every status the entry has had, oldest first, with the reason for each
+          items:
+            type: object
+            properties:
+              status: { $ref: '#/components/schemas/FactStatus' }
+              reason: { type: string }
+              recorded_at: { type: string, format: date-time }
         source: { type: object, additionalProperties: true }
         reverses_entry_id: { type: [string, 'null'], format: uuid }
         correction_group_id: { type: [string, 'null'], format: uuid }
+        reference_period_note: { type: [string, 'null'], description: Set when a correction was dated in an open month because the original month is locked }
         links: { type: array, items: { type: object, properties: { to_entry_id: { type: string, format: uuid }, link_type: { type: string } } } }
         awaiting_counterpart: { type: boolean }
         note: { type: [string, 'null'] }
@@ -774,6 +855,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         recurring_item_id: { type: string, format: uuid }
+        name: { type: string, description: The recurring item's name }
         occurrence_date: { type: string, format: date }
         expected_amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: Null is shown as Unknown, never zero }
         state: { type: string, enum: [upcoming, overdue, fulfilled, skipped] }

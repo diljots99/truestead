@@ -1,0 +1,1957 @@
+{
+ "note": "Synthetic test data only. Not real financial data.",
+ "accounts": [
+  {
+   "code": "M-SAV-1",
+   "name": "Sample savings A",
+   "type": "asset"
+  },
+  {
+   "code": "M-SAV-2",
+   "name": "Sample savings B",
+   "type": "asset"
+  },
+  {
+   "code": "M-SAL",
+   "name": "Sample salary account",
+   "type": "asset"
+  },
+  {
+   "code": "M-CASH",
+   "name": "Sample cash wallet",
+   "type": "asset"
+  },
+  {
+   "code": "M-WAL",
+   "name": "Sample wallet",
+   "type": "asset"
+  },
+  {
+   "code": "M-CARD-1",
+   "name": "Sample card one",
+   "type": "liability"
+  },
+  {
+   "code": "M-CARD-2",
+   "name": "Sample card two",
+   "type": "liability"
+  },
+  {
+   "code": "M-LOAN",
+   "name": "Sample loan",
+   "type": "liability"
+  }
+ ],
+ "transactions": [
+  {
+   "kind": "opening",
+   "date": "2026-10-31",
+   "account": "M-SAV-1",
+   "amount": "500000.00"
+  },
+  {
+   "kind": "opening",
+   "date": "2026-10-31",
+   "account": "M-SAV-2",
+   "amount": "500000.00"
+  },
+  {
+   "kind": "opening",
+   "date": "2026-10-31",
+   "account": "M-SAL",
+   "amount": "500000.00"
+  },
+  {
+   "kind": "opening",
+   "date": "2026-10-31",
+   "account": "M-CASH",
+   "amount": "500000.00"
+  },
+  {
+   "kind": "opening",
+   "date": "2026-10-31",
+   "account": "M-WAL",
+   "amount": "500000.00"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-01",
+   "from": "M-WAL",
+   "amount": "2461.34"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-02",
+   "from": "M-CARD-2",
+   "amount": "3099.58"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-03",
+   "from": "M-CARD-2",
+   "amount": "2703.87"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-04",
+   "from": "M-WAL",
+   "amount": "996.08"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-05",
+   "from": "M-SAL",
+   "amount": "763.41"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-06",
+   "from": "M-CARD-2",
+   "amount": "3655.61"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-07",
+   "to": "M-WAL",
+   "amount": "33732.30"
+  },
+  {
+   "kind": "loan_payment",
+   "date": "2026-11-08",
+   "from": "M-SAL",
+   "to": "M-LOAN",
+   "amount": "4651.44",
+   "interest": "1316.74"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-09",
+   "from": "M-WAL",
+   "amount": "351.16"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-10",
+   "from": "M-SAV-2",
+   "amount": "1288.47"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-11",
+   "from": "M-CARD-2",
+   "amount": "2452.35"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-12",
+   "from": "M-WAL",
+   "amount": "1044.04"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-13",
+   "from": "M-CARD-1",
+   "amount": "1562.20"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-14",
+   "from": "M-CARD-1",
+   "amount": "465.58"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-15",
+   "from": "M-SAL",
+   "amount": "2152.69"
+  },
+  {
+   "kind": "loan_payment",
+   "date": "2026-11-16",
+   "from": "M-SAL",
+   "to": "M-LOAN",
+   "amount": "3872.45",
+   "interest": "1427.74"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-17",
+   "from": "M-CARD-2",
+   "amount": "1224.11"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-18",
+   "from": "M-SAV-1",
+   "amount": "388.17"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-19",
+   "from": "M-SAV-1",
+   "amount": "2119.24"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-20",
+   "from": "M-SAL",
+   "amount": "2046.44"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-21",
+   "from": "M-SAV-1",
+   "amount": "3610.83"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-22",
+   "from": "M-SAV-2",
+   "amount": "294.32"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-23",
+   "from": "M-CARD-1",
+   "amount": "2103.64"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-24",
+   "from": "M-WAL",
+   "amount": "3320.15"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-25",
+   "from": "M-CARD-1",
+   "amount": "1434.40"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-26",
+   "from": "M-SAL",
+   "amount": "1763.70"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-27",
+   "from": "M-CASH",
+   "amount": "3994.31"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-28",
+   "from": "M-SAV-1",
+   "to": "M-CARD-1",
+   "amount": "2619.09"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-01",
+   "from": "M-CASH",
+   "amount": "2572.35"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-02",
+   "from": "M-WAL",
+   "amount": "1007.68"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-03",
+   "from": "M-SAV-2",
+   "amount": "3857.23"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-04",
+   "from": "M-CASH",
+   "to": "M-WAL",
+   "amount": "2543.34"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-05",
+   "from": "M-SAV-2",
+   "amount": "22.46"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-06",
+   "from": "M-CARD-2",
+   "amount": "3127.66"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-07",
+   "from": "M-SAV-1",
+   "amount": "1124.72"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-08",
+   "from": "M-CARD-2",
+   "amount": "3176.31"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-09",
+   "to": "M-SAV-1",
+   "amount": "4032.25"
+  },
+  {
+   "kind": "loan_payment",
+   "date": "2026-11-10",
+   "from": "M-SAL",
+   "to": "M-LOAN",
+   "amount": "5236.01",
+   "interest": "1078.73"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-11",
+   "from": "M-CARD-2",
+   "amount": "3219.90"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-12",
+   "from": "M-SAL",
+   "amount": "2044.64"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-13",
+   "from": "M-SAV-1",
+   "amount": "1114.36"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-14",
+   "from": "M-SAV-2",
+   "amount": "101.31"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-15",
+   "from": "M-SAL",
+   "amount": "3281.85"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-16",
+   "from": "M-WAL",
+   "amount": "2556.10"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-17",
+   "from": "M-SAV-2",
+   "to": "M-CASH",
+   "amount": "3934.17"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-18",
+   "to": "M-SAL",
+   "amount": "19658.18"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-19",
+   "from": "M-SAV-2",
+   "to": "M-WAL",
+   "amount": "3423.47"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-20",
+   "from": "M-WAL",
+   "to": "M-SAV-2",
+   "amount": "14506.88"
+  },
+  {
+   "kind": "loan_payment",
+   "date": "2026-11-21",
+   "from": "M-SAL",
+   "to": "M-LOAN",
+   "amount": "8059.54",
+   "interest": "1291.06"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-22",
+   "from": "M-SAV-1",
+   "amount": "564.41"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-23",
+   "from": "M-WAL",
+   "amount": "1357.87"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-24",
+   "from": "M-CARD-1",
+   "amount": "2073.16"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-25",
+   "from": "M-CARD-2",
+   "amount": "3147.20"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-26",
+   "from": "M-WAL",
+   "amount": "939.77"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-27",
+   "from": "M-SAV-1",
+   "to": "M-CARD-1",
+   "amount": "5289.81"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-28",
+   "from": "M-CARD-1",
+   "amount": "3248.93"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-01",
+   "from": "M-SAL",
+   "amount": "1133.58"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-02",
+   "from": "M-SAV-1",
+   "to": "M-CARD-1",
+   "amount": "1950.27"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-03",
+   "from": "M-CASH",
+   "amount": "1325.81"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-04",
+   "from": "M-SAV-2",
+   "amount": "1498.29"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-05",
+   "from": "M-WAL",
+   "amount": "709.85"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-06",
+   "from": "M-SAV-2",
+   "amount": "2381.10"
+  },
+  {
+   "kind": "loan_payment",
+   "date": "2026-11-07",
+   "from": "M-SAL",
+   "to": "M-LOAN",
+   "amount": "8472.92",
+   "interest": "1266.03"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-08",
+   "from": "M-SAV-1",
+   "to": "M-CARD-1",
+   "amount": "10457.12"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-09",
+   "from": "M-SAL",
+   "to": "M-CARD-1",
+   "amount": "945.83"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-10",
+   "from": "M-SAV-1",
+   "amount": "2548.30"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-11",
+   "from": "M-SAL",
+   "amount": "1691.97"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-12",
+   "from": "M-SAV-1",
+   "amount": "414.59"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-13",
+   "from": "M-SAL",
+   "amount": "3884.03"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-14",
+   "from": "M-CARD-1",
+   "amount": "3884.78"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-15",
+   "to": "M-SAL",
+   "amount": "30013.98"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-16",
+   "from": "M-CASH",
+   "amount": "427.21"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-17",
+   "from": "M-SAL",
+   "to": "M-CARD-1",
+   "amount": "10984.20"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-18",
+   "from": "M-WAL",
+   "amount": "3492.17"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-19",
+   "from": "M-WAL",
+   "amount": "85.25"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-20",
+   "from": "M-SAV-1",
+   "amount": "495.25"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-21",
+   "to": "M-SAL",
+   "amount": "35417.26"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-22",
+   "from": "M-CASH",
+   "to": "M-WAL",
+   "amount": "9338.42"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-23",
+   "from": "M-WAL",
+   "amount": "459.26"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-24",
+   "from": "M-WAL",
+   "amount": "176.18"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-25",
+   "from": "M-SAV-1",
+   "amount": "2541.59"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-26",
+   "from": "M-CARD-1",
+   "amount": "611.84"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-27",
+   "from": "M-WAL",
+   "amount": "3480.99"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-28",
+   "from": "M-SAL",
+   "to": "M-CARD-1",
+   "amount": "8216.49"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-01",
+   "from": "M-CARD-1",
+   "amount": "3227.37"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-02",
+   "from": "M-SAV-2",
+   "amount": "3971.93"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-03",
+   "from": "M-SAL",
+   "to": "M-CARD-2",
+   "amount": "5564.28"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-04",
+   "from": "M-CARD-1",
+   "amount": "1333.86"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-05",
+   "from": "M-CASH",
+   "amount": "3976.43"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-06",
+   "from": "M-SAV-1",
+   "to": "M-CARD-2",
+   "amount": "5104.87"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-07",
+   "from": "M-SAL",
+   "amount": "1120.44"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-08",
+   "from": "M-CASH",
+   "amount": "1858.91"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-09",
+   "from": "M-SAV-1",
+   "to": "M-WAL",
+   "amount": "5904.83"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-10",
+   "from": "M-SAV-1",
+   "to": "M-CASH",
+   "amount": "9984.96"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-11",
+   "from": "M-SAV-2",
+   "amount": "2190.47"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-12",
+   "from": "M-WAL",
+   "amount": "2609.32"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-13",
+   "to": "M-WAL",
+   "amount": "52910.03"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-14",
+   "from": "M-SAV-1",
+   "amount": "185.07"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-15",
+   "from": "M-WAL",
+   "amount": "237.51"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-16",
+   "to": "M-SAL",
+   "amount": "48363.88"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-17",
+   "from": "M-CARD-1",
+   "amount": "2977.18"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-18",
+   "from": "M-SAV-2",
+   "amount": "2144.35"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-19",
+   "from": "M-SAV-1",
+   "amount": "1416.76"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-20",
+   "from": "M-SAV-2",
+   "amount": "266.11"
+  },
+  {
+   "kind": "loan_payment",
+   "date": "2026-11-21",
+   "from": "M-SAL",
+   "to": "M-LOAN",
+   "amount": "4209.05",
+   "interest": "1085.21"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-22",
+   "from": "M-WAL",
+   "amount": "3454.31"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-23",
+   "to": "M-SAL",
+   "amount": "7040.46"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-24",
+   "to": "M-SAV-1",
+   "amount": "40357.82"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-25",
+   "from": "M-CARD-1",
+   "amount": "76.44"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-26",
+   "from": "M-WAL",
+   "to": "M-SAV-1",
+   "amount": "3855.97"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-27",
+   "from": "M-CARD-2",
+   "amount": "1832.67"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-28",
+   "from": "M-WAL",
+   "amount": "2643.62"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-01",
+   "from": "M-CARD-2",
+   "amount": "854.62"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-02",
+   "from": "M-CARD-2",
+   "amount": "3688.91"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-03",
+   "from": "M-SAV-1",
+   "to": "M-CARD-2",
+   "amount": "8636.36"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-04",
+   "from": "M-CASH",
+   "amount": "1052.20"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-05",
+   "to": "M-SAV-1",
+   "amount": "32108.50"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-06",
+   "from": "M-CARD-1",
+   "amount": "2655.33"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-07",
+   "from": "M-SAL",
+   "to": "M-CASH",
+   "amount": "6946.51"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-08",
+   "to": "M-SAV-1",
+   "amount": "8801.75"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-09",
+   "from": "M-SAV-1",
+   "to": "M-SAV-2",
+   "amount": "5181.22"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-10",
+   "from": "M-SAV-1",
+   "to": "M-CARD-2",
+   "amount": "11760.79"
+  },
+  {
+   "kind": "loan_payment",
+   "date": "2026-11-11",
+   "from": "M-SAL",
+   "to": "M-LOAN",
+   "amount": "6359.58",
+   "interest": "843.25"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-12",
+   "from": "M-SAV-1",
+   "to": "M-CARD-2",
+   "amount": "11084.72"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-13",
+   "from": "M-CASH",
+   "amount": "1813.34"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-14",
+   "from": "M-CARD-2",
+   "amount": "1463.13"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-15",
+   "from": "M-SAV-1",
+   "amount": "1164.49"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-16",
+   "from": "M-SAV-1",
+   "to": "M-CASH",
+   "amount": "16874.27"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-17",
+   "from": "M-WAL",
+   "amount": "1776.38"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-18",
+   "to": "M-SAV-1",
+   "amount": "39973.60"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-19",
+   "from": "M-WAL",
+   "amount": "3813.57"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-20",
+   "from": "M-CARD-1",
+   "amount": "3634.29"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-21",
+   "from": "M-CASH",
+   "amount": "3055.37"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-22",
+   "from": "M-SAV-1",
+   "to": "M-CARD-1",
+   "amount": "9715.34"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-23",
+   "from": "M-SAL",
+   "amount": "3841.23"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-24",
+   "from": "M-SAV-2",
+   "amount": "2760.88"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-25",
+   "from": "M-WAL",
+   "amount": "1364.86"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-26",
+   "from": "M-CASH",
+   "amount": "3215.19"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-27",
+   "from": "M-CARD-2",
+   "amount": "760.03"
+  },
+  {
+   "kind": "loan_payment",
+   "date": "2026-11-28",
+   "from": "M-SAL",
+   "to": "M-LOAN",
+   "amount": "8496.90",
+   "interest": "857.77"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-01",
+   "from": "M-SAV-2",
+   "amount": "2175.26"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-02",
+   "from": "M-WAL",
+   "amount": "45.87"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-03",
+   "from": "M-SAV-1",
+   "amount": "2842.35"
+  },
+  {
+   "kind": "loan_payment",
+   "date": "2026-11-04",
+   "from": "M-SAL",
+   "to": "M-LOAN",
+   "amount": "8410.83",
+   "interest": "1025.05"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-05",
+   "from": "M-WAL",
+   "amount": "659.26"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-06",
+   "from": "M-CARD-1",
+   "amount": "894.36"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-07",
+   "from": "M-WAL",
+   "amount": "2426.14"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-08",
+   "from": "M-CARD-2",
+   "amount": "2138.95"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-09",
+   "from": "M-CASH",
+   "amount": "2604.93"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-10",
+   "from": "M-CASH",
+   "amount": "2518.40"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-11",
+   "from": "M-SAV-1",
+   "amount": "1023.75"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-12",
+   "from": "M-SAV-1",
+   "amount": "1384.31"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-13",
+   "from": "M-CARD-2",
+   "amount": "139.46"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-14",
+   "from": "M-SAV-2",
+   "amount": "1211.49"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-15",
+   "from": "M-SAL",
+   "amount": "1708.63"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-16",
+   "from": "M-SAV-2",
+   "to": "M-CASH",
+   "amount": "2299.60"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-17",
+   "from": "M-WAL",
+   "amount": "663.73"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-18",
+   "from": "M-SAL",
+   "to": "M-CARD-1",
+   "amount": "11622.28"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-19",
+   "from": "M-SAV-1",
+   "to": "M-CARD-2",
+   "amount": "13775.11"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-20",
+   "from": "M-WAL",
+   "amount": "3248.53"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-21",
+   "from": "M-SAV-2",
+   "amount": "3329.90"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-22",
+   "from": "M-SAV-2",
+   "amount": "2796.72"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-23",
+   "from": "M-WAL",
+   "amount": "3227.12"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-24",
+   "from": "M-SAV-2",
+   "amount": "1239.80"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-25",
+   "from": "M-SAL",
+   "to": "M-CARD-1",
+   "amount": "7124.35"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-26",
+   "from": "M-SAV-2",
+   "amount": "1163.70"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-27",
+   "from": "M-SAV-2",
+   "to": "M-SAV-1",
+   "amount": "2908.76"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-28",
+   "from": "M-SAV-1",
+   "to": "M-CARD-1",
+   "amount": "5942.05"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-01",
+   "from": "M-CASH",
+   "amount": "2230.55"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-02",
+   "from": "M-CARD-1",
+   "amount": "680.62"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-03",
+   "from": "M-CARD-1",
+   "amount": "3612.49"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-04",
+   "from": "M-SAV-1",
+   "to": "M-SAV-2",
+   "amount": "12051.67"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-05",
+   "to": "M-SAL",
+   "amount": "10181.31"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-06",
+   "to": "M-WAL",
+   "amount": "29314.60"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-07",
+   "from": "M-CARD-1",
+   "amount": "1010.94"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-08",
+   "from": "M-CASH",
+   "to": "M-SAV-1",
+   "amount": "609.70"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-09",
+   "from": "M-WAL",
+   "amount": "3235.79"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-10",
+   "from": "M-WAL",
+   "amount": "2543.27"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-11",
+   "from": "M-SAV-2",
+   "amount": "622.65"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-12",
+   "from": "M-CARD-2",
+   "amount": "848.51"
+  },
+  {
+   "kind": "loan_payment",
+   "date": "2026-11-13",
+   "from": "M-SAL",
+   "to": "M-LOAN",
+   "amount": "3998.73",
+   "interest": "1259.92"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-14",
+   "from": "M-CARD-1",
+   "amount": "2442.58"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-15",
+   "from": "M-SAV-1",
+   "amount": "1733.51"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-16",
+   "from": "M-CASH",
+   "amount": "2721.58"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-17",
+   "from": "M-SAV-2",
+   "amount": "3170.60"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-18",
+   "from": "M-CARD-1",
+   "amount": "3695.41"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-19",
+   "from": "M-SAV-2",
+   "amount": "970.37"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-20",
+   "from": "M-SAL",
+   "amount": "3896.24"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-21",
+   "from": "M-SAV-2",
+   "amount": "3191.27"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-22",
+   "from": "M-WAL",
+   "amount": "100.83"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-23",
+   "from": "M-SAV-1",
+   "amount": "3714.50"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-24",
+   "from": "M-SAL",
+   "to": "M-CARD-1",
+   "amount": "11075.70"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-25",
+   "from": "M-SAL",
+   "amount": "1374.04"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-26",
+   "from": "M-SAV-1",
+   "amount": "3922.98"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-27",
+   "from": "M-SAV-2",
+   "to": "M-CASH",
+   "amount": "2893.72"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-28",
+   "from": "M-SAL",
+   "to": "M-CARD-2",
+   "amount": "4307.36"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-01",
+   "from": "M-CARD-1",
+   "amount": "988.97"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-02",
+   "from": "M-SAL",
+   "amount": "1601.72"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-03",
+   "from": "M-SAV-1",
+   "amount": "1884.56"
+  },
+  {
+   "kind": "loan_payment",
+   "date": "2026-11-04",
+   "from": "M-SAL",
+   "to": "M-LOAN",
+   "amount": "3519.77",
+   "interest": "804.22"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-05",
+   "from": "M-CARD-1",
+   "amount": "1586.92"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-06",
+   "from": "M-CARD-1",
+   "amount": "2149.29"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-07",
+   "from": "M-WAL",
+   "amount": "422.83"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-08",
+   "from": "M-CASH",
+   "amount": "3387.31"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-09",
+   "from": "M-SAV-1",
+   "amount": "2092.90"
+  },
+  {
+   "kind": "loan_payment",
+   "date": "2026-11-10",
+   "from": "M-SAL",
+   "to": "M-LOAN",
+   "amount": "3239.29",
+   "interest": "650.42"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-11",
+   "from": "M-CARD-1",
+   "amount": "1262.72"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-12",
+   "from": "M-CASH",
+   "amount": "2666.40"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-13",
+   "from": "M-SAV-2",
+   "amount": "3417.43"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-14",
+   "from": "M-SAV-1",
+   "amount": "1375.58"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-15",
+   "from": "M-SAL",
+   "amount": "2903.88"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-16",
+   "from": "M-CASH",
+   "amount": "2749.83"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-17",
+   "from": "M-SAV-1",
+   "amount": "3365.02"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-18",
+   "from": "M-CARD-1",
+   "amount": "419.48"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-19",
+   "from": "M-CARD-1",
+   "amount": "256.52"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-20",
+   "from": "M-SAV-2",
+   "amount": "2043.24"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-21",
+   "from": "M-SAV-2",
+   "amount": "2617.95"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-22",
+   "from": "M-WAL",
+   "amount": "326.94"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-23",
+   "from": "M-CASH",
+   "amount": "2225.69"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-24",
+   "from": "M-CASH",
+   "amount": "3154.36"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-25",
+   "from": "M-WAL",
+   "amount": "1518.15"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-26",
+   "from": "M-SAL",
+   "amount": "2959.39"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-27",
+   "from": "M-SAL",
+   "to": "M-CARD-1",
+   "amount": "793.86"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-28",
+   "from": "M-WAL",
+   "to": "M-SAV-1",
+   "amount": "13374.81"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-01",
+   "from": "M-CARD-2",
+   "amount": "3607.85"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-02",
+   "from": "M-SAL",
+   "amount": "3943.57"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-03",
+   "from": "M-WAL",
+   "amount": "3810.94"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-04",
+   "from": "M-SAV-1",
+   "to": "M-CARD-1",
+   "amount": "9507.59"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-05",
+   "to": "M-SAL",
+   "amount": "20943.73"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-06",
+   "from": "M-SAV-1",
+   "amount": "3809.22"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-07",
+   "from": "M-SAV-1",
+   "to": "M-CARD-1",
+   "amount": "13158.89"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-08",
+   "to": "M-SAV-1",
+   "amount": "52865.71"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-09",
+   "from": "M-SAV-1",
+   "amount": "1087.74"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-10",
+   "from": "M-SAL",
+   "to": "M-CARD-1",
+   "amount": "3107.30"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-11",
+   "from": "M-SAV-2",
+   "amount": "3521.67"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-12",
+   "from": "M-WAL",
+   "amount": "1394.31"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-13",
+   "to": "M-WAL",
+   "amount": "35692.87"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-14",
+   "from": "M-CARD-1",
+   "amount": "2802.74"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-15",
+   "from": "M-SAV-2",
+   "to": "M-SAL",
+   "amount": "15499.06"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-16",
+   "from": "M-CASH",
+   "amount": "616.99"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-17",
+   "from": "M-SAL",
+   "amount": "2679.98"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-18",
+   "to": "M-SAL",
+   "amount": "23548.13"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-19",
+   "from": "M-CARD-1",
+   "amount": "3821.48"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-20",
+   "from": "M-WAL",
+   "amount": "1016.27"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-21",
+   "to": "M-SAV-1",
+   "amount": "16422.87"
+  },
+  {
+   "kind": "loan_payment",
+   "date": "2026-11-22",
+   "from": "M-SAL",
+   "to": "M-LOAN",
+   "amount": "8265.41",
+   "interest": "1355.81"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-23",
+   "from": "M-SAV-1",
+   "to": "M-CARD-1",
+   "amount": "698.72"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-24",
+   "from": "M-CASH",
+   "amount": "161.05"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-25",
+   "to": "M-SAV-1",
+   "amount": "19169.79"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-26",
+   "from": "M-SAV-1",
+   "amount": "3982.50"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-27",
+   "from": "M-CARD-1",
+   "amount": "863.35"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-28",
+   "from": "M-CARD-1",
+   "amount": "1976.55"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-01",
+   "from": "M-SAL",
+   "amount": "1124.32"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-02",
+   "from": "M-CASH",
+   "amount": "3925.03"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-03",
+   "from": "M-CARD-2",
+   "amount": "409.79"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-04",
+   "from": "M-CASH",
+   "to": "M-SAV-2",
+   "amount": "9418.45"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-05",
+   "from": "M-SAL",
+   "amount": "2065.38"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-06",
+   "from": "M-SAL",
+   "to": "M-SAV-2",
+   "amount": "13808.19"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-07",
+   "from": "M-WAL",
+   "to": "M-SAL",
+   "amount": "6200.31"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-08",
+   "from": "M-CARD-1",
+   "amount": "983.99"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-09",
+   "from": "M-SAL",
+   "amount": "3063.96"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-10",
+   "from": "M-SAL",
+   "amount": "431.60"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-11",
+   "from": "M-CASH",
+   "amount": "2978.11"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-12",
+   "from": "M-CARD-2",
+   "amount": "3613.08"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-13",
+   "from": "M-CARD-2",
+   "amount": "68.72"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-14",
+   "from": "M-SAV-2",
+   "amount": "3491.30"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-15",
+   "from": "M-CARD-1",
+   "amount": "1612.81"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-16",
+   "from": "M-CARD-2",
+   "amount": "3658.45"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-17",
+   "from": "M-SAV-2",
+   "amount": "1166.89"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-18",
+   "from": "M-CARD-1",
+   "amount": "1734.76"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-19",
+   "from": "M-SAV-1",
+   "amount": "1710.54"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-20",
+   "to": "M-WAL",
+   "amount": "50392.78"
+  },
+  {
+   "kind": "card_payment",
+   "date": "2026-11-21",
+   "from": "M-SAL",
+   "to": "M-CARD-2",
+   "amount": "11619.33"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-22",
+   "from": "M-SAL",
+   "to": "M-CASH",
+   "amount": "6760.95"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-23",
+   "from": "M-CARD-1",
+   "amount": "2726.19"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-24",
+   "from": "M-SAL",
+   "amount": "1936.60"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-25",
+   "from": "M-CARD-1",
+   "amount": "2094.13"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-26",
+   "from": "M-CARD-2",
+   "amount": "1042.15"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-27",
+   "from": "M-SAL",
+   "to": "M-CASH",
+   "amount": "11436.39"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-28",
+   "from": "M-WAL",
+   "amount": "2970.58"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-01",
+   "from": "M-SAV-1",
+   "amount": "3999.06"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-02",
+   "from": "M-CARD-2",
+   "amount": "1495.63"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-03",
+   "from": "M-SAV-2",
+   "to": "M-SAV-1",
+   "amount": "11511.68"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-04",
+   "from": "M-SAL",
+   "amount": "137.12"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-05",
+   "to": "M-SAL",
+   "amount": "5873.44"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-06",
+   "from": "M-SAL",
+   "amount": "2879.75"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-07",
+   "from": "M-SAV-1",
+   "amount": "1454.68"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-08",
+   "from": "M-SAL",
+   "to": "M-SAV-1",
+   "amount": "644.41"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-09",
+   "to": "M-SAV-1",
+   "amount": "8674.64"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-10",
+   "from": "M-CASH",
+   "to": "M-SAV-2",
+   "amount": "15035.98"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-11",
+   "from": "M-CARD-2",
+   "amount": "2754.44"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-12",
+   "from": "M-CASH",
+   "amount": "2087.70"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-13",
+   "from": "M-CARD-2",
+   "amount": "1765.70"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-14",
+   "to": "M-SAL",
+   "amount": "41439.85"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-15",
+   "from": "M-CARD-1",
+   "amount": "399.94"
+  },
+  {
+   "kind": "income",
+   "date": "2026-11-16",
+   "to": "M-SAV-1",
+   "amount": "34944.08"
+  },
+  {
+   "kind": "transfer",
+   "date": "2026-11-17",
+   "from": "M-SAL",
+   "to": "M-SAV-1",
+   "amount": "17001.10"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-18",
+   "from": "M-SAV-1",
+   "amount": "2456.15"
+  },
+  {
+   "kind": "loan_payment",
+   "date": "2026-11-19",
+   "from": "M-SAL",
+   "to": "M-LOAN",
+   "amount": "3255.30",
+   "interest": "1186.62"
+  },
+  {
+   "kind": "expense",
+   "date": "2026-11-20",
+   "from": "M-SAV-1",
+   "amount": "596.33"
+  }
+ ]
+}

@@ -194,14 +194,16 @@ Node 22 LTS with [pnpm](https://pnpm.io/).
 ```bash
 git clone https://github.com/<your-account>/truestead.git
 cd truestead
-cp .env.example .env            # never commit .env
-docker compose up -d postgres redis minio
+cp .env.example backend/.env   # never commit .env; see docs/local-development.md
+cp frontend/.env.example frontend/.env.local
+docker compose --env-file backend/.env up -d postgres redis minio
 
 cd backend
 uv sync
-uv run python manage.py migrate
-uv run python manage.py seed_dev_household   # test household with sample accounts
-uv run python manage.py runserver
+uv run --env-file .env python manage.py migrate
+uv run --env-file .env python manage.py db_grants
+uv run --env-file .env python manage.py seed_dev_household   # test household with sample accounts
+uv run --env-file .env python manage.py runserver
 
 # in a second terminal
 cd frontend
@@ -209,6 +211,8 @@ pnpm install
 pnpm generate:api    # TypeScript client from the OpenAPI contract
 pnpm dev             # http://localhost:3000
 ```
+
+Step-by-step guide, troubleshooting and a no-Docker route: [docs/local-development.md](docs/local-development.md).
 
 **Quality gates** (all must pass before merge):
 

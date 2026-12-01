@@ -1,4 +1,11 @@
 <!--
+Sync Impact Report (1.7.0)
+- Version change: 1.6.0 → 1.7.0 (MINOR: Development Workflow adds a bounded-run-time rule for
+  tests, builds and other commands). Source: owner instruction during F01 performance testing
+  (2026-12-01).
+- Sections changed: Development Workflow & Quality Gates
+- Templates requiring updates: none
+
 Sync Impact Report (1.6.0)
 - Version change: 1.5.0 → 1.6.0 (MINOR: adds Principle XII UI & Brand Consistency; adds an
   accessibility and design-token CI gate). Source: design-system work, docs/brand/ (2026-12-01).
@@ -413,6 +420,11 @@ backend-for-frontend only. Business rules and money calculations stay in the Dja
   - dependency and secret scanning;
   - UI checks: automated accessibility scan (zero violations) and a lint that rejects
     raw colour and spacing values outside `design-system/tokens/`.
+- **Bounded run time:** every test run, performance run, build and long command MUST be started
+  with an explicit timeout set from an estimate (measure a small size first, then scale). A run
+  that exceeds its timeout, or takes far longer than estimated, signals a defect (a slow query,
+  stale statistics, a stuck process or a design flaw). Stop it, find the cause and fix it; never
+  just wait longer or raise the limit. Report the estimate and the actual time.
 - **No real data in the repo:** real financial documents MUST never be committed. Parser fixtures
   MUST be anonymised and stored under `tests/fixtures/anonymised/`.
 - **Migrations:** database migrations are backward-compatible. Destructive changes need a
@@ -433,4 +445,4 @@ Tracking. Requirements are traced through `docs/requirements/requirements-regist
 `docs/requirements/feature-catalogue.md`. Targets marked "(proposed)" become binding when the owner
 confirms them (PATCH amendment).
 
-**Version**: 1.6.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-01
+**Version**: 1.7.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-01
