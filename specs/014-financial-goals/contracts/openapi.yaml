@@ -1,0 +1,782 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Financial Goals (F14)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F14 endpoints (Principle VIII). The implementation's
+    drf-spectacular schema MUST match this file together with the F01 and F02 contracts; CI diffs them.
+    Shared components (Money, Problem, Cursor, Idempotency-Key, FactStatus) come from the F01 contract
+    by reference and are not redefined.
+    Conventions: money is {amount: decimal string, currency: ISO 4217}; rates are decimal-string
+    fractions (0.10 is 10%); dates are ISO 8601; lists use cursor pagination; every POST that creates a
+    record requires an Idempotency-Key header; errors use application/problem+json (RFC 9457).
+    Facts and projections are separate schemas. Every projection schema requires label "estimate" and a
+    non-empty assumptions array (SC-004); every progress schema requires fact_status.
+    No endpoint moves money, posts to the ledger or deletes a goal (FR-021). Goals are archived.
+    Reads that fail the visibility policy return 404.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Goals
+  - name: Sources
+  - name: Earmarks
+  - name: Emergency fund
+  - name: Projections
+  - name: Completion
+  - name: Overview
+  - name: Settings
+
+paths:
+  /goals:
+    get:
+      tags: [Goals]
+      summary: List goals visible to the caller, with progress facts
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/AsOf'
+        - $ref: '#/components/parameters/Basis'
+        - in: query
+          name: status
+          description: Default is active and achieved
+          schema: { type: array, items: { $ref: '#/components/schemas/GoalStatus' } }
+        - { in: query, name: scope, schema: { $ref: '#/components/schemas/GoalScope' } }
+      responses:
+        '200': { description: Page of goals, content: { application/json: { schema: { $ref: '#/components/schemas/GoalPage' } } } }
+    post:
+      tags: [Goals]
+      summary: Create a goal (household goals - owner only; personal goals - any member)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/GoalCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Goal' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /goals/{goalId}:
+    parameters: [ { $ref: '#/components/parameters/GoalId' } ]
+    get:
+      tags: [Goals]
+      summary: One goal with its progress summary and status estimate
+      parameters: [ { $ref: '#/components/parameters/AsOf' }, { $ref: '#/components/parameters/Basis' } ]
+      responses:
+        '200': { description: Goal, content: { application/json: { schema: { $ref: '#/components/schemas/Goal' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Goals]
+      summary: Edit name, target, date, planned contribution, notes, inflation, sharing
+      parameters: [ { in: header, name: If-Match, required: true, schema: { type: string } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/GoalUpdate' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Goal' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '412': { $ref: '#/components/responses/Problem' }
+
+  /goals/{goalId}/progress:
+    parameters: [ { $ref: '#/components/parameters/GoalId' } ]
+    get:
+      tags: [Goals]
+      summary: Progress fact with every source, its balance, as-of date and status (FR-004)
+      parameters: [ { $ref: '#/components/parameters/AsOf' }, { $ref: '#/components/parameters/Basis' } ]
+      responses:
+        '200': { description: Progress, content: { application/json: { schema: { $ref: '#/components/schemas/Progress' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /goals/{goalId}/projection:
+    parameters: [ { $ref: '#/components/parameters/GoalId' } ]
+    get:
+      tags: [Projections]
+      summary: Estimated completion and required monthly contribution, with assumptions (FR-010 to FR-012)
+      parameters: [ { $ref: '#/components/parameters/AsOf' }, { $ref: '#/components/parameters/Basis' } ]
+      responses:
+        '200': { description: Projection, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectionSet' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /goals/{goalId}/contributions:
+    parameters: [ { $ref: '#/components/parameters/GoalId' } ]
+    get:
+      tags: [Goals]
+      summary: Monthly net contributions, with growth shown separately (FR-015)
+      parameters:
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Months, content: { application/json: { schema: { $ref: '#/components/schemas/ContributionHistory' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /goals/reorder:
+    post:
+      tags: [Goals]
+      summary: Reorder the caller's visible active goals; the ranks they occupy are redistributed (OQ-10)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Reorder' } } } }
+      responses:
+        '204': { description: Reordered }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /goals/{goalId}/sources:
+    parameters: [ { $ref: '#/components/parameters/GoalId' } ]
+    get:
+      tags: [Sources]
+      summary: Live sources, and ended ones on request
+      parameters: [ { in: query, name: include_ended, schema: { type: boolean, default: false } } ]
+      responses:
+        '200': { description: Sources, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/GoalSource' } } } } }
+    post:
+      tags: [Sources]
+      summary: Link a whole account or holding (FR-002)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SourceLink' } } } }
+      responses:
+        '201': { description: Linked, content: { application/json: { schema: { $ref: '#/components/schemas/GoalSource' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /goals/{goalId}/sources/{sourceId}/unlink:
+    parameters: [ { $ref: '#/components/parameters/GoalId' }, { $ref: '#/components/parameters/SourceId' } ]
+    post:
+      tags: [Sources]
+      summary: End a link; history is kept
+      responses:
+        '200': { description: Ended, content: { application/json: { schema: { $ref: '#/components/schemas/GoalSource' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /goals/{goalId}/earmarks:
+    parameters: [ { $ref: '#/components/parameters/GoalId' } ]
+    get:
+      tags: [Earmarks]
+      summary: Earmarks with current amount, counted amount and shortfall
+      responses:
+        '200': { description: Earmarks, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Earmark' } } } } }
+    post:
+      tags: [Earmarks]
+      summary: Earmark part of an account's balance; moves no money and posts nothing (FR-003)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/EarmarkCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Earmark' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /goals/{goalId}/earmarks/{earmarkId}/changes:
+    parameters: [ { $ref: '#/components/parameters/GoalId' }, { $ref: '#/components/parameters/EarmarkId' } ]
+    post:
+      tags: [Earmarks]
+      summary: Change an earmark's amount (0 releases it); appends to its history
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/EarmarkChangeCreate' } } } }
+      responses:
+        '201': { description: Changed, content: { application/json: { schema: { $ref: '#/components/schemas/Earmark' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /financial-accounts/{accountId}/earmark-summary:
+    parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+    get:
+      tags: [Earmarks]
+      summary: Free (unearmarked) balance and over-earmark flag for an account the caller holds or bears
+      parameters: [ { $ref: '#/components/parameters/AsOf' }, { $ref: '#/components/parameters/Basis' } ]
+      responses:
+        '200': { description: Summary, content: { application/json: { schema: { $ref: '#/components/schemas/AccountEarmarkSummary' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /goals/{goalId}/emergency-fund:
+    parameters: [ { $ref: '#/components/parameters/GoalId' } ]
+    get:
+      tags: [Emergency fund]
+      summary: Method, inputs, computed target and override (FR-006)
+      responses:
+        '200': { description: Method, content: { application/json: { schema: { $ref: '#/components/schemas/EmergencyFundMethod' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Emergency fund]
+      summary: Change the months multiple, or set or clear the fixed-target override
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/EmergencyFundUpdate' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/EmergencyFundMethod' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /goals/{goalId}/emergency-fund/snapshots:
+    parameters: [ { $ref: '#/components/parameters/GoalId' } ]
+    get:
+      tags: [Emergency fund]
+      summary: Month-end targets with the change and its cause (FR-007)
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Snapshots, content: { application/json: { schema: { $ref: '#/components/schemas/EmergencyFundSnapshotPage' } } } }
+
+  /goals/{goalId}/return-overrides:
+    parameters: [ { $ref: '#/components/parameters/GoalId' } ]
+    put:
+      tags: [Projections]
+      summary: Replace this goal's growth-rate overrides
+      requestBody: { required: true, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/RateOverride' } } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/RateOverride' } } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /goals/{goalId}/spent:
+    parameters: [ { $ref: '#/components/parameters/GoalId' } ]
+    post:
+      tags: [Completion]
+      summary: Record the goal as spent, linking real expense entries; releases earmarks and archives (FR-017)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SpentCreate' } } } }
+      responses:
+        '200': { description: Archived, content: { application/json: { schema: { $ref: '#/components/schemas/Outcome' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /goals/{goalId}/abandon:
+    parameters: [ { $ref: '#/components/parameters/GoalId' } ]
+    post:
+      tags: [Completion]
+      summary: Close the goal as abandoned; releases earmarks and archives
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '200': { description: Archived, content: { application/json: { schema: { $ref: '#/components/schemas/Outcome' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /goals/{goalId}/outcome:
+    parameters: [ { $ref: '#/components/parameters/GoalId' } ]
+    get:
+      tags: [Completion]
+      summary: Archived summary of target, saved and spent
+      responses:
+        '200': { description: Outcome, content: { application/json: { schema: { $ref: '#/components/schemas/Outcome' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /goals/prompts:
+    get:
+      tags: [Sources]
+      summary: Open questions after a holding was sold or an account closed
+      responses:
+        '200': { description: Prompts, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SourcePrompt' } } } } }
+  /goals/prompts/{promptId}/resolve:
+    parameters: [ { in: path, name: promptId, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      tags: [Sources]
+      summary: Mark a prompt resolved; to replace the source, link or earmark through the normal endpoints
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PromptResolution' } } } }
+      responses:
+        '200': { description: Resolved, content: { application/json: { schema: { $ref: '#/components/schemas/SourcePrompt' } } } }
+
+  /goals/overview:
+    get:
+      tags: [Overview]
+      summary: All active goals against what the household saves, as facts without advice (FR-019)
+      parameters: [ { $ref: '#/components/parameters/AsOf' }, { $ref: '#/components/parameters/Basis' } ]
+      responses:
+        '200': { description: Overview, content: { application/json: { schema: { $ref: '#/components/schemas/Overview' } } } }
+
+  /goals/rate-assumptions:
+    get:
+      tags: [Settings]
+      summary: The household's default growth rates and projection settings
+      responses:
+        '200': { description: Settings, content: { application/json: { schema: { $ref: '#/components/schemas/RateSettings' } } } }
+    put:
+      tags: [Settings]
+      summary: Change default rates or settings (owner only); appends new versions
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RateSettingsUpdate' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/RateSettings' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: sessionid }
+
+  parameters:
+    IdempotencyKey: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/IdempotencyKey' }
+    Cursor: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/Cursor' }
+    GoalId: { in: path, name: goalId, required: true, schema: { type: string, format: uuid } }
+    SourceId: { in: path, name: sourceId, required: true, schema: { type: string, format: uuid } }
+    EarmarkId: { in: path, name: earmarkId, required: true, schema: { type: string, format: uuid } }
+    AccountId: { in: path, name: accountId, required: true, schema: { type: string, format: uuid } }
+    AsOf: { in: query, name: as_of, description: Defaults to household today, schema: { type: string, format: date } }
+    Basis:
+      in: query
+      name: basis
+      description: Basis for "my" figures (FR-005)
+      schema: { type: string, enum: [responsibility, legal], default: responsibility }
+
+  responses:
+    Problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/responses/Problem' }
+
+  schemas:
+    Money: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+    FactStatus: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/FactStatus' }
+    Problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' }
+    Rate: { type: string, pattern: '^-?[0-9](\.[0-9]{1,6})?$', description: 'Annual rate as a fraction, 0.10 is 10%', examples: ['0.100000'] }
+    Month: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$', examples: ['2027-12'] }
+
+    GoalType: { type: string, enum: [emergency_fund, wedding, vacation, home_down_payment, vehicle, education, custom] }
+    GoalScope: { type: string, enum: [household, personal] }
+    GoalStatus: { type: string, enum: [active, achieved, spent, abandoned] }
+    TargetKind: { type: string, enum: [fixed, inflation_adjusted, emergency_computed] }
+    GoalProgressStatus:
+      type: string
+      enum: [ahead, on_track, behind, overdue, unknown, none]
+      description: 'none means no target date; unknown means not projectable'
+    AssetType: { type: string, enum: [equity, hybrid, debt, gold_silver, retirement, crypto, cash_savings] }
+
+    GoalCreate:
+      type: object
+      additionalProperties: false
+      required: [name, type, scope, target_kind]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        type: { $ref: '#/components/schemas/GoalType' }
+        scope: { $ref: '#/components/schemas/GoalScope' }
+        target_kind: { $ref: '#/components/schemas/TargetKind' }
+        target_amount: { $ref: '#/components/schemas/Money' }
+        inflation_rate: { $ref: '#/components/schemas/Rate' }
+        target_date: { type: string, format: date }
+        priority: { type: integer, minimum: 1, description: Defaults to last }
+        planned_monthly: { $ref: '#/components/schemas/Money' }
+        emergency_months: { type: integer, minimum: 1, maximum: 36, description: Emergency fund only }
+        notes: { type: string }
+    GoalUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        target_amount: { $ref: '#/components/schemas/Money' }
+        inflation_rate: { oneOf: [ { $ref: '#/components/schemas/Rate' }, { type: 'null' } ] }
+        target_date: { type: [string, 'null'], format: date }
+        planned_monthly: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        shared: { type: boolean, description: Owner only; household goals only }
+        notes: { type: [string, 'null'] }
+    Goal:
+      type: object
+      required: [id, name, type, scope, status, target_kind, priority, shared, version, visible_progress]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { $ref: '#/components/schemas/GoalType' }
+        scope: { $ref: '#/components/schemas/GoalScope' }
+        owner_person_id: { type: [string, 'null'], format: uuid }
+        shared: { type: boolean }
+        status: { $ref: '#/components/schemas/GoalStatus' }
+        target_kind: { $ref: '#/components/schemas/TargetKind' }
+        target_amount:
+          oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ]
+          description: As entered (today's money for inflation-adjusted)
+        effective_target:
+          oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ]
+          description: The amount progress is compared with; null when an input is Unknown
+        inflation_rate: { oneOf: [ { $ref: '#/components/schemas/Rate' }, { type: 'null' } ] }
+        target_date: { type: [string, 'null'], format: date }
+        priority: { type: integer }
+        planned_monthly: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        achieved_on: { type: [string, 'null'], format: date }
+        closed_on: { type: [string, 'null'], format: date }
+        notes: { type: [string, 'null'] }
+        version: { type: integer }
+        visible_progress:
+          type: boolean
+          description: False when a member sees only their own contributions to an unshared household goal; progress_summary and status_estimate are then omitted
+        progress_summary: { $ref: '#/components/schemas/ProgressSummary' }
+        status_estimate: { $ref: '#/components/schemas/StatusEstimate' }
+    GoalPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Goal' } }
+        next_cursor: { type: [string, 'null'] }
+
+    ProgressSummary:
+      type: object
+      required: [counted, fact_status, source_count]
+      properties:
+        counted: { $ref: '#/components/schemas/Money' }
+        percent: { type: [string, 'null'], description: 'One decimal, for example "40.0"; null when the target is unknown' }
+        fact_status: { $ref: '#/components/schemas/FactStatus' }
+        source_count: { type: integer }
+        has_unknown_sources: { type: boolean }
+        over_earmarked: { type: boolean }
+        no_money_linked: { type: boolean, description: 'True means "no money linked yet" (US1 scenario 6)' }
+    StatusEstimate:
+      type: object
+      required: [label, status]
+      properties:
+        label: { type: string, const: estimate }
+        status: { $ref: '#/components/schemas/GoalProgressStatus' }
+
+    Progress:
+      type: object
+      required: [goal_id, label, as_of, counted, target, sources, fact_status]
+      properties:
+        goal_id: { type: string, format: uuid }
+        label: { type: string, const: fact }
+        as_of: { type: string, format: date }
+        basis: { type: string, enum: [responsibility, legal] }
+        counted: { $ref: '#/components/schemas/Money' }
+        target: { $ref: '#/components/schemas/Target' }
+        percent: { type: [string, 'null'] }
+        fact_status: { $ref: '#/components/schemas/FactStatus' }
+        sources: { type: array, items: { $ref: '#/components/schemas/CountedSource' } }
+        achieved_on: { type: [string, 'null'], format: date }
+        below_target_since_achievement: { type: boolean, description: True when an achieved goal's value later fell below the target }
+    Target:
+      type: object
+      required: [kind]
+      properties:
+        kind: { $ref: '#/components/schemas/TargetKind' }
+        entered: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        effective: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        inflation_rate: { oneOf: [ { $ref: '#/components/schemas/Rate' }, { type: 'null' } ] }
+        inflation_note: { type: string, description: 'For example "No inflation assumed"' }
+        computed:
+          oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ]
+          description: Emergency fund computed figure, kept visible next to an override
+    CountedSource:
+      type: object
+      required: [source_type, name, value_status]
+      properties:
+        source_type: { type: string, enum: [account, holding, earmark] }
+        source_id: { type: string, format: uuid }
+        earmark_id: { type: [string, 'null'], format: uuid }
+        name: { type: string }
+        last4: { type: [string, 'null'] }
+        balance:
+          oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ]
+          description: The source's own balance or market value
+        cost: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: Holdings only }
+        counted: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: INR amount counted; null when unknown }
+        shortfall: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: Earmark cut by the over-earmark waterfall }
+        as_of: { type: [string, 'null'], format: date }
+        value_status: { $ref: '#/components/schemas/FactStatus' }
+        unknown_reason: { type: [string, 'null'] }
+        ineligible: { type: boolean }
+        held_in_other_name: { type: boolean }
+
+    SourceLink:
+      type: object
+      additionalProperties: false
+      required: [source_kind, source_id]
+      properties:
+        source_kind: { type: string, enum: [account, holding] }
+        source_id: { type: string, format: uuid }
+    GoalSource:
+      type: object
+      required: [id, goal_id, source_kind, source_id, linked_on]
+      properties:
+        id: { type: string, format: uuid }
+        goal_id: { type: string, format: uuid }
+        source_kind: { type: string, enum: [account, holding] }
+        source_id: { type: string, format: uuid }
+        name: { type: string }
+        linked_on: { type: string, format: date }
+        ended_on: { type: [string, 'null'], format: date }
+        end_reason: { type: [string, 'null'], enum: [unlinked, account_closed, holding_sold, goal_spent, goal_abandoned, null] }
+        ineligible_since: { type: [string, 'null'], format: date }
+
+    EarmarkCreate:
+      type: object
+      additionalProperties: false
+      required: [account_id, amount]
+      properties:
+        account_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        note: { type: string }
+    EarmarkChangeCreate:
+      type: object
+      additionalProperties: false
+      required: [amount_after]
+      properties:
+        amount_after: { $ref: '#/components/schemas/Money' }
+        note: { type: string }
+    Earmark:
+      type: object
+      required: [id, goal_id, account_id, amount, counted, history]
+      properties:
+        id: { type: string, format: uuid }
+        goal_id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid }
+        member_person_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        counted: { $ref: '#/components/schemas/Money' }
+        shortfall: { $ref: '#/components/schemas/Money' }
+        ended_on: { type: [string, 'null'], format: date }
+        history:
+          type: array
+          items:
+            type: object
+            required: [effective_on, amount_after, delta, reason]
+            properties:
+              effective_on: { type: string, format: date }
+              amount_after: { $ref: '#/components/schemas/Money' }
+              delta: { $ref: '#/components/schemas/Money' }
+              reason: { type: string, enum: [set, increase, decrease, released] }
+              note: { type: [string, 'null'] }
+    AccountEarmarkSummary:
+      type: object
+      required: [account_id, balance_share, earmarked_total, free_balance, over_earmarked, as_of]
+      properties:
+        account_id: { type: string, format: uuid }
+        balance_share: { $ref: '#/components/schemas/Money', description: The caller's share of the balance under the basis }
+        earmarked_total: { $ref: '#/components/schemas/Money' }
+        free_balance: { $ref: '#/components/schemas/Money' }
+        over_earmarked: { type: boolean }
+        over_earmark_amount: { $ref: '#/components/schemas/Money' }
+        as_of: { type: string, format: date }
+        earmarks:
+          type: array
+          items:
+            type: object
+            properties:
+              goal_id: { type: string, format: uuid }
+              goal_name: { type: string }
+              amount: { $ref: '#/components/schemas/Money' }
+              counted: { $ref: '#/components/schemas/Money' }
+
+    Assumption:
+      type: object
+      required: [kind, text]
+      properties:
+        kind: { type: string, enum: [contribution, growth_rate, target, horizon, future_contributions, inflation, history] }
+        subject: { type: [string, 'null'], description: The source or goal the assumption applies to }
+        value: { type: [string, 'null'], description: 'Decimal string, for example "0.100000" or "20000.00"' }
+        origin: { type: string, enum: [household_default, goal_override, contractual, account_rate, declared_rate, planned, actual_average, rate_unknown, not_applicable] }
+        text: { type: string, description: Plain-language statement shown to the owner }
+    CompletionRun:
+      type: object
+      required: [projectable]
+      properties:
+        projectable: { type: boolean }
+        reason: { type: [string, 'null'], enum: [needs_two_months_history, not_reached_at_this_rate, beyond_50_years, overdue, no_money_linked, target_unknown, null] }
+        completion_month: { oneOf: [ { $ref: '#/components/schemas/Month' }, { type: 'null' } ] }
+        months_from_now: { type: [integer, 'null'] }
+        monthly_contribution: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+    Projection:
+      type: object
+      required: [label, basis, with_assumptions, no_growth, assumptions]
+      properties:
+        label: { type: string, const: estimate }
+        basis: { type: string, enum: [actual_average, planned] }
+        with_assumptions: { $ref: '#/components/schemas/CompletionRun' }
+        no_growth: { $ref: '#/components/schemas/CompletionRun' }
+        assumptions: { type: array, minItems: 1, items: { $ref: '#/components/schemas/Assumption' } }
+    RequiredContribution:
+      type: object
+      required: [label, remaining, assumptions]
+      properties:
+        label: { type: string, const: estimate }
+        months_to_target: { type: [integer, 'null'] }
+        with_assumptions: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: Rounded up to the next paisa }
+        no_growth: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        remaining: { $ref: '#/components/schemas/Money' }
+        assumptions: { type: array, minItems: 1, items: { $ref: '#/components/schemas/Assumption' } }
+    ProjectionSet:
+      type: object
+      required: [goal_id, as_of, label, projections, required]
+      properties:
+        goal_id: { type: string, format: uuid }
+        as_of: { type: string, format: date }
+        label: { type: string, const: estimate }
+        status: { $ref: '#/components/schemas/StatusEstimate' }
+        projections:
+          type: array
+          items: { $ref: '#/components/schemas/Projection' }
+          description: One at the actual average, and one at the planned contribution when set
+        required: { $ref: '#/components/schemas/RequiredContribution' }
+
+    ContributionHistory:
+      type: object
+      required: [goal_id, months, average]
+      properties:
+        goal_id: { type: string, format: uuid }
+        months:
+          type: array
+          items:
+            type: object
+            required: [month, net_contribution, growth]
+            properties:
+              month: { $ref: '#/components/schemas/Month' }
+              net_contribution: { $ref: '#/components/schemas/Money' }
+              growth: { $ref: '#/components/schemas/Money', description: Interest and market change, shown separately }
+              by_member:
+                type: array
+                description: Owner and that member only
+                items:
+                  type: object
+                  properties:
+                    person_id: { type: string, format: uuid }
+                    net_contribution: { $ref: '#/components/schemas/Money' }
+        average:
+          type: object
+          required: [months_used, label]
+          properties:
+            months_used: { type: integer }
+            amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+            label: { type: string, const: fact, description: The average of past facts; using it going forward is a projection }
+
+    EmergencyFundMethod:
+      type: object
+      required: [goal_id, months_multiple, essential_basis, label]
+      properties:
+        goal_id: { type: string, format: uuid }
+        label: { type: string, const: derived }
+        months_multiple: { type: integer, minimum: 1, maximum: 36 }
+        essential_average: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        essential_basis: { type: string, enum: [essential_categories, all_expense_categories] }
+        emi_total: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        computed_target: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: Null when an input is Unknown }
+        override_target: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        effective_target: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        explanation: { type: string, description: 'The method in words with its inputs' }
+        eligible_tiers: { type: array, items: { type: string, enum: [available_now, accessible_with_notice] } }
+    EmergencyFundUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        months_multiple: { type: integer, minimum: 1, maximum: 36 }
+        override_target: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+    EmergencyFundSnapshot:
+      type: object
+      required: [month, months_multiple, essential_average, emi_total, computed_target, cause]
+      properties:
+        month: { $ref: '#/components/schemas/Month' }
+        months_multiple: { type: integer }
+        essential_average: { $ref: '#/components/schemas/Money' }
+        essential_basis: { type: string, enum: [essential_categories, all_expense_categories] }
+        emi_total: { $ref: '#/components/schemas/Money' }
+        computed_target: { $ref: '#/components/schemas/Money' }
+        change: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        cause:
+          type: object
+          properties:
+            essential_delta: { $ref: '#/components/schemas/Money' }
+            emi_delta: { $ref: '#/components/schemas/Money' }
+            multiple_delta: { $ref: '#/components/schemas/Money' }
+    EmergencyFundSnapshotPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/EmergencyFundSnapshot' } }
+        next_cursor: { type: [string, 'null'] }
+
+    RateOverride:
+      type: object
+      additionalProperties: false
+      required: [asset_type, annual_rate]
+      properties:
+        asset_type: { $ref: '#/components/schemas/AssetType' }
+        annual_rate: { $ref: '#/components/schemas/Rate' }
+    RateSettings:
+      type: object
+      required: [rates, default_emergency_months, average_window_months, min_history_months]
+      properties:
+        rates: { type: array, items: { $ref: '#/components/schemas/RateOverride' } }
+        default_emergency_months: { type: integer }
+        average_window_months: { type: integer }
+        min_history_months: { type: integer }
+        note: { type: string, description: Planning assumptions, not forecasts of market returns }
+    RateSettingsUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        rates: { type: array, items: { $ref: '#/components/schemas/RateOverride' } }
+        default_emergency_months: { type: integer, minimum: 1, maximum: 36 }
+        average_window_months: { type: integer, minimum: 1, maximum: 24 }
+        min_history_months: { type: integer, minimum: 1, maximum: 12 }
+
+    SpentCreate:
+      type: object
+      additionalProperties: false
+      required: [spent_on, entries]
+      properties:
+        spent_on: { type: string, format: date }
+        entries:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [entry_id]
+            properties:
+              entry_id: { type: string, format: uuid }
+              amount: { $ref: '#/components/schemas/Money', description: Defaults to the entry's expense total }
+    Outcome:
+      type: object
+      required: [goal_id, kind, target, saved, closed_on, sources]
+      properties:
+        goal_id: { type: string, format: uuid }
+        kind: { type: string, enum: [spent, abandoned] }
+        target: { $ref: '#/components/schemas/Money' }
+        saved: { $ref: '#/components/schemas/Money' }
+        spent: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        achieved_on: { type: [string, 'null'], format: date }
+        closed_on: { type: string, format: date }
+        sources: { type: array, items: { $ref: '#/components/schemas/CountedSource' } }
+    SourcePrompt:
+      type: object
+      required: [id, goal_id, kind, created_on]
+      properties:
+        id: { type: string, format: uuid }
+        goal_id: { type: string, format: uuid }
+        kind: { type: string, enum: [holding_sold, account_closed] }
+        ended_source_id: { type: string, format: uuid }
+        created_on: { type: string, format: date }
+        resolved_on: { type: [string, 'null'], format: date }
+        resolution: { type: [string, 'null'], enum: [linked_account, earmarked, dismissed, null] }
+    PromptResolution:
+      type: object
+      additionalProperties: false
+      required: [resolution]
+      properties:
+        resolution: { type: string, enum: [linked_account, earmarked, dismissed] }
+
+    Reorder:
+      type: object
+      additionalProperties: false
+      required: [goal_ids]
+      properties:
+        goal_ids: { type: array, minItems: 1, items: { type: string, format: uuid }, description: The caller's visible active goals in the new order }
+
+    Overview:
+      type: object
+      required: [as_of, label, goals, required_monthly_total, savings, excluded]
+      properties:
+        as_of: { type: string, format: date }
+        label: { type: string, const: estimate, description: Required amounts are projections; savings and income are facts }
+        goals:
+          type: array
+          description: Ordered by priority
+          items:
+            type: object
+            required: [goal, required_monthly]
+            properties:
+              goal: { $ref: '#/components/schemas/Goal' }
+              required_monthly: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        required_monthly_total: { $ref: '#/components/schemas/Money' }
+        savings:
+          type: object
+          required: [fact_status]
+          properties:
+            average_monthly_savings: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+            monthly_disposable_income: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+            fact_status: { $ref: '#/components/schemas/FactStatus' }
+        difference:
+          type: object
+          description: Absent when savings is Unknown. A statement of fact, never a recommendation.
+          properties:
+            kind: { type: string, enum: [shortfall, surplus, none] }
+            amount: { $ref: '#/components/schemas/Money' }
+        excluded:
+          type: array
+          description: Goals left out of the total, with the reason
+          items:
+            type: object
+            properties:
+              goal_id: { type: string, format: uuid }
+              reason: { type: string, enum: [overdue, no_target_date, not_projectable, achieved] }
+              remaining: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
