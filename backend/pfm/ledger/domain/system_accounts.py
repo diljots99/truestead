@@ -10,4 +10,6 @@ SYSTEM_ACCOUNTS: tuple[tuple[str, str, str], ...] = (
     ("SYS-PAYABLES", "Payables to persons", "liability"),
     ("SYS-HOUSEHOLD-INCOME", "Household income", "income"),
     ("SYS-HOUSEHOLD-EXPENSES", "Household expenses", "expense"),
+    ("SYS-TDS", "Tax deducted at source", "asset"),
+    ("SYS-FX-RESULT", "Exchange gains and revaluation", "equity"),
 )

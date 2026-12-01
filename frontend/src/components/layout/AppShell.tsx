@@ -1,10 +1,26 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BookOpen, CalendarClock, Lock, ListChecks, NotebookPen, PlusCircle, Scale } from "lucide-react";
+import {
+  ArrowLeftRight,
+  BookOpen,
+  CalendarClock,
+  CalendarRange,
+  Landmark,
+  ListChecks,
+  Lock,
+  NotebookPen,
+  PlusCircle,
+  Scale,
+  Users,
+} from "lucide-react";
 
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = [
+  { href: "/accounts", label: "Accounts", icon: Landmark },
+  { href: "/transfers", label: "Transfers", icon: ArrowLeftRight },
+  { href: "/coverage", label: "Coverage", icon: CalendarRange },
+  { href: "/people", label: "People", icon: Users },
   { href: "/record", label: "Record", icon: PlusCircle },
   { href: "/review", label: "Review", icon: ListChecks },
   { href: "/recurring", label: "Recurring", icon: CalendarClock },

@@ -337,37 +337,61 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Active people in this household (members and others), for "owed to me by" splits (F02 extends this) */
+        /** List people in the household's records (FR-010) */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                    /** @description true lists only active people */
+                    active?: boolean;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description People */
+                /** @description Page of people */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            results?: {
-                                /** Format: uuid */
-                                id?: string;
-                                display_name?: string;
-                                /** @enum {string} */
-                                kind?: "household_member" | "other";
-                            }[];
-                        };
+                        "application/json": components["schemas"]["PersonPage"];
                     };
                 };
             };
         };
         put?: never;
-        post?: never;
+        /** Add a person (owner only); need not be a platform user */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PersonCreate"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Person"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -1652,6 +1676,2107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/institutions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List shared institutions plus the household's custom ones */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    kind?: components["schemas"]["InstitutionKind"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Institutions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Institution"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{personId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename, change relationship or deactivate a person */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    personId: components["parameters"]["PersonId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PersonUpdate"];
+                };
+            };
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Person"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/financial-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List accounts visible to the caller with balances and the caller's share */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                    /** @description Defaults to household today */
+                    as_of?: components["parameters"]["AsOf"];
+                    /** @description Basis for "my" figures (FR-009) */
+                    basis?: components["parameters"]["Basis"];
+                    type?: components["schemas"]["FinancialAccountType"];
+                    /** @description Default excludes closed and replaced accounts (US7 scenario 1) */
+                    state?: components["schemas"]["LifecycleState"][];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page of accounts with totals */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinancialAccountPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Register an account with holders and opening balance (owner only; FR-001–FR-007)
+         * @description Creates the backing ledger account, the first holding version and, when given, the opening
+         *     balance entry, atomically. A possible duplicate (FR-006) still returns 201 with a warning.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FinancialAccountCreate"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinancialAccount"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial-accounts/duplicate-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check for a possible duplicate before creating (FR-006) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        type: components["schemas"]["FinancialAccountType"];
+                        institution_code?: string | null;
+                        /** Format: uuid */
+                        custom_institution_id?: string | null;
+                        account_number?: string | null;
+                        last4?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Possible duplicates (ids and nicknames only) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountSummary"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial-accounts/{accountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: components["parameters"]["FinancialAccountId"];
+            };
+            cookie?: never;
+        };
+        /** Account detail (masked number only) */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Defaults to household today */
+                    as_of?: components["parameters"]["AsOf"];
+                    /** @description Basis for "my" figures (FR-009) */
+                    basis?: components["parameters"]["Basis"];
+                };
+                header?: never;
+                path: {
+                    accountId: components["parameters"]["FinancialAccountId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Account */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinancialAccount"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change nickname, notes, statements_expected, card limit or account number (owner only) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accountId: components["parameters"]["FinancialAccountId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FinancialAccountUpdate"];
+                };
+            };
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinancialAccount"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/financial-accounts/{accountId}/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: components["parameters"]["FinancialAccountId"];
+            };
+            cookie?: never;
+        };
+        /** Balance on a date, with shares, INR value and the entries behind it (FR-004) */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Defaults to household today */
+                    as_of?: components["parameters"]["AsOf"];
+                    /** @description Basis for "my" figures (FR-009) */
+                    basis?: components["parameters"]["Basis"];
+                };
+                header?: never;
+                path: {
+                    accountId: components["parameters"]["FinancialAccountId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Balance */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountBalanceView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial-accounts/{accountId}/opening-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: components["parameters"]["FinancialAccountId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set the opening balance (F01 opening-balance entry) or mark it unknown (FR-003) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    accountId: components["parameters"]["FinancialAccountId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        amount: components["schemas"]["Money"];
+                        /** Format: date */
+                        date: string;
+                    } | {
+                        /** @constant */
+                        unknown: true;
+                    };
+                };
+            };
+            responses: {
+                /** @description Recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinancialAccount"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial-accounts/{accountId}/reveal-number": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: components["parameters"]["FinancialAccountId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reveal the full account number (re-auth required, audited, rate-limited; FR-035)
+         * @description Owner or a legal holder only. Response carries Cache-Control no-store.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accountId: components["parameters"]["FinancialAccountId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Full number */
+                200: {
+                    headers: {
+                        "Cache-Control"?: "no-store";
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            account_number: string;
+                            /** Format: date-time */
+                            revealed_at: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Problem"];
+                403: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial-accounts/{accountId}/holdings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: components["parameters"]["FinancialAccountId"];
+            };
+            cookie?: never;
+        };
+        /** Holding versions over time (FR-007, FR-008) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accountId: components["parameters"]["FinancialAccountId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Versions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HoldingVersion"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Add a new holding version effective from a date (owner only)
+         * @description Shares must each sum to 100. Responsibility defaults to legal when omitted. Party links for visibility are rebuilt.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    accountId: components["parameters"]["FinancialAccountId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["HoldingVersionCreate"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HoldingVersion"];
+                    };
+                };
+                /** @description Shares do not add to 100 (code shares_not_100, with the missing or excess amount) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial-accounts/{accountId}/lifecycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: components["parameters"]["FinancialAccountId"];
+            };
+            cookie?: never;
+        };
+        /** Lifecycle history */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accountId: components["parameters"]["FinancialAccountId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Events */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LifecycleEvent"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Change state — dormant, active, close, replace, reopen (FR-032–FR-034)
+         * @description close is refused with 409 balance_not_zero unless the balance is zero on the date, or a
+         *     final_transfer / write_off is supplied and posted in the same transaction. reopen requires a reason.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    accountId: components["parameters"]["FinancialAccountId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LifecycleChange"];
+                };
+            };
+            responses: {
+                /** @description Changed */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinancialAccount"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial-accounts/{accountId}/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: components["parameters"]["FinancialAccountId"];
+            };
+            cookie?: never;
+        };
+        /** Month-by-month statement coverage for one account (FR-019) */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    accountId: components["parameters"]["FinancialAccountId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Coverage */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountCoverage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every missing, partial, unreconciled or broken account-month, oldest first (FR-020) */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Gaps */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CoverageGapPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List statements */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                    account_id?: string;
+                    state?: components["schemas"]["StatementState"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatementPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Record a statement (FR-011, FR-014)
+         * @description Overlap with a live statement returns 409 statement_overlap naming the conflict; resend with
+         *     supersedes_id to replace it. Chain and date gaps are accepted and flagged on the result.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StatementCreate"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Statement"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statements/{statementId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statementId: components["parameters"]["StatementId"];
+            };
+            cookie?: never;
+        };
+        /** Statement with its reconciliation summary */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    statementId: components["parameters"]["StatementId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Statement */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatementDetail"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statements/{statementId}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statementId: components["parameters"]["StatementId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attach the statement file as its source (FR-011)
+         * @description Stored unaltered through the documents module (SHA-256 de-duplication, envelope encryption,
+         *     content-sniffed PDF/JPEG/PNG/HEIC, 25 MB limit). Replaces a previous attachment only while the
+         *     statement is not reconciled.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    statementId: components["parameters"]["StatementId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Attached */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Statement"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                413: components["responses"]["Problem"];
+                415: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statements/{statementId}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statementId: components["parameters"]["StatementId"];
+            };
+            cookie?: never;
+        };
+        /** Ledger lines of the account in the period (and near its boundaries) with their marks */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path: {
+                    statementId: components["parameters"]["StatementId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Lines */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReconcileLinePage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statements/{statementId}/cleared-marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statementId: components["parameters"]["StatementId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark or unmark lines, individually or in bulk (≤ 500; FR-012) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    statementId: components["parameters"]["StatementId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            journal_line_id: string;
+                            /** @enum {string} */
+                            mark: "cleared" | "explained" | "none";
+                            /** @description Required when mark is explained */
+                            reason?: string | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated summary */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReconciliationSummary"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                /** @description line_outside_period or line_not_on_account */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statements/{statementId}/missing-entry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statementId: components["parameters"]["StatementId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post an entry found on the statement but missing from the ledger, and clear it (FR-015)
+         * @description Body is the F01 TransactionCreate; the statement becomes the entry's source. Dated in the earliest open month if the date is locked.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    statementId: components["parameters"]["StatementId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TransactionCreate"];
+                };
+            };
+            responses: {
+                /** @description Posted and cleared */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReconciliationSummary"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statements/{statementId}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statementId: components["parameters"]["StatementId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark reconciled when closing = ledger balance and every line is marked (FR-013)
+         * @description For the account's first statement with an unknown opening balance, set
+         *     post_opening_balance true to post the opening balance from the statement first.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    statementId: components["parameters"]["StatementId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @default false */
+                        post_opening_balance?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Reconciled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatementDetail"];
+                    };
+                };
+                /** @description not_balanced (with difference, unmarked lines and likely causes) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ReconcileRefusal"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/statements/{statementId}/unreconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statementId: components["parameters"]["StatementId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Return a reconciled statement to received (reason required; audited) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    statementId: components["parameters"]["StatementId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Unreconciled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatementDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cash-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List cash counts */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                    account_id?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CashCountPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Record a cash count; returns the proposed adjustment (FR-017) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        account_id: string;
+                        /** Format: date */
+                        counted_on: string;
+                        counted_amount: components["schemas"]["Money"];
+                    };
+                };
+            };
+            responses: {
+                /** @description Recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CashCount"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cash-counts/{cashCountId}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cashCountId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post the adjustment with a category and settle the count */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    cashCountId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        category_id: string;
+                        memo?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Settled */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CashCount"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transfer-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open proposals with reasons (FR-021) */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                    state?: "open" | "confirmed" | "dismissed" | "stale";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TransferProposalPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transfer-proposals/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Re-run matching now (idempotent) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Matching queued */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transfer-proposals/{proposalId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposalId: components["parameters"]["ProposalId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a proposal; reclassifies, posts any fee, links (FR-023, FR-024) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    proposalId: components["parameters"]["ProposalId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description Defaults to Bank charges > Transfer fees
+                         */
+                        fee_category_id?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Linked */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TransferMatch"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transfer-proposals/{proposalId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposalId: components["parameters"]["ProposalId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss a proposal (never proposed again) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    proposalId: components["parameters"]["ProposalId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Dismissed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transfer-proposals/bulk-confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm up to 200 proposals, each atomic; per-item results returned */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        proposal_ids: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Per-item outcome */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            proposal_id: string;
+                            /** @enum {string} */
+                            outcome: "linked" | "stale" | "failed";
+                            /** Format: uuid */
+                            match_id?: string | null;
+                            problem?: components["schemas"]["Problem"];
+                        }[];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transfer-matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Linked transfers; filter method=auto&reviewed=false for the auto-link review list (FR-022) */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                    method?: "auto" | "proposal" | "manual";
+                    reviewed?: boolean;
+                    state?: "linked" | "unlinked";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TransferMatchPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Link two entries manually (outside the window, for example a cheque; FR-023) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        outflow_entry_id: string;
+                        /** Format: uuid */
+                        inflow_entry_id: string;
+                        /** Format: uuid */
+                        fee_category_id?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Linked */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TransferMatch"];
+                    };
+                };
+                /** @description not_own_accounts, same_account, already_linked, direction_mismatch */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transfer-matches/{matchId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                matchId: components["parameters"]["MatchId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep an auto-link after review */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    matchId: components["parameters"]["MatchId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Reviewed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TransferMatch"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transfer-matches/{matchId}/unlink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                matchId: components["parameters"]["MatchId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unlink; sides return to one-sided transfers, any fee entry is reversed (audited) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    matchId: components["parameters"]["MatchId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Unlinked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TransferMatch"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/outside-transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One-sided transfers to or from accounts that are not tracked, awaiting a choice (FR-026, US3 scenario 6) */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TransferSidePage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/outside-transfers/{entryId}/classify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say what money sent to (or received from) an untracked account was
+         * @description Moves the Transfer-in-transit side by an F01 reclassification (never an edit): gifts and
+         *     expenses go to the chosen expense category, gifts received and income to the chosen income
+         *     category, loans to Receivables from persons (given) or Payables to persons (received) with
+         *     the person recorded. Refused if the entry has a candidate tracked-account counterpart that is
+         *     still open as a proposal.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    entryId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OutsideTransferClassify"];
+                };
+            };
+            responses: {
+                /** @description Classified */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PostedEntries"];
+                    };
+                };
+                /** @description open_proposal_exists or already_classified */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/deposits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open an FD (posts the funding transfer) or an RD (creates the recurring instalment) (FR-027, FR-028) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DepositCreate"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Deposit"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/deposits/{accountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: components["parameters"]["FinancialAccountId"];
+            };
+            cookie?: never;
+        };
+        /** Deposit with terms, actual balance and labelled projection (FR-029) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accountId: components["parameters"]["FinancialAccountId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deposit */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Deposit"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/deposits/{accountId}/interest-credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: components["parameters"]["FinancialAccountId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record an interest credit with TDS (FR-030) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    accountId: components["parameters"]["FinancialAccountId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        gross_interest: components["schemas"]["Money"];
+                        tds?: components["schemas"]["Money"];
+                    };
+                };
+            };
+            responses: {
+                /** @description Posted */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PostedEntries"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/deposits/{accountId}/maturity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: components["parameters"]["FinancialAccountId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record maturity or premature closure with the actual payout (FR-031) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    accountId: components["parameters"]["FinancialAccountId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        payout: components["schemas"]["Money"];
+                        tds?: components["schemas"]["Money"];
+                        premature: boolean;
+                        /**
+                         * Format: uuid
+                         * @description Defaults to the linked account
+                         */
+                        payout_account_id?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Posted and closed */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PostedEntries"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/deposits/{accountId}/renewal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: components["parameters"]["FinancialAccountId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Renew into a successor deposit; closes the old one (FR-031) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    accountId: components["parameters"]["FinancialAccountId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DepositRenewal"];
+                };
+            };
+            responses: {
+                /** @description Renewed */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Deposit"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exchange-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rate used for a currency on a date (ECB reference, else household rate, else unknown) */
+        get: {
+            parameters: {
+                query: {
+                    currency: string;
+                    date: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Rate or unknown */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RateView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/household-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an owner-entered rate for a currency the ECB does not publish */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        currency: string;
+                        /** Format: date */
+                        rate_date: string;
+                        inr_per_unit: components["schemas"]["DecimalString"];
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RateView"];
+                    };
+                };
+                /** @description ecb_rate_exists */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/settings/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Matching settings */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Settings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountSettings"];
+                    };
+                };
+            };
+        };
+        /** Change matching settings (owner only) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AccountSettings"];
+                };
+            };
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountSettings"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1986,6 +4111,548 @@ export interface components {
                 recorded_at?: string;
             }[];
         };
+        DecimalString: string;
+        /**
+         * @example 50
+         * @example 33.333334
+         */
+        Percent: string;
+        PageInfo: {
+            next_cursor?: string | null;
+        };
+        /** @enum {string} */
+        InstitutionKind: "bank" | "small_finance_bank" | "payments_bank" | "card_issuer" | "nbfc" | "post_office" | "wallet_provider" | "custom";
+        Institution: {
+            /** @description Null for custom institutions */
+            code?: string | null;
+            /** Format: uuid */
+            custom_institution_id?: string | null;
+            name: string;
+            short_name?: string | null;
+            kind: components["schemas"]["InstitutionKind"];
+        };
+        Person: {
+            /** Format: uuid */
+            id: string;
+            display_name: string;
+            /** @enum {string|null} */
+            relationship?: "self" | "spouse" | "parent" | "child" | "sibling" | "other_family" | "friend" | "other" | null;
+            in_household: boolean;
+            is_platform_user?: boolean;
+            active: boolean;
+        };
+        PersonCreate: {
+            display_name: string;
+            /** @enum {string|null} */
+            relationship?: "self" | "spouse" | "parent" | "child" | "sibling" | "other_family" | "friend" | "other" | null;
+            /** @default true */
+            in_household: boolean;
+        };
+        PersonUpdate: {
+            display_name?: string;
+            /** @enum {string|null} */
+            relationship?: "self" | "spouse" | "parent" | "child" | "sibling" | "other_family" | "friend" | "other" | null;
+            in_household?: boolean;
+            active?: boolean;
+        };
+        PersonPage: components["schemas"]["PageInfo"] & {
+            results?: components["schemas"]["Person"][];
+        };
+        /** @enum {string} */
+        FinancialAccountType: "savings" | "current" | "salary" | "cash_wallet" | "prepaid_wallet" | "credit_card" | "fixed_deposit" | "recurring_deposit";
+        /** @enum {string} */
+        LifecycleState: "open" | "active" | "dormant" | "closed" | "replaced";
+        ShareInput: {
+            /** Format: uuid */
+            person_id: string;
+            legal_pct: components["schemas"]["Percent"];
+            /** @description Defaults to legal_pct */
+            responsibility_pct?: components["schemas"]["Percent"] | null;
+        };
+        HoldingVersionCreate: {
+            /** Format: date */
+            effective_from: string;
+            reason?: string | null;
+            shares: components["schemas"]["ShareInput"][];
+        };
+        HoldingVersion: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            effective_from: string;
+            reason?: string | null;
+            shares: {
+                /** Format: uuid */
+                person_id: string;
+                display_name: string;
+                legal_pct: components["schemas"]["Percent"];
+                responsibility_pct: components["schemas"]["Percent"];
+            }[];
+        };
+        FinancialAccountCreate: {
+            type: components["schemas"]["FinancialAccountType"];
+            institution_code?: string | null;
+            /** Format: uuid */
+            custom_institution_id?: string | null;
+            /** @description Creates a custom ("other") institution */
+            new_institution_name?: string | null;
+            nickname: string;
+            /** @default INR */
+            currency: string;
+            /** @description Stored encrypted; never returned here */
+            account_number?: string | null;
+            /** @description Used when the full number is not given */
+            last4?: string | null;
+            /** Format: date */
+            open_date: string;
+            /** @description Null means unknown (FR-003); the account balance then shows as Unknown */
+            opening_balance?: components["schemas"]["Money"] | null;
+            /** Format: date */
+            opening_balance_date?: string | null;
+            holders: components["schemas"]["ShareInput"][];
+            credit_limit?: components["schemas"]["Money"] | null;
+            /** @enum {string|null} */
+            card_network?: "visa" | "mastercard" | "rupay" | "amex" | "diners" | "other" | null;
+            /** @description Defaults by type */
+            statements_expected?: boolean | null;
+            notes?: string | null;
+        };
+        FinancialAccountUpdate: {
+            nickname?: string;
+            notes?: string | null;
+            statements_expected?: boolean;
+            account_number?: string | null;
+            credit_limit?: components["schemas"]["Money"];
+        };
+        AccountSummary: {
+            /** Format: uuid */
+            id: string;
+            nickname: string;
+            type: components["schemas"]["FinancialAccountType"];
+            last4: string | null;
+        };
+        BalanceFigures: {
+            /** @description Null when Unknown */
+            balance?: components["schemas"]["Money"] | null;
+            balance_status: components["schemas"]["FactStatus"];
+            /**
+             * @description Cards: owed, or owed_to_me when overpaid (FR-005)
+             * @enum {string|null}
+             */
+            nature?: "owned" | "owed" | "owed_to_me" | null;
+            my_share?: components["schemas"]["Money"] | null;
+            my_pct?: components["schemas"]["Percent"] | null;
+            /** @enum {string} */
+            basis?: "responsibility" | "legal";
+            /** @description Shown in both views (FR-009) */
+            held_by_others: boolean;
+            /** @description Null when no rate (Unknown) */
+            inr_value?: components["schemas"]["Money"] | null;
+            my_inr_value?: components["schemas"]["Money"] | null;
+            rate?: components["schemas"]["RateView"] | null;
+        };
+        FinancialAccount: components["schemas"]["AccountSummary"] & components["schemas"]["BalanceFigures"] & {
+            currency: string;
+            institution: components["schemas"]["Institution"] | null;
+            state: components["schemas"]["LifecycleState"];
+            /** Format: date */
+            open_date: string;
+            /** Format: date */
+            close_date?: string | null;
+            /** Format: uuid */
+            successor_id?: string | null;
+            predecessor_ids?: string[];
+            /** Format: uuid */
+            ledger_account_id: string;
+            has_full_number?: boolean;
+            opening_balance_known: boolean;
+            statements_expected: boolean;
+            credit_limit?: components["schemas"]["Money"] | null;
+            current_holders?: components["schemas"]["HoldingVersion"];
+            notes?: string | null;
+            warnings?: {
+                /** @enum {string} */
+                code: "possible_duplicate";
+                /** Format: uuid */
+                account_id?: string;
+            }[];
+        };
+        FinancialAccountPage: components["schemas"]["PageInfo"] & {
+            results?: components["schemas"]["FinancialAccount"][];
+            /** @description INR totals of "my" figures; incomplete lists accounts left out as Unknown */
+            totals?: {
+                my_assets?: components["schemas"]["Money"];
+                my_liabilities?: components["schemas"]["Money"];
+                incomplete?: boolean;
+                excluded_account_ids?: string[];
+            };
+        };
+        AccountBalanceView: components["schemas"]["BalanceFigures"] & {
+            /** Format: date */
+            as_of: string;
+            /** @description F01 /entries?ledger_account_id=… link to the supporting entries */
+            entries_url: string;
+            /** @description Every person's amount on this basis; sums to the balance exactly */
+            allocation?: {
+                /** Format: uuid */
+                person_id?: string;
+                display_name?: string;
+                pct?: components["schemas"]["Percent"];
+                amount?: components["schemas"]["Money"];
+            }[];
+        };
+        LifecycleChange: {
+            /** @enum {string} */
+            action: "mark_dormant" | "mark_active" | "close" | "replace" | "reopen";
+            /** Format: date */
+            effective_date: string;
+            /** @description Required for reopen and mark_dormant */
+            reason?: string | null;
+            /**
+             * Format: uuid
+             * @description Required for replace
+             */
+            successor_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Moves the remaining balance before closing or replacing
+             */
+            final_transfer_to_account_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Writes off the remaining balance as an adjustment before closing
+             */
+            write_off_category_id?: string | null;
+        };
+        LifecycleEvent: {
+            from_state?: components["schemas"]["LifecycleState"];
+            to_state?: components["schemas"]["LifecycleState"];
+            /** Format: date */
+            effective_date?: string;
+            reason?: string | null;
+            /** Format: uuid */
+            successor_id?: string | null;
+            /** Format: uuid */
+            final_entry_id?: string | null;
+            /** Format: date-time */
+            recorded_at?: string;
+        };
+        /** @enum {string} */
+        CoverageState: "reconciled" | "received_not_reconciled" | "broken" | "missing" | "partial" | "not_yet_due" | "not_applicable";
+        CoverageMonth: {
+            month: string;
+            state: components["schemas"]["CoverageState"];
+            uncovered_ranges?: {
+                /** Format: date */
+                from?: string;
+                /** Format: date */
+                to?: string;
+            }[];
+            statement_ids?: string[];
+            cash_count_ids?: string[];
+        };
+        AccountCoverage: {
+            /** Format: uuid */
+            account_id: string;
+            statements_expected: boolean;
+            months: components["schemas"]["CoverageMonth"][];
+        };
+        CoverageGapPage: components["schemas"]["PageInfo"] & {
+            results?: (components["schemas"]["CoverageMonth"] & {
+                account?: components["schemas"]["AccountSummary"];
+            })[];
+        };
+        /** @enum {string} */
+        StatementState: "received" | "reconciled" | "broken" | "superseded";
+        StatementCreate: {
+            /** Format: uuid */
+            account_id: string;
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            opening_balance: components["schemas"]["Money"];
+            closing_balance: components["schemas"]["Money"];
+            /** Format: uuid */
+            document_id?: string | null;
+            /** Format: uuid */
+            supersedes_id?: string | null;
+        };
+        Statement: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            account_id: string;
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            opening_balance: components["schemas"]["Money"];
+            closing_balance: components["schemas"]["Money"];
+            /** Format: uuid */
+            document_id?: string | null;
+            state: components["schemas"]["StatementState"];
+            /** Format: uuid */
+            supersedes_id?: string | null;
+            /** @description Opening minus previous closing when not zero (FR-014) */
+            chain_gap?: components["schemas"]["Money"] | null;
+            date_gap_days?: number | null;
+            /** Format: uuid */
+            broken_by_entry_id?: string | null;
+            /** @enum {string} */
+            source?: "manual" | "import";
+        };
+        StatementPage: components["schemas"]["PageInfo"] & {
+            results?: components["schemas"]["Statement"][];
+        };
+        ReconciliationSummary: {
+            ledger_balance_at_end: components["schemas"]["Money"] | null;
+            /** @description Ledger balance minus statement closing */
+            difference: components["schemas"]["Money"] | null;
+            cleared_total?: components["schemas"]["Money"];
+            marked_count: number;
+            unmarked_count: number;
+            can_reconcile: boolean;
+            likely_causes?: {
+                /** Format: uuid */
+                journal_line_id?: string;
+                /** @enum {string} */
+                reason?: "unmarked_in_period" | "near_start_boundary" | "near_end_boundary" | "amount_equals_difference";
+            }[];
+        };
+        StatementDetail: components["schemas"]["Statement"] & {
+            summary?: components["schemas"]["ReconciliationSummary"];
+            events?: {
+                /** @enum {string} */
+                action?: "created" | "reconciled" | "unreconciled" | "broken" | "superseded";
+                /** Format: uuid */
+                cause_entry_id?: string | null;
+                reason?: string | null;
+                /** Format: date-time */
+                recorded_at?: string;
+            }[];
+        };
+        ReconcileRefusal: components["schemas"]["Problem"] & {
+            summary?: components["schemas"]["ReconciliationSummary"];
+        };
+        ReconcileLine: {
+            /** Format: uuid */
+            journal_line_id: string;
+            /** Format: uuid */
+            entry_id: string;
+            /** Format: date */
+            entry_date: string;
+            description: string;
+            amount: components["schemas"]["Money"];
+            /** @enum {string} */
+            direction: "in" | "out";
+            /** @description False for boundary lines shown for context only */
+            in_period: boolean;
+            /** @enum {string|null} */
+            mark?: "cleared" | "explained" | null;
+            mark_reason?: string | null;
+            /** Format: uuid */
+            cleared_on_statement_id?: string | null;
+        };
+        ReconcileLinePage: components["schemas"]["PageInfo"] & {
+            results?: components["schemas"]["ReconcileLine"][];
+        };
+        CashCount: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            account_id: string;
+            /** Format: date */
+            counted_on: string;
+            counted_amount: components["schemas"]["Money"];
+            ledger_balance: components["schemas"]["Money"];
+            difference: components["schemas"]["Money"];
+            /** @enum {string|null} */
+            proposed_kind?: "shortfall" | "surplus" | null;
+            /** Format: uuid */
+            adjustment_entry_id?: string | null;
+            /** @enum {string} */
+            state: "proposed" | "settled" | "outdated";
+        };
+        CashCountPage: components["schemas"]["PageInfo"] & {
+            results?: components["schemas"]["CashCount"][];
+        };
+        TransferSide: {
+            /** Format: uuid */
+            entry_id: string;
+            /** Format: uuid */
+            journal_line_id?: string;
+            account: components["schemas"]["AccountSummary"];
+            /** Format: date */
+            entry_date: string;
+            amount: components["schemas"]["Money"];
+            description?: string;
+            reference?: string | null;
+            /** @enum {string} */
+            current_classification?: "one_sided_transfer" | "income" | "expense";
+        };
+        TransferSidePage: components["schemas"]["PageInfo"] & {
+            results?: components["schemas"]["TransferSide"][];
+        };
+        OutsideTransferClassify: {
+            /** @enum {string} */
+            choice: "gift_given" | "expense" | "loan_given" | "gift_received" | "income" | "loan_received";
+            /**
+             * Format: uuid
+             * @description Required for gift_given
+             */
+            category_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Required for loan_given and loan_received; optional otherwise
+             */
+            person_id?: string | null;
+            memo?: string | null;
+        };
+        TransferProposal: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "transfer" | "currency_exchange";
+            outflow: components["schemas"]["TransferSide"];
+            inflow: components["schemas"]["TransferSide"];
+            fee_difference?: components["schemas"]["Money"] | null;
+            implied_rate?: components["schemas"]["DecimalString"] | null;
+            reasons: {
+                /** @enum {string} */
+                code: "same_amount" | "fee_difference" | "days_apart" | "same_reference" | "narration_match" | "sole_candidate" | "rate_within_tolerance";
+                value?: string | null;
+            }[];
+            /** @description Other proposals sharing a side (ambiguity */
+            competing_proposal_ids?: string[];
+            /** @enum {string} */
+            state: "open" | "confirmed" | "dismissed" | "stale";
+        };
+        TransferProposalPage: components["schemas"]["PageInfo"] & {
+            results?: components["schemas"]["TransferProposal"][];
+        };
+        TransferMatch: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            method: "auto" | "proposal" | "manual";
+            /** @enum {string} */
+            kind: "transfer" | "currency_exchange";
+            outflow: components["schemas"]["TransferSide"];
+            inflow: components["schemas"]["TransferSide"];
+            /** Format: uuid */
+            fee_entry_id?: string | null;
+            reclassification_entry_ids?: string[];
+            /** Format: uuid */
+            realised_fx_entry_id?: string | null;
+            effective_rate?: components["schemas"]["DecimalString"] | null;
+            /** Format: date-time */
+            reviewed_at?: string | null;
+            /** @enum {string} */
+            state: "linked" | "unlinked";
+        };
+        TransferMatchPage: components["schemas"]["PageInfo"] & {
+            results?: components["schemas"]["TransferMatch"][];
+        };
+        DepositTermsInput: {
+            /** @description FD only */
+            principal?: components["schemas"]["Money"] | null;
+            /** @description RD only (monthly) */
+            instalment?: components["schemas"]["Money"] | null;
+            rate_pct: components["schemas"]["DecimalString"];
+            /**
+             * @default quarterly
+             * @enum {string}
+             */
+            compounding: "quarterly" | "monthly" | "half_yearly" | "yearly" | "simple";
+            /**
+             * @default cumulative
+             * @enum {string}
+             */
+            payout: "cumulative" | "monthly" | "quarterly" | "half_yearly" | "yearly" | "on_maturity";
+            /** Format: date */
+            start_date: string;
+            tenure_months?: number | null;
+            tenure_days?: number | null;
+            /** Format: date */
+            maturity_date?: string | null;
+            /** Format: uuid */
+            linked_account_id: string;
+            /**
+             * @default none
+             * @enum {string}
+             */
+            auto_renew: "none" | "principal" | "principal_and_interest";
+        };
+        DepositCreate: {
+            /** @enum {string} */
+            kind: "fd" | "rd";
+            nickname: string;
+            institution_code?: string | null;
+            /** Format: uuid */
+            custom_institution_id?: string | null;
+            account_number?: string | null;
+            holders: components["schemas"]["ShareInput"][];
+            terms: components["schemas"]["DepositTermsInput"];
+            /**
+             * @description True for a deposit opened before tracking began; posts an opening balance instead of a funding transfer
+             * @default false
+             */
+            existing: boolean;
+            existing_balance?: components["schemas"]["Money"] | null;
+        };
+        DepositRenewal: {
+            /** Format: date */
+            date: string;
+            terms: components["schemas"]["DepositTermsInput"];
+            nickname?: string | null;
+        };
+        Projection: {
+            /** @constant */
+            label: "Projection";
+            /** Format: date */
+            maturity_date: string;
+            maturity_amount: components["schemas"]["Money"];
+            rate_pct: components["schemas"]["DecimalString"];
+            compounding: string;
+            /** @example Quarterly compounding for whole quarters, simple interest on remaining days (actual/365) */
+            method: string;
+        };
+        Deposit: {
+            account: components["schemas"]["FinancialAccount"];
+            terms: components["schemas"]["DepositTermsInput"];
+            interest_credited_to_date?: components["schemas"]["Money"];
+            tds_to_date?: components["schemas"]["Money"];
+            projection: components["schemas"]["Projection"];
+            /** Format: uuid */
+            predecessor_id?: string | null;
+            /** Format: uuid */
+            recurring_item_id?: string | null;
+        };
+        PostedEntries: {
+            entry_ids: string[];
+        };
+        RateView: {
+            currency: string;
+            /** Format: date */
+            requested_date: string;
+            /** @enum {string} */
+            status: "known" | "unknown";
+            inr_per_unit?: components["schemas"]["DecimalString"] | null;
+            /**
+             * Format: date
+             * @description The publication date actually used
+             */
+            rate_date?: string | null;
+            /** @enum {string|null} */
+            source?: "ecb" | "owner" | null;
+        };
+        AccountSettings: {
+            transfer_window_days: number;
+            fee_tolerance_amount: components["schemas"]["Money"];
+            fee_tolerance_pct: components["schemas"]["DecimalString"];
+            fx_tolerance_pct: components["schemas"]["DecimalString"];
+        };
     };
     responses: {
         /** @description Problem details */
@@ -2004,6 +4671,15 @@ export interface components {
         AccountId: string;
         EntryId: string;
         Month: string;
+        FinancialAccountId: string;
+        PersonId: string;
+        StatementId: string;
+        ProposalId: string;
+        MatchId: string;
+        /** @description Defaults to household today */
+        AsOf: string;
+        /** @description Basis for "my" figures (FR-009) */
+        Basis: "responsibility" | "legal";
     };
     requestBodies: never;
     headers: never;

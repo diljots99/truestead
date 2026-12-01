@@ -64,7 +64,7 @@ Django user (allauth) with MFA devices (TOTP, WebAuthn). Not tenant-owned; linke
 | parent_id | UUID → LedgerAccount | same type as parent |
 | currency | char(3) | lines must use this currency |
 | state | enum `active`, `closed` | delete refused if any line exists (FR-038) |
-| is_system | bool | system accounts: Opening balance equity, Currency exchange, Uncategorised income/expense, Receivables from persons, Payables to persons |
+| is_system | bool | system accounts: Opening balance equity, Currency exchange, Uncategorised income/expense, Receivables from persons, Payables to persons, Tax deducted at source (`SYS-TDS`) and Exchange gains and revaluation (`SYS-FX-RESULT`), the last two added by F02 |
 | external_ref | UUID null | link to an F02 financial account |
 
 **Audit**: create, rename, close, reopen.
@@ -130,6 +130,7 @@ Immutable once the entry is posted (trigger).
 |---|---|---|
 | tenant_id, from_entry_id, to_entry_id | UUID | |
 | link_type | enum `transfer_counterpart`, `reclassifies`, `replaces` | |
+| unlinks_link_id | UUID null → EntryLink | added by F02: set on an unlink row. A link is current when no row unlinks it. Counterpart links may be undone and made again; the other types stay unique per pair |
 
 A one-sided transfer is an entry of kind `transfer` posted against the system Transfer in transit
 account until a `transfer_counterpart` link (and the counterpart entry) exists (FR-020).
@@ -138,6 +139,22 @@ not yet arrived) or a credit (money received, sender not yet recorded); a non-ze
 transfers are awaiting a counterpart, and it nets to zero once every pair is linked.
 
 **Audit**: create link.
+
+### EntryReference (append-only, added by F02)
+
+| Field | Type | Rules |
+|---|---|---|
+| tenant_id, entry_id | UUID | |
+| kind | enum `upi_rrn`, `utr`, `imps_ref`, `cheque_no`, `other` | |
+| value | text | normalised: upper case, no separators; indexed (`tenant_id`, `value`) |
+| source | enum `owner`, `extracted`, `import` | |
+
+The ledger also publishes the `EntriesPosted` event (entry id, kind, date and the ledger account
+and date of each line) inside every posting transaction. Other modules subscribe in their own
+composition root; the ledger imports none of them. The starter category tree is now version 2
+(`category_template_v2.json`), which adds deposit interest, transfer fees, premature closure
+penalty, currency exchange charges and the two "Unrecorded" categories; existing households get
+the new nodes without changes to their own.
 
 ### EntryStatus (append-only history, R13)
 

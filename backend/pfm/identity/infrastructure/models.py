@@ -27,9 +27,25 @@ class Person(TenantOwnedModel):
         OTHER = "other"
 
     id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+
+    class Relationship(models.TextChoices):
+        SELF = "self"
+        SPOUSE = "spouse"
+        PARENT = "parent"
+        CHILD = "child"
+        SIBLING = "sibling"
+        OTHER_FAMILY = "other_family"
+        FRIEND = "friend"
+        OTHER = "other"
+
     display_name = models.CharField(max_length=200)
     kind = models.CharField(max_length=20, choices=Kind.choices)
     active = models.BooleanField(default=True)
+    relationship = models.CharField(
+        max_length=16, choices=Relationship.choices, null=True, blank=True
+    )
+    # False for someone outside the household: their shares are left out of the owner's figures.
+    in_household = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

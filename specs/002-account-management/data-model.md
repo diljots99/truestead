@@ -229,8 +229,9 @@ The projection is computed on read, not stored (R9).
 | date_gap_days | int null | days missing between this statement and the previous one |
 | source | enum `manual`, `import` | `import` is used by F03 |
 
-Constraint: `EXCLUDE USING gist (tenant_id WITH =, account_id WITH =, daterange(period_start,
-period_end, '[]') WITH &&) WHERE (state <> 'superseded')`.
+Constraint: a trigger (per-account advisory lock, then an overlap check on `daterange(period_start,
+period_end, '[]')`) refuses any period that overlaps a statement of the same account whose state is
+not `superseded`. See research R6 for why this replaces a `btree_gist` exclusion constraint.
 
 State transitions:
 

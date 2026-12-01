@@ -1,0 +1,20 @@
+from django.apps import AppConfig
+
+
+class Config(AppConfig):
+    name = "pfm.accounts.infrastructure"
+    label = "accounts"
+    default_auto_field = "django.db.models.BigAutoField"
+
+    def ready(self) -> None:
+        """Composition root: connect this module to the others (they never import it)."""
+        from pfm.accounts.application import break_detection, holdings
+        from pfm.common import events
+        from pfm.identity.application import people
+        from pfm.ledger.application.events import EntriesPosted
+
+        # a person who holds or bears an account can't be made inactive
+        people.register_deactivation_guard(holdings.holding_guard)
+
+        # a posting that changes a reconciled statement's balance flags it, in the same transaction
+        events.register(EntriesPosted, break_detection.on_entries_posted)

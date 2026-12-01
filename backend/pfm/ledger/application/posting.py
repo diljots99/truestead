@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from django.db import DatabaseError, transaction
 
 from pfm.audit.application.services import AuditActor, record_audit
+from pfm.common import events
 from pfm.common.clock import get_clock, household_today
 from pfm.common.problems import Problem, UnbalancedEntry
 from pfm.identity.application.membership import current_tenant
 from pfm.ledger.application import periods
+from pfm.ledger.application.events import EntriesPosted
 from pfm.ledger.domain.entries import EntryDraft, LedgerRuleError
 from pfm.ledger.infrastructure import repositories
 from pfm.ledger.infrastructure.models import EntryStatus, JournalEntry
@@ -51,6 +53,8 @@ class PostingContext:
     status_reason: str = "owner entry"
     correction_group_id: uuid.UUID | None = None  # set on a correction's replacement
     relocate_locked: bool = False  # date into the earliest open month when the month is locked
+    # extra facts about where the entry came from, for example the statement it was found on
+    source_ref_extra: dict[str, object] = field(default_factory=dict)
 
 
 def _entry_fields(ctx: PostingContext, extra: dict[str, object]) -> dict[str, object]:
@@ -69,6 +73,7 @@ def validate(draft: EntryDraft) -> None:
 
 def source_ref_for(ctx: PostingContext) -> dict[str, object]:
     return {
+        **ctx.source_ref_extra,
         "type": ctx.source_type,
         "by": ctx.actor.actor_id,
         "at": get_clock().now().isoformat(),
@@ -115,6 +120,17 @@ def post_draft(entry: JournalEntry, draft: EntryDraft, ctx: PostingContext) -> J
         "journal_entry",
         entry.id,
         after={"kind": entry.kind, "date": entry.entry_date.isoformat(), "lines": len(draft.lines)},
+    )
+    # Subscribers (for example reconciliation) react inside this transaction: if one fails, the
+    # posting is rolled back with it.
+    events.publish(
+        EntriesPosted(
+            tenant_id=entry.tenant_id,
+            entry_id=entry.id,
+            kind=entry.kind,
+            entry_date=entry.entry_date,
+            lines=tuple((line.account_id, entry.entry_date) for line in draft.lines),
+        )
     )
     return entry
 

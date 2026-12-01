@@ -47,7 +47,9 @@ paths:
     get:
       tags: [People]
       summary: List people in the household's records (FR-010)
-      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: active, description: 'true lists only active people', schema: { type: boolean } }
       responses:
         '200': { description: Page of people, content: { application/json: { schema: { $ref: '#/components/schemas/PersonPage' } } } }
     post:

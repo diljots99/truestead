@@ -71,13 +71,15 @@ def uncategorised_lines() -> QuerySet[JournalLine]:
 
 def entry_links(entry: JournalEntry) -> tuple[list[dict[str, str]], str | None]:
     """Links in both directions, plus reversal links, and the correction group (FR-007)."""
+    undone = EntryLink.objects.filter(unlinks_link_id=OuterRef("pk"))
+    live = EntryLink.objects.filter(unlinks_link__isnull=True).filter(~Exists(undone))
     links = [
         {"to_entry_id": str(link.to_entry_id), "link_type": link.link_type}
-        for link in EntryLink.objects.filter(from_entry=entry)
+        for link in live.filter(from_entry=entry)
     ]
     links += [
         {"to_entry_id": str(link.from_entry_id), "link_type": f"{link.link_type}_by"}
-        for link in EntryLink.objects.filter(to_entry=entry)
+        for link in live.filter(to_entry=entry)
     ]
     group = str(entry.correction_group_id) if entry.correction_group_id else None
     if entry.reverses_entry_id:

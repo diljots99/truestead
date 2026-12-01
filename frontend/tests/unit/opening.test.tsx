@@ -30,6 +30,16 @@ describe("OpeningBalanceForm", () => {
     expect(screen.getByLabelText("Amount owed at the start")).toBeInTheDocument();
   });
 
+  it("posts to the financial-account endpoint when it is one", async () => {
+    POST.mockResolvedValue({ data: { id: "f1" } });
+    render(<OpeningBalanceForm accountId="fa-1" accountType="asset" today="2026-11-30" financial />);
+    await userEvent.type(screen.getByLabelText("Balance at the start"), "500");
+    await userEvent.click(screen.getByRole("button", { name: "Set opening balance" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(POST.mock.calls[0][0]).toBe("/financial-accounts/{accountId}/opening-balance");
+    expect(POST.mock.calls[0][1].body).toEqual({ date: "2026-11-30", amount: { amount: "500.00", currency: "INR" } });
+  });
+
   it("refuses a missing or zero amount without calling the server", async () => {
     renderForm();
     await userEvent.click(screen.getByRole("button", { name: "Set opening balance" }));

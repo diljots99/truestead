@@ -24,7 +24,7 @@ TEMPLATE_PATH = (
     Path(__file__).resolve().parent.parent
     / "infrastructure"
     / "reference"
-    / "category_template_v1.json"
+    / "category_template_v2.json"
 )
 UNCATEGORISED_NAME = {"income": "Uncategorised income", "expense": "Uncategorised expense"}
 CATEGORY_KINDS = {LedgerAccount.Type.INCOME, LedgerAccount.Type.EXPENSE}
@@ -53,9 +53,16 @@ def seed_categories(tenant_id: uuid.UUID) -> None:
 
 
 def _copy_node(node: dict[str, Any], kind: str, parent: Category | None) -> None:
-    category, _ = Category.objects.get_or_create(
-        kind=kind, parent=parent, name=node["name"], defaults={"template_ref": node["ref"]}
-    )
+    """Add a node if the household has none for this template reference (add-only).
+
+    A household's own renames and moves are respected: a node is found by its template reference
+    first, so a renamed "Interest" is not created a second time.
+    """
+    category = Category.objects.filter(kind=kind, template_ref=node["ref"]).first()
+    if category is None:
+        category, _ = Category.objects.get_or_create(
+            kind=kind, parent=parent, name=node["name"], defaults={"template_ref": node["ref"]}
+        )
     for child in node.get("children", []):
         _copy_node(child, kind, category)
 

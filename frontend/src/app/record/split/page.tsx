@@ -15,7 +15,7 @@ async function SplitLoader() {
   const [accounts, categories, people] = await Promise.all([
     api.GET("/ledger-accounts"),
     api.GET("/categories"),
-    api.GET("/people"),
+    api.GET("/people", { params: { query: { active: true } } }),
   ]);
   if (!accounts.data || !categories.data) {
     return (

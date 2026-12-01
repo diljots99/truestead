@@ -7,6 +7,9 @@ APP_ROLE = "pfm_app"
 # Tables the application role may never DELETE from (ledger facts; drafts are discarded through
 # the SECURITY DEFINER function discard_draft_entry()).
 NO_DELETE_TABLES = ("journal_entry", "journal_line")
+# Shared reference data (not tenant-owned): the application role may only read it. Seed and
+# update jobs run as the owner role.
+SHARED_READONLY_TABLES = ("institution", "exchange_rate")
 # Append-only tables: no UPDATE and no DELETE for the application role (also enforced by triggers).
 APPEND_ONLY_TABLES = (
     "audit_record",
@@ -15,6 +18,11 @@ APPEND_ONLY_TABLES = (
     "category_tag",
     "entry_note",
     "period_event",
+    "entry_reference",
+    "account_keyring",
+    "holding_version",
+    "holding_share",
+    "statement_event",
 )
 
 
@@ -81,10 +89,12 @@ def grant_app_privileges_sql() -> str:
 
     revoke_delete = "\n".join(revoke(t, "DELETE") for t in NO_DELETE_TABLES)
     revoke_change = "\n".join(revoke(t, "UPDATE, DELETE") for t in APPEND_ONLY_TABLES)
+    revoke_write = "\n".join(revoke(t, "INSERT, UPDATE, DELETE") for t in SHARED_READONLY_TABLES)
     return f"""
     {ensure_app_role_sql()}
     GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {APP_ROLE};
     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {APP_ROLE};
     {revoke_delete}
     {revoke_change}
+    {revoke_write}
     """

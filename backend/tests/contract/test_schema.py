@@ -24,9 +24,14 @@ def normalise(path: str) -> str:
     return re.sub(r"\{[^}]+\}", "{}", path)
 
 
-def contract() -> dict[str, Any]:
-    path = settings.BASE_DIR.parent / "specs" / "001-ledger-core" / "contracts" / "openapi.yaml"
+def contract(feature: str = "001-ledger-core") -> dict[str, Any]:
+    path = settings.BASE_DIR.parent / "specs" / feature / "contracts" / "openapi.yaml"
     return yaml.safe_load(path.read_text(encoding="utf-8"))  # type: ignore[no-any-return]
+
+
+def contract_operations() -> set[tuple[str, str]]:
+    """Every operation promised by the F01 and F02 contracts together (T005)."""
+    return operations(contract("001-ledger-core")) | operations(contract("002-account-management"))
 
 
 def operations(spec: dict[str, Any]) -> set[tuple[str, str]]:
@@ -36,7 +41,7 @@ def operations(spec: dict[str, Any]) -> set[tuple[str, str]]:
 def test_every_served_operation_is_in_the_contract() -> None:
     live = SchemaGenerator().get_schema(request=None, public=True)
     served = {op for op in operations(live) if not op[0].startswith("/schema")}
-    missing = served - operations(contract())
+    missing = served - contract_operations()
     assert served, "no operations found"
     assert missing == set(), f"served but not in the contract: {sorted(missing)}"
 

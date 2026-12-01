@@ -52,7 +52,7 @@ jobs:
           uv run python manage.py migrate ledger 0001
           uv run python manage.py migrate
           uv run python manage.py db_grants
-      - name: Tests, contract drift and 100% coverage
+      - name: Tests, contract drift (F01 and F02 contracts) and 100% coverage
         run: uv run pytest --cov --cov-branch --cov-fail-under=100
       - name: Dependency audit
         run: uvx pip-audit --strict --progress-spinner off -r <(uv export --no-hashes --no-dev)

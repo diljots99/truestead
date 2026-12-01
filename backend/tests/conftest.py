@@ -28,6 +28,12 @@ from pfm.common.clock import FixedClock
 _container: Any = None
 
 
+@pytest.fixture(autouse=True)
+def _fast_password_hashing(settings: Any) -> None:
+    """Hash test passwords with MD5: the production hasher costs ~0.4 s per user, per test."""
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+
 def pytest_configure(config: pytest.Config) -> None:
     global _container
     url = os.environ.get("TEST_DATABASE_URL") or os.environ.get("DATABASE_URL")

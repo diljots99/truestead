@@ -82,6 +82,7 @@ INSTALLED_APPS = [
     "pfm.audit.infrastructure",
     "pfm.documents.infrastructure",
     "pfm.ledger.infrastructure",
+    "pfm.accounts.infrastructure",
 ]
 
 MIDDLEWARE = [
@@ -182,3 +183,7 @@ S3_BUCKET = env("S3_BUCKET", "truestead-documents")
 S3_ACCESS_KEY_ID = env("S3_ACCESS_KEY_ID", "")
 S3_SECRET_ACCESS_KEY = env("S3_SECRET_ACCESS_KEY", "")
 DOCUMENT_MAX_BYTES = 25 * 1024 * 1024
+
+# Accounts (F02): how many times a person may reveal a full account number per hour (research R4).
+REVEAL_RATE_LIMIT_PER_HOUR = int(env("REVEAL_RATE_LIMIT_PER_HOUR", "5"))
+ACCOUNT_NUMBER_KEY_VERSION = int(env("ACCOUNT_NUMBER_KEY_VERSION", "1"))

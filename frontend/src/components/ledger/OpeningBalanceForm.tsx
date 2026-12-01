@@ -17,10 +17,13 @@ export function OpeningBalanceForm({
   accountId,
   accountType,
   today,
+  financial = false,
 }: {
   accountId: string;
   accountType: string;
   today: string;
+  /** True when `accountId` is a financial account (F02) rather than a ledger account. */
+  financial?: boolean;
 }) {
   const router = useRouter();
   const owed = accountType === "liability";
@@ -39,14 +42,19 @@ export function OpeningBalanceForm({
     setAmountError(null);
     setBusy(true);
     setProblem(null);
-    const { data, error } = await api.POST("/ledger-accounts/{accountId}/opening-balance", {
-      params: { path: { accountId }, header: { "Idempotency-Key": key.current } },
-      headers: { "X-CSRFToken": csrfToken() },
-      body: {
-        as_of: String(new FormData(form).get("as_of")),
-        amount: { amount: parsed, currency: "INR" },
-      },
-    });
+    const day = String(new FormData(form).get("as_of"));
+    const params = { path: { accountId }, header: { "Idempotency-Key": key.current } };
+    const { data, error } = financial
+      ? await api.POST("/financial-accounts/{accountId}/opening-balance", {
+          params,
+          headers: { "X-CSRFToken": csrfToken() },
+          body: { date: day, amount: { amount: parsed, currency: "INR" } },
+        })
+      : await api.POST("/ledger-accounts/{accountId}/opening-balance", {
+          params,
+          headers: { "X-CSRFToken": csrfToken() },
+          body: { as_of: day, amount: { amount: parsed, currency: "INR" } },
+        });
     setBusy(false);
     if (error || !data) {
       setProblem(problemText(error, "Couldn't set the opening balance. Check your connection and try again."));

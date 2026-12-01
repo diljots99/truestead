@@ -143,3 +143,12 @@ def history_for(
     for object_type, ids in objects.items():
         match |= Q(object_type=object_type, object_id__in=ids)
     return list(AuditRecord.objects.filter(match, sequence__gt=after).order_by("sequence")[:limit])
+
+
+def count_recent(actor_id: str, action: str, since: Any) -> int:
+    """How many times this person did this audited action since a moment (rate limiting)."""
+    return int(
+        AuditRecord.objects.filter(
+            actor_id=str(actor_id), action=action, recorded_at__gte=since
+        ).count()
+    )

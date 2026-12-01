@@ -1,0 +1,606 @@
+{
+ "dataset_version": "institutions_v1",
+ "note": "Starter list of Indian institutions. IFSC prefixes are the first four characters of an IFSC code and are given only where known; check a bank's own site before relying on one. Not exhaustive: households add others as custom institutions.",
+ "institutions": [
+  {
+   "code": "SBI",
+   "name": "State Bank of India",
+   "short_name": "SBI",
+   "kind": "bank",
+   "ifsc_prefix": "SBIN",
+   "active": true
+  },
+  {
+   "code": "HDFC",
+   "name": "HDFC Bank",
+   "short_name": "HDFC Bank",
+   "kind": "bank",
+   "ifsc_prefix": "HDFC",
+   "active": true
+  },
+  {
+   "code": "ICICI",
+   "name": "ICICI Bank",
+   "short_name": "ICICI Bank",
+   "kind": "bank",
+   "ifsc_prefix": "ICIC",
+   "active": true
+  },
+  {
+   "code": "AXIS",
+   "name": "Axis Bank",
+   "short_name": "Axis Bank",
+   "kind": "bank",
+   "ifsc_prefix": "UTIB",
+   "active": true
+  },
+  {
+   "code": "KOTAK",
+   "name": "Kotak Mahindra Bank",
+   "short_name": "Kotak",
+   "kind": "bank",
+   "ifsc_prefix": "KKBK",
+   "active": true
+  },
+  {
+   "code": "PNB",
+   "name": "Punjab National Bank",
+   "short_name": "PNB",
+   "kind": "bank",
+   "ifsc_prefix": "PUNB",
+   "active": true
+  },
+  {
+   "code": "BOB",
+   "name": "Bank of Baroda",
+   "short_name": "Bank of Baroda",
+   "kind": "bank",
+   "ifsc_prefix": "BARB",
+   "active": true
+  },
+  {
+   "code": "CANARA",
+   "name": "Canara Bank",
+   "short_name": "Canara Bank",
+   "kind": "bank",
+   "ifsc_prefix": "CNRB",
+   "active": true
+  },
+  {
+   "code": "UNION",
+   "name": "Union Bank of India",
+   "short_name": "Union Bank",
+   "kind": "bank",
+   "ifsc_prefix": "UBIN",
+   "active": true
+  },
+  {
+   "code": "INDIAN",
+   "name": "Indian Bank",
+   "short_name": "Indian Bank",
+   "kind": "bank",
+   "ifsc_prefix": "IDIB",
+   "active": true
+  },
+  {
+   "code": "IOB",
+   "name": "Indian Overseas Bank",
+   "short_name": "IOB",
+   "kind": "bank",
+   "ifsc_prefix": "IOBA",
+   "active": true
+  },
+  {
+   "code": "BOM",
+   "name": "Bank of Maharashtra",
+   "short_name": "Bank of Maharashtra",
+   "kind": "bank",
+   "ifsc_prefix": "MAHB",
+   "active": true
+  },
+  {
+   "code": "CBI",
+   "name": "Central Bank of India",
+   "short_name": "Central Bank",
+   "kind": "bank",
+   "ifsc_prefix": "CBIN",
+   "active": true
+  },
+  {
+   "code": "UCO",
+   "name": "UCO Bank",
+   "short_name": "UCO Bank",
+   "kind": "bank",
+   "ifsc_prefix": "UCBA",
+   "active": true
+  },
+  {
+   "code": "BOI",
+   "name": "Bank of India",
+   "short_name": "Bank of India",
+   "kind": "bank",
+   "ifsc_prefix": "BKID",
+   "active": true
+  },
+  {
+   "code": "PSB",
+   "name": "Punjab & Sind Bank",
+   "short_name": "Punjab & Sind Bank",
+   "kind": "bank",
+   "ifsc_prefix": "PSIB",
+   "active": true
+  },
+  {
+   "code": "YES",
+   "name": "Yes Bank",
+   "short_name": "Yes Bank",
+   "kind": "bank",
+   "ifsc_prefix": "YESB",
+   "active": true
+  },
+  {
+   "code": "INDUSIND",
+   "name": "IndusInd Bank",
+   "short_name": "IndusInd",
+   "kind": "bank",
+   "ifsc_prefix": "INDB",
+   "active": true
+  },
+  {
+   "code": "IDFCFIRST",
+   "name": "IDFC First Bank",
+   "short_name": "IDFC First",
+   "kind": "bank",
+   "ifsc_prefix": "IDFB",
+   "active": true
+  },
+  {
+   "code": "FEDERAL",
+   "name": "Federal Bank",
+   "short_name": "Federal Bank",
+   "kind": "bank",
+   "ifsc_prefix": "FDRL",
+   "active": true
+  },
+  {
+   "code": "KARNATAKA",
+   "name": "Karnataka Bank",
+   "short_name": "Karnataka Bank",
+   "kind": "bank",
+   "ifsc_prefix": "KARB",
+   "active": true
+  },
+  {
+   "code": "RBL",
+   "name": "RBL Bank",
+   "short_name": "RBL Bank",
+   "kind": "bank",
+   "ifsc_prefix": "RATN",
+   "active": true
+  },
+  {
+   "code": "SIB",
+   "name": "South Indian Bank",
+   "short_name": "South Indian Bank",
+   "kind": "bank",
+   "ifsc_prefix": "SIBL",
+   "active": true
+  },
+  {
+   "code": "CUB",
+   "name": "City Union Bank",
+   "short_name": "City Union Bank",
+   "kind": "bank",
+   "ifsc_prefix": "CIUB",
+   "active": true
+  },
+  {
+   "code": "DHANLAXMI",
+   "name": "Dhanlaxmi Bank",
+   "short_name": "Dhanlaxmi Bank",
+   "kind": "bank",
+   "ifsc_prefix": "DLXB",
+   "active": true
+  },
+  {
+   "code": "TMB",
+   "name": "Tamilnad Mercantile Bank",
+   "short_name": "TMB",
+   "kind": "bank",
+   "ifsc_prefix": "TMBL",
+   "active": true
+  },
+  {
+   "code": "KVB",
+   "name": "Karur Vysya Bank",
+   "short_name": "Karur Vysya",
+   "kind": "bank",
+   "ifsc_prefix": "KVBL",
+   "active": true
+  },
+  {
+   "code": "JKB",
+   "name": "Jammu & Kashmir Bank",
+   "short_name": "J&K Bank",
+   "kind": "bank",
+   "ifsc_prefix": "JAKA",
+   "active": true
+  },
+  {
+   "code": "CSB",
+   "name": "CSB Bank",
+   "short_name": "CSB Bank",
+   "kind": "bank",
+   "ifsc_prefix": "CSBK",
+   "active": true
+  },
+  {
+   "code": "DCB",
+   "name": "DCB Bank",
+   "short_name": "DCB Bank",
+   "kind": "bank",
+   "ifsc_prefix": "DCBL",
+   "active": true
+  },
+  {
+   "code": "BANDHAN",
+   "name": "Bandhan Bank",
+   "short_name": "Bandhan Bank",
+   "kind": "bank",
+   "ifsc_prefix": "BDBL",
+   "active": true
+  },
+  {
+   "code": "IDBI",
+   "name": "IDBI Bank",
+   "short_name": "IDBI Bank",
+   "kind": "bank",
+   "ifsc_prefix": "IBKL",
+   "active": true
+  },
+  {
+   "code": "NAINITAL",
+   "name": "Nainital Bank",
+   "short_name": "Nainital Bank",
+   "kind": "bank",
+   "ifsc_prefix": "NTBL",
+   "active": true
+  },
+  {
+   "code": "SCB",
+   "name": "Standard Chartered Bank",
+   "short_name": "Standard Chartered",
+   "kind": "bank",
+   "ifsc_prefix": "SCBL",
+   "active": true
+  },
+  {
+   "code": "HSBC",
+   "name": "HSBC",
+   "short_name": "HSBC",
+   "kind": "bank",
+   "ifsc_prefix": "HSBC",
+   "active": true
+  },
+  {
+   "code": "DBS",
+   "name": "DBS Bank India",
+   "short_name": "DBS",
+   "kind": "bank",
+   "ifsc_prefix": "DBSS",
+   "active": true
+  },
+  {
+   "code": "CITI",
+   "name": "Citibank",
+   "short_name": "Citibank",
+   "kind": "bank",
+   "ifsc_prefix": "CITI",
+   "active": true
+  },
+  {
+   "code": "DEUTSCHE",
+   "name": "Deutsche Bank",
+   "short_name": "Deutsche Bank",
+   "kind": "bank",
+   "ifsc_prefix": "DEUT",
+   "active": true
+  },
+  {
+   "code": "AU",
+   "name": "AU Small Finance Bank",
+   "short_name": "AU SFB",
+   "kind": "small_finance_bank",
+   "ifsc_prefix": "AUBL",
+   "active": true
+  },
+  {
+   "code": "EQUITAS",
+   "name": "Equitas Small Finance Bank",
+   "short_name": "Equitas SFB",
+   "kind": "small_finance_bank",
+   "ifsc_prefix": "ESFB",
+   "active": true
+  },
+  {
+   "code": "UJJIVAN",
+   "name": "Ujjivan Small Finance Bank",
+   "short_name": "Ujjivan SFB",
+   "kind": "small_finance_bank",
+   "ifsc_prefix": "UJVN",
+   "active": true
+  },
+  {
+   "code": "JANA",
+   "name": "Jana Small Finance Bank",
+   "short_name": "Jana SFB",
+   "kind": "small_finance_bank",
+   "ifsc_prefix": "JSFB",
+   "active": true
+  },
+  {
+   "code": "SURYODAY",
+   "name": "Suryoday Small Finance Bank",
+   "short_name": "Suryoday SFB",
+   "kind": "small_finance_bank",
+   "ifsc_prefix": "SURY",
+   "active": true
+  },
+  {
+   "code": "UTKARSH",
+   "name": "Utkarsh Small Finance Bank",
+   "short_name": "Utkarsh SFB",
+   "kind": "small_finance_bank",
+   "ifsc_prefix": "UTKS",
+   "active": true
+  },
+  {
+   "code": "CAPITAL",
+   "name": "Capital Small Finance Bank",
+   "short_name": "Capital SFB",
+   "kind": "small_finance_bank",
+   "ifsc_prefix": "CLBL",
+   "active": true
+  },
+  {
+   "code": "ESAF",
+   "name": "ESAF Small Finance Bank",
+   "short_name": "ESAF SFB",
+   "kind": "small_finance_bank",
+   "ifsc_prefix": "ESMF",
+   "active": true
+  },
+  {
+   "code": "FINCARE",
+   "name": "Fincare Small Finance Bank",
+   "short_name": "Fincare SFB",
+   "kind": "small_finance_bank",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "NESFB",
+   "name": "North East Small Finance Bank",
+   "short_name": "North East SFB",
+   "kind": "small_finance_bank",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "PAYTMPB",
+   "name": "Paytm Payments Bank",
+   "short_name": "Paytm Payments Bank",
+   "kind": "payments_bank",
+   "ifsc_prefix": "PYTM",
+   "active": true
+  },
+  {
+   "code": "AIRTELPB",
+   "name": "Airtel Payments Bank",
+   "short_name": "Airtel Payments Bank",
+   "kind": "payments_bank",
+   "ifsc_prefix": "AIRP",
+   "active": true
+  },
+  {
+   "code": "IPPB",
+   "name": "India Post Payments Bank",
+   "short_name": "India Post Payments Bank",
+   "kind": "payments_bank",
+   "ifsc_prefix": "IPOS",
+   "active": true
+  },
+  {
+   "code": "FINOPB",
+   "name": "Fino Payments Bank",
+   "short_name": "Fino Payments Bank",
+   "kind": "payments_bank",
+   "ifsc_prefix": "FINO",
+   "active": true
+  },
+  {
+   "code": "JIOPB",
+   "name": "Jio Payments Bank",
+   "short_name": "Jio Payments Bank",
+   "kind": "payments_bank",
+   "ifsc_prefix": "JIOP",
+   "active": true
+  },
+  {
+   "code": "NSDLPB",
+   "name": "NSDL Payments Bank",
+   "short_name": "NSDL Payments Bank",
+   "kind": "payments_bank",
+   "ifsc_prefix": "NSPB",
+   "active": true
+  },
+  {
+   "code": "SBICARD",
+   "name": "SBI Card",
+   "short_name": "SBI Card",
+   "kind": "card_issuer",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "AMEX",
+   "name": "American Express",
+   "short_name": "American Express",
+   "kind": "card_issuer",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "DINERS",
+   "name": "Diners Club",
+   "short_name": "Diners Club",
+   "kind": "card_issuer",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "ONECARD",
+   "name": "OneCard (FPL Technologies)",
+   "short_name": "OneCard",
+   "kind": "card_issuer",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "SLICE",
+   "name": "slice",
+   "short_name": "slice",
+   "kind": "card_issuer",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "BAJAJFIN",
+   "name": "Bajaj Finance",
+   "short_name": "Bajaj Finance",
+   "kind": "nbfc",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "TATACAP",
+   "name": "Tata Capital",
+   "short_name": "Tata Capital",
+   "kind": "nbfc",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "HDFCLTD",
+   "name": "HDFC Credila / HDFC Finance",
+   "short_name": "HDFC Finance",
+   "kind": "nbfc",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "LICHFL",
+   "name": "LIC Housing Finance",
+   "short_name": "LIC HFL",
+   "kind": "nbfc",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "MUTHOOT",
+   "name": "Muthoot Finance",
+   "short_name": "Muthoot Finance",
+   "kind": "nbfc",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "MANAPPURAM",
+   "name": "Manappuram Finance",
+   "short_name": "Manappuram",
+   "kind": "nbfc",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "SHRIRAM",
+   "name": "Shriram Finance",
+   "short_name": "Shriram Finance",
+   "kind": "nbfc",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "MAHINDRAFIN",
+   "name": "Mahindra Finance",
+   "short_name": "Mahindra Finance",
+   "kind": "nbfc",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "INDIAPOST",
+   "name": "India Post (Post Office savings)",
+   "short_name": "India Post",
+   "kind": "post_office",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "PAYTMWALLET",
+   "name": "Paytm Wallet",
+   "short_name": "Paytm Wallet",
+   "kind": "wallet_provider",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "PHONEPE",
+   "name": "PhonePe Wallet",
+   "short_name": "PhonePe",
+   "kind": "wallet_provider",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "AMAZONPAY",
+   "name": "Amazon Pay",
+   "short_name": "Amazon Pay",
+   "kind": "wallet_provider",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "MOBIKWIK",
+   "name": "MobiKwik",
+   "short_name": "MobiKwik",
+   "kind": "wallet_provider",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "FREECHARGE",
+   "name": "Freecharge",
+   "short_name": "Freecharge",
+   "kind": "wallet_provider",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "AIRTELMONEY",
+   "name": "Airtel Money",
+   "short_name": "Airtel Money",
+   "kind": "wallet_provider",
+   "ifsc_prefix": null,
+   "active": true
+  },
+  {
+   "code": "GPAY",
+   "name": "Google Pay",
+   "short_name": "Google Pay",
+   "kind": "wallet_provider",
+   "ifsc_prefix": null,
+   "active": true
+  }
+ ]
+}

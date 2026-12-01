@@ -1,0 +1,643 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Document Vault (F09)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F09 endpoints (Principle VIII). The implementation's
+    drf-spectacular schema MUST match this file together with the F01 and F02 contracts; CI diffs
+    them. Shared components (Problem, Cursor) come from the F01 contract by reference.
+    Conventions: dates are ISO 8601; list endpoints use cursor pagination; errors use
+    application/problem+json (RFC 9457). The vault holds no money, so no Money fields appear.
+    Uploads are idempotent by content fingerprint and take no Idempotency-Key (research R5); every
+    other creating POST requires one.
+    Security: no field in this API accepts a net-banking credential, OTP, PIN or CVV (FR-028). A file
+    password is accepted only by unlock and never returned by any endpoint (FR-027, SC-008).
+    Extracted text is never returned whole: only highlighted snippets of search results and a short
+    preview on the detail page, both subject to re-authentication for sensitive documents (R11, R13).
+    Re-authentication: where an operation says "re-auth", the API answers 401 with code
+    reauthentication_required until the user has recently re-authenticated.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Reference
+  - name: Documents
+  - name: Links
+  - name: Viewing
+  - name: Passwords
+  - name: Bin
+  - name: Export
+  - name: Health
+
+paths:
+  /document-types:
+    get:
+      tags: [Reference]
+      summary: The maintained list of document types (FR-008)
+      responses:
+        '200':
+          description: Types
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/DocumentType' } } } }
+
+  /documents:
+    get:
+      tags: [Documents]
+      summary: Browse and search documents (FR-021, FR-022)
+      description: |
+        Without `q` the order is newest document date first (unknown dates by upload time, last).
+        With `q` the order is relevance. Only the household's `active` documents are returned, and a
+        member sees only what FR-033 allows. Superseded versions are hidden unless
+        `include_superseded=true`.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: q, description: 'Words to find in document text and details; "double quotes" make a phrase. Whole words only.', schema: { type: string, maxLength: 200 } }
+        - { in: query, name: doc_type, schema: { type: string } }
+        - { in: query, name: issuer, schema: { type: string } }
+        - { in: query, name: date_from, schema: { type: string, format: date } }
+        - { in: query, name: date_to, schema: { type: string, format: date } }
+        - { in: query, name: linked_to_type, schema: { type: string } }
+        - { in: query, name: linked_to_id, schema: { type: string, format: uuid } }
+        - { in: query, name: person_id, description: Documents linked to this person, schema: { type: string, format: uuid } }
+        - { in: query, name: tag, schema: { type: string } }
+        - { in: query, name: is_sensitive, schema: { type: boolean } }
+        - { in: query, name: is_locked, schema: { type: boolean } }
+        - { in: query, name: needs_details, description: Documents whose type is still unknown, schema: { type: boolean } }
+        - { in: query, name: extraction_status, schema: { $ref: '#/components/schemas/ExtractionStatus' } }
+        - { in: query, name: expiring_before, schema: { type: string, format: date } }
+        - { in: query, name: include_superseded, schema: { type: boolean, default: false } }
+        - { in: query, name: lifecycle, description: '`quarantined` lists refused files for review; the bin has its own endpoint', schema: { type: string, enum: [active, quarantined], default: active } }
+      responses:
+        '200':
+          description: A page of documents
+          content: { application/json: { schema: { $ref: '#/components/schemas/DocumentPage' } } }
+        '422': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Documents]
+      summary: Upload one file, stored unaltered (FR-001–FR-007)
+      description: |
+        One file per request; a batch is up to 50 requests. The file is type-checked by content,
+        fingerprinted, de-duplicated, scanned and encrypted before it is stored; nothing is stored
+        on any failure. An identical active document returns 200 with `deduplicated: true` and
+        nothing new is stored.
+        Optional details may be supplied by the owner or by another feature. They are stored as
+        confirmed values; suggestions are generated separately.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              additionalProperties: false
+              properties:
+                file: { type: string, format: binary, description: 'PDF, JPEG, PNG, HEIC, XLS, XLSX, CSV, EML, DOCX or TXT, up to 50 MB' }
+                doc_type: { type: string }
+                document_date: { type: string, format: date }
+                issuer_name: { type: string, maxLength: 200 }
+                tags: { type: array, items: { type: string } }
+                notes: { type: string, maxLength: 2000 }
+      responses:
+        '201': { description: Stored, content: { application/json: { schema: { $ref: '#/components/schemas/UploadResult' } } } }
+        '200': { description: 'An identical document already exists; nothing was stored', content: { application/json: { schema: { $ref: '#/components/schemas/UploadResult' } } } }
+        '413': { description: 'file_too_large (limit shown in the detail)', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+        '415': { description: 'unsupported_media_type, or a macro-enabled or unsafe archive', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+        '422': { description: 'file_quarantined (nothing is kept) or invalid details', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+        '503': { description: 'scanner_unavailable: the file was not stored; try again', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /documents/{documentId}:
+    parameters: [ { $ref: '#/components/parameters/DocumentId' } ]
+    get:
+      tags: [Documents]
+      summary: Document details, links, version chain, extraction status and suggestions
+      responses:
+        '200': { description: The document, content: { application/json: { schema: { $ref: '#/components/schemas/DocumentDetail' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Documents]
+      summary: Correct details; the original file never changes (FR-010)
+      description: |
+        Setting `supersedes_id` marks this document as the newer version of that one (FR-012);
+        setting it to null removes the relationship. Changing `is_sensitive` is owner-only.
+        `details_version` must match the current value (optimistic concurrency).
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DocumentDetailUpdate' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/DocumentDetail' } } } }
+        '409': { description: 'version_conflict', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+        '422': { description: 'supersede_cycle, not_same_household, unknown_document_type, expiry_before_renewal', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+    delete:
+      tags: [Bin]
+      summary: Move to the bin (restorable for 30 days) (FR-029, FR-030)
+      description: |
+        A document linked to any record other than a person needs re-auth and `confirm_impact_token`
+        from the deletion-impact preview. An unlinked or person-only document needs neither.
+        Every link flips to "source document deleted" with the fingerprint, type and date retained.
+      parameters:
+        - { in: query, name: confirm_impact_token, schema: { type: string } }
+      responses:
+        '204': { description: Moved to the bin }
+        '401': { $ref: '#/components/responses/Problem' }
+        '409': { description: 'impact_changed: links changed since the preview; show it again', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+        '422': { description: 'confirmation_required', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /documents/{documentId}/deletion-impact:
+    parameters: [ { $ref: '#/components/parameters/DocumentId' } ]
+    get:
+      tags: [Bin]
+      summary: What deleting this document affects, before the owner confirms
+      responses:
+        '200': { description: Impact, content: { application/json: { schema: { $ref: '#/components/schemas/DeletionImpact' } } } }
+
+  /documents/{documentId}/links:
+    parameters: [ { $ref: '#/components/parameters/DocumentId' } ]
+    get:
+      tags: [Links]
+      summary: The records this document supports, with labels (FR-016)
+      responses:
+        '200': { description: Links, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Link' } } } } }
+    post:
+      tags: [Links]
+      summary: Link the document to a record (FR-014, FR-015)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LinkCreate' } } } }
+      responses:
+        '201': { description: Linked, content: { application/json: { schema: { $ref: '#/components/schemas/Link' } } } }
+        '404': { description: 'The record is not visible to the caller', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+        '409': { description: 'already_linked at the same location', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+        '422': { description: 'unknown_link_target, document_not_active', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /document-links/{linkId}:
+    parameters: [ { $ref: '#/components/parameters/LinkId' } ]
+    delete:
+      tags: [Links]
+      summary: Remove one link; the document and its other links stay (FR-017)
+      responses:
+        '204': { description: Unlinked }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /records/{targetType}/{targetId}/documents:
+    parameters:
+      - { in: path, name: targetType, required: true, schema: { type: string } }
+      - { in: path, name: targetId, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [Links]
+      summary: A record's documents, including any "source document deleted" markers (FR-016, FR-030)
+      responses:
+        '200': { description: Links with document summaries, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/RecordDocument' } } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /documents/{documentId}/open:
+    parameters: [ { $ref: '#/components/parameters/DocumentId' } ]
+    post:
+      tags: [Viewing]
+      summary: Open for viewing; audited; re-auth for sensitive documents (FR-023, FR-025)
+      description: |
+        Returns a view token valid 15 minutes for the page endpoints. A locked document must have
+        been unlocked first (409 `document_locked`).
+      responses:
+        '200': { description: Opened, content: { application/json: { schema: { $ref: '#/components/schemas/ViewSession' } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '409': { description: 'document_locked', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+        '415': { description: 'not_viewable_in_app: download it instead', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /documents/{documentId}/pages/{page}:
+    parameters:
+      - $ref: '#/components/parameters/DocumentId'
+      - { in: path, name: page, required: true, schema: { type: integer, minimum: 1 } }
+      - { in: query, name: token, required: true, schema: { type: string } }
+      - { in: query, name: width, description: Pixel width, 200–2400, schema: { type: integer, minimum: 200, maximum: 2400, default: 1000 } }
+    get:
+      tags: [Viewing]
+      summary: One page as an image, rendered on the server; the original is untouched (R9)
+      responses:
+        '200':
+          description: The page image; Cache-Control private, no-store
+          content: { image/webp: { schema: { type: string, format: binary } } }
+        '401': { description: 'view token missing, invalid or expired' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /documents/{documentId}/download:
+    parameters: [ { $ref: '#/components/parameters/DocumentId' } ]
+    get:
+      tags: [Viewing]
+      summary: The original, byte-for-byte as uploaded; audited; re-auth for sensitive (FR-024, FR-025)
+      responses:
+        '200':
+          description: The original file as an attachment, with X-Content-Type-Options nosniff and Cache-Control private, no-store
+          content: { application/octet-stream: { schema: { type: string, format: binary } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /documents/{documentId}/unlock:
+    parameters: [ { $ref: '#/components/parameters/DocumentId' } ]
+    post:
+      tags: [Passwords]
+      summary: Supply a file password to view and read a locked document (FR-026)
+      description: |
+        The password is verified in memory and held for 30 minutes on the server; it is never
+        returned. With `remember`, it is also saved, encrypted, scoped to an issuer and document
+        type, and can never be displayed again (FR-027). A wrong password stores nothing but an
+        audit record; 10 wrong attempts per hour per document are allowed.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/UnlockRequest' } } } }
+      responses:
+        '200': { description: Unlocked; text extraction queued, content: { application/json: { schema: { $ref: '#/components/schemas/DocumentDetail' } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '422': { description: 'wrong_password, not_locked, remember_needs_issuer_and_type, too_many_saved_passwords', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+        '429': { $ref: '#/components/responses/Problem' }
+
+  /documents/{documentId}/extraction:
+    parameters: [ { $ref: '#/components/parameters/DocumentId' } ]
+    post:
+      tags: [Documents]
+      summary: Retry text extraction for a failed, partial or finished document
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '202': { description: Queued, content: { application/json: { schema: { $ref: '#/components/schemas/Extraction' } } } }
+        '409': { description: 'document_locked: unlock it first', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /file-passwords:
+    get:
+      tags: [Passwords]
+      summary: Saved passwords by issuer and type; the passwords themselves are never shown (FR-027)
+      responses:
+        '200': { description: Saved passwords, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SavedPassword' } } } } }
+  /file-passwords/{passwordId}:
+    parameters: [ { in: path, name: passwordId, required: true, schema: { type: string, format: uuid } } ]
+    delete:
+      tags: [Passwords]
+      summary: Remove a saved password; later uploads from that issuer stay locked
+      responses:
+        '204': { description: Erased }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /document-bin:
+    get:
+      tags: [Bin]
+      summary: Documents in the bin with the date each is permanently removed
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/DocumentPage' } } } }
+  /document-bin/{documentId}/restore:
+    parameters: [ { $ref: '#/components/parameters/DocumentId' } ]
+    post:
+      tags: [Bin]
+      summary: Restore; merges into an active copy of the same file if one exists
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '200': { description: Restored, content: { application/json: { schema: { $ref: '#/components/schemas/DocumentDetail' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /document-bin/{documentId}:
+    parameters: [ { $ref: '#/components/parameters/DocumentId' } ]
+    delete:
+      tags: [Bin]
+      summary: Delete permanently now; cannot be undone; re-auth required (FR-029)
+      parameters:
+        - { in: query, name: acknowledge_backup_retention, required: true, description: 'Must be true: the owner was told backups keep the file for up to 90 days (FR-032c)', schema: { type: boolean } }
+      responses:
+        '204': { description: Permanently removed and verified }
+        '401': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /document-quarantine/{documentId}:
+    parameters: [ { $ref: '#/components/parameters/DocumentId' } ]
+    delete:
+      tags: [Documents]
+      summary: Dismiss a quarantine record (no bytes are kept)
+      responses:
+        '204': { description: Dismissed }
+
+  /document-exports:
+    post:
+      tags: [Export]
+      summary: Request a full export; re-auth required (FR-031)
+      responses:
+        '200': { description: A download token valid for 10 minutes, content: { application/json: { schema: { $ref: '#/components/schemas/ExportToken' } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+  /document-exports/{token}:
+    parameters: [ { in: path, name: token, required: true, schema: { type: string } } ]
+    get:
+      tags: [Export]
+      summary: Stream the export archive (originals, index.json, index.csv, manifest.sha256)
+      description: Never contains saved passwords or extracted text.
+      responses:
+        '200': { description: ZIP stream, content: { application/zip: { schema: { type: string, format: binary } } } }
+        '401': { description: 'token invalid or expired' }
+
+  /document-vault/health:
+    get:
+      tags: [Health]
+      summary: Backup, restore-test, integrity, locked and quarantine status (FR-032b)
+      responses:
+        '200': { description: Health, content: { application/json: { schema: { $ref: '#/components/schemas/VaultHealth' } } } }
+
+  /document-vault/expiries:
+    get:
+      tags: [Documents]
+      summary: Documents with an expiry or renewal date in a range (read by F10 for reminders; FR-013)
+      parameters:
+        - { in: query, name: until, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Expiries, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/DocumentSummary' } } } } }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: sessionid }
+
+  parameters:
+    IdempotencyKey: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/IdempotencyKey' }
+    Cursor: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/Cursor' }
+    DocumentId: { in: path, name: documentId, required: true, schema: { type: string, format: uuid } }
+    LinkId: { in: path, name: linkId, required: true, schema: { type: string, format: uuid } }
+
+  responses:
+    Problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/responses/Problem' }
+
+  schemas:
+    PageInfo:
+      type: object
+      properties:
+        next_cursor: { type: [string, 'null'] }
+
+    DocumentType:
+      type: object
+      required: [code, label, group, sensitive_default, has_expiry]
+      properties:
+        code: { type: string }
+        label: { type: string }
+        group: { type: string, enum: [financial, personal] }
+        sensitive_default: { type: boolean }
+        has_expiry: { type: boolean }
+
+    ExtractionStatus:
+      type: string
+      enum: [pending, done, partial, failed, no_text, locked]
+
+    Lifecycle:
+      type: string
+      enum: [active, in_bin, quarantined]
+
+    Extraction:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: '#/components/schemas/ExtractionStatus' }
+        pages_done: { type: [integer, 'null'] }
+        pages_total: { type: [integer, 'null'] }
+        failed_pages: { type: array, items: { type: integer } }
+        languages: { type: array, items: { type: string, enum: [eng, hin, pan, urd, pus] } }
+        reason: { type: [string, 'null'], description: Plain-language reason for failed or partial, never content }
+
+    Suggestion:
+      type: object
+      required: [field, value, confidence]
+      properties:
+        field: { type: string, enum: [doc_type, document_date, issuer, expires_on] }
+        value: { type: string }
+        confidence: { type: string, enum: [high, medium, low] }
+        source: { type: string }
+
+    DocumentSummary:
+      type: object
+      required: [id, media_type, size_bytes, lifecycle, extraction_status, is_locked, is_sensitive, uploaded_at]
+      properties:
+        id: { type: string, format: uuid }
+        original_filename: { type: string }
+        media_type: { type: string }
+        size_bytes: { type: integer }
+        page_count: { type: [integer, 'null'] }
+        lifecycle: { $ref: '#/components/schemas/Lifecycle' }
+        doc_type: { type: [string, 'null'], description: Null means unknown (needs details) }
+        document_date: { type: [string, 'null'], format: date, description: Null means unknown }
+        issuer_name: { type: [string, 'null'] }
+        is_sensitive: { type: boolean }
+        is_locked: { type: boolean }
+        expires_on: { type: [string, 'null'], format: date }
+        renew_by: { type: [string, 'null'], format: date }
+        tags: { type: array, items: { type: string } }
+        extraction_status: { $ref: '#/components/schemas/ExtractionStatus' }
+        is_latest_version: { type: boolean }
+        link_count: { type: integer }
+        uploaded_at: { type: string, format: date-time }
+        purge_after: { type: [string, 'null'], format: date-time, description: Set while in the bin }
+        snippets:
+          type: array
+          description: Present for search results; empty for a sensitive document until re-authentication (R11)
+          items: { $ref: '#/components/schemas/Snippet' }
+        snippets_withheld: { type: boolean, description: True when a sensitive document matched but re-auth is needed to show where }
+
+    Snippet:
+      type: object
+      required: [text, ranges]
+      properties:
+        page: { type: [integer, 'null'] }
+        text: { type: string, description: 'A short excerpt; render with dir="auto"' }
+        ranges:
+          type: array
+          description: Character ranges of matched words within `text`, for highlighting
+          items:
+            type: object
+            required: [start, end]
+            properties: { start: { type: integer }, end: { type: integer } }
+
+    DocumentPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          properties:
+            results: { type: array, items: { $ref: '#/components/schemas/DocumentSummary' } }
+
+    UploadResult:
+      type: object
+      required: [document, deduplicated]
+      properties:
+        document: { $ref: '#/components/schemas/DocumentSummary' }
+        deduplicated: { type: boolean }
+        filename_recorded: { type: boolean, description: True when a duplicate arrived under a new file name }
+
+    DocumentDetail:
+      allOf:
+        - $ref: '#/components/schemas/DocumentSummary'
+        - type: object
+          required: [sha256, details_version, extraction, versions, suggestions]
+          properties:
+            sha256: { type: string, pattern: '^[0-9a-f]{64}$', description: Content fingerprint of the original }
+            filenames: { type: array, items: { type: string } }
+            source: { type: string }
+            notes: { type: string }
+            details_version: { type: integer }
+            supersedes_id: { type: [string, 'null'], format: uuid }
+            superseded_by_id: { type: [string, 'null'], format: uuid }
+            versions:
+              type: array
+              description: The whole version chain, oldest first
+              items:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  document_date: { type: [string, 'null'], format: date }
+                  uploaded_at: { type: string, format: date-time }
+                  is_current: { type: boolean }
+            extraction: { $ref: '#/components/schemas/Extraction' }
+            suggestions: { type: array, items: { $ref: '#/components/schemas/Suggestion' } }
+            links: { type: array, items: { $ref: '#/components/schemas/Link' } }
+            text_preview: { type: [string, 'null'], description: 'First ~500 characters of extracted text, labelled a search aid; null for sensitive documents without re-auth' }
+            fixity: { type: object, properties: { checked_at: { type: [string, 'null'], format: date-time }, ok: { type: [boolean, 'null'] } } }
+
+    DocumentDetailUpdate:
+      type: object
+      required: [details_version]
+      additionalProperties: false
+      properties:
+        details_version: { type: integer }
+        doc_type: { type: [string, 'null'] }
+        document_date: { type: [string, 'null'], format: date }
+        issuer_name: { type: [string, 'null'], maxLength: 200 }
+        is_sensitive: { type: boolean }
+        expires_on: { type: [string, 'null'], format: date }
+        renew_by: { type: [string, 'null'], format: date }
+        tags: { type: array, maxItems: 20, items: { type: string, maxLength: 40 } }
+        notes: { type: string, maxLength: 2000 }
+        supersedes_id: { type: [string, 'null'], format: uuid }
+        accept_suggestions:
+          type: array
+          description: Accept these suggested fields as confirmed values (FR-009)
+          items: { type: string, enum: [doc_type, document_date, issuer, expires_on] }
+
+    Link:
+      type: object
+      required: [id, target_type, target_id, label, is_evidence, state]
+      properties:
+        id: { type: string, format: uuid }
+        document_id: { type: string, format: uuid }
+        target_type: { type: string }
+        target_id: { type: string, format: uuid }
+        label: { type: string, description: Plain-language name of the record, from the registry }
+        locator: { $ref: '#/components/schemas/Locator' }
+        is_evidence: { type: boolean }
+        state: { type: string, enum: [active, document_deleted] }
+        marker:
+          description: Present when state is document_deleted (FR-030)
+          type: object
+          properties:
+            sha256: { type: string }
+            doc_type: { type: [string, 'null'] }
+            document_date: { type: [string, 'null'], format: date }
+            deleted_at: { type: string, format: date-time }
+            deleted_by: { type: string }
+        created_at: { type: string, format: date-time }
+
+    Locator:
+      type: [object, 'null']
+      additionalProperties: false
+      properties:
+        page: { type: integer, minimum: 1 }
+        row: { type: integer, minimum: 1 }
+        reference: { type: string, maxLength: 200 }
+
+    LinkCreate:
+      type: object
+      required: [target_type, target_id]
+      additionalProperties: false
+      properties:
+        target_type: { type: string }
+        target_id: { type: string, format: uuid }
+        locator: { $ref: '#/components/schemas/Locator' }
+        is_evidence: { type: boolean, default: false }
+
+    RecordDocument:
+      type: object
+      required: [link]
+      properties:
+        link: { $ref: '#/components/schemas/Link' }
+        document: { oneOf: [ { $ref: '#/components/schemas/DocumentSummary' }, { type: 'null' } ], description: Null when the source document was deleted; use link.marker }
+
+    DeletionImpact:
+      type: object
+      required: [requires_confirmation, links, backup_retention_days, impact_token]
+      properties:
+        requires_confirmation: { type: boolean, description: True when any link is to a record other than a person }
+        links: { type: array, items: { $ref: '#/components/schemas/Link' } }
+        evidence_count: { type: integer }
+        in_version_chain: { type: boolean }
+        backup_retention_days: { type: integer, examples: [90], description: 'Backups may still hold the file for this long after permanent deletion' }
+        purge_after: { type: string, format: date-time, description: When it would be permanently removed if not restored }
+        impact_token: { type: string, description: 'Echoed back as confirm_impact_token; changes if the links change' }
+
+    ViewSession:
+      type: object
+      required: [token, page_count, expires_at, media_type]
+      properties:
+        token: { type: string }
+        page_count: { type: integer }
+        media_type: { type: string }
+        expires_at: { type: string, format: date-time }
+
+    UnlockRequest:
+      type: object
+      required: [password]
+      additionalProperties: false
+      properties:
+        password: { type: string, writeOnly: true, minLength: 1, maxLength: 256 }
+        remember:
+          type: object
+          description: Opt in to remember this password for the issuer and document type
+          required: [issuer_name, doc_type, label]
+          additionalProperties: false
+          properties:
+            issuer_name: { type: string }
+            doc_type: { type: string }
+            label: { type: string, maxLength: 40 }
+
+    SavedPassword:
+      type: object
+      description: There is deliberately no field that carries the password
+      required: [id, issuer_name, doc_type, label, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        issuer_name: { type: string }
+        doc_type: { type: string }
+        label: { type: string }
+        last_success_at: { type: [string, 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
+
+    ExportToken:
+      type: object
+      required: [token, expires_at, document_count, approx_bytes]
+      properties:
+        token: { type: string }
+        expires_at: { type: string, format: date-time }
+        document_count: { type: integer }
+        approx_bytes: { type: integer }
+
+    VaultHealth:
+      type: object
+      required: [documents, locked, quarantined, needs_details, last_backup, last_restore_test, integrity]
+      properties:
+        documents: { type: integer }
+        locked: { type: integer }
+        quarantined: { type: integer }
+        needs_details: { type: integer }
+        extraction: { type: object, additionalProperties: { type: integer }, description: Count per extraction status }
+        last_backup: { $ref: '#/components/schemas/BackupRun' }
+        last_restore_test: { $ref: '#/components/schemas/BackupRun' }
+        integrity:
+          type: object
+          properties:
+            oldest_check_at: { type: [string, 'null'], format: date-time }
+            failures: { type: integer }
+        alerts:
+          type: array
+          description: 'Visible problems: backup older than 36 hours, failed backup or restore test, integrity failure'
+          items: { type: object, properties: { code: { type: string }, message: { type: string } } }
+
+    BackupRun:
+      type: [object, 'null']
+      properties:
+        kind: { type: string, enum: [backup, restore_test] }
+        status: { type: string, enum: [running, succeeded, failed] }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: [string, 'null'], format: date-time }
+        documents_checked: { type: [integer, 'null'] }
+        failures: { type: integer }
+        reason: { type: [string, 'null'] }

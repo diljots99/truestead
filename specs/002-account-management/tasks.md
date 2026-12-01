@@ -58,17 +58,17 @@ F02 builds on F01 behaviour that is not implemented yet. Finish these F01 tasks
 
 **Purpose**: the `accounts` module skeleton, the new dependency, boundary contracts and CI wiring.
 
-- [ ] T001 Create the `pfm.accounts` package with `domain`, `application`, `infrastructure` (with `migrations/`, `reference/`, `management/commands/`) and `api` sub-packages, an `AppConfig` in backend/pfm/accounts/infrastructure/apps.py, and register it in INSTALLED_APPS in backend/config/settings.py (plan.md "Source Code"; research.md R1)
-- [ ] T002 [P] Add `defusedxml` to the backend dependencies in backend/pyproject.toml and refresh backend/uv.lock (research.md R5)
-- [ ] T003 [P] Extend the import-linter contracts in .importlinter (research.md R2):
+- [X] T001 Create the `pfm.accounts` package with `domain`, `application`, `infrastructure` (with `migrations/`, `reference/`, `management/commands/`) and `api` sub-packages, an `AppConfig` in backend/pfm/accounts/infrastructure/apps.py, and register it in INSTALLED_APPS in backend/config/settings.py (plan.md "Source Code"; research.md R1)
+- [X] T002 [P] Add `defusedxml` to the backend dependencies in backend/pyproject.toml and refresh backend/uv.lock (research.md R5)
+- [X] T003 [P] Extend the import-linter contracts in .importlinter (research.md R2):
   - add `pfm.accounts` to the layers containers and to the domain-pure sources;
   - forbid `pfm.accounts` from importing the `domain`, `infrastructure` or `api` layers of `pfm.ledger`, `pfm.identity`, `pfm.audit` or `pfm.documents`, so it can reach them only through their `application` layer (Principle VII);
   - forbid `pfm.ledger`, `pfm.identity` and `pfm.documents` from importing `pfm.accounts` at all.
-- [ ] T004 [P] Add the F02 variable names, with no values, to .env.example: the blind-index key setting, `ECB_DAILY_URL`, `ECB_HISTORY_URL`, `REVEAL_RATE_LIMIT_PER_HOUR` (research.md R4, R5)
-- [ ] T005 [P] Extend the CI OpenAPI diff in .github/workflows/ci.yml so the generated schema is compared with specs/001-ledger-core/contracts/openapi.yaml and specs/002-account-management/contracts/openapi.yaml together. Bundle the relative `$ref`s first.
-- [ ] T006 [P] Create tests/fixtures/anonymised/f02/README.md describing the fixtures F02 adds: the representative month, the ECB sample file, and the deliberately removed statements and ambiguous transfers. Test values only, no real data (CLAUDE.md).
-- [ ] T007 Add the migration that runs `CREATE EXTENSION IF NOT EXISTS btree_gist` in backend/pfm/accounts/infrastructure/migrations/0001_extensions.py (research.md R6)
-- [ ] T008 [P] Update the frontend client generation so `pnpm generate:api` builds from the bundled F01 + F02 schema, in frontend/package.json, and regenerate frontend/src/lib/api/schema.d.ts
+- [X] T004 [P] Add the F02 variable names, with no values, to .env.example: the blind-index key setting, `ECB_DAILY_URL`, `ECB_HISTORY_URL`, `REVEAL_RATE_LIMIT_PER_HOUR` (research.md R4, R5)
+- [X] T005 [P] Extend the CI OpenAPI diff in .github/workflows/ci.yml so the generated schema is compared with specs/001-ledger-core/contracts/openapi.yaml and specs/002-account-management/contracts/openapi.yaml together. Bundle the relative `$ref`s first.
+- [X] T006 [P] Create tests/fixtures/anonymised/f02/README.md describing the fixtures F02 adds: the representative month, the ECB sample file, and the deliberately removed statements and ambiguous transfers. Test values only, no real data (CLAUDE.md).
+- [X] T007 Start the accounts migrations in backend/pfm/accounts/infrastructure/migrations/0001_extensions.py (research.md R6). **Deviation:** no `btree_gist` extension, because the local no-Docker PostgreSQL does not ship it; statement overlap is guarded by a trigger with a per-account advisory lock instead (T048)
+- [X] T008 [P] Update the frontend client generation so `pnpm generate:api` builds from the bundled F01 + F02 schema, in frontend/package.json, and regenerate frontend/src/lib/api/schema.d.ts
 
 ---
 
@@ -83,26 +83,26 @@ story depends on this phase.
 
 ### Tests first (must fail before implementation)
 
-- [ ] T009 [P] Unit tests for the synchronous event dispatcher in backend/tests/unit/common/test_events.py:
+- [X] T009 [P] Unit tests for the synchronous event dispatcher in backend/tests/unit/common/test_events.py:
   - handlers run in registration order;
   - a handler exception propagates to the caller;
   - there is no global tenant state.
-- [ ] T010 [P] Integration tests in backend/tests/integration/ledger/test_entries_posted_event.py:
+- [X] T010 [P] Integration tests in backend/tests/integration/ledger/test_entries_posted_event.py:
   - `EntriesPosted` is published on post and on reversal, carrying the ledger account ids and entry dates;
   - a failing handler rolls back the posting;
   - nothing is published for drafts.
-- [ ] T011 [P] Integration tests for the ledger port in backend/tests/integration/ledger/test_accounts_port.py:
+- [X] T011 [P] Integration tests for the ledger port in backend/tests/integration/ledger/test_accounts_port.py:
   - `create_backing_account` creates an asset or liability account with `external_ref`;
   - `set_parties` replaces the LedgerAccountParty rows;
   - batched `balances` equals the per-account `account_balance` for every account;
   - `lines_in_range` returns only posted lines.
-- [ ] T012 [P] Unit tests for account-number crypto in backend/tests/unit/accounts/test_number_crypto.py:
+- [X] T012 [P] Unit tests for account-number crypto in backend/tests/unit/accounts/test_number_crypto.py:
   - AES-256-GCM round trip;
   - a ciphertext bound to another tenant or account fails to decrypt;
   - a tampered tag fails;
   - the blind index is stable within a tenant and differs across tenants;
   - `last4` must match the number.
-- [ ] T013 [P] Integration tests in backend/tests/integration/accounts/test_account_schema.py:
+- [X] T013 [P] Integration tests in backend/tests/integration/accounts/test_account_schema.py:
   - RLS on `financial_account`, `credit_card_details` and `custom_institution`;
   - `institution` is read-only to the app role;
   - the check constraint allows exactly one of institution or custom institution, except for cash wallets;
@@ -110,36 +110,36 @@ story depends on this phase.
 
 ### Implementation
 
-- [ ] T014 [P] In `pfm.common`, the shared kernel every module may import (research.md R2, R3):
+- [X] T014 [P] In `pfm.common`, the shared kernel every module may import (research.md R2, R3):
   - implement the synchronous in-transaction domain-event dispatcher (register and publish; handlers registered from `apps.py` composition roots) in backend/pfm/common/events.py;
   - move the largest-remainder allocator from backend/pfm/ledger/domain/allocator.py to backend/pfm/common/allocation.py, leaving `pfm.ledger.domain.allocator` as a re-export so F01 code and backend/tests/unit/ledger/test_allocator.py keep passing unchanged.
-- [ ] T015 Define the `EntriesPosted` event in backend/pfm/ledger/application/events.py. Publish it from `post_draft` in backend/pfm/ledger/application/posting.py, inside the posting transaction, for every post and reversal (research.md R2).
-- [ ] T016 Add the system accounts `SYS-TDS` (asset) and `SYS-FX-RESULT` (equity) in backend/pfm/ledger/domain/system_accounts.py, with a data migration that adds them to existing tenants in backend/pfm/ledger/infrastructure/migrations/0010_f02_system_accounts.py (data-model.md "New system accounts"). Add both accounts to the `is_system` list in specs/001-ledger-core/data-model.md LedgerAccount, so the F01 data model still describes the real schema.
-- [ ] T017 Add the new categories in backend/pfm/ledger/infrastructure/reference/category_template_v2.json: Deposit interest, Unrecorded income, Transfer fees, Premature closure penalty, Currency exchange charges, Unrecorded spending. Add an add-only data migration for existing tenants in backend/pfm/ledger/infrastructure/migrations/0011_category_template_v2.py, and point `bootstrap.py` at v2 (data-model.md "New starter-tree categories"). Note the v2 template in specs/001-ledger-core/data-model.md Category.
-- [ ] T018 Add EntryReference (data-model.md EntryReference.kind, EntryReference.value, EntryReference.source) with tenant_id NOT NULL, an RLS policy, an append-only trigger and the (`tenant_id`, `value`) index. Add EntryLink.unlinks_link_id (data-model.md EntryLink.unlinks_link_id). Both go in backend/pfm/ledger/infrastructure/models.py and backend/pfm/ledger/infrastructure/migrations/0012_entry_references_unlinks.py. Add EntryReference, `EntryLink.unlinks_link_id` and the `EntriesPosted` event to specs/001-ledger-core/data-model.md, so the F01 data model still describes the real schema.
-- [ ] T019 Implement the ledger's public port for F02 in backend/pfm/ledger/application/accounts_port.py (research.md R2):
+- [X] T015 Define the `EntriesPosted` event in backend/pfm/ledger/application/events.py. Publish it from `post_draft` in backend/pfm/ledger/application/posting.py, inside the posting transaction, for every post and reversal (research.md R2).
+- [X] T016 Add the system accounts `SYS-TDS` (asset) and `SYS-FX-RESULT` (equity) in backend/pfm/ledger/domain/system_accounts.py, with a data migration that adds them to existing tenants in backend/pfm/ledger/infrastructure/migrations/0010_f02_system_accounts.py (data-model.md "New system accounts"). Add both accounts to the `is_system` list in specs/001-ledger-core/data-model.md LedgerAccount, so the F01 data model still describes the real schema.
+- [X] T017 Add the new categories in backend/pfm/ledger/infrastructure/reference/category_template_v2.json: Deposit interest, Unrecorded income, Transfer fees, Premature closure penalty, Currency exchange charges, Unrecorded spending. Add an add-only data migration for existing tenants in backend/pfm/ledger/infrastructure/migrations/0011_category_template_v2.py, and point `bootstrap.py` at v2 (data-model.md "New starter-tree categories"). Note the v2 template in specs/001-ledger-core/data-model.md Category.
+- [X] T018 Add EntryReference (data-model.md EntryReference.kind, EntryReference.value, EntryReference.source) with tenant_id NOT NULL, an RLS policy, an append-only trigger and the (`tenant_id`, `value`) index. Add EntryLink.unlinks_link_id (data-model.md EntryLink.unlinks_link_id). Both go in backend/pfm/ledger/infrastructure/models.py and backend/pfm/ledger/infrastructure/migrations/0012_entry_references_unlinks.py. Add EntryReference, `EntryLink.unlinks_link_id` and the `EntriesPosted` event to specs/001-ledger-core/data-model.md, so the F01 data model still describes the real schema.
+- [X] T019 Implement the ledger's public port for F02 in backend/pfm/ledger/application/accounts_port.py (research.md R2):
   - `create_backing_account`
   - `set_parties`
   - `balances(ids, as_of)`, a single grouped aggregate
   - `lines_in_range`
   - `close_account`, `reopen_account`
   - `add_reference`, `references_for`
-- [ ] T020 [P] Extend Person with data-model.md Person.relationship and data-model.md Person.in_household, in backend/pfm/identity/infrastructure/models.py and backend/pfm/identity/infrastructure/migrations/0002_person_f02.py
-- [ ] T021 Implement the people service (list, create, update, deactivate; no delete) in backend/pfm/identity/application/people.py. Implement `GET/POST /people` and `PATCH /people/{personId}` (owner-only writes, idempotent create, audited) in backend/pfm/identity/api/people.py (contracts/openapi.yaml `/people*`; FR-010).
-- [ ] T022 [P] Add the shared Institution reference table (data-model.md Institution.code, Institution.short_name, Institution.kind, Institution.ifsc_prefix, Institution.active, Institution.dataset_version) with SELECT-only privileges for the app role. Seed it from backend/pfm/accounts/infrastructure/reference/institutions_v1.json with a data migration. Add CustomInstitution (data-model.md CustomInstitution.name), tenant-owned with RLS. Files: backend/pfm/accounts/infrastructure/models.py and backend/pfm/accounts/infrastructure/migrations/0002_institutions.py (research.md R14).
-- [ ] T023 Implement account-number encryption in backend/pfm/accounts/infrastructure/crypto.py (research.md R4):
+- [X] T020 [P] Extend Person with data-model.md Person.relationship and data-model.md Person.in_household, in backend/pfm/identity/infrastructure/models.py and backend/pfm/identity/infrastructure/migrations/0002_person_f02.py
+- [X] T021 Implement the people service (list, create, update, deactivate; no delete) in backend/pfm/identity/application/people.py. Implement `GET/POST /people` and `PATCH /people/{personId}` (owner-only writes, idempotent create, audited) in backend/pfm/identity/api/people.py (contracts/openapi.yaml `/people*`; FR-010).
+- [X] T022 [P] Add the shared Institution reference table (data-model.md Institution.code, Institution.short_name, Institution.kind, Institution.ifsc_prefix, Institution.active, Institution.dataset_version) with SELECT-only privileges for the app role. Seed it from backend/pfm/accounts/infrastructure/reference/institutions_v1.json with a data migration. Add CustomInstitution (data-model.md CustomInstitution.name), tenant-owned with RLS. Files: backend/pfm/accounts/infrastructure/models.py and backend/pfm/accounts/infrastructure/migrations/0002_institutions.py (research.md R14).
+- [X] T023 Implement account-number encryption in backend/pfm/accounts/infrastructure/crypto.py (research.md R4):
   - AES-256-GCM with associated data = tenant ‖ account;
   - HMAC-SHA256 blind index;
   - per-tenant data and index keys wrapped by the per-tenant key-encryption key, through the documents module's application key-wrapping function;
   - number normalisation.
-- [ ] T024 Add FinancialAccount and CreditCardDetails, tenant_id NOT NULL with RLS policies, the institution check constraint, the number-fields check constraint (ciphertext, index and key version all null or all set; `last4` set whenever they are) and the (`tenant_id`, `number_index`) index, in backend/pfm/accounts/infrastructure/models.py and backend/pfm/accounts/infrastructure/migrations/0003_financial_accounts.py. Fields:
+- [X] T024 Add FinancialAccount and CreditCardDetails, tenant_id NOT NULL with RLS policies, the institution check constraint, the number-fields check constraint (ciphertext, index and key version all null or all set; `last4` set whenever they are) and the (`tenant_id`, `number_index`) index, in backend/pfm/accounts/infrastructure/models.py and backend/pfm/accounts/infrastructure/migrations/0003_financial_accounts.py. Fields:
   - data-model.md FinancialAccount.type, FinancialAccount.institution_code, FinancialAccount.custom_institution_id, FinancialAccount.nickname, FinancialAccount.currency, FinancialAccount.ledger_account_id
   - data-model.md FinancialAccount.last4, FinancialAccount.number_ciphertext, FinancialAccount.number_index, FinancialAccount.key_version
   - data-model.md FinancialAccount.open_date, FinancialAccount.close_date, FinancialAccount.opening_balance_known, FinancialAccount.state, FinancialAccount.successor_id, FinancialAccount.statements_expected, FinancialAccount.notes
   - data-model.md CreditCardDetails.credit_limit, CreditCardDetails.network
-- [ ] T025 Implement tenant-scoped repositories for institutions and financial accounts in backend/pfm/accounts/infrastructure/repositories.py
-- [ ] T026 Create the accounts API router mounted under `/api/v1` and implement `GET /institutions` (shared plus custom, search by `q` and `kind`) in backend/pfm/accounts/api/urls.py, backend/pfm/accounts/api/institutions.py and backend/config/urls.py (contracts/openapi.yaml `/institutions`)
-- [ ] T027 [P] Frontend: add the Accounts, Coverage, Transfers and People navigation entries using design-system tokens and components (DESIGN_RULES.md) in frontend/src/components/layout/AppShell.tsx
+- [X] T025 Implement tenant-scoped repositories for institutions and financial accounts in backend/pfm/accounts/infrastructure/repositories.py
+- [X] T026 Create the accounts API router mounted under `/api/v1` and implement `GET /institutions` (shared plus custom, search by `q` and `kind`) in backend/pfm/accounts/api/urls.py, backend/pfm/accounts/api/institutions.py and backend/config/urls.py (contracts/openapi.yaml `/institutions`)
+- [X] T027 [P] Frontend: add the Accounts, Coverage, Transfers and People navigation entries using design-system tokens and components (DESIGN_RULES.md) in frontend/src/components/layout/AppShell.tsx
 
 **Checkpoint**: the ledger publishes `EntriesPosted`, the accounts module can create backing ledger
 accounts, people and institutions exist, and account numbers can be stored encrypted.
@@ -160,22 +160,22 @@ owner is 100% responsible for, and check balances, owner shares in both views an
 
 ### Tests for User Story 1
 
-- [ ] T028 [P] [US1] Unit tests for the share domain in backend/tests/unit/accounts/test_shares.py:
+- [X] T028 [P] [US1] Unit tests for the share domain in backend/tests/unit/accounts/test_shares.py:
   - both sums equal 100 exactly, and the error names the missing or excess percentage;
   - responsibility defaults to legal;
   - `shares_on(D)` picks the latest version with `effective_from ≤ D`;
   - `held_by_others` is set when the viewer has no legal share;
   - a person outside the household is excluded from "my" figures.
-- [ ] T029 [P] [US1] Hypothesis property in backend/tests/property/accounts/test_share_allocation.py: for random share sets and balances, the allocated amounts sum exactly to the balance, and each is within one paisa of balance × pct / 100 (SC-006).
-- [ ] T030 [P] [US1] Contract tests for `/financial-accounts` (list, create, get, patch), `/financial-accounts/duplicate-check`, `/financial-accounts/{id}/balance`, `/financial-accounts/{id}/opening-balance`, `/financial-accounts/{id}/holdings`, `/financial-accounts/{id}/reveal-number` and `/people` in backend/tests/contract/test_accounts_us1.py
-- [ ] T031 [P] [US1] Integration tests in backend/tests/integration/accounts/test_us1_register.py:
+- [X] T029 [P] [US1] Hypothesis property in backend/tests/property/accounts/test_share_allocation.py: for random share sets and balances, the allocated amounts sum exactly to the balance, and each is within one paisa of balance × pct / 100 (SC-006).
+- [X] T030 [P] [US1] Contract tests for `/financial-accounts` (list, create, get, patch), `/financial-accounts/duplicate-check`, `/financial-accounts/{id}/balance`, `/financial-accounts/{id}/opening-balance`, `/financial-accounts/{id}/holdings`, `/financial-accounts/{id}/reveal-number` and `/people` in backend/tests/contract/test_accounts_us1.py
+- [X] T031 [P] [US1] Integration tests in backend/tests/integration/accounts/test_us1_register.py:
   - US1 scenarios 1–4;
   - an unknown opening balance shows `balance: null` with status Unknown and is excluded from totals with `incomplete: true`;
   - a credit card shows the amount owed, or the amount owed to the owner when overpaid;
   - the duplicate warning;
   - an effective-dated holder change uses the old shares for past dates;
   - party links follow the current version, and a member sees the account only after becoming a holder.
-- [ ] T032 [P] [US1] Integration tests for the reveal endpoint in backend/tests/integration/accounts/test_reveal_number.py:
+- [X] T032 [P] [US1] Integration tests for the reveal endpoint in backend/tests/integration/accounts/test_reveal_number.py:
   - `401` without a recent re-auth;
   - `403` for a member who is not a legal holder;
   - `200` with `Cache-Control: no-store` and one `account_number.revealed` audit record;
@@ -184,18 +184,18 @@ owner is 100% responsible for, and check balances, owner shares in both views an
 
 ### Implementation for User Story 1
 
-- [ ] T033 [US1] Add HoldingVersion (data-model.md HoldingVersion.effective_from, HoldingVersion.reason) and HoldingShare (data-model.md HoldingShare.person_id, HoldingShare.legal_pct, HoldingShare.responsibility_pct), with tenant_id NOT NULL, RLS, append-only triggers, a unique (`version_id`, `person_id`) constraint and a deferred constraint trigger checking that both sums equal 100. Files: backend/pfm/accounts/infrastructure/models.py and backend/pfm/accounts/infrastructure/migrations/0004_holdings.py.
-- [ ] T034 [P] [US1] Implement the pure share domain in backend/pfm/accounts/domain/shares.py (research.md R3):
+- [X] T033 [US1] Add HoldingVersion (data-model.md HoldingVersion.effective_from, HoldingVersion.reason) and HoldingShare (data-model.md HoldingShare.person_id, HoldingShare.legal_pct, HoldingShare.responsibility_pct), with tenant_id NOT NULL, RLS, append-only triggers, a unique (`version_id`, `person_id`) constraint and a deferred constraint trigger checking that both sums equal 100. Files: backend/pfm/accounts/infrastructure/models.py and backend/pfm/accounts/infrastructure/migrations/0004_holdings.py.
+- [X] T034 [P] [US1] Implement the pure share domain in backend/pfm/accounts/domain/shares.py (research.md R3):
   - share-set validation with a missing or excess message;
   - the responsibility default;
   - version selection by date;
   - allocation using the largest-remainder allocator from `pfm.common.allocation` (moved there in T014). The accounts domain never imports `pfm.ledger.domain`;
   - `held_by_others`.
-- [ ] T035 [US1] Implement `HoldingService` in backend/pfm/accounts/application/holdings.py:
+- [X] T035 [US1] Implement `HoldingService` in backend/pfm/accounts/application/holdings.py:
   - add a version; the first version must start on data-model.md FinancialAccount.open_date;
   - rebuild party links through `accounts_port.set_parties` from the current version;
   - write an audit record with the before and after share sets.
-- [ ] T036 [US1] Implement `AccountRegistrationService` in backend/pfm/accounts/application/registration.py. In one transaction it:
+- [X] T036 [US1] Implement `AccountRegistrationService` in backend/pfm/accounts/application/registration.py. In one transaction it:
   - creates the backing ledger account (liability for cards, asset otherwise);
   - encrypts the number, and accepts `last4` alone when no full number is given;
   - creates a custom institution when needed;
@@ -205,19 +205,19 @@ owner is 100% responsible for, and check balances, owner shares in both views an
   - applies the type default for data-model.md FinancialAccount.statements_expected;
   - adds the `possible_duplicate` warning (research.md R13);
   - writes the audit record.
-- [ ] T037 [US1] Implement `BalanceService` in backend/pfm/accounts/application/balances.py (research.md R12):
+- [X] T037 [US1] Implement `BalanceService` in backend/pfm/accounts/application/balances.py (research.md R12):
   - balance as of a date from `accounts_port.balances`, Unknown when the opening balance is unknown;
   - nature: owned, owed or owed_to_me;
   - the allocation and "my share" for `basis=responsibility|legal`;
   - list totals with `incomplete` and the excluded accounts.
 
   Leave a hook for INR values; T106 fills it.
-- [ ] T038 [US1] Implement `AccountNumberService.reveal()` in backend/pfm/accounts/application/numbers.py:
+- [X] T038 [US1] Implement `AccountNumberService.reveal()` in backend/pfm/accounts/application/numbers.py:
   - owner or a current legal holder only;
   - a per-user hourly rate limit taken from settings;
   - writes the `account_number.revealed` audit record;
   - never logs the number.
-- [ ] T039 [US1] Implement these endpoints with `additionalProperties: false` request validation in backend/pfm/accounts/api/accounts.py and backend/pfm/accounts/api/holdings.py (contracts/openapi.yaml):
+- [X] T039 [US1] Implement these endpoints with `additionalProperties: false` request validation in backend/pfm/accounts/api/accounts.py and backend/pfm/accounts/api/holdings.py (contracts/openapi.yaml):
   - `GET/POST /financial-accounts` (the default list excludes closed and replaced accounts)
   - `GET/PATCH /financial-accounts/{id}`
   - `POST /financial-accounts/duplicate-check`
@@ -225,17 +225,17 @@ owner is 100% responsible for, and check balances, owner shares in both views an
   - `POST /financial-accounts/{id}/opening-balance`
   - `GET/POST /financial-accounts/{id}/holdings`
   - `POST /financial-accounts/{id}/reveal-number`, using `RequiresRecentReauth` and `Cache-Control: no-store`
-- [ ] T040 [P] [US1] Frontend: add two new components and specify every state for each in design-system/components.md (research.md R16; Principle XII):
+- [X] T040 [P] [US1] Frontend: add two new components and specify every state for each in design-system/components.md (research.md R16; Principle XII):
   - `ShareEditor`: person, legal % and responsibility % rows, a live "adds up to 100%" check, and an effective date;
   - `MaskedNumber`: `••1234` with a reveal action that triggers re-auth. It implements every state listed for it in research.md R16, including revealed with a countdown, disabled, rate-limited error and empty.
 
   Files: frontend/src/components/accounts/ShareEditor.tsx and frontend/src/components/accounts/MaskedNumber.tsx.
-- [ ] T041 [US1] Frontend pages, all built from design-system components:
+- [X] T041 [US1] Frontend pages, all built from design-system components:
   - frontend/src/app/accounts/page.tsx: accounts grouped by type, total and "my share", a responsibility/legal toggle, and a "Held in someone else's name" badge with icon and text. Each account is shown with `AccountCard` (frontend/src/components/accounts/AccountCard.tsx), a feature composition of Card, Money, Badge and MaskedNumber (research.md R16);
   - frontend/src/app/accounts/new/page.tsx: three steps (what and where, holders, opening balance or "I don't know"), with a duplicate warning dialog;
   - frontend/src/app/accounts/[id]/page.tsx: balance with a link to its entries, holders over time, and the masked number;
   - frontend/src/app/people/page.tsx.
-- [ ] T042 [P] [US1] Vitest tests for ShareEditor (sum feedback, defaulting responsibility, keyboard use), MaskedNumber (every R16 state), the registration form (an unknown balance shows "Unknown", never ₹0.00), the accounts list and AccountCard (basis toggle, "Held in someone else's name" badge with text, an unknown balance shown as "Unknown") and the people page in frontend/tests/unit/accounts/register.test.tsx and frontend/tests/unit/accounts/people.test.tsx
+- [X] T042 [P] [US1] Vitest tests for ShareEditor (sum feedback, defaulting responsibility, keyboard use), MaskedNumber (every R16 state), the registration form (an unknown balance shows "Unknown", never ₹0.00), the accounts list and AccountCard (basis toggle, "Held in someone else's name" badge with text, an unknown balance shown as "Unknown") and the people page in frontend/tests/unit/accounts/register.test.tsx and frontend/tests/unit/accounts/people.test.tsx
 
 **Checkpoint**: US1 works on its own. Accounts, holders and "my" figures are the MVP.
 
@@ -254,13 +254,13 @@ missing bank fee, and confirm the statement becomes reconciled only at a ₹0.00
 
 ### Tests for User Story 2
 
-- [ ] T043 [P] [US2] Unit tests for the reconciliation rules in backend/tests/unit/accounts/test_reconciliation.py:
+- [X] T043 [P] [US2] Unit tests for the reconciliation rules in backend/tests/unit/accounts/test_reconciliation.py:
   - reconcile preconditions: closing = ledger balance on `period_end` and every in-period line marked;
   - likely causes: unmarked lines, lines near either boundary, an amount equal to the difference;
   - the chain gap and date gap computation;
   - balance sign by account nature.
-- [ ] T044 [P] [US2] Hypothesis property in backend/tests/property/accounts/test_break_detection.py: for random reconciled statements and random postings and reversals, every reconciled statement with `period_end ≥ entry_date` becomes broken and names the causing entry, and no other statement changes state (FR-016, SC-005).
-- [ ] T045 [P] [US2] Contract tests for these endpoints in backend/tests/contract/test_statements_us2.py:
+- [X] T044 [P] [US2] Hypothesis property in backend/tests/property/accounts/test_break_detection.py: for random reconciled statements and random postings and reversals, every reconciled statement with `period_end ≥ entry_date` becomes broken and names the causing entry, and no other statement changes state (FR-016, SC-005).
+- [X] T045 [P] [US2] Contract tests for these endpoints in backend/tests/contract/test_statements_us2.py:
   - `/statements` (list, create)
   - `/statements/{id}`
   - `/statements/{id}/document` (multipart; requires an Idempotency-Key)
@@ -271,7 +271,7 @@ missing bank fee, and confirm the statement becomes reconciled only at a ₹0.00
   - `/statements/{id}/unreconcile`
 
   Assert that `/statements/{id}/reconcile` requires an Idempotency-Key, because with `post_opening_balance` it posts an entry (Principle VIII). A repeat with the same key returns the stored response and posts nothing new.
-- [ ] T046 [P] [US2] Integration tests in backend/tests/integration/accounts/test_us2_reconcile.py:
+- [X] T046 [P] [US2] Integration tests in backend/tests/integration/accounts/test_us2_reconcile.py:
   - US2 scenarios 1–5;
   - a line outside the period is refused (`line_outside_period`), with the entry's date and the statement's period in the message (spec edge case);
   - attaching the statement file stores it through the documents module, sets data-model.md Statement.document_id, de-duplicates a re-upload, and is refused once the statement is reconciled (FR-011);
@@ -280,45 +280,45 @@ missing bank fee, and confirm the statement becomes reconciled only at a ₹0.00
   - cleared entries gain a `Verified` EntryStatus;
   - the first statement with an unknown opening balance posts the opening balance and makes the balance known;
   - a missing entry dated in a locked month is posted in the earliest open month, with the statement as its source.
-- [ ] T047 [P] [US2] Integration tests in backend/tests/integration/accounts/test_statement_overlap.py:
+- [X] T047 [P] [US2] Integration tests in backend/tests/integration/accounts/test_statement_overlap.py:
   - two concurrent overlapping inserts: exactly one succeeds, and the other gets `409 statement_overlap`;
   - `supersedes_id` replaces the old statement atomically;
   - the nightly drift check flags a reconciled statement whose ledger balance changed outside the event path.
 
 ### Implementation for User Story 2
 
-- [ ] T048 [US2] Add these models with tenant_id NOT NULL and RLS on each, in backend/pfm/accounts/infrastructure/models.py and backend/pfm/accounts/infrastructure/migrations/0005_statements.py:
+- [X] T048 [US2] Add these models with tenant_id NOT NULL and RLS on each, in backend/pfm/accounts/infrastructure/models.py and backend/pfm/accounts/infrastructure/migrations/0005_statements.py:
   - Statement (data-model.md Statement.period_start, Statement.period_end, Statement.opening_balance, Statement.closing_balance, Statement.currency, Statement.document_id, Statement.state, Statement.supersedes_id, Statement.chain_gap_amount, Statement.date_gap_days, Statement.source), with the btree_gist exclusion constraint on non-superseded periods;
   - StatementEvent (data-model.md StatementEvent.action, StatementEvent.cause_entry_id, StatementEvent.difference, StatementEvent.reason), append-only;
   - ClearedMark (data-model.md ClearedMark.journal_line_id, ClearedMark.kind, ClearedMark.reason), with the partial unique index on `journal_line_id` among live statements;
   - raw-SQL foreign keys to journal lines, entries and documents.
-- [ ] T049 [P] [US2] Implement the pure reconciliation domain in backend/pfm/accounts/domain/reconciliation.py (research.md R6):
+- [X] T049 [P] [US2] Implement the pure reconciliation domain in backend/pfm/accounts/domain/reconciliation.py (research.md R6):
   - preconditions;
   - the difference;
   - likely-cause ranking;
   - chain and date gap computation;
   - the statement state machine from data-model.md Statement.
-- [ ] T050 [US2] Implement `StatementService` in backend/pfm/accounts/application/statements.py:
+- [X] T050 [US2] Implement `StatementService` in backend/pfm/accounts/application/statements.py:
   - create, with the currency check and chain and date gap flags;
   - map the overlap exclusion violation to `409 statement_overlap`, naming the conflicting statement;
   - supersede in the same transaction;
   - attach the statement file through the documents module's application upload service and set data-model.md Statement.document_id (refused once reconciled);
   - audit every change.
-- [ ] T051 [US2] Implement `ClearingService` in backend/pfm/accounts/application/clearing.py:
+- [X] T051 [US2] Implement `ClearingService` in backend/pfm/accounts/application/clearing.py:
   - mark, explain (reason required) and unmark, up to 500 lines in one transaction;
   - the line must be on the account's ledger account, posted and in the period;
   - unmarking is refused on reconciled statements;
   - one audit record per line.
-- [ ] T052 [US2] Implement `ReconcileService` in backend/pfm/accounts/application/reconcile.py:
+- [X] T052 [US2] Implement `ReconcileService` in backend/pfm/accounts/application/reconcile.py:
   - reconcile, with the optional opening-balance post for the first statement;
   - add `Verified` EntryStatus rows ("statement line") through the ledger application;
   - unreconcile with a reason;
   - `post_missing_entry` through the F01 TransactionService, with `source_type = document` and earliest-open-month dating, then clear the new line;
   - audit every action.
-- [ ] T053 [US2] Implement the `EntriesPosted` handler that flags every affected reconciled statement as `broken` with the causing entry, inside the posting transaction. Write it in backend/pfm/accounts/application/break_detection.py and register it in backend/pfm/accounts/infrastructure/apps.py.
-- [ ] T054 [US2] Implement the nightly Celery beat task that recomputes every reconciled statement's ledger balance and flags drift, in backend/pfm/accounts/infrastructure/tasks.py, registered in backend/config/celery.py.
-- [ ] T055 [US2] Implement the `/statements*` endpoints from contracts/openapi.yaml in backend/pfm/accounts/api/statements.py. `ReconcileRefusal` carries the summary.
-- [ ] T056 [P] [US2] Frontend: the reconcile page and `ReconcilePanel` in frontend/src/app/accounts/[id]/reconcile/[statementId]/page.tsx and frontend/src/components/accounts/ReconcilePanel.tsx:
+- [X] T053 [US2] Implement the `EntriesPosted` handler that flags every affected reconciled statement as `broken` with the causing entry, inside the posting transaction. Write it in backend/pfm/accounts/application/break_detection.py and register it in backend/pfm/accounts/infrastructure/apps.py.
+- [X] T054 [US2] Implement the nightly Celery beat task that recomputes every reconciled statement's ledger balance and flags drift, in backend/pfm/accounts/infrastructure/tasks.py, registered in backend/config/celery.py.
+- [X] T055 [US2] Implement the `/statements*` endpoints from contracts/openapi.yaml in backend/pfm/accounts/api/statements.py. `ReconcileRefusal` carries the summary.
+- [X] T056 [P] [US2] Frontend: the reconcile page and `ReconcilePanel` in frontend/src/app/accounts/[id]/reconcile/[statementId]/page.tsx and frontend/src/components/accounts/ReconcilePanel.tsx:
   - the statement summary and live difference;
   - the period's lines with bulk tick and explain;
   - likely causes;
@@ -327,7 +327,7 @@ missing bank fee, and confirm the statement becomes reconciled only at a ₹0.00
   - broken and chain-gap alerts using the Alert pattern.
 
   Add a statements list and an "Add statement" form on frontend/src/app/accounts/[id]/page.tsx. The form includes an optional statement file upload (PDF or image, up to 25 MB), and a statement's file can also be attached later from the reconcile page.
-- [ ] T057 [P] [US2] Vitest tests for ReconcilePanel (the difference comes from the API with no client-side money arithmetic, bulk tick, and the reconcile button disabled until reconcile is allowed) and for the statement file upload (type and size errors shown as text; upload hidden once reconciled) in frontend/tests/unit/accounts/reconcile.test.tsx
+- [X] T057 [P] [US2] Vitest tests for ReconcilePanel (the difference comes from the API with no client-side money arithmetic, bulk tick, and the reconcile button disabled until reconcile is allowed) and for the statement file upload (type and size errors shown as text; upload hidden once reconciled) in frontend/tests/unit/accounts/reconcile.test.tsx
 
 **Checkpoint**: statements can be reconciled, breaks are flagged in the same transaction as the
 posting, and overlaps are refused.

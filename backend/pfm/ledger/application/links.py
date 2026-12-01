@@ -10,7 +10,7 @@ import uuid
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q, QuerySet
 
 from pfm.audit.application.services import AuditActor, record_audit
 from pfm.common.problems import Conflict, NotVisible, Problem
@@ -28,11 +28,18 @@ def _transit_line(entry: JournalEntry, transit_id: uuid.UUID) -> JournalLine | N
     return JournalLine.objects.filter(entry=entry, ledger_account_id=transit_id).first()
 
 
-def is_linked(entry_id: uuid.UUID) -> bool:
+def current_links(entry_id: uuid.UUID) -> QuerySet[EntryLink]:
+    """Counterpart links on an entry that nobody has undone."""
+    undone = EntryLink.objects.filter(unlinks_link_id=OuterRef("pk"))
     return EntryLink.objects.filter(
         Q(from_entry_id=entry_id) | Q(to_entry_id=entry_id),
         link_type=EntryLink.LinkType.TRANSFER_COUNTERPART,
-    ).exists()
+        unlinks_link__isnull=True,
+    ).filter(~Exists(undone))
+
+
+def is_linked(entry_id: uuid.UUID) -> bool:
+    return current_links(entry_id).exists()
 
 
 def awaiting_counterpart(entry: JournalEntry) -> bool:

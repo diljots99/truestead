@@ -94,11 +94,6 @@ def active_person_name(person_id: uuid.UUID) -> str | None:
     return person.display_name if person else None
 
 
-def list_people() -> list[Person]:
-    """Active people in this household, by name (the person picker for receivables)."""
-    return list(Person.objects.filter(active=True).order_by("display_name"))
-
-
 def all_tenant_ids() -> list[uuid.UUID]:
     """Every household id, for system jobs. A SECURITY DEFINER function lists them past RLS."""
     with connection.cursor() as cursor:

@@ -22,7 +22,9 @@ pytestmark = pytest.mark.django_db
 
 def test_household_creation_bootstraps_system_accounts(household: Any) -> None:
     assert current_tenant().name == "Sample household"
-    assert LedgerAccount.objects.filter(is_system=True).count() == 9
+    assert (
+        LedgerAccount.objects.filter(is_system=True).count() == 11
+    )  # nine from F01 plus F02 SYS-TDS and SYS-FX-RESULT
     actor = actor_for(household["owner"].pk)
     assert actor.is_owner
 

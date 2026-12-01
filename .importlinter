@@ -23,11 +23,13 @@ containers =
     pfm.audit
     pfm.documents
     pfm.ledger
+    pfm.accounts
 exhaustive = False
 ignore_imports =
     pfm.*.infrastructure.apps -> pfm.**
     pfm.*.infrastructure.management.** -> pfm.**
     pfm.*.infrastructure.tasks -> pfm.**
+    pfm.*.infrastructure.migrations.** -> pfm.**
 
 [importlinter:contract:domain-pure]
 name = Domain code never imports Django or DRF
@@ -37,6 +39,7 @@ source_modules =
     pfm.audit.domain
     pfm.documents.domain
     pfm.ledger.domain
+    pfm.accounts.domain
 forbidden_modules =
     django
     rest_framework
@@ -52,4 +55,36 @@ forbidden_modules =
     pfm.identity.api
     pfm.audit.infrastructure
     pfm.audit.api
+allow_indirect_imports = True
+
+[importlinter:contract:accounts-through-application]
+name = Accounts reaches other modules only through their application layer
+type = forbidden
+source_modules =
+    pfm.accounts
+forbidden_modules =
+    pfm.ledger.domain
+    pfm.ledger.infrastructure
+    pfm.ledger.api
+    pfm.identity.domain
+    pfm.identity.infrastructure
+    pfm.identity.api
+    pfm.audit.domain
+    pfm.audit.infrastructure
+    pfm.audit.api
+    pfm.documents.domain
+    pfm.documents.infrastructure
+    pfm.documents.api
+allow_indirect_imports = True
+
+[importlinter:contract:accounts-is-a-leaf]
+name = No other module imports accounts (the ledger publishes events instead)
+type = forbidden
+source_modules =
+    pfm.ledger
+    pfm.identity
+    pfm.documents
+    pfm.audit
+forbidden_modules =
+    pfm.accounts
 allow_indirect_imports = True

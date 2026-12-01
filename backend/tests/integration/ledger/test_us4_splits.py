@@ -280,5 +280,8 @@ def test_people_list_names_active_people_for_receivable_parts(
 ) -> None:
     Person.objects.create(display_name="Asha", kind="other")
     Person.objects.create(display_name="Gone", kind="other", active=False)
-    names = [p["display_name"] for p in owner_client.get("/api/v1/people").json()["results"]]
+    names = [
+        p["display_name"]
+        for p in owner_client.get("/api/v1/people", {"active": "true"}).json()["results"]
+    ]
     assert names == ["Asha", "Owner"]

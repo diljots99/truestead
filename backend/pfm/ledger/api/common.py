@@ -6,49 +6,26 @@ from typing import Any
 
 from rest_framework import serializers
 from rest_framework.pagination import CursorPagination
-from rest_framework.permissions import BasePermission
 
-from pfm.audit.application.services import AuditActor
+from pfm.common.api.household import (
+    IsHouseholdMember,
+    OwnerOnly,
+    audit_actor,
+    request_actor,
+    require_owner,
+)
 from pfm.common.money import Money
-from pfm.common.problems import Problem
-from pfm.common.tenancy import TenantNotSet
-from pfm.identity.application.membership import Actor, Membership, actor_for
 
-
-class OwnerOnly(Problem):
-    status = 403
-    code = "owner_only"
-    title = "Only the household owner can do this"
-
-
-def request_actor(request: Any) -> Actor:
-    cached = getattr(request, "_ts_actor", None)
-    if cached is None:
-        cached = actor_for(request.user.pk)
-        request._ts_actor = cached
-    return cached
-
-
-def audit_actor(request: Any) -> AuditActor:
-    return AuditActor(
-        "user", str(request.user.pk), "api", request.headers.get("X-Request-Id", "")[:64]
-    )
-
-
-def require_owner(request: Any) -> None:
-    if not request_actor(request).is_owner:
-        raise OwnerOnly("Ask the household owner to do this.")
-
-
-class IsHouseholdMember(BasePermission):
-    def has_permission(self, request: Any, view: Any) -> bool:
-        if not (request.user and request.user.is_authenticated):
-            return False
-        try:
-            request_actor(request)
-        except (Membership.DoesNotExist, TenantNotSet):
-            return False  # signed in, but not a member of any household
-        return True
+__all__ = [
+    "CreatedCursorPagination",
+    "IsHouseholdMember",
+    "MoneyField",
+    "OwnerOnly",
+    "audit_actor",
+    "money",
+    "request_actor",
+    "require_owner",
+]
 
 
 class MoneyField(serializers.Field):  # type: ignore[type-arg]

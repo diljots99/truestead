@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "generate:api": "openapi-typescript ../specs/001-ledger-core/contracts/openapi.yaml -o src/lib/api/schema.d.ts",
+    "generate:api": "uv run --project ../backend python ../backend/tools/bundle_openapi.py .openapi-bundle.yaml && openapi-typescript .openapi-bundle.yaml -o src/lib/api/schema.d.ts",
     "format": "prettier --write ."
   },
   "dependencies": {

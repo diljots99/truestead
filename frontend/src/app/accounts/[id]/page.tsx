@@ -2,76 +2,158 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { HoldingsEditor } from "@/components/accounts/HoldingsEditor";
+import { MaskedNumber } from "@/components/accounts/MaskedNumber";
+import { StatementForm } from "@/components/accounts/StatementForm";
 import { OpeningBalanceForm } from "@/components/ledger/OpeningBalanceForm";
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { natureWords, typeLabel } from "@/lib/accounts";
 import { serverApi } from "@/lib/bff";
 import { displayDate, householdToday } from "@/lib/dates";
 
-export const metadata: Metadata = { title: "Account" };
+const STATE_WORDS: Record<string, string> = {
+  open: "Not reconciled",
+  reconciled: "Reconciled",
+  broken: "Needs attention",
+  superseded: "Replaced",
+};
 
-const NATURE_WORDS = { owned: "You have", owed: "You owe" } as const;
+export const metadata: Metadata = { title: "Account" };
 
 async function AccountView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const api = await serverApi();
   const today = householdToday();
-  const [account, balance] = await Promise.all([
-    api.GET("/ledger-accounts/{accountId}", { params: { path: { accountId: id } } }),
-    api.GET("/ledger-accounts/{accountId}/balance", {
-      params: { path: { accountId: id }, query: { as_of: today } },
-    }),
+  const [account, versions, people, statements] = await Promise.all([
+    api.GET("/financial-accounts/{accountId}", { params: { path: { accountId: id } } }),
+    api.GET("/financial-accounts/{accountId}/holdings", { params: { path: { accountId: id } } }),
+    api.GET("/people", { params: { query: { active: true } } }),
+    api.GET("/statements", { params: { query: { account_id: id } } }),
   ]);
-  if (!account.data || !balance.data) {
+  if (!account.data) {
     return (
       <Alert tone="warning" title="Account not found">
         It may belong to someone else in the household.
       </Alert>
     );
   }
-  const entries = balance.data.entries?.results ?? [];
-  const money = account.data.type === "asset" || account.data.type === "liability";
-  const hasOpening = entries.some((e) => e.kind === "opening_balance");
-  const nature = balance.data.nature ?? "owned";
+  const a = account.data;
+  const entries = await api.GET("/entries", { params: { query: { account_id: a.ledger_account_id, to: today } } });
+  const history = versions.data ?? [];
+  const current = a.current_holders;
+  const peopleList = (people.data?.results ?? []).map((p) => ({ id: p.id, display_name: p.display_name }));
+  const canEdit = Boolean(people.data); // the owner can list people; members can too, but writes are refused
   return (
-    <div className="max-w-reading space-y-6">
+    <div className="max-w-reading space-y-8">
       <header className="space-y-1">
-        <h1 className="font-serif text-3xl font-semibold">{account.data.name}</h1>
-        <p className="text-sm text-fg-muted">As of {displayDate(today)}</p>
+        <h1 className="font-serif text-3xl font-semibold">{a.nickname}</h1>
+        <p className="text-fg-secondary">
+          {typeLabel(a.type)}
+          {a.institution ? ` · ${a.institution.name}` : ""} · opened {displayDate(a.open_date)}
+        </p>
       </header>
       <section aria-labelledby="balance-heading" className="space-y-1">
         <h2 id="balance-heading" className="text-lg font-semibold">
-          {NATURE_WORDS[nature]}
+          {natureWords(a.nature)}
         </h2>
         <p className="text-3xl">
-          <Money value={balance.data.balance} />
+          <Money value={a.balance ?? null} />
         </p>
+        {a.balance_status === "Unknown" ? (
+          <p className="text-fg-secondary">The opening balance isn&apos;t known yet, so this shows as Unknown.</p>
+        ) : (
+          <p className="text-fg-secondary">
+            Your share: <Money value={a.my_share ?? null} />
+            {a.my_pct ? ` (${a.my_pct}%)` : ""}
+          </p>
+        )}
+        {a.held_by_others ? <p className="text-sm text-fg-secondary">Held in someone else&apos;s name.</p> : null}
       </section>
-      {money && !hasOpening && entries.length === 0 ? (
+      <section aria-labelledby="number-heading" className="space-y-2">
+        <h2 id="number-heading" className="text-lg font-semibold">
+          Account number
+        </h2>
+        <MaskedNumber accountId={a.id} last4={a.last4} hasFullNumber={Boolean(a.has_full_number)} canReveal />
+      </section>
+      {!a.opening_balance_known ? (
         <section aria-labelledby="opening-heading" className="space-y-3">
           <h2 id="opening-heading" className="text-lg font-semibold">
-            Where did this account start?
+            Set the opening balance
           </h2>
-          <p className="text-fg-secondary">
-            If it already had money in it (or a bill owing) when you began tracking, enter that here so
-            every later balance is right.
-          </p>
-          <OpeningBalanceForm accountId={id} accountType={account.data.type} today={today} />
+          <OpeningBalanceForm accountId={a.id} accountType={a.type === "credit_card" ? "liability" : "asset"} today={today} financial />
         </section>
       ) : null}
+      <section aria-labelledby="holders-heading" className="space-y-3">
+        <h2 id="holders-heading" className="text-lg font-semibold">
+          Who holds it
+        </h2>
+        <ul className="space-y-3">
+          {history.map((v) => (
+            <li key={v.id} className="rounded-card border border-line-subtle p-3">
+              <p className="text-sm text-fg-secondary">
+                From {displayDate(v.effective_from)}
+                {v.reason ? `: ${v.reason}` : ""}
+              </p>
+              <ul className="mt-1 text-sm">
+                {v.shares.map((s) => (
+                  <li key={s.person_id}>
+                    {s.display_name}: {s.legal_pct}% by name, {s.responsibility_pct}% pays
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+        <h3 className="text-base font-semibold">Change who holds it</h3>
+        <HoldingsEditor
+          accountId={a.id}
+          people={peopleList}
+          today={today}
+          initial={(current?.shares ?? []).map((s) => ({
+            personId: s.person_id,
+            legal: s.legal_pct,
+            responsibility: s.responsibility_pct,
+            linked: s.legal_pct === s.responsibility_pct,
+          }))}
+        />
+        {!canEdit ? <p className="text-sm text-fg-muted">Only the owner can change this.</p> : null}
+      </section>
+      <section aria-labelledby="statements-heading" className="space-y-3">
+        <h2 id="statements-heading" className="text-lg font-semibold">
+          Statements
+        </h2>
+        {(statements.data?.results ?? []).length === 0 ? (
+          <p className="text-fg-secondary">No statements added yet.</p>
+        ) : (
+          <ul className="divide-y divide-line-subtle">
+            {(statements.data?.results ?? []).map((st) => (
+              <li key={st.id} className="flex flex-wrap items-center gap-2 py-2">
+                <Link href={`/accounts/${a.id}/statements/${st.id}`} className="underline">
+                  {displayDate(st.period_start)} to {displayDate(st.period_end)}
+                </Link>
+                <span className="text-sm text-fg-secondary">{STATE_WORDS[st.state] ?? st.state}</span>
+                <Money value={st.closing_balance} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <h3 className="text-base font-semibold">Add a statement</h3>
+        <StatementForm accountId={a.id} currency={a.currency} today={today} />
+      </section>
       <section aria-labelledby="entries-heading" className="space-y-2">
         <h2 id="entries-heading" className="text-lg font-semibold">
           Recent entries
         </h2>
-        {entries.length === 0 ? (
+        {(entries.data?.results ?? []).length === 0 ? (
           <p className="text-fg-secondary">Nothing recorded in this account yet.</p>
         ) : (
           <ul className="divide-y divide-line-subtle">
-            {entries.map((e) => (
+            {(entries.data?.results ?? []).slice(0, 20).map((e) => (
               <li key={e.id} className="py-2">
                 <Link href={`/entries/${e.id}`} className="underline">
-                  {e.description || "Entry"}
+                  {e.plain_summary ?? e.description}
                 </Link>
                 <span className="ml-2 text-sm text-fg-muted">{e.date ? displayDate(e.date) : ""}</span>
               </li>

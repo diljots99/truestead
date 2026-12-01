@@ -235,14 +235,22 @@ class EntryLink(TenantOwnedModel):
     from_entry = models.ForeignKey(JournalEntry, on_delete=models.PROTECT, related_name="links_out")
     to_entry = models.ForeignKey(JournalEntry, on_delete=models.PROTECT, related_name="links_in")
     link_type = models.CharField(max_length=24, choices=LinkType.choices)
+    # Set on an "unlink" row: the link it undoes. A link is current when no row unlinks it.
+    unlinks_link = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="unlinked_by"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.CharField(max_length=64)
 
     class Meta:
         db_table = "entry_link"
         constraints = [
+            # Counterpart links can be undone and made again, and an unlink is its own row, so the
+            # uniqueness applies to the other link types and never to unlink rows.
             models.UniqueConstraint(
-                fields=["from_entry", "to_entry", "link_type"], name="entry_link_unique"
+                fields=["from_entry", "to_entry", "link_type"],
+                condition=Q(unlinks_link__isnull=True) & ~Q(link_type="transfer_counterpart"),
+                name="entry_link_unique",
             ),
             models.CheckConstraint(
                 condition=~Q(from_entry=models.F("to_entry")), name="entry_link_not_self"
@@ -397,3 +405,31 @@ class PeriodEvent(TenantOwnedModel):
 
     class Meta:
         db_table = "period_event"
+
+
+class EntryReference(TenantOwnedModel):
+    """A normalised payment reference on an entry (UPI RRN, UTR, ...). Append-only (F02 R2)."""
+
+    class Kind(models.TextChoices):
+        UPI_RRN = "upi_rrn"
+        UTR = "utr"
+        IMPS_REF = "imps_ref"
+        CHEQUE_NO = "cheque_no"
+        OTHER = "other"
+
+    class Source(models.TextChoices):
+        OWNER = "owner"
+        EXTRACTED = "extracted"
+        IMPORT = "import"
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    entry = models.ForeignKey(JournalEntry, on_delete=models.PROTECT, related_name="references")
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    value = models.TextField()  # upper case, no separators
+    source = models.CharField(max_length=10, choices=Source.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.CharField(max_length=64)
+
+    class Meta:
+        db_table = "entry_reference"
+        indexes = [models.Index(fields=["tenant_id", "value"], name="entry_reference_value")]

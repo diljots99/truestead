@@ -43,8 +43,6 @@ def ensure_timezone_data() -> None:
     print(f"Installed time-zone data into {target}", flush=True)
 
 
-
-
 def set_env_values(path: pathlib.Path, values: dict[str, str]) -> None:
     """Set KEY=value lines in a .env file: replace every existing line for the key with one."""
     if not path.exists():

@@ -578,6 +578,63 @@ with the reason.
 - **Accessibility:** a button named "Inferred, view status history"; the Popover is labelled
   "Status history".
 
+### ShareEditor
+- **Purpose:** record who legally holds an account and who bears it, as percentages that must each
+  add up to 100%. New component (F02 research R16): a Table row cannot show a running-sum rule with
+  an inline error.
+- **Anatomy:** a row per person (Select for the person, Input for the legal %, Input for the
+  responsibility %, a "Remove" icon button), "Add a person", a live total line for each column, an
+  effective-date Input, and an optional reason Input.
+- **Rules:**
+  - Percentages are typed as text ("33.333334"); the editor never turns them into floating-point
+    numbers.
+  - Each column shows its total as words and an icon: "Legal shares add up to 100%" with a check, or
+    "Legal shares add up to 90%: add 10%" with a warning. Colour is never the only signal.
+  - Responsibility starts equal to legal and follows it until the person edits it.
+  - A person can appear once.
+
+| State | Treatment |
+|---|---|
+| Default | Rows, totals line for each column, "Add a person" |
+| Hover | Row background `hover`; Remove icon darkens |
+| Focus-visible | Ring on the focused control; focus moves to the new row's person Select when a row is added |
+| Active | Pressed button treatment on Add and Remove |
+| Disabled | Controls disabled with `text.disabled`; totals still shown (the viewer may not change holders) |
+| Loading | Rows replaced by a skeleton of the same height while people load |
+| Error | A total that is not 100% shows the warning text under its column and `aria-invalid` on the inputs; a server refusal appears in an Alert above the rows |
+| Empty | One blank row and the text "Add the first holder" |
+
+- **Accessibility:** every input has a visible label (the person's name or "Person 1 legal %"); the
+  totals line is `role="status"` so a change is announced; Remove is named "Remove Asha".
+
+### MaskedNumber
+- **Purpose:** show an account number as `••1234` and reveal the full number only after the person
+  confirms it is them. New component (F02 research R16): no inventory component holds a secret or
+  ties an action to re-authentication, and FR-035 needs one consistent, testable way to do both.
+- **Anatomy:** the masked text, a "Show full number" button, and when revealed the full number, a
+  "Copy" button and a visible countdown.
+- **Rules:**
+  - The full number is shown for 30 seconds, then masked again; leaving the page masks it.
+  - It is never written to storage, the URL, the page title or logs.
+  - Pressing "Show full number" asks the server; if the person has not confirmed their identity
+    recently, the server says so and the component links to the confirm-it's-you step.
+
+| State | Treatment |
+|---|---|
+| Default (masked) | `••1234` in `font-mono` and a "Show full number" button |
+| Hover | Button hover treatment |
+| Focus-visible | Ring on the button |
+| Active | Pressed button treatment |
+| Disabled | The button is hidden and the reason is given as text ("Only the owner or a legal holder can see the full number") |
+| Loading | Button shows "Checking…" and `aria-busy` |
+| Revealed | The full number, "Hides in 24 seconds" counting down, and Copy; "Copied" confirms |
+| Error | A short message as text: "Confirm it's you to see the number" with a link, or "You have seen the maximum number of account numbers this hour" |
+| Empty | "No number recorded" (never a placeholder number) when only the last four are known, or "Last 4 digits only" |
+
+- **Accessibility:** the countdown is not announced every second; a single `role="status"` message
+  says "Number shown for 30 seconds" and another "Number hidden". The number can be selected and
+  copied with the keyboard.
+
 ### Freshness line
 - **Purpose:** caption text under a figure.
 - **Examples:** "As of 30 Nov 2026 · 2 accounts stale", with an amber warning icon when stale

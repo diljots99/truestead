@@ -152,9 +152,12 @@ not repeated here.
     causing entry.
   - Balances use the account's natural sign: positive means money held for asset accounts and money
     owed for cards. Overdrawn or overpaid balances are negative.
-  - **Overlap** (edge case): an exclusion constraint `EXCLUDE USING gist (tenant_id WITH =,
-    account_id WITH =, daterange(period_start, period_end, '[]') WITH &&) WHERE (state <>
-    'superseded')` (extension `btree_gist`). The API returns `409 statement_overlap` with the
+  - **Overlap** (edge case): a `BEFORE INSERT OR UPDATE` trigger on `statement` takes a
+    per-account advisory lock (`pg_advisory_xact_lock`) and refuses a period that overlaps another
+    non-superseded statement of the same account, so concurrent inserts serialise and exactly one
+    succeeds. (The first plan used an exclusion constraint with `btree_gist`; the local no-Docker
+    PostgreSQL does not ship that extension, and the trigger gives the same guarantee everywhere.)
+    The API returns `409 statement_overlap` with the
     conflicting statement. The owner resolves it by creating the new statement with
     `supersedes_id`, which supersedes the old one in the same transaction.
   - **Chain check (FR-014)**: if a previous statement exists, opening ≠ its closing produces a
