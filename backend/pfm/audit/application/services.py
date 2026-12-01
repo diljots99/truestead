@@ -17,6 +17,8 @@ from pfm.common.tenancy import current_tenant_id
 GENESIS = "0" * 64
 _LONG_DIGITS = re.compile(r"\d{6,}")
 _PAN = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b")
+# Record ids are UUIDs, not personal identifiers: their digit runs must survive masking.
+_UUID = re.compile(r"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})")
 MASKED_KEYS = {"account_number", "pan", "phone", "card_number", "policy_number"}
 
 
@@ -38,9 +40,15 @@ def mask(value: Any) -> Any:
     if isinstance(value, list):
         return [mask(v) for v in value]
     if isinstance(value, str):
-        value = _PAN.sub("*****####*", value)
-        return _LONG_DIGITS.sub(lambda m: "*" * (len(m.group()) - 4) + m.group()[-4:], value)
+        return "".join(
+            part if i % 2 else _mask_text(part) for i, part in enumerate(_UUID.split(value))
+        )
     return value
+
+
+def _mask_text(value: str) -> str:
+    value = _PAN.sub("*****####*", value)
+    return _LONG_DIGITS.sub(lambda m: "*" * (len(m.group()) - 4) + m.group()[-4:], value)
 
 
 def canonical(record: dict[str, Any]) -> str:
@@ -123,3 +131,15 @@ def history(object_type: str, object_id: Any) -> list[AuditRecord]:
             "sequence"
         )
     )
+
+
+def history_for(
+    objects: dict[str, list[str]], after: int = 0, limit: int = 100
+) -> list[AuditRecord]:
+    """Records for several objects at once ({object_type: [ids]}), oldest first, from `after`."""
+    from django.db.models import Q
+
+    match = Q(pk__in=[])
+    for object_type, ids in objects.items():
+        match |= Q(object_type=object_type, object_id__in=ids)
+    return list(AuditRecord.objects.filter(match, sequence__gt=after).order_by("sequence")[:limit])

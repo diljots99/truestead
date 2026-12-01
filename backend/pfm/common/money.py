@@ -7,6 +7,8 @@ from decimal import Decimal, InvalidOperation
 
 from pfm.common.decimal_context import money_context, round_half_up, scale_for
 
+CURRENCY_SYMBOLS = {"INR": "₹", "USD": "$", "EUR": "€", "GBP": "£"}
+
 
 class MoneyError(ValueError):
     """Base class for money validation errors."""
@@ -97,6 +99,22 @@ class Money:
     def as_string(self) -> str:
         """Decimal string at the currency's scale, as the API serialises it."""
         return str(round_half_up(self.amount, scale_for(self.currency)))
+
+    def display(self) -> str:
+        """Plain-language form for summaries: "₹1,23,450.00", Indian grouping, true minus sign."""
+        text = self.as_string()
+        negative = text.startswith("-")
+        whole, _, fraction = text.lstrip("-").partition(".")
+        if len(whole) > 3:
+            head, tail = whole[:-3], whole[-3:]
+            groups: list[str] = []
+            while len(head) > 2:
+                groups.insert(0, head[-2:])
+                head = head[:-2]
+            whole = ",".join([head, *groups, tail]) if head else ",".join([*groups, tail])
+        symbol = CURRENCY_SYMBOLS.get(self.currency, f"{self.currency} ")
+        sign = "−" if negative else ""  # noqa: RUF001 (true minus sign, U+2212)
+        return f"{sign}{symbol}{whole}{'.' + fraction if fraction else ''}"
 
     @classmethod
     def zero(cls, currency: str = "INR") -> Money:

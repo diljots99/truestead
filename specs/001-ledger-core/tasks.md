@@ -43,8 +43,8 @@ Web application layout from plan.md: `backend/pfm/<module>/{domain,application,i
 - [X] T004 [P] Write import-linter contracts (layers point inward; other modules import only `pfm.<module>.application`; `domain` never imports Django) in .importlinter (research.md R2)
 - [X] T005 [P] Create docker-compose.yml with postgres:17, redis:7, minio, api, worker and web services, plus .env.example with every required variable and no secret values
 - [X] T006 Create the Django project (env-driven settings, URLs under `/api/v1`, Celery app, drf-spectacular, allauth) in backend/config/settings.py, backend/config/urls.py, backend/config/celery.py
-- [ ] T007 [P] Initialise the Next.js 16 app with pnpm, TypeScript strict, ESLint and Prettier, Vitest (100% thresholds; generated client excluded) and Playwright in frontend/package.json, frontend/tsconfig.json, frontend/vitest.config.ts, frontend/playwright.config.ts
-- [ ] T008 [P] Add an ESLint rule forbidding arithmetic operators on `MoneyString` values in frontend/eslint.config.mjs (research.md R5)
+- [X] T007 [P] Initialise the Next.js 16 app with pnpm, TypeScript strict, ESLint and Prettier, Vitest (100% thresholds; generated client excluded) and Playwright in frontend/package.json, frontend/tsconfig.json, frontend/vitest.config.ts, frontend/playwright.config.ts
+- [X] T008 [P] Add an ESLint rule forbidding arithmetic operators on `MoneyString` values in frontend/eslint.config.mjs (research.md R5)
 - [X] T009 [P] Add a custom check that fails when any model declares `FloatField` or `float` money annotations in backend/tools/check_no_float_money.py
 - [X] T010 Create the CI workflow (ruff, mypy, tsc, eslint, all tests, both coverage gates, import-linter, OpenAPI diff against specs/001-ledger-core/contracts/openapi.yaml, migration reversibility, no-float check, dependency and secret scanning, and a nightly mutation-testing job with mutmut over backend/pfm/ledger/domain and backend/pfm/common/money.py) in .github/workflows/ci.yml
 - [X] T011 [P] Add the Testcontainers PostgreSQL 17 session fixture and the Django test database settings in backend/tests/conftest.py
@@ -88,7 +88,7 @@ checks, API conventions and the frontend shell. Every user story depends on this
 - [X] T034 Seed system ledger accounts (Opening balance equity, Currency exchange, Transfer in transit, Uncategorised income/expense, Receivables from persons, Payables to persons) per tenant in backend/pfm/ledger/infrastructure/migrations/0003_system_accounts.py and backend/pfm/ledger/application/bootstrap.py
 - [X] T035 Implement the ledger-accounts API (list, create owner-only, get, patch rename/close/reopen; delete not offered and refused when lines exist per data-model.md LedgerAccount.state) and the account balance endpoint in backend/pfm/ledger/api/accounts.py (contracts/openapi.yaml `/ledger-accounts*`)
 - [X] T036 [P] Implement the `seed_dev_household` management command (owner, one member, test credentials written to the untracked .env.dev-users, HDFC Savings and ICICI Card accounts) in backend/pfm/identity/infrastructure/management/commands/seed_dev_household.py
-- [ ] T037 [P] Frontend shell: generate the API client (`pnpm generate:api` from contracts/openapi.yaml), BFF fetch wrapper forwarding the session cookie, sign-in and MFA pages, money display component using decimal.js, in frontend/src/lib/api/, frontend/src/lib/bff.ts, frontend/src/app/(auth)/, frontend/src/components/Money.tsx
+- [X] T037 [P] Frontend shell: generate the API client (`pnpm generate:api` from contracts/openapi.yaml), BFF fetch wrapper forwarding the session cookie, sign-in and MFA pages, money display component using decimal.js, in frontend/src/lib/api/, frontend/src/lib/bff.ts, frontend/src/app/(auth)/, frontend/src/components/Money.tsx
 - [X] T038 [P] Contract-test harness running schemathesis against the live schema and checking it matches specs/001-ledger-core/contracts/openapi.yaml, plus a check that no operation initiates a payment or money movement and no payment-provider client is a dependency (FR-041), in backend/tests/contract/test_schema.py
 
 **Checkpoint**: foundation ready. Ledger invariants hold in the database, tenancy and audit work, and
@@ -106,20 +106,20 @@ balance ₹9,550.00 before the income, Groceries ₹450.00, trial balance 0.00 (
 
 ### Tests for User Story 1
 
-- [ ] T039 [P] [US1] Contract tests for `POST /transactions` (income, expense), `POST /entries` (manual draft, post, and an unbalanced draft refused with `unbalanced_entry`), `GET /entries/{id}`, `GET /reports/trial-balance`, `GET /reports/category-totals` in backend/tests/contract/test_transactions_us1.py
-- [ ] T040 [P] [US1] Integration test for US1 scenarios 1–4 (balance, unbalanced draft refused with the ₹100.00 explanation, plain view plus lines, Uncategorised included in totals) in backend/tests/integration/ledger/test_us1_record.py
-- [ ] T041 [P] [US1] Integration test that balance and report queries ignore EntryStatus (Inferred counts in full, FR-013a) in backend/tests/integration/ledger/test_status_counts_in_full.py
+- [X] T039 [P] [US1] Contract tests for `POST /transactions` (income, expense), `POST /entries` (manual draft, post, and an unbalanced draft refused with `unbalanced_entry`), `GET /entries/{id}`, `GET /reports/trial-balance`, `GET /reports/category-totals` in backend/tests/contract/test_transactions_us1.py
+- [X] T040 [P] [US1] Integration test for US1 scenarios 1–4 (balance, unbalanced draft refused with the ₹100.00 explanation, plain view plus lines, Uncategorised included in totals) in backend/tests/integration/ledger/test_us1_record.py
+- [X] T041 [P] [US1] Integration test that balance and report queries ignore EntryStatus (Inferred counts in full, FR-013a) in backend/tests/integration/ledger/test_status_counts_in_full.py
 
 ### Implementation for User Story 1
 
-- [ ] T042 [P] [US1] Add Category (data-model.md Category.name, Category.parent_id, Category.kind, Category.is_uncategorised, Category.active, Category.template_ref) and CategoryTag (data-model.md CategoryTag.tenant_id, CategoryTag.line_id, CategoryTag.version, CategoryTag.category_id, CategoryTag.source, CategoryTag.rule_id, CategoryTag.confidence) models and migration, with tenant_id NOT NULL and an RLS policy and an append-only trigger on CategoryTag, in backend/pfm/ledger/infrastructure/models.py and backend/pfm/ledger/infrastructure/migrations/0004_categories.py
-- [ ] T043 [P] [US1] Add the shared, versioned India starter category tree as reference data and copy it per tenant in backend/pfm/ledger/infrastructure/reference/category_template_v1.json and backend/pfm/ledger/application/bootstrap.py (FR-015)
-- [ ] T044 [US1] Implement the Income and Expense posting templates (with optional category tag; missing category reports as Uncategorised) in backend/pfm/ledger/domain/templates.py
-- [ ] T045 [US1] Implement `TransactionService.record()` for income and expense, draft or post, with idempotency and plain-language summary, and `JournalService.record()` for a manual balanced-lines entry (draft or post; refused with the difference when unbalanced) in backend/pfm/ledger/application/transactions.py and backend/pfm/ledger/application/journal.py
-- [ ] T046 [US1] Implement balance, trial-balance and category-totals queries (indexed aggregate on posted lines; current tag version; Uncategorised included) in backend/pfm/ledger/application/queries.py (research.md R14)
-- [ ] T047 [US1] Implement `POST /transactions` (income/expense), `POST /entries` (manual journal, draft or post), `GET/PATCH/DELETE /entries/{id}` (drafts only; posted → 409), `POST /entries/{id}/post`, `GET /entries`, `GET /reports/trial-balance`, `GET /reports/category-totals`, `GET/POST/PATCH /categories` in backend/pfm/ledger/api/entries.py, backend/pfm/ledger/api/reports.py, backend/pfm/ledger/api/categories.py
-- [ ] T048 [P] [US1] Frontend: record income/expense form, entry detail with plain view and one-click journal lines, trial balance page, uncategorised review list in frontend/src/app/record/page.tsx, frontend/src/app/entries/[id]/page.tsx, frontend/src/app/trial-balance/page.tsx, frontend/src/app/review/page.tsx
-- [ ] T049 [P] [US1] Vitest component tests for the record form (decimal input validation, unbalanced message) and entry view in frontend/tests/unit/record.test.tsx
+- [X] T042 [P] [US1] Add Category (data-model.md Category.name, Category.parent_id, Category.kind, Category.is_uncategorised, Category.active, Category.template_ref) and CategoryTag (data-model.md CategoryTag.tenant_id, CategoryTag.line_id, CategoryTag.version, CategoryTag.category_id, CategoryTag.source, CategoryTag.rule_id, CategoryTag.confidence) models and migration, with tenant_id NOT NULL and an RLS policy and an append-only trigger on CategoryTag, in backend/pfm/ledger/infrastructure/models.py and backend/pfm/ledger/infrastructure/migrations/0004_categories.py
+- [X] T043 [P] [US1] Add the shared, versioned India starter category tree as reference data and copy it per tenant in backend/pfm/ledger/infrastructure/reference/category_template_v1.json and backend/pfm/ledger/application/bootstrap.py (FR-015)
+- [X] T044 [US1] Implement the Income and Expense posting templates (with optional category tag; missing category reports as Uncategorised) in backend/pfm/ledger/domain/templates.py
+- [X] T045 [US1] Implement `TransactionService.record()` for income and expense, draft or post, with idempotency and plain-language summary, and `JournalService.record()` for a manual balanced-lines entry (draft or post; refused with the difference when unbalanced) in backend/pfm/ledger/application/transactions.py and backend/pfm/ledger/application/journal.py
+- [X] T046 [US1] Implement balance, trial-balance and category-totals queries (indexed aggregate on posted lines; current tag version; Uncategorised included) in backend/pfm/ledger/application/queries.py (research.md R14)
+- [X] T047 [US1] Implement `POST /transactions` (income/expense), `POST /entries` (manual journal, draft or post), `GET/PATCH/DELETE /entries/{id}` (drafts only; posted → 409), `POST /entries/{id}/post`, `GET /entries`, `GET /reports/trial-balance`, `GET /reports/category-totals`, `GET/POST/PATCH /categories` in backend/pfm/ledger/api/entries.py, backend/pfm/ledger/api/reports.py, backend/pfm/ledger/api/categories.py
+- [X] T048 [P] [US1] Frontend: record income/expense form, entry detail with plain view and one-click journal lines, trial balance page, uncategorised review list in frontend/src/app/record/page.tsx, frontend/src/app/entries/[id]/page.tsx, frontend/src/app/trial-balance/page.tsx, frontend/src/app/review/page.tsx
+- [X] T049 [P] [US1] Vitest component tests for the record form (decimal input validation, unbalanced message) and entry view in frontend/tests/unit/record.test.tsx
 
 **Checkpoint**: US1 works on its own. This is the MVP.
 
@@ -136,17 +136,17 @@ only ₹540.00 counts, and the audit history shows who and why; a direct SQL edi
 
 ### Tests for User Story 2
 
-- [ ] T050 [P] [US2] Contract tests for `POST /entries/{id}/corrections`, `POST /category-tags`, `GET /entries/{id}/audit` in backend/tests/contract/test_corrections_us2.py
-- [ ] T051 [P] [US2] Integration tests for US2 scenarios 1–4, reversing a reversal, and concurrent corrections (exactly one succeeds; the other gets 409 already_corrected) in backend/tests/integration/ledger/test_us2_corrections.py
-- [ ] T052 [P] [US2] Integration test for bulk recategorisation of 100 lines in one request, all-or-nothing, one audit record per line, and a single categorisation completing in under 3 seconds (SC-005) in backend/tests/integration/ledger/test_bulk_tags.py
+- [X] T050 [P] [US2] Contract tests for `POST /entries/{id}/corrections`, `POST /category-tags`, `GET /entries/{id}/audit` in backend/tests/contract/test_corrections_us2.py
+- [X] T051 [P] [US2] Integration tests for US2 scenarios 1–4, reversing a reversal, and concurrent corrections (exactly one succeeds; the other gets 409 already_corrected) in backend/tests/integration/ledger/test_us2_corrections.py
+- [X] T052 [P] [US2] Integration test for bulk recategorisation of 100 lines in one request, all-or-nothing, one audit record per line, and a single categorisation completing in under 3 seconds (SC-005) in backend/tests/integration/ledger/test_bulk_tags.py
 
 ### Implementation for User Story 2
 
-- [ ] T053 [US2] Implement the Reversal template and `CorrectionService` (row lock on the original, reversal, optional replacement, shared data-model.md JournalEntry.correction_group_id, reason required) in backend/pfm/ledger/application/corrections.py
-- [ ] T054 [US2] Implement `CategoryTagService` (new version per line, kind check against the line's account type, refused for lines in locked periods, bulk up to 500 items in one transaction) in backend/pfm/ledger/application/categorisation.py (data-model.md CategoryTag.version, CategoryTag.source)
-- [ ] T055 [US2] Implement the Reclassification template and service (moves between account types only; status `Derived`, linked via EntryLink) and the EntryLink model (data-model.md EntryLink.link_type), with tenant_id NOT NULL and an RLS policy and an append-only trigger, in backend/pfm/ledger/application/reclassification.py and backend/pfm/ledger/infrastructure/migrations/0005_entry_links.py
-- [ ] T056 [US2] Implement `POST /entries/{id}/corrections`, `POST /entries/{id}/reclassifications`, `POST /category-tags`, `GET /entries/{id}/audit` in backend/pfm/ledger/api/corrections.py and backend/pfm/ledger/api/categories.py
-- [ ] T057 [P] [US2] Frontend: correct-entry flow showing the original, reversal and replacement; tag history; bulk categorise on the review list in frontend/src/app/entries/[id]/correct/page.tsx and frontend/src/app/review/page.tsx
+- [X] T053 [US2] Implement the Reversal template and `CorrectionService` (row lock on the original, reversal, optional replacement, shared data-model.md JournalEntry.correction_group_id, reason required) in backend/pfm/ledger/application/corrections.py
+- [X] T054 [US2] Implement `CategoryTagService` (new version per line, kind check against the line's account type, refused for lines in locked periods, bulk up to 500 items in one transaction) in backend/pfm/ledger/application/categorisation.py (data-model.md CategoryTag.version, CategoryTag.source)
+- [X] T055 [US2] Implement the Reclassification template and service (moves between account types only; status `Derived`, linked via EntryLink) and the EntryLink model (data-model.md EntryLink.link_type), with tenant_id NOT NULL and an RLS policy and an append-only trigger, in backend/pfm/ledger/application/reclassification.py and backend/pfm/ledger/infrastructure/migrations/0005_entry_links.py
+- [X] T056 [US2] Implement `POST /entries/{id}/corrections`, `POST /entries/{id}/reclassifications`, `POST /category-tags`, `GET /entries/{id}/audit` in backend/pfm/ledger/api/corrections.py and backend/pfm/ledger/api/categories.py
+- [X] T057 [P] [US2] Frontend: correct-entry flow showing the original, reversal and replacement; tag history; bulk categorise on the review list in frontend/src/app/entries/[id]/correct/page.tsx and frontend/src/app/review/page.tsx
 
 **Checkpoint**: US1 and US2 work independently.
 

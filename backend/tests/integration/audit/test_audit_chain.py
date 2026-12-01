@@ -84,8 +84,10 @@ def test_identifiers_are_masked() -> None:
             "note": "card 4111111111111111 PAN ABCDE1234F",
             "items": ["acct 998877665544"],
             "n": 5,
+            "entry": "reversal of 01a23067-ebb1-7982-842a-142300a88193",
         }
     )
+    assert masked["entry"] == "reversal of 01a23067-ebb1-7982-842a-142300a88193"
     assert masked["account_number"] == "***"
     assert "1111111111111111" not in masked["note"] and masked["note"].endswith("*****####*")
     assert masked["items"] == ["acct ********5544"]

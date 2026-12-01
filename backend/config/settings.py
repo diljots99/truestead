@@ -32,8 +32,12 @@ def database_from_url(url: str) -> dict[str, object]:
     }
 
 
-DEBUG = env_bool("DJANGO_DEBUG", False)
+DEBUG = env_bool("DJANGO_DEBUG", True)
 SECRET_KEY = env("DJANGO_SECRET_KEY", "insecure-dev-only-key" if DEBUG else None)
+# The Next.js app (same-site BFF) posts forms through its rewrites.
+CSRF_TRUSTED_ORIGINS = [
+    o for o in env("CSRF_TRUSTED_ORIGINS", "http://localhost:3000").split(",") if o
+]
 ALLOWED_HOSTS = [h for h in env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
 
 INSTALLED_APPS = [
@@ -82,11 +86,7 @@ TEMPLATES = [
     }
 ]
 
-DATABASES = {
-    "default": database_from_url(
-        env("DATABASE_URL", "postgresql://postgres@127.0.0.1:5432/truestead")
-    )
-}
+DATABASES = {"default": database_from_url(env("DATABASE_URL", "sqlite:///db.sqlite3"))}
 # Role the application runs as at request time. It has no DELETE on ledger tables and no
 # UPDATE/DELETE on append-only tables (research R4, R8). Migrations run as the owner role.
 APP_DB_ROLE = env("APP_DB_ROLE", "pfm_app")
@@ -96,6 +96,7 @@ AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
+LOGIN_REDIRECT_URL = "/"  # the Next.js app home, not allauth's /accounts/profile/
 ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"

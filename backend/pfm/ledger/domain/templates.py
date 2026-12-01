@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pfm.common.money import Money
-from pfm.ledger.domain.entries import Line, Side
+from pfm.ledger.domain.entries import Line, Side, reversal_lines
 
 
 @dataclass(frozen=True)
@@ -90,4 +90,22 @@ def income(
     return (
         _line(received_into, Side.DEBIT, amount),
         _line(income_account, Side.CREDIT, amount, category_id=category_id, memo=memo),
+    )
+
+
+@template("reversal")
+def reversal(*, lines: tuple[Line, ...]) -> tuple[Line, ...]:
+    """Every original line with its side flipped (FR-007)."""
+    return reversal_lines(lines)
+
+
+@template("reclassification")
+def reclassification(*, line: Line, to_account: AccountRef) -> tuple[Line, ...]:
+    """The old account takes the opposite side; the new account takes the original side."""
+    if to_account.currency != line.account_currency:
+        raise ValueError("The new account must use the line's currency")
+    flip = Side.CREDIT if line.side is Side.DEBIT else Side.DEBIT
+    return (
+        _line(AccountRef(line.account_id, line.account_currency, ""), flip, line.amount),
+        _line(to_account, line.side, line.amount),
     )

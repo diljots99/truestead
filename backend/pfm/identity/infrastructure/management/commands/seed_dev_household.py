@@ -10,6 +10,7 @@ import secrets
 from pathlib import Path
 from typing import Any
 
+from allauth.account.models import EmailAddress
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
@@ -34,6 +35,8 @@ class Command(BaseCommand):
         owner_pw, member_pw = secrets.token_urlsafe(16), secrets.token_urlsafe(16)
         owner = users.create_user(username=OWNER_EMAIL, email=OWNER_EMAIL, password=owner_pw)
         member = users.create_user(username=MEMBER_EMAIL, email=MEMBER_EMAIL, password=member_pw)
+        for user in (owner, member):  # test accounts: skip the email verification step
+            EmailAddress.objects.create(user=user, email=user.email, verified=True, primary=True)
         tenant = create_household("Sample household", owner, "Sample owner")
         with tenant_context(tenant.id):
             membership = add_member(member, "Sample member")

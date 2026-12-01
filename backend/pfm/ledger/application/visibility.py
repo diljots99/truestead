@@ -41,6 +41,12 @@ def can_see(actor: Actor, account_id: uuid.UUID) -> bool:
     return visible is None or account_id in visible
 
 
+def can_use(actor: Actor, account_id: uuid.UUID, is_system: bool) -> bool:
+    """Members may record against system accounts (household income and expenses, opening
+    equity, transfer in transit): they are bookkeeping accounts, not anyone's money."""
+    return is_system or can_see(actor, account_id)
+
+
 def can_see_entry(actor: Actor, account_ids: set[uuid.UUID]) -> bool:
     """An entry is visible if the caller can see at least one of its accounts."""
     visible = _visibility.visible_ids(actor)

@@ -77,3 +77,12 @@ _household_created_hooks: list[Any] = []
 def on_household_created(hook: Any) -> None:
     """Other modules register bootstrap work (system accounts, categories) without import cycles."""
     _household_created_hooks.append(hook)
+
+
+def member_names(user_ids: list[str]) -> dict[str, str]:
+    """Display names for audit history, keyed by the user id as the audit log stores it."""
+    ids = [int(u) for u in user_ids if u.isdigit()]
+    return {
+        str(m.user_id): m.person.display_name
+        for m in Membership.objects.filter(user_id__in=ids).select_related("person")
+    }

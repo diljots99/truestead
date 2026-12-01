@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass
 
 from django.db import DatabaseError, transaction
@@ -47,6 +48,13 @@ class PostingContext:
     source_type: str = JournalEntry.SourceType.OWNER_ENTRY
     status: str = EntryStatus.Status.INFERRED
     status_reason: str = "owner entry"
+    correction_group_id: uuid.UUID | None = None  # set on a correction's replacement
+
+
+def _entry_fields(ctx: PostingContext, extra: dict[str, object]) -> dict[str, object]:
+    if ctx.correction_group_id is not None:
+        extra.setdefault("correction_group_id", ctx.correction_group_id)
+    return extra
 
 
 def validate(draft: EntryDraft) -> None:
@@ -74,7 +82,7 @@ def save_draft(draft: EntryDraft, ctx: PostingContext, **extra: object) -> Journ
         created_by=ctx.actor.actor_id,
         source_type=ctx.source_type,
         source_ref=source_ref_for(ctx),
-        **extra,
+        **_entry_fields(ctx, extra),
     )
     record_audit(
         ctx.actor,
@@ -118,6 +126,6 @@ def post(draft: EntryDraft, ctx: PostingContext, **extra: object) -> JournalEntr
         created_by=ctx.actor.actor_id,
         source_type=ctx.source_type,
         source_ref=source_ref_for(ctx),
-        **extra,
+        **_entry_fields(ctx, extra),
     )
     return post_draft(entry, draft, ctx)
