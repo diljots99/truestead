@@ -74,7 +74,7 @@
   --color-grid: var(--ts-color-data-grid);
   --color-axis: var(--ts-color-data-axis);
   --font-sans: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Gurmukhi", system-ui, sans-serif;
-  --font-serif: "Source Serif 4", Georgia, serif;
+  --font-serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --radius-control: var(--ts-radius-control);
   --radius-card: var(--ts-radius-card);
@@ -83,6 +83,8 @@
   --shadow-card: var(--ts-elevation-card);
   --shadow-popover: var(--ts-elevation-popover);
   --shadow-dialog: var(--ts-elevation-dialog);
+  --container-content: var(--ts-size-content-max); --container-reading: var(--ts-size-reading-max);
+  --spacing-sidebar: var(--ts-size-sidebar); --spacing-topbar: var(--ts-size-topbar);
   --ease-standard: var(--ts-motion-easing-standard);
   --ease-enter: var(--ts-motion-easing-enter);
   --ease-exit: var(--ts-motion-easing-exit);
