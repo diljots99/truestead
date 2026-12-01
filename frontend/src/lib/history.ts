@@ -27,6 +27,8 @@ export function describe(row: AuditRow, categoryName: (id: string) => string | u
       return `Reversed it${reason}`;
     case "reclassify":
       return `Moved the amount to another account${reason}`;
+    case "link_counterpart":
+      return "Linked the two sides of this transfer";
     case "create_link":
       return "Linked it to the entry it replaces";
     default:

@@ -51,3 +51,29 @@ export function parseAmountInput(input: string): string | null {
   if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
   return new Decimal(cleaned).toFixed(2);
 }
+
+/**
+ * How much of `total` is not yet placed in a part, as an exact decimal string ("200.00", or
+ * "-10.00" when the parts are over). Blank or unreadable parts count as nothing. This only guides
+ * the form: the server refuses an unbalanced split and its answer is final.
+ */
+export function unplaced(total: string, parts: string[]): string {
+  const placed = parts.reduce((sum, text) => sum.plus(parseAmountInput(text) ?? "0"), new Decimal(0));
+  return new Decimal(total).minus(placed).toFixed(2);
+}
+
+export interface JournalRow {
+  debit: string;
+  credit: string;
+}
+
+/**
+ * Debits minus credits across typed journal rows, as an exact decimal string ("0.00" when they
+ * match). Blank or unreadable cells count as nothing. The server makes the final check.
+ */
+export function journalDifference(rows: JournalRow[]): string {
+  const sum = (cells: string[]) => cells.reduce((acc, text) => acc.plus(parseAmountInput(text) ?? "0"), new Decimal(0));
+  return sum(rows.map((r) => r.debit))
+    .minus(sum(rows.map((r) => r.credit)))
+    .toFixed(2);
+}

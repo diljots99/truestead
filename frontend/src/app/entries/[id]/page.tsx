@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { Attachments, NoteEditor } from "@/components/Attachments";
+import { AwaitingCounterpartBadge } from "@/components/ledger/EntryBadges";
 import { FactStatusBadge } from "@/components/ledger/FactStatusBadge";
 import { Recategorise } from "@/components/ledger/Recategorise";
 import { Money } from "@/components/Money";
@@ -47,6 +49,7 @@ async function EntryView({ params }: { params: Promise<{ id: string }> }) {
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <FactStatusBadge status={entry.state === "draft" ? null : entry.status} />
+          <AwaitingCounterpartBadge awaiting={entry.awaiting_counterpart} />
           <span className="text-sm text-fg-muted">{entry.date ? displayDate(entry.date) : ""}</span>
         </div>
         <h1 className="font-serif text-3xl font-semibold">{entry.plain_summary}</h1>
@@ -101,6 +104,24 @@ async function EntryView({ params }: { params: Promise<{ id: string }> }) {
             />
           ))
         : null}
+      <NoteEditor entryId={id} note={entry.note} />
+      <Attachments entryId={id} attachments={entry.attachments ?? []} />
+      {(entry.status_history ?? []).length > 1 ? (
+        <section aria-labelledby="status-heading" className="space-y-2">
+          <h2 id="status-heading" className="text-lg font-semibold">
+            How sure we are
+          </h2>
+          <ol className="space-y-1 text-sm">
+            {(entry.status_history ?? []).map((row) => (
+              <li key={`${row.status}-${row.recorded_at}`} className="flex flex-wrap items-center gap-2">
+                <FactStatusBadge status={row.status} />
+                <span className="text-fg-secondary">{row.reason}</span>
+                <span className="text-fg-muted">{row.recorded_at ? displayMoment(row.recorded_at) : ""}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
       <details className="rounded-card border border-line-subtle bg-surface p-4">
         <summary className="cursor-pointer text-sm font-medium text-fg-link">Show journal lines</summary>
         <table className="mt-3 w-full text-sm">

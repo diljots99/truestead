@@ -16,7 +16,18 @@ export interface AccountOption {
   type: string;
 }
 
-type Kind = "expense" | "income";
+type Kind = "expense" | "income" | "transfer" | "card_payment" | "loan_payment";
+
+const KINDS: { kind: Kind; label: string; submit: string }[] = [
+  { kind: "expense", label: "Money out", submit: "Record money out" },
+  { kind: "income", label: "Money in", submit: "Record money in" },
+  { kind: "transfer", label: "Between my accounts", submit: "Record transfer" },
+  { kind: "card_payment", label: "Card bill", submit: "Record card bill payment" },
+  { kind: "loan_payment", label: "Loan payment", submit: "Record loan payment" },
+];
+
+/** Kinds that move money between two of the owner's accounts (never income or expense). */
+const MOVES: Kind[] = ["transfer", "card_payment", "loan_payment"];
 
 /** Record money in or out in plain language (F01 US1, patterns.md §2). No debits or credits. */
 export function RecordForm({
@@ -37,7 +48,12 @@ export function RecordForm({
   const key = useRef(newIdempotencyKey()); // reused on retry, renewed after success
 
   const money = accounts.filter((a) => a.type === "asset" || a.type === "liability");
-  const options = categories.filter((c) => c.kind === kind && c.active);
+  const sources = kind === "card_payment" || kind === "loan_payment" ? money.filter((a) => a.type === "asset") : money;
+  const targets = kind === "card_payment" || kind === "loan_payment" ? money.filter((a) => a.type === "liability") : money;
+  const categoryKind = kind === "income" ? "income" : "expense";
+  const hasCategory = kind === "expense" || kind === "income" || kind === "loan_payment";
+  const options = categories.filter((c) => c.kind === categoryKind && c.active);
+  const [interestText, setInterestText] = useState("");
 
   function checkAmount(): string | null {
     const parsed = parseAmountInput(amountText);
@@ -52,7 +68,18 @@ export function RecordForm({
     if (!amount) return;
     const data = new FormData(form);
     const account = String(data.get("account"));
-    const category = String(data.get("category"));
+    const fromAccount = String(data.get("from_account") ?? "");
+    const toAccount = String(data.get("to_account") ?? "");
+    const category = hasCategory ? String(data.get("category")) : "";
+    const interest = interestText.trim() ? parseAmountInput(interestText) : null;
+    if (kind === "loan_payment" && interestText.trim() && (!interest || interest === "0.00")) {
+      setProblem("Enter the interest part as an amount, like 2,000, or leave it empty.");
+      return;
+    }
+    if (kind === "transfer" && !fromAccount && !toAccount) {
+      setProblem("Choose at least one of the two accounts.");
+      return;
+    }
     setBusy(true);
     setProblem(null);
     const { data: entry, error } = await api.POST("/transactions", {
@@ -63,7 +90,15 @@ export function RecordForm({
         date: String(data.get("date")),
         description: String(data.get("description")),
         amount: { amount, currency: "INR" },
-        ...(kind === "expense" ? { from_account_id: account } : { to_account_id: account }),
+        ...(MOVES.includes(kind)
+          ? {
+              ...(fromAccount ? { from_account_id: fromAccount } : {}),
+              ...(toAccount ? { to_account_id: toAccount } : {}),
+              ...(kind === "loan_payment" && interest ? { interest_amount: { amount: interest, currency: "INR" } } : {}),
+            }
+          : kind === "expense"
+            ? { from_account_id: account }
+            : { to_account_id: account }),
         ...(category ? { category_id: category } : {}),
         post,
       },
@@ -94,8 +129,8 @@ export function RecordForm({
 
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Money</legend>
-        <div className="inline-flex rounded-control border border-line-input p-1" role="radiogroup">
-          {(["expense", "income"] as const).map((k) => (
+        <div className="inline-flex flex-wrap rounded-control border border-line-input p-1" role="radiogroup">
+          {KINDS.map(({ kind: k, label }) => (
             <button
               key={k}
               type="button"
@@ -106,7 +141,7 @@ export function RecordForm({
                 kind === k ? "bg-action-primary text-fg-on-primary" : "text-fg-secondary hover:bg-hover"
               }`}
             >
-              {k === "expense" ? "Money out" : "Money in"}
+              {label}
             </button>
           ))}
         </div>
@@ -144,32 +179,82 @@ export function RecordForm({
         ) : null}
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor="account" className="block text-sm font-medium">
-          {kind === "expense" ? "Paid from" : "Received into"}
-        </label>
-        <select id="account" name="account" required className={FIELD}>
-          {money.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      {MOVES.includes(kind) ? (
+        <>
+          <div className="space-y-1">
+            <label htmlFor="from_account" className="block text-sm font-medium">
+              {kind === "transfer" ? "Moved from" : "Paid from"}
+            </label>
+            <select id="from_account" name="from_account" className={FIELD} defaultValue={kind === "transfer" ? "" : sources[0]?.id}>
+              {kind === "transfer" ? <option value="">Another account (record its side later)</option> : null}
+              {sources.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="to_account" className="block text-sm font-medium">
+              {kind === "transfer" ? "Moved to" : kind === "card_payment" ? "Card" : "Loan"}
+            </label>
+            <select id="to_account" name="to_account" className={FIELD} defaultValue={kind === "transfer" ? "" : targets[0]?.id}>
+              {kind === "transfer" ? <option value="">Another account (record its side later)</option> : null}
+              {targets.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </>
+      ) : (
+        <div className="space-y-1">
+          <label htmlFor="account" className="block text-sm font-medium">
+            {kind === "expense" ? "Paid from" : "Received into"}
+          </label>
+          <select id="account" name="account" required className={FIELD}>
+            {money.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
-      <div className="space-y-1">
-        <label htmlFor="category" className="block text-sm font-medium">
-          Category <span className="font-normal text-fg-muted">(optional)</span>
-        </label>
-        <select id="category" name="category" className={FIELD} defaultValue="">
-          <option value="">Uncategorised: decide later</option>
-          {options.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      {kind === "loan_payment" ? (
+        <div className="space-y-1">
+          <label htmlFor="interest" className="block text-sm font-medium">
+            Of this, interest <span className="font-normal text-fg-muted">(the rest reduces the loan)</span>
+          </label>
+          <input
+            id="interest"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="0.00"
+            value={interestText}
+            onChange={(e) => setInterestText(e.target.value)}
+            className={`${FIELD} tabular text-right`}
+          />
+        </div>
+      ) : null}
+
+      {hasCategory ? (
+        <div className="space-y-1">
+          <label htmlFor="category" className="block text-sm font-medium">
+            {kind === "loan_payment" ? "Interest category" : "Category"} <span className="font-normal text-fg-muted">(optional)</span>
+          </label>
+          <select id="category" name="category" className={FIELD} defaultValue="">
+            <option value="">Uncategorised: decide later</option>
+            {options.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
 
       <div className="space-y-1">
         <label htmlFor="date" className="block text-sm font-medium">
@@ -187,7 +272,7 @@ export function RecordForm({
 
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={busy} aria-busy={busy || undefined} className={BUTTON_PRIMARY}>
-          {busy ? "Recording…" : kind === "expense" ? "Record money out" : "Record money in"}
+          {busy ? "Recording…" : KINDS.find((k) => k.kind === kind)?.submit}
         </button>
         <button
           type="button"

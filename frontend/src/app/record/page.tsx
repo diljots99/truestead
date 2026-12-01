@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { RecordForm } from "@/components/ledger/RecordForm";
@@ -33,6 +34,9 @@ export default function RecordPage() {
         <h1 className="font-serif text-3xl font-semibold">Record money in or out</h1>
         <p className="text-fg-secondary">
           Recorded entries can&apos;t be edited later, only corrected, so nothing is lost.
+        </p>
+        <p className="text-fg-secondary">
+          One payment covering several things? <Link href="/record/split" className="underline">Split a payment</Link>.
         </p>
       </div>
       <Suspense fallback={<Skeleton label="Loading your accounts" rows={5} />}>

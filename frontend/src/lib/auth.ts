@@ -1,0 +1,23 @@
+/** Sign-in routing helpers (pure, so they can be tested without a browser or a server). */
+
+export const SIGN_IN_PATH = "/sign-in";
+
+/** Paths a signed-out visitor may open: the sign-in page and Django's own sign-in steps. */
+const OPEN_PREFIXES = [SIGN_IN_PATH, "/accounts/", "/api/", "/_next/"];
+
+export function needsSignIn(pathname: string, hasSession: boolean): boolean {
+  if (hasSession) return false;
+  if (pathname === "/favicon.ico") return false;
+  return !OPEN_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(prefix));
+}
+
+/** Only follow `next` to a page on this site: a path starting with one "/" (never "//host"). */
+export function safeNext(next: string | null | undefined): string {
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/";
+  return next.startsWith(SIGN_IN_PATH) ? "/" : next;
+}
+
+export function signInUrl(from: string): string {
+  const target = safeNext(from);
+  return target === "/" ? SIGN_IN_PATH : `${SIGN_IN_PATH}?next=${encodeURIComponent(target)}`;
+}

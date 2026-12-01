@@ -13,7 +13,7 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
       // Generated API types, Next.js route files and server-only BFF code are covered by e2e tests.
-      exclude: ["src/lib/api/schema.d.ts", "src/app/**", "src/lib/bff.ts"],
+      exclude: ["src/lib/api/schema.d.ts", "src/app/**", "src/lib/bff.ts", "src/proxy.ts"],
       thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
     },
   },

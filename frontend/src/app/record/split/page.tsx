@@ -1,0 +1,52 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import { SplitEditor } from "@/components/SplitEditor";
+import { Alert } from "@/components/ui/Alert";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { serverApi } from "@/lib/bff";
+import { categoryOptions } from "@/lib/categories";
+import { householdToday } from "@/lib/dates";
+
+export const metadata: Metadata = { title: "Split a payment" };
+
+async function SplitLoader() {
+  const api = await serverApi();
+  const [accounts, categories, people] = await Promise.all([
+    api.GET("/ledger-accounts"),
+    api.GET("/categories"),
+    api.GET("/people"),
+  ]);
+  if (!accounts.data || !categories.data) {
+    return (
+      <Alert tone="danger" title="Couldn't load your accounts">
+        Sign in again, or retry in a moment.
+      </Alert>
+    );
+  }
+  return (
+    <SplitEditor
+      accounts={(accounts.data.results ?? []).map((a) => ({ id: a.id, name: a.name, type: a.type }))}
+      categories={categoryOptions(categories.data)}
+      people={(people.data?.results ?? []).map((p) => ({ id: p.id ?? "", display_name: p.display_name ?? "" }))}
+      today={householdToday()}
+    />
+  );
+}
+
+export default function SplitPage() {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-serif text-3xl font-semibold">Split a payment</h1>
+        <p className="text-fg-secondary">
+          One payment, several categories, or part of it owed back to you. The parts must add up to the
+          total.
+        </p>
+      </div>
+      <Suspense fallback={<Skeleton label="Loading your accounts" rows={5} />}>
+        <SplitLoader />
+      </Suspense>
+    </div>
+  );
+}

@@ -282,6 +282,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/transactions/split-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Share an amount equally so the parts add up exactly (spec edge case "Rounding")
+         * @description Returns equal parts that sum exactly to the amount, and the index of the part that carries any extra paisa (the last one). Nothing is recorded, so no Idempotency-Key is needed.
+         */
+        get: {
+            parameters: {
+                query: {
+                    amount: string;
+                    currency?: string;
+                    count: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Equal parts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            parts?: components["schemas"]["Money"][];
+                            /** @description Which part carries the extra paisa */
+                            adjusted_index?: number | null;
+                        };
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active people in this household (members and others), for "owed to me by" splits (F02 extends this) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description People */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results?: {
+                                /** Format: uuid */
+                                id?: string;
+                                display_name?: string;
+                                /** @enum {string} */
+                                kind?: "household_member" | "other";
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/entries": {
         parameters: {
             query?: never;
@@ -1118,7 +1210,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Change future occurrences or end the series (past entries untouched, FR-027) */
+        /**
+         * Change future occurrences or end the series (past entries untouched, FR-027)
+         * @description Send only the fields to change. Setting state to ended ends the series.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -1130,7 +1225,25 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["RecurringItem"];
+                    "application/json": {
+                        name?: string;
+                        amount?: components["schemas"]["Money"] | null;
+                        /** Format: uuid */
+                        from_account_id?: string | null;
+                        /** Format: uuid */
+                        to_account_id?: string | null;
+                        /** Format: uuid */
+                        category_id?: string | null;
+                        /** @enum {string} */
+                        frequency?: "weekly" | "monthly" | "quarterly" | "yearly" | "every_n_days" | "every_n_months";
+                        interval_n?: number | null;
+                        anchor_day?: number | null;
+                        /** Format: date */
+                        end_date?: string | null;
+                        occurrence_limit?: number | null;
+                        /** @enum {string} */
+                        state?: "ended";
+                    };
                 };
             };
             responses: {
@@ -1277,7 +1390,29 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Whether optional period locking is on */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled?: boolean;
+                        };
+                    };
+                };
+            };
+        };
         /** Turn optional period locking on or off (owner only; off does not unlock locked months) */
         put: {
             parameters: {
@@ -1632,6 +1767,12 @@ export interface components {
             /** Format: date */
             date: string;
             description: string;
+            /**
+             * @description `adjustment` requires a reason (FR-021). `exchange` has legs in INR and one other currency, the same `exchange_rate` (INR per unit of the foreign currency) on every leg, and each currency balances on its own (FR-039).
+             * @default journal
+             * @enum {string}
+             */
+            kind: "journal" | "adjustment" | "exchange";
             /** @description Required for adjustments */
             reason?: string;
             lines: components["schemas"]["JournalLineInput"][];
@@ -1677,6 +1818,13 @@ export interface components {
             plain_summary?: string;
             lines?: components["schemas"]["JournalLine"][];
             status?: components["schemas"]["FactStatus"];
+            /** @description Every status the entry has had, oldest first, with the reason for each */
+            status_history?: {
+                status?: components["schemas"]["FactStatus"];
+                reason?: string;
+                /** Format: date-time */
+                recorded_at?: string;
+            }[];
             source?: {
                 [key: string]: unknown;
             };
@@ -1684,6 +1832,8 @@ export interface components {
             reverses_entry_id?: string | null;
             /** Format: uuid */
             correction_group_id?: string | null;
+            /** @description Set when a correction was dated in an open month because the original month is locked */
+            reference_period_note?: string | null;
             links?: {
                 /** Format: uuid */
                 to_entry_id?: string;
@@ -1766,6 +1916,8 @@ export interface components {
             id?: string;
             /** Format: uuid */
             recurring_item_id?: string;
+            /** @description The recurring item's name */
+            name?: string;
             /** Format: date */
             occurrence_date?: string;
             /** @description Null is shown as Unknown */

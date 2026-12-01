@@ -6,7 +6,7 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource-variable/source-serif-4/opsz.css";
 import "./globals.css";
 
-import { AppShell } from "@/components/layout/AppShell";
+import { ShellGate } from "@/components/layout/ShellGate";
 
 export const metadata: Metadata = {
   title: { default: "Truestead", template: "%s · Truestead" },
@@ -24,7 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="antialiased">
-        <AppShell>{children}</AppShell>
+        <ShellGate>{children}</ShellGate>
       </body>
     </html>
   );
