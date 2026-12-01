@@ -1,0 +1,799 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Credit Score Tracking (F20)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F20 endpoints (Principle VIII). The implementation's
+    drf-spectacular schema MUST match this file together with the F01 contract; CI diffs them.
+    Shared components (Money, Problem, Cursor, Idempotency-Key, FactStatus) come from the F01
+    contract by reference and are not redefined. Documents are uploaded through the F09 vault
+    contract; this API takes the stored document id.
+    Conventions: money is {amount: decimal string, currency: ISO 4217}; ratios are decimal strings
+    (0.30 = 30%); dates are ISO 8601; list endpoints use cursor pagination; every POST that creates a
+    record requires an Idempotency-Key header; errors use application/problem+json (RFC 9457).
+    Access (FR-016): every operation is allowed only to the household owner and, for their own
+    reports, the member. There are NO grant endpoints for credit data. A request for another member's
+    data returns 404 (not 403) so existence is not revealed.
+    Security: no field in this API accepts or returns a bureau password, login, PIN, OTP or CVV
+    (FR-004). Personal identifiers are returned only masked; the single reveal operation needs recent
+    re-authentication. No field predicts a score or names a product (FR-017).
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Overview
+  - name: Reports
+  - name: Accounts
+  - name: Enquiries
+  - name: Flags
+  - name: History
+  - name: Disputes
+  - name: Suggestions
+  - name: Settings
+
+paths:
+  /credit/overview:
+    get:
+      tags: [Overview]
+      summary: Per visible member - latest score per bureau, open flags by kind, next refresh due
+      responses:
+        '200': { description: Overview, content: { application/json: { schema: { $ref: '#/components/schemas/CreditOverview' } } } }
+
+  /credit/reports:
+    get:
+      tags: [Reports]
+      summary: List reports (cursor), newest first
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: member_id, schema: { type: string, format: uuid } }
+        - { in: query, name: bureau, schema: { $ref: '#/components/schemas/Bureau' } }
+        - { in: query, name: state, schema: { $ref: '#/components/schemas/ReportState' } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/ReportPage' } } } }
+    post:
+      tags: [Reports]
+      summary: Start reading a report already stored in the vault (FR-001)
+      description: |
+        The file is uploaded through the F09 vault (or collected from a watched mailbox by F03) as
+        a document of type credit_report. This call assigns it to a member and starts reading.
+        Idempotent by document id: the same document cannot start two reports.
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ReportCreate' } } } }
+      responses:
+        '202': { description: Reading started, content: { application/json: { schema: { $ref: '#/components/schemas/Report' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { description: Document already has a report or the report is a duplicate, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /credit/reports/{reportId}:
+    parameters: [ { $ref: '#/components/parameters/ReportId' } ]
+    get:
+      tags: [Reports]
+      summary: Report with score, summary counts, reading check, and the unknown-account count (SC-004)
+      responses:
+        '200': { description: Report, content: { application/json: { schema: { $ref: '#/components/schemas/ReportDetail' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /credit/reports/{reportId}/reassign:
+    post:
+      tags: [Reports]
+      summary: Move a report to another member (owner only); re-runs the cross-check; audited
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [member_id], properties: { member_id: { type: string, format: uuid } } } } } }
+      responses:
+        '200': { description: Reassigned, content: { application/json: { schema: { $ref: '#/components/schemas/Report' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /credit/reports/{reportId}/rerun-reading:
+    post:
+      tags: [Reports]
+      summary: Read a report in review again, after a reader was fixed (FR-002a)
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '202': { description: Reading restarted, content: { application/json: { schema: { $ref: '#/components/schemas/Report' } } } }
+        '409': { description: Report is not in review, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /credit/reports/{reportId}/recheck:
+    post:
+      tags: [Reports]
+      summary: Re-run the cross-check and flags against current platform records
+      parameters: [ { $ref: '#/components/parameters/ReportId' } ]
+      responses:
+        '200': { description: Recheck result, content: { application/json: { schema: { $ref: '#/components/schemas/RecheckResult' } } } }
+
+  /credit/reports/{reportId}/personal-details:
+    get:
+      tags: [Reports]
+      summary: Personal details, masked only (FR-014)
+      parameters: [ { $ref: '#/components/parameters/ReportId' } ]
+      responses:
+        '200': { description: Masked details, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PersonalDetailMasked' } } } } }
+  /credit/reports/{reportId}/personal-details/reveal:
+    post:
+      tags: [Reports]
+      summary: Reveal full details once. Requires recent re-authentication; audited without values
+      parameters: [ { $ref: '#/components/parameters/ReportId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [kinds], properties: { kinds: { type: array, minItems: 1, items: { $ref: '#/components/schemas/PersonalDetailKind' } } } } } } }
+      responses:
+        '200':
+          description: Plaintext values; response is Cache-Control no-store
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PersonalDetailRevealed' } } } }
+        '401': { description: Re-authentication required, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /credit/reports/{reportId}/accounts:
+    get:
+      tags: [Accounts]
+      summary: Accounts on the report with match state; also lists platform accounts not on the report
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+        - { in: query, name: match_state, schema: { $ref: '#/components/schemas/MatchState' } }
+      responses:
+        '200': { description: Accounts, content: { application/json: { schema: { $ref: '#/components/schemas/ReportAccountsView' } } } }
+
+  /credit/report-accounts/{accountId}:
+    parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+    get:
+      tags: [Accounts]
+      summary: One report account with payment history and match evidence
+      responses:
+        '200': { description: Account, content: { application/json: { schema: { $ref: '#/components/schemas/ReportAccountDetail' } } } }
+  /credit/report-accounts/{accountId}/candidates:
+    get:
+      tags: [Accounts]
+      summary: Platform records that could be this account (for linking)
+      parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+      responses:
+        '200': { description: Candidates, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PlatformCandidate' } } } } }
+  /credit/report-accounts/{accountId}/link:
+    post:
+      tags: [Accounts]
+      summary: Link to an existing platform record (confirms a possible match or resolves an unknown)
+      parameters:
+        - $ref: '#/components/parameters/AccountId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [record], properties: { record: { $ref: '#/components/schemas/RecordRef' }, remember_lender_alias: { type: boolean, default: false, description: 'Also save this lender name as a household alias' } } } } } }
+      responses:
+        '200': { description: Linked, content: { application/json: { schema: { $ref: '#/components/schemas/ReportAccountDetail' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /credit/report-accounts/{accountId}/not-mine:
+    post:
+      tags: [Accounts]
+      summary: Mark "not mine" and open a dispute in the same step
+      parameters:
+        - $ref: '#/components/parameters/AccountId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DisputeCreateFields' } } } }
+      responses:
+        '201': { description: Dispute created, content: { application/json: { schema: { $ref: '#/components/schemas/Dispute' } } } }
+  /credit/report-accounts/{accountId}/expected-absent:
+    post:
+      tags: [Accounts]
+      summary: Record that this report account is not expected in the platform (for example a closed item the owner chooses not to track)
+      parameters:
+        - $ref: '#/components/parameters/AccountId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/ReportAccountDetail' } } } }
+  /credit/report-accounts/{accountId}/prefill:
+    get:
+      tags: [Accounts]
+      summary: Pre-filled values for adding this account as a platform record (outstanding status Derived)
+      description: Credit never writes platform records. The owning feature's create form opens with these values, then calls /link.
+      parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+      responses:
+        '200': { description: Prefill, content: { application/json: { schema: { $ref: '#/components/schemas/AccountPrefill' } } } }
+
+  /credit/reports/{reportId}/enquiries:
+    get:
+      tags: [Enquiries]
+      summary: Enquiries on one report
+      parameters: [ { $ref: '#/components/parameters/ReportId' } ]
+      responses:
+        '200': { description: Enquiries, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Enquiry' } } } } }
+  /credit/enquiries:
+    get:
+      tags: [Enquiries]
+      summary: Enquiries across reports for a member, with markings
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: member_id, schema: { type: string, format: uuid } }
+        - { in: query, name: recognised, schema: { $ref: '#/components/schemas/EnquiryMarking' } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/EnquiryPage' } } } }
+  /credit/enquiries/{enquiryId}/mark:
+    put:
+      tags: [Enquiries]
+      summary: Mark recognised or not recognised; kept across reports (FR-009)
+      parameters: [ { $ref: '#/components/parameters/EnquiryId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [recognised], properties: { recognised: { type: string, enum: [recognised, not_recognised] } } } } } }
+      responses:
+        '200': { description: Marked, content: { application/json: { schema: { $ref: '#/components/schemas/Enquiry' } } } }
+
+  /credit/flags:
+    get:
+      tags: [Flags]
+      summary: Flags across reports
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: member_id, schema: { type: string, format: uuid } }
+        - { in: query, name: report_id, schema: { type: string, format: uuid } }
+        - { in: query, name: kind, schema: { $ref: '#/components/schemas/FlagKind' } }
+        - { in: query, name: state, schema: { $ref: '#/components/schemas/FlagState' } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/FlagPage' } } } }
+  /credit/flags/{flagId}:
+    parameters: [ { $ref: '#/components/parameters/FlagId' } ]
+    get:
+      tags: [Flags]
+      summary: One flag with its facts and links
+      responses:
+        '200': { description: Flag, content: { application/json: { schema: { $ref: '#/components/schemas/Flag' } } } }
+    patch:
+      tags: [Flags]
+      summary: Acknowledge or dismiss (audited)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [state], properties: { state: { type: string, enum: [acknowledged, dismissed, open] }, reason: { type: string, maxLength: 500 } } } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Flag' } } } }
+
+  /credit/history:
+    get:
+      tags: [History]
+      summary: Score history, one series per member and bureau; series are never combined (FR-010)
+      parameters:
+        - { in: query, name: member_id, schema: { type: string, format: uuid } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Series, content: { application/json: { schema: { $ref: '#/components/schemas/ScoreHistory' } } } }
+  /credit/differences:
+    get:
+      tags: [History]
+      summary: Factual differences between two consecutive reports of one bureau (no causes claimed)
+      parameters:
+        - { in: query, name: newer_report_id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Differences against the previous report of the same bureau and member, content: { application/json: { schema: { $ref: '#/components/schemas/ReportDifferences' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /credit/disputes:
+    get:
+      tags: [Disputes]
+      summary: Disputes
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: status, schema: { $ref: '#/components/schemas/DisputeStatus' } }
+        - { in: query, name: member_id, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/DisputePage' } } } }
+    post:
+      tags: [Disputes]
+      summary: Record a dispute the owner raised with a bureau (the platform files nothing)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DisputeCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Dispute' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /credit/disputes/{disputeId}:
+    parameters: [ { $ref: '#/components/parameters/DisputeId' } ]
+    get:
+      tags: [Disputes]
+      summary: Dispute with linked documents (F09 ids)
+      responses:
+        '200': { description: Dispute, content: { application/json: { schema: { $ref: '#/components/schemas/Dispute' } } } }
+    patch:
+      tags: [Disputes]
+      summary: Update status, reference or notes; confirming a suggested resolution sets resolved (FR-012)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DisputeUpdate' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Dispute' } } } }
+
+  /credit/suggestions:
+    get:
+      tags: [Suggestions]
+      summary: Rule-based suggestions with the facts and rule behind each (FR-017a)
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: member_id, schema: { type: string, format: uuid } }
+        - { in: query, name: state, schema: { $ref: '#/components/schemas/SuggestionState' } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/SuggestionPage' } } } }
+  /credit/suggestions/{suggestionId}:
+    patch:
+      tags: [Suggestions]
+      summary: Dismiss or mark done (audited). Never triggers any action on platform records
+      parameters: [ { $ref: '#/components/parameters/SuggestionId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [state], properties: { state: { type: string, enum: [dismissed, done, shown] } } } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Suggestion' } } } }
+
+  /credit/settings:
+    get:
+      tags: [Settings]
+      summary: Thresholds, rule switches, intervals, tolerances
+      responses:
+        '200': { description: Settings, content: { application/json: { schema: { $ref: '#/components/schemas/CreditSettings' } } } }
+    put:
+      tags: [Settings]
+      summary: Change settings (owner only; audited)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreditSettingsUpdate' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/CreditSettings' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+  /credit/lender-aliases:
+    get:
+      tags: [Settings]
+      summary: Household lender aliases (the shared list is not editable)
+      responses:
+        '200': { description: Aliases, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/LenderAlias' } } } } }
+  /credit/lender-aliases/{aliasId}:
+    delete:
+      tags: [Settings]
+      summary: Remove a household alias (audited)
+      parameters: [ { in: path, name: aliasId, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '204': { description: Removed }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: sessionid }
+
+  parameters:
+    Cursor: { in: query, name: cursor, schema: { type: string } }
+    IdempotencyKey: { in: header, name: Idempotency-Key, required: true, schema: { type: string, minLength: 8, maxLength: 128 } }
+    ReportId: { in: path, name: reportId, required: true, schema: { type: string, format: uuid } }
+    AccountId: { in: path, name: accountId, required: true, schema: { type: string, format: uuid } }
+    EnquiryId: { in: path, name: enquiryId, required: true, schema: { type: string, format: uuid } }
+    FlagId: { in: path, name: flagId, required: true, schema: { type: string, format: uuid } }
+    DisputeId: { in: path, name: disputeId, required: true, schema: { type: string, format: uuid } }
+    SuggestionId: { in: path, name: suggestionId, required: true, schema: { type: string, format: uuid } }
+
+  responses:
+    Problem:
+      description: Problem details
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errors: { type: array, items: { type: object } }
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: string, pattern: '^-?\d+(\.\d{1,4})?$' }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+    FactStatus: { type: string, enum: [Verified, Derived, Inferred, Unknown] }
+    Cursor: { type: string }
+
+    Bureau: { type: string, enum: [cibil, experian, equifax, crif] }
+    ReportState: { type: string, enum: [reading, needs_review, recorded, duplicate, superseded, failed] }
+    MatchState: { type: string, enum: [matched, possible_match, unknown, not_applicable] }
+    EnquiryMarking: { type: string, enum: [unmarked, recognised, not_recognised] }
+    FlagKind:
+      type: string
+      enum: [unknown_account, possible_match_unconfirmed, late_payment, adverse_status, overdue_amount, balance_difference, closed_reported_open, guarantor_or_joint, unrecognised_enquiry, missing_from_report, identity_mismatch]
+    FlagState: { type: string, enum: [open, acknowledged, disputed, resolved, dismissed, cleared] }
+    DisputeStatus: { type: string, enum: [open, resolved, rejected] }
+    SuggestionState: { type: string, enum: [shown, dismissed, done] }
+    PersonalDetailKind: { type: string, enum: [name, pan, dob, address, phone, email, other_id] }
+
+    RecordRef:
+      type: object
+      required: [kind, id]
+      properties:
+        kind: { type: string, enum: [loan, credit_card, credit_line, financial_account] }
+        id: { type: string, format: uuid }
+
+    Score:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [scored, no_score_insufficient_history, not_read] }
+        value: { type: integer, nullable: true, description: 'null unless status is scored; never 0 for no score' }
+        scale_min: { type: integer, nullable: true }
+        scale_max: { type: integer, nullable: true }
+
+    ReportCreate:
+      type: object
+      required: [document_id, member_id]
+      additionalProperties: false
+      properties:
+        document_id: { type: string, format: uuid }
+        member_id: { type: string, format: uuid }
+        bureau: { $ref: '#/components/schemas/Bureau' }
+    Report:
+      type: object
+      required: [id, member_id, document_id, bureau, state, source]
+      properties:
+        id: { type: string, format: uuid }
+        member_id: { type: string, format: uuid }
+        document_id: { type: string, format: uuid }
+        bureau: { allOf: [ { $ref: '#/components/schemas/Bureau' } ], nullable: true }
+        report_date: { type: string, format: date, nullable: true }
+        score: { $ref: '#/components/schemas/Score' }
+        state: { $ref: '#/components/schemas/ReportState' }
+        source: { type: string, enum: [upload, email] }
+        read_method: { type: string, enum: [built_in, household_reader, ai_assisted], nullable: true }
+        identity_check: { type: string, enum: [match, mismatch, unverifiable], nullable: true }
+        duplicate_of_id: { type: string, format: uuid, nullable: true }
+        age_days: { type: integer, nullable: true }
+    ReportDetail:
+      allOf:
+        - $ref: '#/components/schemas/Report'
+        - type: object
+          properties:
+            summary: { $ref: '#/components/schemas/ReportSummary' }
+            reading_check: { $ref: '#/components/schemas/ReadingCheck' }
+            unknown_account_count: { type: integer, description: 'Accounts on the report not in the platform (SC-004); 0 only when the cross-check has run' }
+            possible_match_count: { type: integer }
+            flag_counts: { type: object, additionalProperties: { type: integer } }
+            cross_check_providers: { type: array, items: { type: string }, description: 'Which platform modules answered; the screen warns when a credit module has not registered (accounts, cards, loans)' }
+    ReportSummary:
+      type: object
+      properties:
+        account_count: { type: integer }
+        active_account_count: { type: integer, nullable: true }
+        closed_account_count: { type: integer, nullable: true }
+        enquiry_count: { type: integer }
+        total_sanctioned: { allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
+        total_balance: { allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
+        total_overdue: { allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
+    ReadingCheck:
+      type: object
+      required: [passed, comparisons]
+      properties:
+        passed: { type: boolean }
+        comparisons:
+          type: array
+          items:
+            type: object
+            required: [name, expected, found, ok]
+            properties:
+              name: { type: string }
+              expected: { type: string }
+              found: { type: string }
+              ok: { type: boolean }
+              location: { type: string, nullable: true }
+    ReportPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Report' } }
+        next_cursor: { type: string, nullable: true }
+    RecheckResult:
+      type: object
+      properties:
+        flags_created: { type: integer }
+        flags_cleared: { type: integer }
+        flags_unchanged: { type: integer }
+
+    PersonalDetailMasked:
+      type: object
+      required: [kind, masked]
+      properties:
+        kind: { $ref: '#/components/schemas/PersonalDetailKind' }
+        masked: { type: string }
+    PersonalDetailRevealed:
+      type: object
+      required: [kind, value]
+      properties:
+        kind: { $ref: '#/components/schemas/PersonalDetailKind' }
+        value: { type: string }
+
+    PaymentMonth:
+      type: object
+      required: [month, class]
+      properties:
+        month: { type: string, pattern: '^\d{4}-\d{2}$' }
+        days_past_due: { type: integer, nullable: true }
+        status_code: { type: string, nullable: true }
+        class: { type: string, enum: [on_time, late, adverse, no_data] }
+        platform_status: { type: string, enum: [agrees, disagrees, unknown], nullable: true }
+    ReportAccount:
+      type: object
+      required: [id, lender_name, bureau_account_type, ownership, match_state]
+      properties:
+        id: { type: string, format: uuid }
+        lender_name: { type: string }
+        lender_institution_code: { type: string, nullable: true }
+        bureau_account_type: { type: string }
+        platform_kind: { type: string, nullable: true }
+        ownership: { type: string, enum: [individual, joint, guarantor, authorised_user, unknown] }
+        number_masked: { type: string, nullable: true }
+        open_date: { type: string, format: date, nullable: true }
+        close_date: { type: string, format: date, nullable: true }
+        sanctioned_amount: { allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
+        credit_limit: { allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
+        current_balance: { allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
+        overdue_amount: { allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
+        bureau_status: { type: string, nullable: true }
+        status_class: { type: string, enum: [normal, late, adverse, closed, unknown] }
+        match_state: { $ref: '#/components/schemas/MatchState' }
+        matched_record: { allOf: [ { $ref: '#/components/schemas/RecordRef' } ], nullable: true }
+        decision_source: { type: string, enum: [auto, owner, carried], nullable: true }
+        guarantee_note: { type: string, nullable: true, description: 'Set for guarantor accounts: a guarantee is not the member debt unless called' }
+        open_flag_count: { type: integer }
+    ReportAccountDetail:
+      allOf:
+        - $ref: '#/components/schemas/ReportAccount'
+        - type: object
+          properties:
+            payment_history: { type: array, items: { $ref: '#/components/schemas/PaymentMonth' } }
+            match_evidence: { type: array, items: { type: object, properties: { point: { type: string }, strength: { type: string, enum: [strong, weak, none] }, detail: { type: string } } } }
+            platform_comparison:
+              type: object
+              nullable: true
+              properties:
+                platform_outstanding: { allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
+                platform_outstanding_status: { $ref: '#/components/schemas/FactStatus' }
+                difference: { allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
+                reporting_delay_note: { type: boolean }
+    NotOnReport:
+      type: object
+      required: [record, expectation]
+      properties:
+        record: { $ref: '#/components/schemas/RecordRef' }
+        display_name: { type: string }
+        expectation: { type: string, enum: [expected_absent, missing_from_report] }
+        reason: { type: string, nullable: true }
+    ReportAccountsView:
+      type: object
+      required: [accounts, not_on_report]
+      properties:
+        accounts: { type: array, items: { $ref: '#/components/schemas/ReportAccount' } }
+        not_on_report: { type: array, items: { $ref: '#/components/schemas/NotOnReport' } }
+    PlatformCandidate:
+      type: object
+      required: [record, display_name]
+      properties:
+        record: { $ref: '#/components/schemas/RecordRef' }
+        display_name: { type: string }
+        last4: { type: string, nullable: true }
+        open_date: { type: string, format: date, nullable: true }
+        sanctioned_amount_or_limit: { allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
+        status: { type: string }
+    AccountPrefill:
+      type: object
+      required: [target_feature, kind, outstanding_status]
+      properties:
+        target_feature: { type: string, enum: [accounts, loans, cards] }
+        kind: { type: string }
+        institution_code: { type: string, nullable: true }
+        last4: { type: string, nullable: true }
+        open_date: { type: string, format: date, nullable: true }
+        sanctioned_amount_or_limit: { allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
+        outstanding: { allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
+        outstanding_status: { type: string, enum: [Derived] }
+        outstanding_as_of: { type: string, format: date, nullable: true }
+        provenance: { type: object, properties: { document_id: { type: string, format: uuid }, report_id: { type: string, format: uuid }, report_account_id: { type: string, format: uuid } } }
+
+    Enquiry:
+      type: object
+      required: [id, enquiry_date, lender_name, recognised]
+      properties:
+        id: { type: string, format: uuid }
+        report_id: { type: string, format: uuid }
+        enquiry_date: { type: string, format: date }
+        lender_name: { type: string }
+        purpose: { type: string, nullable: true }
+        amount: { allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
+        recognised: { $ref: '#/components/schemas/EnquiryMarking' }
+        dispute_id: { type: string, format: uuid, nullable: true }
+    EnquiryPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Enquiry' } }
+        next_cursor: { type: string, nullable: true }
+
+    Flag:
+      type: object
+      required: [id, report_id, kind, severity, state, details]
+      properties:
+        id: { type: string, format: uuid }
+        report_id: { type: string, format: uuid }
+        member_id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/FlagKind' }
+        severity: { type: string, enum: [attention, review, info] }
+        state: { $ref: '#/components/schemas/FlagState' }
+        cleared_reason: { type: string, nullable: true }
+        report_account_id: { type: string, format: uuid, nullable: true }
+        enquiry_id: { type: string, format: uuid, nullable: true }
+        platform_record: { allOf: [ { $ref: '#/components/schemas/RecordRef' } ], nullable: true }
+        details: { type: object, additionalProperties: true, description: 'Facts shown for this kind (month, days past due, amounts as Money, platform status, difference)' }
+        dispute_id: { type: string, format: uuid, nullable: true }
+    FlagPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Flag' } }
+        next_cursor: { type: string, nullable: true }
+
+    ScoreHistory:
+      type: object
+      required: [series]
+      properties:
+        series:
+          type: array
+          description: One series per member and bureau. There is no combined or averaged series.
+          items:
+            type: object
+            required: [member_id, bureau, points]
+            properties:
+              member_id: { type: string, format: uuid }
+              bureau: { $ref: '#/components/schemas/Bureau' }
+              scale_min: { type: integer, nullable: true }
+              scale_max: { type: integer, nullable: true }
+              latest_report_age_days: { type: integer, nullable: true }
+              refresh_overdue: { type: boolean }
+              points:
+                type: array
+                items:
+                  type: object
+                  required: [report_id, report_date, score]
+                  properties:
+                    report_id: { type: string, format: uuid }
+                    report_date: { type: string, format: date }
+                    score: { $ref: '#/components/schemas/Score' }
+    ReportDifferences:
+      type: object
+      required: [older_report_id, newer_report_id, bureau, items]
+      properties:
+        older_report_id: { type: string, format: uuid }
+        newer_report_id: { type: string, format: uuid }
+        bureau: { $ref: '#/components/schemas/Bureau' }
+        items:
+          type: array
+          description: Factual differences only. No item states a cause of a score change.
+          items:
+            type: object
+            required: [kind, description]
+            properties:
+              kind: { type: string, enum: [account_opened, account_closed, balance_changed, limit_changed, utilisation_changed, new_late_payment, new_adverse_status, enquiry_added, enquiry_dropped, score_changed] }
+              description: { type: string }
+              report_account_id: { type: string, format: uuid, nullable: true }
+              before: { type: string, nullable: true }
+              after: { type: string, nullable: true }
+
+    DisputeCreateFields:
+      type: object
+      required: [raised_on]
+      additionalProperties: false
+      properties:
+        raised_on: { type: string, format: date }
+        reference: { type: string, maxLength: 120, nullable: true }
+        notes: { type: string, maxLength: 2000, nullable: true }
+    DisputeCreate:
+      allOf:
+        - $ref: '#/components/schemas/DisputeCreateFields'
+        - type: object
+          required: [bureau]
+          properties:
+            bureau: { $ref: '#/components/schemas/Bureau' }
+            flag_id: { type: string, format: uuid }
+            enquiry_id: { type: string, format: uuid }
+            report_account_id: { type: string, format: uuid }
+          description: Exactly one of flag_id, enquiry_id, report_account_id is required.
+    DisputeUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        status: { $ref: '#/components/schemas/DisputeStatus' }
+        resolved_on: { type: string, format: date }
+        reference: { type: string, maxLength: 120 }
+        notes: { type: string, maxLength: 2000 }
+        mark_reviewed: { type: boolean }
+    Dispute:
+      type: object
+      required: [id, member_id, bureau, raised_on, status]
+      properties:
+        id: { type: string, format: uuid }
+        member_id: { type: string, format: uuid }
+        bureau: { $ref: '#/components/schemas/Bureau' }
+        flag_id: { type: string, format: uuid, nullable: true }
+        enquiry_id: { type: string, format: uuid, nullable: true }
+        report_account_id: { type: string, format: uuid, nullable: true }
+        raised_on: { type: string, format: date }
+        reference: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/DisputeStatus' }
+        resolved_on: { type: string, format: date, nullable: true }
+        resolution_suggested_by_report_id: { type: string, format: uuid, nullable: true }
+        notes: { type: string, nullable: true }
+        document_ids: { type: array, items: { type: string, format: uuid } }
+        last_reviewed_on: { type: string, format: date }
+    DisputePage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Dispute' } }
+        next_cursor: { type: string, nullable: true }
+
+    Suggestion:
+      type: object
+      required: [id, rule_id, rule_version, facts, text, state]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        member_id: { type: string, format: uuid }
+        rule_id: { type: string }
+        rule_version: { type: string }
+        rule_description: { type: string }
+        facts:
+          type: array
+          items:
+            type: object
+            required: [name, value, source]
+            properties:
+              name: { type: string }
+              value: { type: string }
+              source: { type: string, description: 'report row or platform record the value came from' }
+        text: { type: string }
+        linked_flag_id: { type: string, format: uuid, nullable: true }
+        linked_record: { allOf: [ { $ref: '#/components/schemas/RecordRef' } ], nullable: true }
+        state: { $ref: '#/components/schemas/SuggestionState' }
+    SuggestionPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Suggestion' } }
+        next_cursor: { type: string, nullable: true }
+
+    CreditSettings:
+      type: object
+      properties:
+        utilisation_threshold: { type: string, example: '0.30' }
+        balance_difference_tolerance: { $ref: '#/components/schemas/Money' }
+        closed_open_delay_days: { type: integer }
+        dispute_review_interval_days: { type: integer }
+        rule_switches: { type: object, additionalProperties: { type: boolean } }
+        non_reporting_kinds: { type: array, items: { type: string } }
+        member_refresh_interval_months: { type: object, additionalProperties: { type: integer, minimum: 1, maximum: 24 }, description: 'keyed by member id' }
+        integration_available: { type: boolean, description: 'false while no authorised integration adapter exists' }
+    CreditSettingsUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        utilisation_threshold: { type: string }
+        balance_difference_tolerance: { type: string }
+        closed_open_delay_days: { type: integer, minimum: 0, maximum: 365 }
+        dispute_review_interval_days: { type: integer, minimum: 1, maximum: 365 }
+        rule_switches: { type: object, additionalProperties: { type: boolean } }
+        non_reporting_kinds: { type: array, items: { type: string } }
+        member_refresh_interval_months: { type: object, additionalProperties: { type: integer, minimum: 1, maximum: 24 } }
+    LenderAlias:
+      type: object
+      required: [id, alias, institution_code]
+      properties:
+        id: { type: string, format: uuid }
+        alias: { type: string }
+        institution_code: { type: string }
+
+    CreditOverview:
+      type: object
+      required: [members]
+      properties:
+        members:
+          type: array
+          items:
+            type: object
+            required: [member_id, display_name, latest]
+            properties:
+              member_id: { type: string, format: uuid }
+              display_name: { type: string }
+              latest: { type: array, items: { type: object, properties: { bureau: { $ref: '#/components/schemas/Bureau' }, report_id: { type: string, format: uuid }, report_date: { type: string, format: date }, score: { $ref: '#/components/schemas/Score' }, age_days: { type: integer } } } }
+              open_flags_by_kind: { type: object, additionalProperties: { type: integer } }
+              open_disputes: { type: integer }
+              reports_in_review: { type: integer }
+              next_refresh_due: { type: string, format: date, nullable: true }
