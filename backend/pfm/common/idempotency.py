@@ -37,8 +37,21 @@ class IdempotencyKey(TenantOwnedModel):
         ]
 
 
+def _plain(value: Any) -> Any:
+    """Uploaded files count by their bytes, so two different files never share a fingerprint."""
+    if hasattr(value, "read") and hasattr(value, "seek"):
+        value.seek(0)
+        digest = hashlib.sha256(value.read()).hexdigest()
+        value.seek(0)
+        return {"file_sha256": digest}
+    return value
+
+
 def fingerprint(request: Request) -> str:
-    body = json.dumps(request.data, sort_keys=True, default=str)
+    data = request.data
+    if hasattr(data, "lists"):  # multipart form: a QueryDict
+        data = {name: [_plain(v) for v in values] for name, values in data.lists()}
+    body = json.dumps(data, sort_keys=True, default=str)
     raw = f"{request.method}\n{request.path}\n{body}".encode()
     return hashlib.sha256(raw).hexdigest()
 

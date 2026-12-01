@@ -72,6 +72,23 @@ def as_owner_role() -> Iterator[None]:
 
 
 @pytest.fixture(autouse=True)
+def _test_master_key(settings: Any) -> None:
+    """A fixed test-only master key (Django switches DEBUG off under test)."""
+    settings.DOCUMENT_MASTER_KEY = "dGVzdC1vbmx5LW1hc3Rlci1rZXktMzItYnl0ZXMtISE"
+
+
+@pytest.fixture(autouse=True)
+def _memory_object_store() -> Iterator[Any]:
+    """Documents go to an in-memory store unless a test asks for real S3-compatible storage."""
+    from pfm.documents.infrastructure.storage import MemoryObjectStore, set_store
+
+    store = MemoryObjectStore()
+    set_store(store)
+    yield store
+    set_store(None)
+
+
+@pytest.fixture(autouse=True)
 def _reset_context() -> Iterator[None]:
     yield
     tenancy._current_tenant.set(None)
@@ -136,3 +153,19 @@ def accounts(household: Any) -> dict[str, Any]:
         "income": LedgerAccount.objects.get(code="SYS-HOUSEHOLD-INCOME"),
         "equity": LedgerAccount.objects.get(code="SYS-OPENING-EQUITY"),
     }
+
+
+@pytest.fixture
+def member(household: Any, accounts: dict[str, Any]) -> tuple[APIClient, Any]:
+    """A member who holds ICICI Card only."""
+    from pfm.identity.application.membership import add_member
+    from pfm.ledger.infrastructure.models import LedgerAccountParty
+
+    user = make_user("member@example.test")
+    membership = add_member(user, "Member")
+    LedgerAccountParty.objects.create(
+        ledger_account=accounts["icici"], person_id=membership.person_id, relation="holder"
+    )
+    client = APIClient()
+    client.force_authenticate(user)
+    return client, membership

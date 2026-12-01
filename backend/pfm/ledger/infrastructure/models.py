@@ -135,7 +135,10 @@ class JournalLine(TenantOwnedModel):
             models.CheckConstraint(condition=Q(amount__gt=0), name="journal_line_amount_positive"),
         ]
         indexes = [
-            models.Index(fields=["tenant_id", "ledger_account"], name="journal_line_account")
+            models.Index(fields=["tenant_id", "ledger_account"], name="journal_line_account"),
+            # the balance trigger and every entry view look lines up by entry; with row-level
+            # security the planner needs tenant and entry in one index or it scans the tenant
+            models.Index(fields=["tenant_id", "entry"], name="journal_line_entry"),
         ]
 
 
@@ -245,3 +248,152 @@ class EntryLink(TenantOwnedModel):
                 condition=~Q(from_entry=models.F("to_entry")), name="entry_link_not_self"
             ),
         ]
+
+
+class RecurringItem(TenantOwnedModel):
+    """A repeating income, expense or transfer that produces expected entries (FR-024)."""
+
+    class Kind(models.TextChoices):
+        INCOME = "income"
+        EXPENSE = "expense"
+        TRANSFER = "transfer"
+
+    class Frequency(models.TextChoices):
+        WEEKLY = "weekly"
+        MONTHLY = "monthly"
+        QUARTERLY = "quarterly"
+        YEARLY = "yearly"
+        EVERY_N_DAYS = "every_n_days"
+        EVERY_N_MONTHS = "every_n_months"
+
+    class State(models.TextChoices):
+        ACTIVE = "active"
+        ENDED = "ended"
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    name = models.TextField()
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    amount = models.DecimalField(max_digits=19, decimal_places=4, null=True, blank=True)
+    currency = models.CharField(max_length=3)
+    from_account = models.ForeignKey(
+        LedgerAccount,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="recurring_from",
+    )
+    to_account = models.ForeignKey(
+        LedgerAccount, null=True, blank=True, on_delete=models.PROTECT, related_name="recurring_to"
+    )
+    category = models.ForeignKey("Category", null=True, blank=True, on_delete=models.PROTECT)
+    frequency = models.CharField(max_length=16, choices=Frequency.choices)
+    interval_n = models.IntegerField(null=True, blank=True)
+    anchor_day = models.IntegerField(null=True, blank=True)
+    start_date = models.DateField()
+    end_date = models.DateField(null=True, blank=True)
+    occurrence_limit = models.IntegerField(null=True, blank=True)
+    state = models.CharField(max_length=8, choices=State.choices, default=State.ACTIVE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "recurring_item"
+
+
+class ExpectedEntry(TenantOwnedModel):
+    """One expected occurrence. Never part of the journal, so never part of any balance (FR-025)."""
+
+    class State(models.TextChoices):
+        UPCOMING = "upcoming"
+        FULFILLED = "fulfilled"
+        SKIPPED = "skipped"
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    recurring_item = models.ForeignKey(
+        RecurringItem, on_delete=models.CASCADE, related_name="expected"
+    )
+    occurrence_date = models.DateField()
+    expected_amount = models.DecimalField(max_digits=19, decimal_places=4, null=True, blank=True)
+    state = models.CharField(max_length=10, choices=State.choices, default=State.UPCOMING)
+    fulfilled_entry = models.ForeignKey(
+        JournalEntry, null=True, blank=True, on_delete=models.PROTECT, related_name="fulfils"
+    )
+    difference = models.DecimalField(max_digits=19, decimal_places=4, null=True, blank=True)
+
+    class Meta:
+        db_table = "expected_entry"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["recurring_item", "occurrence_date"], name="expected_entry_once_per_date"
+            )
+        ]
+        indexes = [models.Index(fields=["tenant_id", "occurrence_date"])]
+
+
+class EntryAttachment(TenantOwnedModel):
+    """Links a stored document (pfm.documents) to an entry (FR-029)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    entry = models.ForeignKey(JournalEntry, on_delete=models.PROTECT, related_name="attachments")
+    document_id = models.UUIDField()  # foreign key to document(id) is added in the migration
+    is_evidence = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.CharField(max_length=64)
+
+    class Meta:
+        db_table = "entry_attachment"
+        constraints = [
+            models.UniqueConstraint(fields=["entry", "document_id"], name="entry_attachment_unique")
+        ]
+
+
+class EntryNote(TenantOwnedModel):
+    """Free-text note on an entry. Every edit is a new version; nothing is overwritten (FR-030)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    entry = models.ForeignKey(JournalEntry, on_delete=models.PROTECT, related_name="notes")
+    version = models.IntegerField()
+    text = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.CharField(max_length=64)
+
+    class Meta:
+        db_table = "entry_note"
+        constraints = [
+            models.UniqueConstraint(fields=["entry", "version"], name="entry_note_version")
+        ]
+
+
+class Period(TenantOwnedModel):
+    """A calendar month the owner has locked. Months with no row are open (FR-031)."""
+
+    class State(models.TextChoices):
+        OPEN = "open"
+        LOCKED = "locked"
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    month = models.CharField(max_length=7)  # YYYY-MM
+    state = models.CharField(max_length=6, choices=State.choices, default=State.OPEN)
+    reconciled_prompted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "period"
+        constraints = [models.UniqueConstraint(fields=["tenant_id", "month"], name="period_month")]
+
+
+class PeriodEvent(TenantOwnedModel):
+    """Append-only record of each lock and unlock."""
+
+    class Action(models.TextChoices):
+        LOCK = "lock"
+        UNLOCK = "unlock"
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    period = models.ForeignKey(Period, on_delete=models.PROTECT, related_name="events")
+    action = models.CharField(max_length=6, choices=Action.choices)
+    by = models.CharField(max_length=64)
+    reason = models.TextField(blank=True)
+    reauthenticated_at = models.DateTimeField(null=True, blank=True)
+    at = models.DateTimeField()
+
+    class Meta:
+        db_table = "period_event"

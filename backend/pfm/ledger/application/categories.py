@@ -17,6 +17,7 @@ from django.db.models import Max
 from pfm.audit.application.services import AuditActor, record_audit
 from pfm.common.clock import get_clock
 from pfm.common.problems import Conflict, Problem
+from pfm.ledger.application import periods
 from pfm.ledger.infrastructure.models import Category, CategoryTag, JournalLine, LedgerAccount
 
 TEMPLATE_PATH = (
@@ -87,6 +88,7 @@ def tag_line(
 ) -> CategoryTag:
     """Add the next tag version for a line. Never changes the posted entry (research R6)."""
     check_fits(category, line.ledger_account.type)
+    periods.ensure_open(line.entry.entry_date)
     latest = CategoryTag.objects.filter(line=line).aggregate(v=Max("version"))["v"] or 0
     tag: CategoryTag = CategoryTag.objects.create(
         line=line,

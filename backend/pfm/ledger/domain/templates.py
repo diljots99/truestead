@@ -109,3 +109,136 @@ def reclassification(*, line: Line, to_account: AccountRef) -> tuple[Line, ...]:
         _line(AccountRef(line.account_id, line.account_currency, ""), flip, line.amount),
         _line(to_account, line.side, line.amount),
     )
+
+
+@template("transfer")
+def transfer(
+    *,
+    amount: Money,
+    from_account: AccountRef | None,
+    to_account: AccountRef | None,
+    in_transit: AccountRef,
+) -> tuple[Line, ...]:
+    """D receiving / C sending. One-sided: the missing side is the Transfer in transit account.
+
+    Money sent and not yet received debits transit; money received from an unknown sender
+    credits it, so a recorded pair nets to zero (FR-020).
+    """
+    if from_account is None and to_account is None:
+        raise ValueError("A transfer needs at least one account")
+    for account in (from_account, to_account):
+        if account is not None and account.type not in ("asset", "liability"):
+            raise ValueError("Transfers move money between asset or liability accounts")
+    if from_account is not None and to_account is not None and from_account.id == to_account.id:
+        raise ValueError("A transfer needs two different accounts")
+    sending = from_account if from_account is not None else in_transit
+    receiving = to_account if to_account is not None else in_transit
+    return (_line(receiving, Side.DEBIT, amount), _line(sending, Side.CREDIT, amount))
+
+
+@template("card_payment")
+def card_payment(*, amount: Money, from_account: AccountRef, card: AccountRef) -> tuple[Line, ...]:
+    """D card liability / C the account the bill was paid from."""
+    if card.type != "liability":
+        raise ValueError("A card bill is paid to a credit-card (liability) account")
+    if from_account.type != "asset":
+        raise ValueError("A card bill is paid from an asset account")
+    return (_line(card, Side.DEBIT, amount), _line(from_account, Side.CREDIT, amount))
+
+
+@template("loan_payment")
+def loan_payment(
+    *,
+    principal: Money,
+    interest: Money | None,
+    from_account: AccountRef,
+    loan: AccountRef,
+    interest_account: AccountRef,
+    interest_category_id: uuid.UUID | None = None,
+) -> tuple[Line, ...]:
+    """D loan (principal) + D interest expense / C the paying account (FR-019)."""
+    if loan.type != "liability":
+        raise ValueError("A loan payment goes to a loan (liability) account")
+    if from_account.type != "asset":
+        raise ValueError("A loan is paid from an asset account")
+    lines = [_line(loan, Side.DEBIT, principal)]
+    total = principal
+    if interest is not None and not interest.is_zero():
+        if interest_account.type != "expense":
+            raise ValueError("Loan interest posts to an expense account")
+        lines.append(
+            _line(interest_account, Side.DEBIT, interest, category_id=interest_category_id)
+        )
+        total = principal + interest
+    lines.append(_line(from_account, Side.CREDIT, total))
+    return tuple(lines)
+
+
+@template("opening_balance")
+def opening_balance(*, amount: Money, account: AccountRef, equity: AccountRef) -> tuple[Line, ...]:
+    """Asset: D account / C opening-balance equity. Liability: D equity / C account (US5)."""
+    if account.type == "asset":
+        return (_line(account, Side.DEBIT, amount), _line(equity, Side.CREDIT, amount))
+    if account.type == "liability":
+        return (_line(equity, Side.DEBIT, amount), _line(account, Side.CREDIT, amount))
+    raise ValueError("Opening balances are set on asset or liability accounts")
+
+
+@dataclass(frozen=True)
+class SplitPartSpec:
+    amount: Money
+    category_id: uuid.UUID | None = None
+    owed_by_person_id: uuid.UUID | None = None
+    memo: str = ""
+
+
+@template("split")
+def split(
+    *,
+    total: Money,
+    money_account: AccountRef,
+    parts: tuple[SplitPartSpec, ...],
+    category_account: AccountRef,
+    receivable_account: AccountRef | None,
+    receipt: bool = False,
+) -> tuple[Line, ...]:
+    """One line for the total on the money account, one line per part (FR-022).
+
+    A payment debits an expense account per part, or a receivable from a person when the part is
+    owed back (US4 scenario 3). A receipt credits an income account per part.
+    """
+    if money_account.type not in ("asset", "liability"):
+        raise ValueError("A split is paid from, or received into, an asset or liability account")
+    if len(parts) < 2:
+        raise ValueError("A split needs at least two parts")
+    expected = "income" if receipt else "expense"
+    if category_account.type != expected:
+        raise ValueError(f"Split parts post to an {expected} account")
+    part_side = Side.CREDIT if receipt else Side.DEBIT
+    total_side = Side.DEBIT if receipt else Side.CREDIT
+    lines: list[Line] = []
+    for part in parts:
+        if part.owed_by_person_id is not None:
+            if receipt or receivable_account is None:
+                raise ValueError("Only a payment can be partly owed back by someone")
+            lines.append(
+                _line(
+                    receivable_account,
+                    part_side,
+                    part.amount,
+                    counterparty_person_id=part.owed_by_person_id,
+                    memo=part.memo,
+                )
+            )
+        else:
+            lines.append(
+                _line(
+                    category_account,
+                    part_side,
+                    part.amount,
+                    category_id=part.category_id,
+                    memo=part.memo,
+                )
+            )
+    lines.append(_line(money_account, total_side, total))
+    return tuple(lines)

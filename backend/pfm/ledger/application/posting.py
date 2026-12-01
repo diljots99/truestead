@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from django.db import DatabaseError, transaction
 
@@ -11,6 +11,7 @@ from pfm.audit.application.services import AuditActor, record_audit
 from pfm.common.clock import get_clock, household_today
 from pfm.common.problems import Problem, UnbalancedEntry
 from pfm.identity.application.membership import current_tenant
+from pfm.ledger.application import periods
 from pfm.ledger.domain.entries import EntryDraft, LedgerRuleError
 from pfm.ledger.infrastructure import repositories
 from pfm.ledger.infrastructure.models import EntryStatus, JournalEntry
@@ -49,6 +50,7 @@ class PostingContext:
     status: str = EntryStatus.Status.INFERRED
     status_reason: str = "owner entry"
     correction_group_id: uuid.UUID | None = None  # set on a correction's replacement
+    relocate_locked: bool = False  # date into the earliest open month when the month is locked
 
 
 def _entry_fields(ctx: PostingContext, extra: dict[str, object]) -> dict[str, object]:
@@ -120,6 +122,11 @@ def post_draft(entry: JournalEntry, draft: EntryDraft, ctx: PostingContext) -> J
 @transaction.atomic
 def post(draft: EntryDraft, ctx: PostingContext, **extra: object) -> JournalEntry:
     """Validate and post a new entry. Either everything is recorded or nothing is."""
+    if ctx.relocate_locked:
+        moved, note = periods.relocate_today(draft.entry_date)
+        if note:
+            draft = replace(draft, entry_date=moved)
+            extra.setdefault("reference_period_note", note)
     validate(draft)
     entry = repositories.insert_entry(
         draft,

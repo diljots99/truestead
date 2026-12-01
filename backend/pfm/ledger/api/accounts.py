@@ -23,7 +23,8 @@ from pfm.ledger.api.common import (
     request_actor,
     require_owner,
 )
-from pfm.ledger.application import queries
+from pfm.ledger.api.entries import MoneyIn, context, view
+from pfm.ledger.application import journal, opening, queries
 from pfm.ledger.application.visibility import can_see, get_visibility
 from pfm.ledger.infrastructure.models import LedgerAccount
 
@@ -141,6 +142,32 @@ class LedgerAccountDetailView(APIView):
             after=snapshot(account),
         )
         return Response(LedgerAccountSerializer(account).data)
+
+
+class OpeningBalanceIn(serializers.Serializer):  # type: ignore[type-arg]
+    as_of = serializers.DateField()
+    amount = MoneyIn()
+
+
+class OpeningBalanceView(APIView):
+    """Set the balance an account already has when tracking starts (FR-023)."""
+
+    permission_classes = [IsHouseholdMember]
+
+    @idempotent
+    def post(self, request: Request, account_id: uuid.UUID) -> Response:
+        body = OpeningBalanceIn(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = body.validated_data
+        actor = request_actor(request)
+        entry = opening.set_opening_balance(
+            account_id,
+            data["as_of"],
+            journal.parse_money(data["amount"]["amount"], data["amount"]["currency"]),
+            actor,
+            context(request),
+        )
+        return Response(view(entry, actor), status=status.HTTP_201_CREATED)
 
 
 class AccountBalanceView(APIView):

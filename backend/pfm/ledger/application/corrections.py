@@ -91,6 +91,7 @@ def _post_reversal(
         source_type=ctx.source_type,
         status=EntryStatus.Status.DERIVED,
         status_reason=f"reversal of {original.id}",
+        relocate_locked=True,
     )
     try:
         with transaction.atomic():
@@ -127,7 +128,12 @@ def correct(
     new_entry = None
     if replacement is not None:
         new_entry = replacement(
-            PostingContext(actor=ctx.actor, source_type=ctx.source_type, correction_group_id=group)
+            PostingContext(
+                actor=ctx.actor,
+                source_type=ctx.source_type,
+                correction_group_id=group,
+                relocate_locked=True,
+            )
         )
         EntryLink.objects.create(
             from_entry=new_entry,

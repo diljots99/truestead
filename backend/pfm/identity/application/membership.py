@@ -86,3 +86,29 @@ def member_names(user_ids: list[str]) -> dict[str, str]:
         str(m.user_id): m.person.display_name
         for m in Membership.objects.filter(user_id__in=ids).select_related("person")
     }
+
+
+def active_person_name(person_id: uuid.UUID) -> str | None:
+    """The display name of an active person in this household, or None (split receivables)."""
+    person = Person.objects.filter(id=person_id, active=True).first()
+    return person.display_name if person else None
+
+
+def list_people() -> list[Person]:
+    """Active people in this household, by name (the person picker for receivables)."""
+    return list(Person.objects.filter(active=True).order_by("display_name"))
+
+
+def all_tenant_ids() -> list[uuid.UUID]:
+    """Every household id, for system jobs. A SECURITY DEFINER function lists them past RLS."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT id FROM all_tenant_ids()")
+        return [row[0] for row in cursor.fetchall()]
+
+
+def period_locking_enabled() -> bool:
+    return bool(current_tenant().period_locking_enabled)
+
+
+def set_period_locking(enabled: bool) -> None:
+    Tenant.objects.filter(id=current_tenant_id()).update(period_locking_enabled=enabled)

@@ -201,13 +201,14 @@ def test_category_must_fit_the_line(owner_client: APIClient, accounts: dict[str,
 
 # ---------------------------------------------------------------- transactions
 def test_transaction_refusals(owner_client: APIClient, accounts: dict[str, Any]) -> None:
+    # a transfer needs at least one account (US3 made transfers available)
     assert (
         post(
             owner_client,
             "/transactions",
             {"kind": "transfer", "date": "2026-11-03", "amount": inr("1")},
         ).json()["code"]
-        == "unsupported_kind"
+        == "wrong_account"
     )
     missing = post(
         owner_client, "/transactions", {"kind": "expense", "date": "2026-11-03", "amount": inr("1")}

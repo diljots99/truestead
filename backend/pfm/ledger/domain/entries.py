@@ -58,6 +58,10 @@ class FutureDatedEntry(LedgerRuleError):
     code = "future_dated"
 
 
+class InvalidExchange(LedgerRuleError):
+    code = "invalid_exchange"
+
+
 @dataclass(frozen=True)
 class Line:
     account_id: uuid.UUID
@@ -104,6 +108,51 @@ class EntryDraft:
             sums[line.amount.currency][idx] += line.amount.amount
         return {cur: (d, c) for cur, (d, c) in sums.items()}
 
+    def _validate_exchange(self) -> None:
+        """A currency exchange: INR on one side, one other currency, the same rate on every leg.
+
+        The rate is INR per one unit of the foreign currency, and the two legs must agree with it
+        to within a paisa (FR-039).
+        """
+        currencies = {line.amount.currency for line in self.lines}
+        if len(currencies) != 2 or "INR" not in currencies:
+            raise InvalidExchange(
+                "A currency exchange has legs in INR and in one other currency, for example "
+                "INR and USD."
+            )
+        rates = {line.exchange_rate for line in self.lines}
+        if None in rates or len(rates) != 1:
+            raise InvalidExchange("Give the same exchange rate on every leg of the exchange.")
+        rate = rates.pop()
+        assert rate is not None
+        if rate <= 0:
+            raise InvalidExchange("The exchange rate must be above zero.")
+        foreign = next(c for c in currencies if c != "INR")
+        inr_total = sum(
+            (
+                ln.amount.amount
+                for ln in self.lines
+                if ln.amount.currency == "INR" and ln.side is Side.DEBIT
+            ),
+            Decimal(0),
+        )
+        foreign_total = sum(
+            (
+                ln.amount.amount
+                for ln in self.lines
+                if ln.amount.currency == foreign and ln.side is Side.DEBIT
+            ),
+            Decimal(0),
+        )
+        if abs(inr_total - foreign_total * rate) > Decimal("0.01"):
+            raise InvalidExchange(
+                f"₹{inr_total} does not match {foreign} {foreign_total} at {rate}. "
+                "Check the amounts and the rate.",
+                inr=str(inr_total),
+                foreign=str(foreign_total),
+                rate=str(rate),
+            )
+
     def validate(self, today: dt.date | None = None) -> None:
         """Check every rule a posted entry must satisfy. Raises the first broken rule."""
         if len(self.lines) < 2:
@@ -133,6 +182,8 @@ class EntryDraft:
                     debits=Money(debits, currency).as_string(),
                     credits=Money(credits, currency).as_string(),
                 )
+        if self.kind == "exchange":
+            self._validate_exchange()
         if today is not None and self.entry_date > today:
             raise FutureDatedEntry(
                 f"The entry is dated {self.entry_date.isoformat()}, after today "

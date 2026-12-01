@@ -7,6 +7,26 @@ from urllib.parse import unquote, urlparse
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def load_dotenv(path: Path) -> None:
+    """Read KEY=value lines from backend/.env so `manage.py` works without extra flags.
+
+    Real environment variables win, and a repeated key keeps its last value.
+    """
+    if not path.is_file():
+        return
+    found: dict[str, str] = {}
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, _, value = line.partition("=")
+            found[key.strip()] = value.strip().strip("\"'")
+    for key, value in found.items():
+        os.environ.setdefault(key, value)
+
+
+load_dotenv(BASE_DIR / ".env")
+
+
 def env(name: str, default: str | None = None) -> str:
     value = os.environ.get(name, default)
     if value is None:
@@ -20,6 +40,12 @@ def env_bool(name: str, default: bool = False) -> bool:
 
 def database_from_url(url: str) -> dict[str, object]:
     parsed = urlparse(url)
+    if parsed.scheme not in {"postgres", "postgresql"}:
+        raise RuntimeError(
+            f"DATABASE_URL must be a PostgreSQL URL, not {parsed.scheme or 'empty'}. Truestead's "
+            "ledger rules (row-level security, triggers) are PostgreSQL-only, so SQLite cannot "
+            "run it. See docs/local-development.md for a one-command local PostgreSQL."
+        )
     return {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": unquote(parsed.path.lstrip("/")) or "postgres",
@@ -86,7 +112,7 @@ TEMPLATES = [
     }
 ]
 
-DATABASES = {"default": database_from_url(env("DATABASE_URL", "sqlite:///db.sqlite3"))}
+DATABASES = {"default": database_from_url(env("DATABASE_URL"))}
 # Role the application runs as at request time. It has no DELETE on ledger tables and no
 # UPDATE/DELETE on append-only tables (research R4, R8). Migrations run as the owner role.
 APP_DB_ROLE = env("APP_DB_ROLE", "pfm_app")
@@ -142,6 +168,17 @@ CELERY_TASK_ALWAYS_EAGER = env_bool("CELERY_TASK_ALWAYS_EAGER", False)
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "formatters": {"allow_list": {"()": "pfm.common.logging.AllowListFormatter"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "allow_list"}},
     "root": {"handlers": ["console"], "level": env("LOG_LEVEL", "INFO")},
 }
+
+# Documents (research R12): files are envelope-encrypted before they reach object storage.
+# STORAGE_BACKEND is "s3" (MinIO in development) or "memory" (tests, and a laptop with no MinIO).
+DOCUMENT_MASTER_KEY = env("DOCUMENT_MASTER_KEY", "")
+STORAGE_BACKEND = env("STORAGE_BACKEND", "s3")
+S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", "http://localhost:9000")
+S3_BUCKET = env("S3_BUCKET", "truestead-documents")
+S3_ACCESS_KEY_ID = env("S3_ACCESS_KEY_ID", "")
+S3_SECRET_ACCESS_KEY = env("S3_SECRET_ACCESS_KEY", "")
+DOCUMENT_MAX_BYTES = 25 * 1024 * 1024

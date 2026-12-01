@@ -7,18 +7,22 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
+from decimal import Decimal
 from typing import Any
 
 from django.db.models import Exists, OuterRef, QuerySet
 
 from pfm.common.money import Money
 from pfm.common.problems import NotVisible
+from pfm.documents.application import services as documents
 from pfm.identity.application.membership import Actor
-from pfm.ledger.application import categories
+from pfm.ledger.application import categories, evidence
+from pfm.ledger.application import links as links_module
 from pfm.ledger.application.visibility import REDACTED_LABEL, get_visibility
 from pfm.ledger.infrastructure import repositories
 from pfm.ledger.infrastructure.models import (
     CategoryTag,
+    EntryAttachment,
     EntryLink,
     JournalEntry,
     JournalLine,
@@ -42,6 +46,16 @@ def get_entry(actor: Actor, entry_id: uuid.UUID) -> JournalEntry:
     if entry is None:
         raise NotVisible("No such entry.")
     return entry
+
+
+def visible_document(actor: Actor, document_id: uuid.UUID) -> documents.Document:
+    """A document the caller may download: it is attached to an entry they can see."""
+    attached = EntryAttachment.objects.filter(document_id=document_id).values_list(
+        "entry_id", flat=True
+    )
+    if not visible_entries(actor).filter(id__in=list(attached)).exists():
+        raise NotVisible("No such document.")
+    return documents.get_document(document_id)
 
 
 def uncategorised_lines() -> QuerySet[JournalLine]:
@@ -118,6 +132,19 @@ def plain_summary(entry: JournalEntry, lines: list[dict[str, Any]]) -> str:
         category = earned["category"]["name"] if earned["category"] else "Uncategorised"
         amount = Money(into["amount"]["amount"], into["amount"]["currency"]).display()
         return f"Received {amount} into {into['account_label']} for {category}"
+    if entry.kind == "split" and lines:
+        total = max(lines, key=lambda ln: Decimal(ln["amount"]["amount"]))
+        parts = len(lines) - 1
+        verb = "Received" if total["side"] == "D" else "Paid"
+        direction = "into" if total["side"] == "D" else "from"
+        amount = Money(total["amount"]["amount"], total["amount"]["currency"]).display()
+        return f"{verb} {amount} {direction} {total['account_label']}, split in {parts} parts"
+    if entry.kind == "transfer" and by_side["D"] and by_side["C"]:
+        moved = Money(by_side["D"][0]["amount"]["amount"], by_side["D"][0]["amount"]["currency"])
+        return (
+            f"Moved {moved.display()} from {by_side['C'][0]['account_label']} "
+            f"to {by_side['D'][0]['account_label']}"
+        )
     return entry.description
 
 
@@ -178,12 +205,14 @@ def entry_view(entry: JournalEntry, actor: Actor) -> dict[str, Any]:
         "plain_summary": plain_summary(entry, summary_lines),
         "lines": lines,
         "status": repositories.current_status(entry.id),
+        "status_history": evidence.status_history(entry.id),
         "source": entry.source_ref,
         "reverses_entry_id": str(entry.reverses_entry_id) if entry.reverses_entry_id else None,
         "correction_group_id": group,
+        "reference_period_note": entry.reference_period_note or None,
         "links": links,
-        "awaiting_counterpart": False,
-        "note": None,
-        "attachments": [],
+        "awaiting_counterpart": links_module.awaiting_counterpart(entry),
+        "note": evidence.current_note(entry.id),
+        "attachments": evidence.attachments_for(entry),
         "posted_at": entry.posted_at.isoformat() if entry.posted_at else None,
     }

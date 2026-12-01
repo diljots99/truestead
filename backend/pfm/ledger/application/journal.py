@@ -33,6 +33,8 @@ class LineInput:
     category_id: uuid.UUID | None = None
     memo: str = ""
     counterparty_person_id: uuid.UUID | None = None
+    exchange_rate: Decimal | None = None
+    original_amount: Money | None = None
 
 
 @dataclass(frozen=True)
@@ -45,7 +47,18 @@ class JournalRequest:
     kind: str = JournalEntry.Kind.JOURNAL
 
 
+ALLOWED_KINDS = (
+    JournalEntry.Kind.JOURNAL,
+    JournalEntry.Kind.ADJUSTMENT,
+    JournalEntry.Kind.EXCHANGE,
+)
+
+
 def build_draft(request: JournalRequest, actor: Actor) -> EntryDraft:
+    if request.kind not in ALLOWED_KINDS:
+        raise Problem("A manual entry is a journal, an adjustment or a currency exchange.")
+    if request.kind == JournalEntry.Kind.ADJUSTMENT and not request.reason.strip():
+        raise Problem("Say why you are adjusting: an adjustment needs a reason.")
     accounts = repositories.accounts_by_id([line.account_id for line in request.lines])
     lines = []
     for no, item in enumerate(request.lines, start=1):
@@ -59,10 +72,15 @@ def build_draft(request: JournalRequest, actor: Actor) -> EntryDraft:
                 account_id=account.id,
                 side=Side(item.side),
                 amount=item.amount,
-                account_currency=account.currency,
+                # the Currency exchange account clears every currency (FR-039)
+                account_currency=item.amount.currency
+                if request.kind == JournalEntry.Kind.EXCHANGE and account.code == "SYS-FX"
+                else account.currency,
                 memo=item.memo,
                 counterparty_person_id=item.counterparty_person_id,
                 category_id=item.category_id,
+                exchange_rate=item.exchange_rate,
+                original_amount=item.original_amount,
             )
         )
     return EntryDraft(request.date, request.description, request.kind, tuple(lines))
@@ -106,9 +124,12 @@ def draft_from_entry(entry: JournalEntry) -> EntryDraft:
             account_id=row.ledger_account_id,
             side=Side(row.side),
             amount=Money(row.amount, row.currency),
-            account_currency=row.ledger_account.currency,
+            account_currency=row.currency
+            if entry.kind == JournalEntry.Kind.EXCHANGE and row.ledger_account.code == "SYS-FX"
+            else row.ledger_account.currency,
             memo=row.memo,
             counterparty_person_id=row.counterparty_person_id,
+            exchange_rate=row.exchange_rate,
         )
         for row in JournalLine.objects.filter(entry=entry)
         .select_related("ledger_account")
@@ -138,7 +159,10 @@ def update_draft(
         )
     draft = build_draft(request, actor)
     JournalEntry.objects.filter(id=entry.id).update(
-        entry_date=request.date, description=request.description, reason=request.reason
+        entry_date=request.date,
+        description=request.description,
+        reason=request.reason,
+        kind=request.kind,
     )
     entry.refresh_from_db()
     repositories.replace_draft_lines(entry, draft.lines)

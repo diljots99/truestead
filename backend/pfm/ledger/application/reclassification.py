@@ -95,6 +95,7 @@ def reclassify(
         source_type=ctx.source_type,
         status=EntryStatus.Status.DERIVED,
         status_reason=f"reclassification of {entry.id} line {line_no}",
+        relocate_locked=True,
     )
     new_entry = posting.post(draft, derived, reason=reason)
     tag = categories.current_tags([row.id]).get(row.id)
