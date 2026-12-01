@@ -1,0 +1,844 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Cash Flow Forecasting (F11)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F11 endpoints (Principle VIII). The implementation's
+    drf-spectacular schema MUST match this file together with the F01 contract; CI diffs them.
+    Shared components (Money, Problem, Cursor, Idempotency-Key, FactStatus) come from the F01
+    contract by reference and are not redefined.
+    Conventions: money is {amount: decimal string, currency: ISO 4217}; ratios are decimal strings;
+    dates are ISO 8601; list endpoints use cursor pagination; every POST that creates a record
+    requires an Idempotency-Key header; errors use application/problem+json (RFC 9457).
+    Guidance, never action (Principle VI): every forecast object carries label "projection".
+    No endpoint here posts to the ledger, moves money or initiates a payment. The only writes are
+    plans (planned items, scenarios, minimums, outlier decisions, settings) and confirming or
+    dismissing an income proposal. Confirming creates one F01 recurring item through the ledger's
+    application interface. Responses are filtered to the accounts the caller may see.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Overview
+  - name: Series
+  - name: Flags
+  - name: Outputs
+  - name: Income
+  - name: Spending
+  - name: Plans
+  - name: Scenarios
+  - name: Accuracy
+  - name: Settings
+
+paths:
+  /forecast:
+    get:
+      tags: [Overview]
+      summary: Headline projection, open flags, warnings (SC-005)
+      parameters:
+        - $ref: '#/components/parameters/Basis'
+      responses:
+        '200': { description: Overview, content: { application/json: { schema: { $ref: '#/components/schemas/ForecastOverview' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /forecast/runs:
+    post:
+      tags: [Overview]
+      summary: Ask for a recomputation (coalesced; 6 per hour per household)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '202': { description: Run queued or already in progress, content: { application/json: { schema: { $ref: '#/components/schemas/RunRef' } } } }
+        '429': { $ref: '#/components/responses/Problem' }
+  /forecast/runs/{runId}:
+    parameters: [ { $ref: '#/components/parameters/RunId' } ]
+    get:
+      tags: [Overview]
+      summary: Status of a run
+      responses:
+        '200': { description: Run, content: { application/json: { schema: { $ref: '#/components/schemas/RunRef' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /forecast/assumptions:
+    get:
+      tags: [Overview]
+      summary: Every input and assumption behind the current forecast (FR-007)
+      responses:
+        '200': { description: Assumptions, content: { application/json: { schema: { $ref: '#/components/schemas/Assumptions' } } } }
+
+  /forecast/balances:
+    get:
+      tags: [Series]
+      summary: Projected balances with range, daily to 6 months then month-end to 12 months
+      parameters:
+        - { in: query, name: account_id, description: 'Omit for the household total', schema: { type: string, format: uuid } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+        - $ref: '#/components/parameters/Basis'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200': { description: Page of points, content: { application/json: { schema: { $ref: '#/components/schemas/BalancePointPage' } } } }
+  /forecast/items:
+    get:
+      tags: [Series]
+      summary: Expected inflows and outflows, each with its source (FR-005)
+      parameters:
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+        - { in: query, name: account_id, schema: { type: string, format: uuid } }
+        - { in: query, name: source_kind, schema: { $ref: '#/components/schemas/SourceKind' } }
+        - { in: query, name: exactness, schema: { type: string, enum: [exact, estimated] } }
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200': { description: Page of items, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectedItemPage' } } } }
+
+  /forecast/flags:
+    get:
+      tags: [Flags]
+      summary: Projected breaches of zero or an owner-set minimum (FR-010)
+      parameters:
+        - { in: query, name: state, description: 'Default open', schema: { type: string, enum: [open, cleared] } }
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200': { description: Page of flags, content: { application/json: { schema: { $ref: '#/components/schemas/BalanceFlagPage' } } } }
+  /forecast/flags/{flagId}:
+    parameters: [ { $ref: '#/components/parameters/FlagId' } ]
+    get:
+      tags: [Flags]
+      summary: One flag with cause, surplus accounts and the guidance suggestion (FR-010a)
+      responses:
+        '200': { description: Flag, content: { application/json: { schema: { $ref: '#/components/schemas/BalanceFlag' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /forecast/disposable-income:
+    get:
+      tags: [Outputs]
+      summary: Monthly expected income, committed outflows and disposable income (FR-014)
+      parameters:
+        - { in: query, name: from_month, schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' } }
+        - { in: query, name: months, schema: { type: integer, minimum: 1, maximum: 12, default: 6 } }
+        - { in: query, name: view, schema: { type: string, enum: [actual_month, monthly_equivalent] } }
+        - $ref: '#/components/parameters/Basis'
+      responses:
+        '200': { description: Months, content: { application/json: { schema: { $ref: '#/components/schemas/DisposableIncome' } } } }
+  /forecast/year-end-savings:
+    get:
+      tags: [Outputs]
+      summary: Savings to 31 March, actual and projected parts separate (FR-015)
+      parameters: [ { $ref: '#/components/parameters/Basis' } ]
+      responses:
+        '200': { description: Year-end savings, content: { application/json: { schema: { $ref: '#/components/schemas/YearEndSavings' } } } }
+  /forecast/six-month-position:
+    get:
+      tags: [Outputs]
+      summary: Projected net worth, liquid money and loan outstanding in six months (FR-016)
+      parameters: [ { $ref: '#/components/parameters/Basis' } ]
+      responses:
+        '200': { description: Position, content: { application/json: { schema: { $ref: '#/components/schemas/SixMonthPosition' } } } }
+
+  /forecast/income-status:
+    get:
+      tags: [Income]
+      summary: Expected income, late items and the effect if late income does not arrive in 7 days (FR-017)
+      responses:
+        '200': { description: Income status, content: { application/json: { schema: { $ref: '#/components/schemas/IncomeStatus' } } } }
+  /forecast/income-proposals:
+    get:
+      tags: [Income]
+      summary: Detected salary and other recurring credits waiting for the owner
+      parameters:
+        - { in: query, name: state, schema: { type: string, enum: [proposed, confirmed, dismissed] } }
+      responses:
+        '200': { description: Proposals, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/IncomeProposal' } } } } }
+  /forecast/income-proposals/{proposalId}/confirm:
+    parameters: [ { $ref: '#/components/parameters/ProposalId' } ]
+    post:
+      tags: [Income]
+      summary: Confirm; creates the F01 recurring item and the income stream atomically
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: false
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProposalConfirm' } } }
+      responses:
+        '200': { description: Confirmed, content: { application/json: { schema: { $ref: '#/components/schemas/IncomeProposal' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+  /forecast/income-proposals/{proposalId}/dismiss:
+    parameters: [ { $ref: '#/components/parameters/ProposalId' } ]
+    post:
+      tags: [Income]
+      summary: Dismiss a proposal
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '200': { description: Dismissed, content: { application/json: { schema: { $ref: '#/components/schemas/IncomeProposal' } } } }
+
+  /forecast/spending-estimates:
+    get:
+      tags: [Spending]
+      summary: Typical everyday spending per category with variation and outliers (FR-004)
+      responses:
+        '200': { description: Estimates, content: { application/json: { schema: { $ref: '#/components/schemas/SpendingEstimates' } } } }
+  /forecast/outliers/{entryId}/decision:
+    parameters: [ { $ref: '#/components/parameters/EntryId' } ]
+    put:
+      tags: [Spending]
+      summary: Include or exclude a listed outlier in everyday spending
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/OutlierDecisionInput' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/OutlierDecisionInput' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /forecast/account-minimums:
+    get:
+      tags: [Plans]
+      summary: Current minimum balance per liquid account
+      responses:
+        '200': { description: Minimums, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AccountMinimum' } } } } }
+  /forecast/account-minimums/{accountId}:
+    parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+    put:
+      tags: [Plans]
+      summary: Set the minimum from a date (adds a version; zero removes the minimum going forward)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AccountMinimumInput' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/AccountMinimum' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /forecast/planned-items:
+    get:
+      tags: [Plans]
+      summary: Owner-planned items in the base forecast (rent, a confirmed expense)
+      parameters:
+        - { in: query, name: state, schema: { type: string, enum: [active, ended] } }
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/PlannedItemPage' } } } }
+    post:
+      tags: [Plans]
+      summary: Add a planned item to the base forecast (FR-019)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PlannedItemInput' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/PlannedItem' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /forecast/planned-items/{itemId}:
+    parameters: [ { $ref: '#/components/parameters/ItemId' } ]
+    patch:
+      tags: [Plans]
+      summary: Change or end a planned item
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PlannedItemInput' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/PlannedItem' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /forecast/scenarios:
+    get:
+      tags: [Scenarios]
+      summary: Saved scenarios
+      responses:
+        '200': { description: Scenarios, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Scenario' } } } } }
+    post:
+      tags: [Scenarios]
+      summary: Create a scenario (limit 20 active)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ScenarioInput' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Scenario' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /forecast/scenarios/{scenarioId}:
+    parameters: [ { $ref: '#/components/parameters/ScenarioId' } ]
+    get:
+      tags: [Scenarios]
+      summary: A scenario with its planned items and overrides
+      responses:
+        '200': { description: Scenario, content: { application/json: { schema: { $ref: '#/components/schemas/ScenarioDetail' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Scenarios]
+      summary: Rename, add a note or archive
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ScenarioInput' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Scenario' } } } }
+  /forecast/scenarios/{scenarioId}/planned-items:
+    parameters: [ { $ref: '#/components/parameters/ScenarioId' } ]
+    post:
+      tags: [Scenarios]
+      summary: Add an inflow or outflow to the scenario only
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PlannedItemInput' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/PlannedItem' } } } }
+  /forecast/scenarios/{scenarioId}/overrides:
+    parameters: [ { $ref: '#/components/parameters/ScenarioId' } ]
+    post:
+      tags: [Scenarios]
+      summary: Pause or change an existing item or income in the scenario only
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ScenarioOverrideInput' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/ScenarioOverride' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /forecast/scenarios/{scenarioId}/overrides/{overrideId}:
+    parameters:
+      - $ref: '#/components/parameters/ScenarioId'
+      - { in: path, name: overrideId, required: true, schema: { type: string, format: uuid } }
+    delete:
+      tags: [Scenarios]
+      summary: Remove a change from the scenario (a plan, not a fact)
+      responses:
+        '204': { description: Removed }
+  /forecast/scenarios/{scenarioId}/comparison:
+    parameters: [ { $ref: '#/components/parameters/ScenarioId' } ]
+    get:
+      tags: [Scenarios]
+      summary: Scenario against base by date and horizon, with new flags; computed now, base unchanged (FR-018)
+      responses:
+        '200': { description: Comparison, content: { application/json: { schema: { $ref: '#/components/schemas/ScenarioComparison' } } } }
+
+  /forecast/accuracy:
+    get:
+      tags: [Accuracy]
+      summary: How close past 30-day projections were (FR-021); "not enough history yet" below 8
+      responses:
+        '200': { description: Accuracy, content: { application/json: { schema: { $ref: '#/components/schemas/AccuracySummary' } } } }
+  /forecast/accuracy/records:
+    get:
+      tags: [Accuracy]
+      summary: Individual comparisons, with causes for large misses
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/AccuracyRecordPage' } } } }
+
+  /forecast/settings:
+    get:
+      tags: [Settings]
+      summary: Forecast settings
+      responses:
+        '200': { description: Settings, content: { application/json: { schema: { $ref: '#/components/schemas/ForecastSettings' } } } }
+    put:
+      tags: [Settings]
+      summary: Change settings (audited)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ForecastSettings' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/ForecastSettings' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: sessionid }
+
+  parameters:
+    IdempotencyKey: { in: header, name: Idempotency-Key, required: true, schema: { type: string, minLength: 16, maxLength: 128 } }
+    Cursor: { in: query, name: cursor, schema: { type: string } }
+    Basis:
+      in: query
+      name: basis
+      description: Responsibility (default) or legal view for household totals (Principle I)
+      schema: { type: string, enum: [responsibility, legal], default: responsibility }
+    RunId: { in: path, name: runId, required: true, schema: { type: string, format: uuid } }
+    FlagId: { in: path, name: flagId, required: true, schema: { type: string, format: uuid } }
+    ProposalId: { in: path, name: proposalId, required: true, schema: { type: string, format: uuid } }
+    ItemId: { in: path, name: itemId, required: true, schema: { type: string, format: uuid } }
+    ScenarioId: { in: path, name: scenarioId, required: true, schema: { type: string, format: uuid } }
+    AccountId: { in: path, name: accountId, required: true, schema: { type: string, format: uuid } }
+    EntryId: { in: path, name: entryId, required: true, schema: { type: string, format: uuid } }
+
+  responses:
+    Problem:
+      description: Problem details (F01 Problem schema)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+
+  schemas:
+    # Money, Problem and FactStatus are defined in the F01 contract and used here by reference.
+    Label:
+      type: string
+      const: projection
+      description: Present on every forecast object (SC-006); the UI shows it and an assumptions link
+    Range:
+      type: object
+      required: [expected, low, high]
+      description: Low is the cautious end (least in, most out); high the generous end
+      properties:
+        expected: { $ref: '#/components/schemas/Money' }
+        low: { $ref: '#/components/schemas/Money' }
+        high: { $ref: '#/components/schemas/Money' }
+    Provenance:
+      type: object
+      required: [label, run_id, as_of, computed_at, assumptions_url]
+      properties:
+        label: { $ref: '#/components/schemas/Label' }
+        run_id: { type: string, format: uuid }
+        as_of: { type: string, format: date }
+        computed_at: { type: string, format: date-time }
+        assumptions_url: { type: string }
+        status: { type: string, enum: [current, stale], description: 'stale = the last refresh failed; shows the last good run' }
+        stale_reason: { type: [string, 'null'] }
+    SourceKind:
+      type: string
+      enum: [recurring, emi, card_bill, card_emi, obligation, sip, deposit_maturity, owner_planned, owner_rent, variable_spend]
+    CommitmentClass:
+      type: string
+      enum: [committed, investing, everyday, other]
+    Warning:
+      type: object
+      required: [code, text]
+      properties:
+        code: { type: string, enum: [stale_balance, not_tracked, missing_rate, no_history, unknown_amount, late_income, source_missing] }
+        text: { type: string }
+        account_ids: { type: array, items: { type: string, format: uuid } }
+    RunRef:
+      type: object
+      required: [run_id, state]
+      properties:
+        run_id: { type: string, format: uuid }
+        state: { type: string, enum: [queued, running, done, failed] }
+        failure_reason: { type: [string, 'null'] }
+
+    Horizon:
+      type: object
+      required: [key, date, balance]
+      properties:
+        key: { type: string, enum: [d30, d60, d90, m6, m12] }
+        date: { type: string, format: date }
+        balance: { $ref: '#/components/schemas/Range' }
+        granularity: { type: string, enum: [day, month_end] }
+    ForecastOverview:
+      allOf:
+        - $ref: '#/components/schemas/Provenance'
+        - type: object
+          required: [starting, horizons, open_flags, warnings]
+          properties:
+            starting:
+              type: object
+              properties:
+                total: { $ref: '#/components/schemas/Money' }
+                status: { $ref: '#/components/schemas/FactStatus' }
+                as_of: { type: string, format: date }
+            horizons: { type: array, items: { $ref: '#/components/schemas/Horizon' } }
+            open_flags: { type: array, items: { $ref: '#/components/schemas/BalanceFlag' } }
+            warnings: { type: array, items: { $ref: '#/components/schemas/Warning' } }
+            excludes_hidden_accounts: { type: boolean }
+    Assumption:
+      type: object
+      required: [key, kind, text]
+      properties:
+        key: { type: string }
+        kind: { type: string, enum: [starting_balance, income, obligation, spending_method, held_constant, excluded, not_tracked, warning] }
+        text: { type: string }
+        value: { $ref: '#/components/schemas/Money' }
+        source_ref: { type: [string, 'null'] }
+        as_of: { type: [string, 'null'], format: date }
+    Assumptions:
+      allOf:
+        - $ref: '#/components/schemas/Provenance'
+        - type: object
+          required: [engine_version, input_hash, items]
+          properties:
+            engine_version: { type: string }
+            input_hash: { type: string, description: 'SHA-256 of the inputs; the same hash always gives the same figures' }
+            items: { type: array, items: { $ref: '#/components/schemas/Assumption' } }
+
+    BalancePoint:
+      type: object
+      required: [day, granularity, balance]
+      properties:
+        day: { type: string, format: date }
+        granularity: { type: string, enum: [day, month_end] }
+        balance: { $ref: '#/components/schemas/Range' }
+        lowest_in_period: { $ref: '#/components/schemas/Money' }
+    BalancePointPage:
+      type: object
+      required: [label, results]
+      properties:
+        label: { $ref: '#/components/schemas/Label' }
+        provenance: { $ref: '#/components/schemas/Provenance' }
+        account_id: { type: [string, 'null'], format: uuid }
+        results: { type: array, items: { $ref: '#/components/schemas/BalancePoint' } }
+        next: { type: [string, 'null'] }
+    ProjectedItem:
+      type: object
+      required: [label, date, account_id, direction, amount, exactness, source_kind, status]
+      properties:
+        label: { $ref: '#/components/schemas/Label' }
+        date: { type: string, format: date }
+        account_id: { type: string, format: uuid }
+        direction: { type: string, enum: [in, out] }
+        amount: { $ref: '#/components/schemas/Money' }
+        low: { $ref: '#/components/schemas/Money' }
+        high: { $ref: '#/components/schemas/Money' }
+        exactness: { type: string, enum: [exact, estimated] }
+        status: { type: string, enum: [expected, late, overdue] }
+        source_kind: { $ref: '#/components/schemas/SourceKind' }
+        source_ref: { type: string }
+        name: { type: string }
+        commitment_class: { $ref: '#/components/schemas/CommitmentClass' }
+    ProjectedItemPage:
+      type: object
+      required: [label, results]
+      properties:
+        label: { $ref: '#/components/schemas/Label' }
+        provenance: { $ref: '#/components/schemas/Provenance' }
+        results: { type: array, items: { $ref: '#/components/schemas/ProjectedItem' } }
+        next: { type: [string, 'null'] }
+
+    Suggestion:
+      type: object
+      required: [label, text, covered]
+      description: Guidance only; nothing is moved (FR-010a, FR-023)
+      properties:
+        label: { type: string, const: guidance }
+        covered: { type: boolean, description: 'false when no single account can cover the shortfall' }
+        amount: { $ref: '#/components/schemas/Money' }
+        from_account_id: { type: [string, 'null'], format: uuid }
+        by_date: { type: [string, 'null'], format: date }
+        text: { type: string, examples: ['Move ₹4,500.00 from SBI savings to HDFC savings by 04-Dec. Guidance only; nothing is moved.'] }
+    SurplusAccount:
+      type: object
+      properties:
+        account_id: { type: string, format: uuid }
+        surplus: { $ref: '#/components/schemas/Money' }
+    BalanceFlag:
+      type: object
+      required: [id, label, account_id, kind, first_breach_date, shortfall, state]
+      properties:
+        id: { type: string, format: uuid }
+        label: { $ref: '#/components/schemas/Label' }
+        account_id: { type: string, format: uuid }
+        kind: { type: string, enum: [negative, below_minimum] }
+        first_breach_date: { type: string, format: date }
+        last_breach_date: { type: string, format: date }
+        lowest_balance: { $ref: '#/components/schemas/Money' }
+        threshold: { $ref: '#/components/schemas/Money' }
+        shortfall: { $ref: '#/components/schemas/Money' }
+        cause:
+          type: object
+          properties:
+            source_ref: { type: string }
+            name: { type: string }
+            amount: { $ref: '#/components/schemas/Money' }
+        surplus_accounts: { type: array, items: { $ref: '#/components/schemas/SurplusAccount' } }
+        suggestion: { $ref: '#/components/schemas/Suggestion' }
+        state: { type: string, enum: [open, cleared] }
+        cleared_at: { type: [string, 'null'], format: date-time }
+    BalanceFlagPage:
+      type: object
+      required: [results]
+      properties:
+        results: { type: array, items: { $ref: '#/components/schemas/BalanceFlag' } }
+        next: { type: [string, 'null'] }
+
+    DisposableMonth:
+      type: object
+      required: [month, income, committed, disposable_income]
+      properties:
+        month: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' }
+        income: { $ref: '#/components/schemas/Range' }
+        committed:
+          type: object
+          required: [total, items]
+          properties:
+            total: { $ref: '#/components/schemas/Money' }
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  name: { type: string }
+                  source_kind: { $ref: '#/components/schemas/SourceKind' }
+                  source_ref: { type: string }
+                  amount: { $ref: '#/components/schemas/Money' }
+                  annual_equivalent_of: { type: [string, 'null'] }
+        disposable_income: { $ref: '#/components/schemas/Range' }
+        planned_investing:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              amount: { $ref: '#/components/schemas/Money' }
+    DisposableIncome:
+      allOf:
+        - $ref: '#/components/schemas/Provenance'
+        - type: object
+          required: [view, months]
+          properties:
+            view: { type: string, enum: [actual_month, monthly_equivalent] }
+            months: { type: array, items: { $ref: '#/components/schemas/DisposableMonth' } }
+    YearEndSavings:
+      allOf:
+        - $ref: '#/components/schemas/Provenance'
+        - type: object
+          required: [financial_year, actual_to_date, projected_remaining, expected_total]
+          properties:
+            financial_year: { type: string, examples: ['2026-27'] }
+            ends_on: { type: string, format: date }
+            actual_to_date: { $ref: '#/components/schemas/Money' }
+            projected_remaining: { $ref: '#/components/schemas/Range' }
+            expected_total: { $ref: '#/components/schemas/Range' }
+            basis: { type: string, enum: [responsibility, legal] }
+    SixMonthPosition:
+      allOf:
+        - $ref: '#/components/schemas/Provenance'
+        - type: object
+          required: [on, net_worth, liquid_money, loan_outstanding]
+          properties:
+            on: { type: string, format: date }
+            net_worth: { $ref: '#/components/schemas/Range' }
+            liquid_money: { $ref: '#/components/schemas/Range' }
+            loan_outstanding: { $ref: '#/components/schemas/Money' }
+            projected_savings: { $ref: '#/components/schemas/Range' }
+            assumptions: { type: array, items: { $ref: '#/components/schemas/Assumption' } }
+
+    ExpectedIncome:
+      type: object
+      properties:
+        name: { type: string }
+        account_id: { type: string, format: uuid }
+        expected_date: { type: string, format: date }
+        amount: { $ref: '#/components/schemas/Range' }
+        status: { type: string, enum: [expected, late] }
+        source_kind: { $ref: '#/components/schemas/SourceKind' }
+        owner_entered: { type: boolean }
+    LateIncomeEffect:
+      type: object
+      description: The forecast if the late income arrives 7 days after it was expected (FR-017)
+      properties:
+        income_name: { type: string }
+        assumed_arrival: { type: string, format: date }
+        balance_difference_by_horizon:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              difference: { $ref: '#/components/schemas/Money' }
+        new_flags: { type: array, items: { $ref: '#/components/schemas/BalanceFlag' } }
+    IncomeStatus:
+      allOf:
+        - $ref: '#/components/schemas/Provenance'
+        - type: object
+          properties:
+            expected: { type: array, items: { $ref: '#/components/schemas/ExpectedIncome' } }
+            late_effects: { type: array, items: { $ref: '#/components/schemas/LateIncomeEffect' } }
+    IncomeProposal:
+      type: object
+      required: [id, kind, account_id, proposed_amount, day_of_month, state]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [salary, other_recurring] }
+        account_id: { type: string, format: uuid }
+        proposed_amount: { $ref: '#/components/schemas/Money' }
+        range_low: { $ref: '#/components/schemas/Money' }
+        range_high: { $ref: '#/components/schemas/Money' }
+        day_of_month: { type: integer, minimum: 1, maximum: 31 }
+        sample_count: { type: integer, minimum: 3 }
+        state: { type: string, enum: [proposed, confirmed, dismissed] }
+        recurring_item_id: { type: [string, 'null'], format: uuid }
+    ProposalConfirm:
+      type: object
+      additionalProperties: false
+      properties:
+        amount: { $ref: '#/components/schemas/Money' }
+        day_of_month: { type: integer, minimum: 1, maximum: 31 }
+        role: { type: string, enum: [salary, other_recurring] }
+
+    SpendingEstimate:
+      type: object
+      properties:
+        category_id: { type: string, format: uuid }
+        funding: { type: string, enum: [liquid, card] }
+        months_used: { type: integer }
+        typical_monthly: { $ref: '#/components/schemas/Money' }
+        low_monthly: { $ref: '#/components/schemas/Money' }
+        high_monthly: { $ref: '#/components/schemas/Money' }
+    Outlier:
+      type: object
+      properties:
+        entry_id: { type: string, format: uuid }
+        date: { type: string, format: date }
+        category_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        included: { type: boolean }
+    SpendingEstimates:
+      allOf:
+        - $ref: '#/components/schemas/Provenance'
+        - type: object
+          properties:
+            method: { type: string, examples: ['Median of the last 6 complete months per category, one-off items above 3 times the category median left out'] }
+            months_used: { type: integer }
+            estimates: { type: array, items: { $ref: '#/components/schemas/SpendingEstimate' } }
+            outliers: { type: array, items: { $ref: '#/components/schemas/Outlier' } }
+    OutlierDecisionInput:
+      type: object
+      required: [include]
+      additionalProperties: false
+      properties:
+        include: { type: boolean }
+
+    AccountMinimum:
+      type: object
+      properties:
+        account_id: { type: string, format: uuid }
+        minimum: { $ref: '#/components/schemas/Money' }
+        effective_from: { type: string, format: date }
+    AccountMinimumInput:
+      type: object
+      required: [minimum]
+      additionalProperties: false
+      properties:
+        minimum: { $ref: '#/components/schemas/Money' }
+        effective_from: { type: string, format: date }
+
+    PlannedItemInput:
+      type: object
+      required: [name, direction, account_id, amount, recurrence, first_date]
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 120 }
+        direction: { type: string, enum: [in, out] }
+        account_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        low_amount: { $ref: '#/components/schemas/Money' }
+        high_amount: { $ref: '#/components/schemas/Money' }
+        source_kind: { type: string, enum: [owner_planned, owner_rent], default: owner_planned }
+        commitment_class: { $ref: '#/components/schemas/CommitmentClass' }
+        recurrence: { type: string, enum: [one_off, weekly, monthly, quarterly, yearly] }
+        first_date: { type: string, format: date }
+        end_date: { type: [string, 'null'], format: date }
+        state: { type: string, enum: [active, ended] }
+    PlannedItem:
+      allOf:
+        - $ref: '#/components/schemas/PlannedItemInput'
+        - type: object
+          required: [id]
+          properties:
+            id: { type: string, format: uuid }
+            scenario_id: { type: [string, 'null'], format: uuid }
+            label: { $ref: '#/components/schemas/Label' }
+    PlannedItemPage:
+      type: object
+      required: [results]
+      properties:
+        results: { type: array, items: { $ref: '#/components/schemas/PlannedItem' } }
+        next: { type: [string, 'null'] }
+
+    ScenarioInput:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 80 }
+        note: { type: [string, 'null'], maxLength: 500 }
+        state: { type: string, enum: [active, archived] }
+    Scenario:
+      type: object
+      required: [id, name, state]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        note: { type: [string, 'null'] }
+        state: { type: string, enum: [active, archived] }
+        label: { type: string, const: scenario, description: 'Scenarios are what-ifs, not plans of record' }
+    ScenarioOverrideInput:
+      type: object
+      required: [kind, source_ref]
+      additionalProperties: false
+      properties:
+        kind: { type: string, enum: [pause_source, change_amount, shift_date, change_income] }
+        source_ref: { type: string }
+        from_date: { type: string, format: date }
+        to_date: { type: [string, 'null'], format: date }
+        new_amount: { $ref: '#/components/schemas/Money' }
+        shift_days: { type: integer, minimum: -31, maximum: 31 }
+    ScenarioOverride:
+      allOf:
+        - $ref: '#/components/schemas/ScenarioOverrideInput'
+        - type: object
+          required: [id]
+          properties:
+            id: { type: string, format: uuid }
+            applies: { type: boolean, description: 'false when the source no longer exists' }
+    ScenarioDetail:
+      allOf:
+        - $ref: '#/components/schemas/Scenario'
+        - type: object
+          properties:
+            planned_items: { type: array, items: { $ref: '#/components/schemas/PlannedItem' } }
+            overrides: { type: array, items: { $ref: '#/components/schemas/ScenarioOverride' } }
+    ScenarioComparison:
+      allOf:
+        - $ref: '#/components/schemas/Provenance'
+        - type: object
+          required: [scenario_id, horizons, new_flags, base_unchanged]
+          properties:
+            scenario_id: { type: string, format: uuid }
+            base_unchanged: { type: boolean, const: true }
+            horizons:
+              type: array
+              items:
+                type: object
+                properties:
+                  key: { type: string }
+                  base: { $ref: '#/components/schemas/Range' }
+                  scenario: { $ref: '#/components/schemas/Range' }
+                  difference: { $ref: '#/components/schemas/Money' }
+            series:
+              type: array
+              items:
+                type: object
+                properties:
+                  day: { type: string, format: date }
+                  base: { $ref: '#/components/schemas/Money' }
+                  scenario: { $ref: '#/components/schemas/Money' }
+                  difference: { $ref: '#/components/schemas/Money' }
+            new_flags: { type: array, items: { $ref: '#/components/schemas/BalanceFlag' } }
+            cleared_flags: { type: array, items: { $ref: '#/components/schemas/BalanceFlag' } }
+
+    AccuracySummary:
+      type: object
+      required: [label, comparisons, enough_history]
+      properties:
+        label: { $ref: '#/components/schemas/Label' }
+        comparisons: { type: integer }
+        enough_history: { type: boolean, description: 'false below 8 measured comparisons' }
+        message: { type: [string, 'null'], examples: ['Not enough history yet'] }
+        typical_error: { $ref: '#/components/schemas/Money' }
+        typical_error_pct: { type: [string, 'null'], description: decimal string }
+        within_range_share: { type: [string, 'null'], description: 'decimal string, 0 to 1' }
+    AccuracyRecord:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        made_on: { type: string, format: date }
+        due_on: { type: string, format: date }
+        projected: { $ref: '#/components/schemas/Range' }
+        actual: { $ref: '#/components/schemas/Money' }
+        error: { $ref: '#/components/schemas/Money' }
+        error_pct: { type: [string, 'null'] }
+        within_range: { type: [boolean, 'null'] }
+        status: { type: string, enum: [pending, measured, unmeasurable] }
+        reason: { type: [string, 'null'] }
+        causes:
+          type: array
+          items:
+            type: object
+            properties:
+              kind: { type: string, enum: [unplanned_outflow, missing_expected_item, late_income] }
+              text: { type: string }
+              amount: { $ref: '#/components/schemas/Money' }
+              entry_id: { type: [string, 'null'], format: uuid }
+    AccuracyRecordPage:
+      type: object
+      required: [results]
+      properties:
+        results: { type: array, items: { $ref: '#/components/schemas/AccuracyRecord' } }
+        next: { type: [string, 'null'] }
+
+    ForecastSettings:
+      type: object
+      additionalProperties: false
+      properties:
+        spend_history_months: { type: integer, minimum: 2, maximum: 12 }
+        outlier_multiple: { type: string, description: 'decimal, greater than 1' }
+        salary_window_days: { type: integer, minimum: 0, maximum: 7 }
+        stale_days: { type: integer, minimum: 7, maximum: 120 }
+        late_income_sensitivity_days: { type: integer, minimum: 1, maximum: 30 }
+        alert_horizon_days: { type: integer, minimum: 1, maximum: 60 }
+        disposable_income_view: { type: string, enum: [actual_month, monthly_equivalent] }
