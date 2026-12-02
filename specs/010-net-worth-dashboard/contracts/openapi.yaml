@@ -1,0 +1,567 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Net Worth Dashboard (F07)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F07 endpoints (Principle VIII). The implementation's
+    drf-spectacular schema MUST match this file together with the F01 and F02 contracts; CI diffs
+    them. Shared components (Money, Problem, Cursor, FactStatus) come from the F01 contract by
+    reference and are not redefined.
+    Conventions: money is {amount: decimal string, currency: ISO 4217}; rates and ratios are decimal
+    strings; dates are ISO 8601; list endpoints use cursor pagination; every POST that creates a
+    record requires an Idempotency-Key header; errors use application/problem+json (RFC 9457).
+    All dashboard GETs are read-only, computed from stored facts, and sent with
+    `Cache-Control: private, no-store`. Two GETs with equal parameters and no new facts return equal
+    bodies apart from `generated_at` (FR-021, SC-005). No endpoint here writes a financial fact.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Dashboard
+  - name: Drilldown
+  - name: CashFlow
+  - name: History
+  - name: Sharing
+
+paths:
+  /dashboard:
+    get:
+      tags: [Dashboard]
+      summary: The five-question dashboard for a scope, basis and date (FR-001–FR-013)
+      description: >-
+        A member who is not the owner always receives their own person scope; asking for another
+        scope returns 403 `not_visible`. `as_of` in the past hides the forecast tile and marks locked
+        periods. Contributors run in one consistent read.
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/Basis'
+        - $ref: '#/components/parameters/AsOf'
+        - $ref: '#/components/parameters/MarkViewed'
+      responses:
+        '200': { description: The dashboard, content: { application/json: { schema: { $ref: '#/components/schemas/Dashboard' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { description: 'future_as_of, unknown_person', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /dashboard/balance-sheet:
+    get:
+      tags: [Dashboard]
+      summary: Assets, liabilities and net worth with lines, status split and unknowns (FR-003–FR-007)
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/Basis'
+        - $ref: '#/components/parameters/AsOf'
+      responses:
+        '200': { description: Balance sheet, content: { application/json: { schema: { $ref: '#/components/schemas/BalanceSheet' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /dashboard/lines/{lineKey}:
+    get:
+      tags: [Drilldown]
+      summary: Items behind one balance-sheet line (FR-005)
+      description: Each item carries a `source` the UI links to the owning screen, and transactions come from the F01 entries endpoint.
+      parameters:
+        - { in: path, name: lineKey, required: true, schema: { type: string, examples: ['assets.investments.mutual_fund'] } }
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/Basis'
+        - $ref: '#/components/parameters/AsOf'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200': { description: Items, content: { application/json: { schema: { $ref: '#/components/schemas/ItemPage' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /dashboard/unknowns:
+    get:
+      tags: [Dashboard]
+      summary: Items with unknown value, with reasons (FR-006)
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/Basis'
+        - $ref: '#/components/parameters/AsOf'
+      responses:
+        '200': { description: Unknown items, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/UnknownItem' } } } } }
+
+  /dashboard/freshness:
+    get:
+      tags: [Dashboard]
+      summary: Stale accounts and the household "complete to" date (FR-008)
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/AsOf'
+      responses:
+        '200': { description: Freshness, content: { application/json: { schema: { $ref: '#/components/schemas/Freshness' } } } }
+
+  /dashboard/liquidity:
+    get:
+      tags: [Dashboard]
+      summary: Money in three tiers and available after dues (FR-012, FR-013)
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/Basis'
+        - $ref: '#/components/parameters/AsOf'
+      responses:
+        '200': { description: Liquidity, content: { application/json: { schema: { $ref: '#/components/schemas/Liquidity' } } } }
+
+  /dashboard/cash-flow:
+    get:
+      tags: [CashFlow]
+      summary: Monthly income, expenses, savings and savings rate for a range (FR-014–FR-018)
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/Basis'
+        - { in: query, name: from, description: 'First month, YYYY-MM', schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' } }
+        - { in: query, name: to, description: 'Last month, YYYY-MM; defaults to the as_of month', schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' } }
+        - $ref: '#/components/parameters/AsOf'
+      responses:
+        '200': { description: Cash flow per month, content: { application/json: { schema: { $ref: '#/components/schemas/CashFlowSeries' } } } }
+        '422': { description: 'range_too_long (more than 120 months), range_reversed', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /dashboard/cash-flow/{month}:
+    get:
+      tags: [CashFlow]
+      summary: One month in detail, including where savings went and payroll contributions (FR-014a, FR-016)
+      parameters:
+        - { in: path, name: month, required: true, schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' } }
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/Basis'
+        - $ref: '#/components/parameters/AsOf'
+      responses:
+        '200': { description: Month detail, content: { application/json: { schema: { $ref: '#/components/schemas/CashFlowMonth' } } } }
+
+  /dashboard/history:
+    get:
+      tags: [History]
+      summary: Net worth, assets and liabilities at period ends (FR-019, FR-022)
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/Basis'
+        - { in: query, name: granularity, schema: { type: string, enum: [month, quarter, year], default: month } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+        - $ref: '#/components/parameters/MarkViewed'
+      responses:
+        '200': { description: History, content: { application/json: { schema: { $ref: '#/components/schemas/History' } } } }
+
+  /dashboard/history/explanation:
+    get:
+      tags: [History]
+      summary: Why net worth changed over a period (FR-020)
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/Basis'
+        - { in: query, name: period_start, required: true, schema: { type: string, format: date } }
+        - { in: query, name: period_end, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Explanation, content: { application/json: { schema: { $ref: '#/components/schemas/ChangeExplanation' } } } }
+        '422': { description: 'period_reversed, future_period', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /dashboard/forecast-tile:
+    get:
+      tags: [Dashboard]
+      summary: The six-month projection headline, or why it is not available (FR-002)
+      responses:
+        '200': { description: Tile, content: { application/json: { schema: { $ref: '#/components/schemas/ForecastTile' } } } }
+
+  /dashboard/shares:
+    get:
+      tags: [Sharing]
+      summary: Who the owner shares headline totals with (owner only)
+      responses:
+        '200': { description: Active shares, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Share' } } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Sharing]
+      summary: Share headline totals with a member (owner only; audited)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ShareCreate' } } } }
+      responses:
+        '201': { description: Share created, content: { application/json: { schema: { $ref: '#/components/schemas/Share' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { description: 'already_shared', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '422': { description: 'not_a_member, cannot_share_with_self', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /dashboard/shares/{shareId}/withdraw:
+    post:
+      tags: [Sharing]
+      summary: Withdraw a share at any time (owner only; audited)
+      parameters:
+        - { in: path, name: shareId, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200': { description: Withdrawn, content: { application/json: { schema: { $ref: '#/components/schemas/Share' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /dashboard/shared-with-me:
+    get:
+      tags: [Sharing]
+      summary: Headline totals other members have shared with the caller (FR-011a)
+      description: Returns headline figures only; the schema has no items, lines or drill-down links.
+      responses:
+        '200': { description: Shared headlines, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SharedHeadline' } } } } }
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: sessionid
+
+  parameters:
+    IdempotencyKey: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/IdempotencyKey' }
+    Cursor: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/Cursor' }
+    Scope:
+      in: query
+      name: scope
+      description: '`household` (owner only) or a person id. Members always get their own person scope.'
+      schema: { type: string, default: household, examples: [household, 0191f0e2-aaaa-7000-8000-000000000001] }
+    Basis:
+      in: query
+      name: basis
+      description: Economic responsibility is the default (R-060); `legal` recomputes on legal shares.
+      schema: { type: string, enum: [responsibility, legal], default: responsibility }
+    AsOf:
+      in: query
+      name: as_of
+      description: The date to view; defaults to today; never in the future.
+      schema: { type: string, format: date }
+    MarkViewed:
+      in: query
+      name: mark_viewed
+      description: When true, records the view so the next one can flag later corrections (R4).
+      schema: { type: boolean, default: false }
+
+  responses:
+    Problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/responses/Problem' }
+
+  schemas:
+    Money: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+    Problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' }
+    FactStatus: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/FactStatus' }
+    Decimal:
+      type: string
+      pattern: '^-?[0-9]{1,15}(\.[0-9]{1,6})?$'
+    Month:
+      type: string
+      pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'
+
+    Dashboard:
+      type: object
+      required: [scope, basis, as_of, is_past, generated_at, balance_sheet, liquidity, cash_flow, freshness, forecast, changed_since_viewed, not_yet_tracked]
+      properties:
+        scope: { type: string }
+        basis: { type: string, enum: [responsibility, legal] }
+        as_of: { type: string, format: date }
+        is_past: { type: boolean }
+        locked_through: { type: [string, 'null'], format: date, description: 'Set when as_of lies in a locked period; figures are final' }
+        generated_at: { type: string, format: date-time }
+        balance_sheet: { $ref: '#/components/schemas/BalanceSheet' }
+        liquidity: { $ref: '#/components/schemas/Liquidity' }
+        cash_flow: { $ref: '#/components/schemas/CashFlowMonth' }
+        freshness: { $ref: '#/components/schemas/Freshness' }
+        forecast: { oneOf: [ { $ref: '#/components/schemas/ForecastTile' }, { type: 'null' } ], description: Null on past dates }
+        changed_since_viewed: { type: array, items: { $ref: '#/components/schemas/ChangeRef' } }
+        not_yet_tracked: { type: array, items: { type: string }, description: Record kinds with no registered source (FR-009) }
+
+    StatusSplit:
+      type: object
+      required: [verified, derived, inferred, estimated, unknown_count]
+      properties:
+        verified: { $ref: '#/components/schemas/Money' }
+        derived: { $ref: '#/components/schemas/Money' }
+        inferred: { $ref: '#/components/schemas/Money' }
+        estimated: { $ref: '#/components/schemas/Money' }
+        unknown_count: { type: integer, minimum: 0 }
+
+    BalanceSheetLine:
+      type: object
+      required: [key, side, label, amount, item_count, unknown_count, status_split]
+      properties:
+        key: { type: string }
+        side: { type: string, enum: [asset, liability] }
+        label: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        cost: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: Investments only }
+        item_count: { type: integer }
+        unknown_count: { type: integer }
+        status_split: { $ref: '#/components/schemas/StatusSplit' }
+        oldest_valuation_date: { type: [string, 'null'], format: date }
+        newest_valuation_date: { type: [string, 'null'], format: date }
+        children: { type: array, items: { $ref: '#/components/schemas/BalanceSheetLine' } }
+
+    BalanceSheet:
+      type: object
+      required: [assets_total, liabilities_total, net_worth, excludes_assets, excludes_liabilities, complete, asset_lines, liability_lines, assets_status_split, liabilities_status_split]
+      properties:
+        assets_total: { $ref: '#/components/schemas/Money' }
+        liabilities_total: { $ref: '#/components/schemas/Money' }
+        net_worth: { $ref: '#/components/schemas/Money' }
+        excludes_assets: { type: integer, description: Count of unknown items left out of assets }
+        excludes_liabilities: { type: integer }
+        complete: { type: boolean }
+        asset_lines: { type: array, items: { $ref: '#/components/schemas/BalanceSheetLine' } }
+        liability_lines: { type: array, items: { $ref: '#/components/schemas/BalanceSheetLine' } }
+        assets_status_split: { $ref: '#/components/schemas/StatusSplit' }
+        liabilities_status_split: { $ref: '#/components/schemas/StatusSplit' }
+        unknown_items: { type: array, items: { $ref: '#/components/schemas/UnknownItem' } }
+
+    SourceRef:
+      type: object
+      required: [module, kind, id]
+      properties:
+        module: { type: string, examples: [accounts, loans, investments, cards] }
+        kind: { type: string }
+        id: { type: string, format: uuid }
+
+    ShareAmount:
+      type: object
+      required: [person_id, legal, responsibility]
+      properties:
+        person_id: { type: string, format: uuid }
+        legal: { $ref: '#/components/schemas/Money' }
+        responsibility: { $ref: '#/components/schemas/Money' }
+
+    Item:
+      type: object
+      required: [item_id, source, side, kind, label, fact_status, estimated, held_in_other_name, pledged]
+      properties:
+        item_id: { type: string, format: uuid }
+        source: { $ref: '#/components/schemas/SourceRef' }
+        side: { type: string, enum: [asset, liability] }
+        kind: { type: string }
+        label: { type: string, description: 'Never a full account number; at most the last 4 digits' }
+        value: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: 'Null means Unknown, never zero' }
+        unknown_reason: { oneOf: [ { $ref: '#/components/schemas/UnknownReason' }, { type: 'null' } ] }
+        native_value: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        fx_rate: { type: [string, 'null'] }
+        fx_rate_date: { type: [string, 'null'], format: date }
+        cost: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        fact_status: { $ref: '#/components/schemas/FactStatus' }
+        estimated: { type: boolean }
+        valuation_date: { type: [string, 'null'], format: date }
+        valuation_source: { type: [string, 'null'] }
+        your_share: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: The chosen scope's amount on the chosen basis }
+        held_in_other_name: { type: boolean }
+        pledged: { type: boolean }
+        last_reconciled_through: { type: [string, 'null'], format: date }
+
+    ItemPage:
+      type: object
+      required: [results]
+      properties:
+        next: { type: [string, 'null'] }
+        line: { $ref: '#/components/schemas/BalanceSheetLine' }
+        results: { type: array, items: { $ref: '#/components/schemas/Item' } }
+
+    UnknownReason:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, enum: [no_published_price, unknown_outstanding, unknown_opening_balance, no_exchange_rate, no_valuation, source_unavailable] }
+        message: { type: string, examples: ['Value unknown: no published price'] }
+        fix_link: { type: [string, 'null'] }
+
+    UnknownItem:
+      type: object
+      required: [item_id, source, label, side, reason]
+      properties:
+        item_id: { type: string, format: uuid }
+        source: { $ref: '#/components/schemas/SourceRef' }
+        label: { type: string }
+        side: { type: string, enum: [asset, liability] }
+        reason: { $ref: '#/components/schemas/UnknownReason' }
+
+    StaleAccount:
+      type: object
+      required: [account_id, label, reason]
+      properties:
+        account_id: { type: string, format: uuid }
+        label: { type: string }
+        last_reconciled_through: { type: [string, 'null'], format: date }
+        reason: { type: string, enum: [no_recent_statement, missing_month] }
+        coverage_link: { type: string }
+
+    Freshness:
+      type: object
+      required: [as_of, stale_after_days, stale_accounts, uncategorised_count]
+      properties:
+        as_of: { type: string, format: date }
+        complete_to: { type: [string, 'null'], format: date }
+        stale_after_days: { type: integer }
+        stale_accounts: { type: array, items: { $ref: '#/components/schemas/StaleAccount' } }
+        uncategorised_count: { type: integer }
+        triage_link: { type: [string, 'null'] }
+
+    Due:
+      type: object
+      required: [id, label, due_date]
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string }
+        due_date: { type: string, format: date }
+        amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: Null when the amount is unknown }
+        billed_card: { type: boolean }
+        source: { $ref: '#/components/schemas/SourceRef' }
+
+    Liquidity:
+      type: object
+      required: [as_of, immediately_available, accessible_with_notice, locked, dues_total, dues, dues_unknown, available_after_dues]
+      properties:
+        as_of: { type: string, format: date }
+        immediately_available: { $ref: '#/components/schemas/Money' }
+        accessible_with_notice: { $ref: '#/components/schemas/Money' }
+        locked: { $ref: '#/components/schemas/Money' }
+        dues_window_days: { type: integer, const: 30 }
+        dues_total: { $ref: '#/components/schemas/Money' }
+        dues: { type: array, items: { $ref: '#/components/schemas/Due' } }
+        dues_unknown: { type: array, items: { $ref: '#/components/schemas/Due' } }
+        available_after_dues: { $ref: '#/components/schemas/Money' }
+        unbilled_card_note: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        tier_lines: { type: array, items: { $ref: '#/components/schemas/BalanceSheetLine' }, description: Items per tier for drill-down }
+
+    ContributionAmount:
+      type: object
+      required: [kind, status]
+      properties:
+        kind: { type: string, enum: [epf_employee, epf_employer, nps_employee, nps_employer, eps_employer] }
+        amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        counted: { type: boolean, description: 'False for eps_employer (shown separately, not income or savings)' }
+        status: { $ref: '#/components/schemas/FactStatus' }
+        source_ref: { type: [string, 'null'], description: 'Salary slip or statement reference' }
+
+    SavingsUse:
+      type: object
+      required: [net_invested, loan_principal_repaid, change_in_cash, difference, difference_causes]
+      properties:
+        net_invested: { $ref: '#/components/schemas/Money' }
+        loan_principal_repaid: { $ref: '#/components/schemas/Money' }
+        change_in_cash: { $ref: '#/components/schemas/Money' }
+        difference: { $ref: '#/components/schemas/Money' }
+        difference_causes:
+          type: array
+          items:
+            type: object
+            required: [cause, amount]
+            properties:
+              cause: { type: string, enum: [uncategorised_items, unreconciled_accounts, unknown_contributions, receivables_and_card_movements, not_explained] }
+              amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+              link: { type: [string, 'null'] }
+
+    CashFlowMonth:
+      type: object
+      required: [month, month_to_date, income_take_home, income, expenses, net_savings, savings_rate, savings_rate_take_home_only, contributions, includes_uncategorised]
+      properties:
+        month: { $ref: '#/components/schemas/Month' }
+        month_to_date: { type: boolean }
+        income_take_home: { $ref: '#/components/schemas/Money' }
+        contributions: { type: array, items: { $ref: '#/components/schemas/ContributionAmount' } }
+        income: { $ref: '#/components/schemas/Money' }
+        expenses: { $ref: '#/components/schemas/Money' }
+        net_savings: { $ref: '#/components/schemas/Money' }
+        savings_rate: { oneOf: [ { $ref: '#/components/schemas/Decimal' }, { type: 'null' } ], description: 'Null = not applicable (zero income)' }
+        savings_rate_take_home_only: { oneOf: [ { $ref: '#/components/schemas/Decimal' }, { type: 'null' } ] }
+        where_it_went: { $ref: '#/components/schemas/SavingsUse' }
+        includes_uncategorised: { $ref: '#/components/schemas/Money' }
+        triage_link: { type: [string, 'null'] }
+        unknown_contribution_notice: { type: [string, 'null'], description: 'Names the missing slip or statement' }
+
+    CashFlowSeries:
+      type: object
+      required: [months]
+      properties:
+        months: { type: array, items: { $ref: '#/components/schemas/CashFlowMonth' } }
+        average_savings_rate: { oneOf: [ { $ref: '#/components/schemas/Decimal' }, { type: 'null' } ], description: Completed months only }
+
+    NetWorthPoint:
+      type: object
+      required: [period_end, assets, liabilities, net_worth, incomplete, changed_since_viewed]
+      properties:
+        period_end: { type: string, format: date }
+        assets: { $ref: '#/components/schemas/Money' }
+        liabilities: { $ref: '#/components/schemas/Money' }
+        net_worth: { $ref: '#/components/schemas/Money' }
+        incomplete: { type: boolean }
+        incomplete_reason: { type: [string, 'null'], examples: ['Accounts that start later: HDFC Savings'] }
+        changed_since_viewed: { type: boolean }
+
+    History:
+      type: object
+      required: [granularity, points]
+      properties:
+        granularity: { type: string, enum: [month, quarter, year] }
+        points: { type: array, items: { $ref: '#/components/schemas/NetWorthPoint' } }
+
+    ChangeExplanation:
+      type: object
+      required: [period_start, period_end, opening_net_worth, closing_net_worth, change, net_savings, investment_value_change, other_changes, check]
+      properties:
+        period_start: { type: string, format: date }
+        period_end: { type: string, format: date }
+        opening_net_worth: { $ref: '#/components/schemas/Money' }
+        closing_net_worth: { $ref: '#/components/schemas/Money' }
+        change: { $ref: '#/components/schemas/Money' }
+        net_savings: { $ref: '#/components/schemas/Money' }
+        investment_value_change: { $ref: '#/components/schemas/Money' }
+        other_changes:
+          type: array
+          items:
+            type: object
+            required: [cause, amount]
+            properties:
+              cause: { type: string, enum: [exchange_rates, revaluation, opening_balances_and_corrections, not_explained] }
+              amount: { $ref: '#/components/schemas/Money' }
+        check: { $ref: '#/components/schemas/Money', description: 'change minus the sum of the parts; always 0.00' }
+
+    ChangeRef:
+      type: object
+      required: [kind, id, dated, created_at]
+      properties:
+        kind: { type: string }
+        id: { type: string, format: uuid }
+        dated: { type: string, format: date }
+        created_at: { type: string, format: date-time }
+        entry_id: { type: [string, 'null'], format: uuid }
+
+    ForecastTile:
+      type: object
+      required: [available]
+      properties:
+        available: { type: boolean }
+        reason: { type: [string, 'null'], enum: [forecast_not_built, no_forecast_yet, null] }
+        projection: { type: boolean, const: true, description: 'Present and true whenever figures are present' }
+        projected_net_worth: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        projected_available_money: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        horizon_date: { type: [string, 'null'], format: date }
+        forecast_as_of: { type: [string, 'null'], format: date }
+        assumptions_link: { type: [string, 'null'] }
+
+    ShareCreate:
+      type: object
+      required: [grantee_person_id]
+      properties:
+        grantee_person_id: { type: string, format: uuid }
+
+    Share:
+      type: object
+      required: [id, grantee_person_id, granted_at, active]
+      properties:
+        id: { type: string, format: uuid }
+        grantee_person_id: { type: string, format: uuid }
+        granted_at: { type: string, format: date-time }
+        withdrawn_at: { type: [string, 'null'], format: date-time }
+        active: { type: boolean }
+
+    SharedHeadline:
+      type: object
+      additionalProperties: false
+      required: [grantor_name, as_of, generated_at, net_worth, assets, liabilities, net_savings, available_after_dues]
+      properties:
+        grantor_name: { type: string }
+        as_of: { type: string, format: date }
+        generated_at: { type: string, format: date-time }
+        net_worth: { $ref: '#/components/schemas/Money' }
+        assets: { $ref: '#/components/schemas/Money' }
+        liabilities: { $ref: '#/components/schemas/Money' }
+        net_savings: { $ref: '#/components/schemas/Money' }
+        savings_rate: { oneOf: [ { $ref: '#/components/schemas/Decimal' }, { type: 'null' } ] }
+        available_after_dues: { $ref: '#/components/schemas/Money' }
