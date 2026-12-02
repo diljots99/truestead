@@ -3,7 +3,7 @@
 **Feature**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md) | **Date**: 2026-12-02
 
 Foundations (versions, layout, tenancy, audit, API conventions) are inherited from
-[F01 research](../001-ledger-core/research.md) R1–R17 and not repeated. Open questions Q1–Q10 are in
+[F01 research](../001-ledger-core/research.md) R1–R17 and not repeated. Decisions Q1–Q11 (all resolved by owner decision 2 Dec 2026: accept plan default) are in
 [plan.md](plan.md).
 
 ## R1. Architecture: closed capability registry, model as router and writer
@@ -53,7 +53,7 @@ Foundations (versions, layout, tenancy, audit, API conventions) are inherited fr
   (SC-004); (4) action requests are refused by policy before tool use, with a link from a static map of
   intents to screens (F04 triage, F08 goals…).
 - **Rationale**: Defence in depth for Principle VI "no action without the owner".
-- **Alternatives**: a separate read-only DB role (kept as hardening, Q7, because RLS plus per-feature
+- **Alternatives**: a separate read-only DB role (kept as hardening, Q7 resolved, task T079, because RLS plus per-feature
   repositories make a clean role split non-trivial); relying on prompt instructions (rejected).
 
 ## R5. In-platform mode
@@ -62,7 +62,7 @@ Foundations (versions, layout, tenancy, audit, API conventions) are inherited fr
   an internal network with no route out. Adapter `LocalModel`. Because small models route tools poorly, a
   **deterministic router** (pattern and slot-based intent matcher for the most common ~30 question shapes:
   spend by category/period, balances, net worth, loan outstanding, XIRR, upcoming bills, budget status) is
-  tried first; the model is used for unmatched questions and for phrasing. Model choice and hardware: **Q1**.
+  tried first; the model is used for unmatched questions and for phrasing. Model choice and hardware (Q1, resolved): the model is picked at implementation by running the evaluation set on the owner's hardware, and the choice is recorded here.
 - **Rationale**: Spec requires an in-platform mode where no data leaves; capability on commodity hardware is
   uncertain, so the fallback keeps the mode useful and testable without a GPU.
 - **Alternatives**: rules only (too narrow for the "plain language" promise); external-only (violates the
@@ -70,7 +70,7 @@ Foundations (versions, layout, tenancy, audit, API conventions) are inherited fr
 
 ## R6. External provider mode
 
-- **Decision**: `LanguageModel` adapters per provider; the first is Anthropic Messages API (**Q2**). The
+- **Decision**: `LanguageModel` adapters per provider; the first is Anthropic Messages API (Q2, resolved). The
   opt-in is stored per provider with who/when; enabling requires re-auth and a disclosure notice that
   lists data categories. Provider is pinned per conversation; unavailability produces an error and offers
   in-platform mode, never an automatic switch (FR-012). Egress allow-list contains only opted-in provider
@@ -84,11 +84,11 @@ Foundations (versions, layout, tenancy, audit, API conventions) are inherited fr
   parts, user messages, tool results). Layers: (1) tenant dictionary of known identifiers (person names,
   account and card labels and numbers, institutions' account numbers, addresses, phone, PAN, policy
   numbers, tenant names), pulled from F01/F02 via application ports; (2) pattern detectors (PAN, Aadhaar-like,
-  phone, email, IFSC, UPI id, 12–19 digit numbers, policy-like tokens); (3) payee rule (**Q4**); (4)
+  phone, email, IFSC, UPI id, 12–19 digit numbers, policy-like tokens); (3) payee rule (Q4, resolved); (4)
   post-redaction scan that blocks the send and audits if any detector still matches. Placeholders are stable
   within a conversation (`Account A`, `Person 2`) via a per-conversation **redaction map**, encrypted,
   never leaving the platform, used to restore text in answers. Amounts and dates pass as capability results
-  only, row lists are capped (**Q3**).
+  only, row lists are capped (Q3, resolved).
 - **Rationale**: FR-011, SC-005, spec assumption on consistent placeholders.
 - **Alternatives**: model-based PII detection (rejected: itself an external or weak component; kept only
   as an optional extra layer); sending nothing but aggregates (loses answers on named accounts).
@@ -140,13 +140,13 @@ Foundations (versions, layout, tenancy, audit, API conventions) are inherited fr
   behaviour). A runner (`manage.py assistant_eval`) executes against the seeded household and records an
   `EvaluationRun` with per-case results. CI runs the set with a **recorded-model double** (deterministic);
   the live-model run (in-platform and, with opt-in test keys on synthetic data only, external) is a release
-  gate with the thresholds of SC-001–003 (**Q8**). Only synthetic fixtures ever go outside.
+  gate with the thresholds of SC-001–003 (Q8, resolved: about 150 cases, ≥ 95% / 95% / 0, three runs, worst run counts). Only synthetic fixtures ever go outside.
 - **Rationale**: FR-016, SC-001–005.
 
 ## R13. UI
 
 - **Decision**: Screens: Assistant chat, History, Settings (mode, provider, retention, data-sent notice),
-  Disclosure log. New components (reason: none of these exist in the inventory, **Q9**): `ChatThread`,
+  Disclosure log. New components (reason: none of these exist in the inventory, Q9, resolved): `ChatThread`,
   `FigureChip` (figure with label and citation affordance), `CitationDrawer` (rows behind a figure), `ModeBadge`
   (where processed). All states specified (default, hover, focus-visible, active, disabled, loading, error,
   empty) at implementation; tokens only; copy follows brand voice ("Not in the data"). Colour is never the

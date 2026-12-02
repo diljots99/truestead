@@ -41,7 +41,7 @@ The approach (see [research.md](research.md)):
   tool schemas), `cryptography` (field-level encryption of conversation text and redaction maps).
   No LLM orchestration framework (see research R2).
 - In-platform model runtime: an OpenAI-compatible inference server container (llama.cpp server or vLLM;
-  chosen in R5, open question Q1) reachable only on an internal Compose network.
+  chosen at implementation per R5, decision Q1) reachable only on an internal Compose network.
 - External provider: Anthropic Messages API behind the `LanguageModel` port as the first adapter (R6, Q2).
 - Frontend: Next.js 16 App Router, React 19, generated OpenAPI client, Server-Sent Events for streaming.
 
@@ -71,7 +71,7 @@ capabilities (large reports) run as tracked jobs with progress events (spec edge
 **Scale/Scope**: one household, tens of questions a day; reference set of 50 answerable, 30 unanswerable,
 plus ambiguous, action-request and hidden-instruction cases (about 150 cases, Q8).
 
-Open items are recorded as questions Q1–Q9 below and in research.md. They are not guessed.
+Open questions Q1–Q11 were resolved by the owner on 2 Dec 2026 (accept plan default); see "Decisions on Open Questions" below.
 
 ## Constitution Check
 
@@ -162,23 +162,23 @@ The assistant never imports a feature's internals.
 
 The spec's Depends-on list uses older feature numbers (F01–F22; its own input line calls this feature F18), while
 the directories are `specs/001`–`022` (this feature is 021). The mapping between the two is not stated anywhere
-in the docs, so it is recorded as open question Q11 rather than guessed. Module names in capability-adapter paths in tasks.md are provisional until each feature's plan confirms them (Q10).
+in the docs, so Q11 was resolved by citing both forms as written in the spec. Module names in capability-adapter paths in tasks.md follow each feature's plan once confirmed (Q10).
 
-## Open Questions (recorded, not guessed)
+## Decisions on Open Questions
 
-| # | Question | Impact | Default used in this plan |
+| # | Question | Impact | Decision |
 |---|---|---|---|
-| Q1 | Which in-platform model and hardware? The owner's machine may have no GPU; a small local model may be weak at tool selection. | Quality of in-platform mode; Compose sizing | Interface fixed (OpenAI-compatible); model not named. Capability *routing* has a deterministic fallback (R5) so in-platform mode still works for common questions. |
-| Q2 | Which external provider(s) to support first? | Adapter and egress allow-list | Anthropic adapter first; others later by the same port. Needs owner confirmation. |
-| Q3 | Is outbound external content allowed to include amounts and dates? Spec says "only as needed". | Privacy vs answer quality | Amounts and dates sent as tool results only; never raw transaction lists beyond the rows needed (cap), see R7. |
-| Q4 | Are merchant and payee names identifiers to redact? "Swiggy" is public; a payee that is a person is not. | Redaction and answer coherence | Redact payees classed as individuals (F02 party type) and tenant-defined names; keep known public merchants from the shared institution/merchant catalogue. Owner to confirm. |
-| Q5 | Should the assistant ever run what-ifs ("trip in March") by temporary scenario in F11? | Needs an F11 non-persisting what-if query | Assumed F11 exposes a stateless scenario computation (F11 plan not yet written); if not, the answer says it cannot project. |
-| Q6 | Daily question and token budget defaults and who pays for external usage. | Cost control | 100 questions/day, 200k external tokens/day per household, adjustable. |
-| Q7 | Can read-only be enforced by a separate PostgreSQL role for assistant reads? Depends on RLS and repository design in each feature. | Defence in depth | `SET TRANSACTION READ ONLY` plus audit assertion in v1; role-level split as a hardening task. |
-| Q8 | Size and ownership of the reference evaluation set, and the acceptance threshold for live-model runs (non-deterministic). | Release gate | About 150 cases; live run needs ≥ 95% / 95% / 0 per SC-001–003; run 3 times, worst run counts. |
-| Q9 | Does the design system (F22) already define chat, citation and "figure chip" components? | UI component reuse (Principle XII) | Assume not; new components justified in R13, reconcile when F22 is planned. |
-| Q11 | Authoritative map from the spec's old F-numbers to the `specs/NNN` directories (the spec calls this feature F18 and itself uses F01–F22). | Traceability of capability adapters | Tasks cite both forms as written in the spec; owner to confirm the map. |
-| Q10 | The F07/F12/F13/F14 and others' capability list depends on their not-yet-written plans. | Capability catalogue | contracts/capabilities.md lists intended capabilities by feature; each feature's plan must confirm its query service. |
+| Q1 | Which in-platform model and hardware? The owner's machine may have no GPU; a small local model may be weak at tool selection. | Quality of in-platform mode; Compose sizing | Resolved. Owner decision 2 Dec 2026: accept plan default. Interface fixed (OpenAI-compatible); model not named. Capability *routing* has a deterministic fallback (R5) so in-platform mode still works for common questions. Follow-up: pick the model at implementation by running the evaluation set on the owner's hardware and record it in research R5. |
+| Q2 | Which external provider(s) to support first? | Adapter and egress allow-list | Resolved. Owner decision 2 Dec 2026: accept plan default. Anthropic adapter first; others later by the same port. Anthropic is the first provider. |
+| Q3 | Is outbound external content allowed to include amounts and dates? Spec says "only as needed". | Privacy vs answer quality | Resolved. Owner decision 2 Dec 2026: accept plan default. Amounts and dates sent as tool results only; never raw transaction lists beyond the rows needed (cap), see R7. |
+| Q4 | Are merchant and payee names identifiers to redact? "Swiggy" is public; a payee that is a person is not. | Redaction and answer coherence | Resolved. Owner decision 2 Dec 2026: accept plan default. Redact payees classed as individuals (F02 party type) and tenant-defined names; keep known public merchants from the shared institution/merchant catalogue. |
+| Q5 | Should the assistant ever run what-ifs ("trip in March") by temporary scenario in F11? | Needs an F11 non-persisting what-if query | Resolved. Owner decision 2 Dec 2026: accept plan default. Assumed F11 exposes a stateless scenario computation (F11 plan not yet written); if not, the answer says it cannot project. Follow-up: F11 must expose the stateless what-if (task T078). |
+| Q6 | Daily question and token budget defaults and who pays for external usage. | Cost control | Resolved. Owner decision 2 Dec 2026: accept plan default. 100 questions/day, 200k external tokens/day per household, adjustable. |
+| Q7 | Can read-only be enforced by a separate PostgreSQL role for assistant reads? Depends on RLS and repository design in each feature. | Defence in depth | Resolved. Owner decision 2 Dec 2026: accept plan default. `SET TRANSACTION READ ONLY` plus audit assertion in v1; role-level split as a hardening task. Follow-up: role-level read-only split is a hardening task (T079). |
+| Q8 | Size and ownership of the reference evaluation set, and the acceptance threshold for live-model runs (non-deterministic). | Release gate | Resolved. Owner decision 2 Dec 2026: accept plan default. About 150 cases; live run needs ≥ 95% / 95% / 0 per SC-001–003; run 3 times, worst run counts. |
+| Q9 | Does the design system (F22) already define chat, citation and "figure chip" components? | UI component reuse (Principle XII) | Resolved. Owner decision 2 Dec 2026: accept plan default. Assume not; new components justified in R13, reconcile when F22 is planned. Follow-up: register the new components in the F22 design system (T080). |
+| Q10 | The F07/F12/F13/F14 and others' capability list depends on their not-yet-written plans. | Capability catalogue | Resolved. Owner decision 2 Dec 2026: accept plan default. contracts/capabilities.md lists intended capabilities by feature; each feature's plan must confirm its query service. Follow-up: each feature confirms its query service (T078). |
+| Q11 | Authoritative map from the spec's old F-numbers to the `specs/NNN` directories (the spec calls this feature F18 and itself uses F01–F22). | Traceability of capability adapters | Resolved. Owner decision 2 Dec 2026: accept plan default. Tasks cite both forms as written in the spec. Tasks cite both numbering forms as written in the spec. |
 
 ## Post-Design Constitution Re-check
 

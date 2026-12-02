@@ -19,7 +19,7 @@ adapter (`pfm.<module>.application.assistant_capabilities`) must meet. Related: 
 6. **Bounded.** Timeout, row cap on `data[]`, and `slow=True` for capabilities that run as jobs with progress.
 7. **Versioned key** (`spend.by_category.v1`); changing result shape bumps the version and the eval set.
 
-## Intended capabilities by feature (to be confirmed by each feature's plan — Q10)
+## Intended capabilities by feature (each feature's plan confirms its query service; Q10 resolved)
 
 | Feature | Capabilities (illustrative keys) |
 |---|---|
@@ -31,7 +31,7 @@ adapter (`pfm.<module>.application.assistant_capabilities`) must meet. Related: 
 | F07 dashboard | `networth.summary`, `networth.trend` |
 | F08 goals | `goals.progress` |
 | F10 obligations | `bills.upcoming`, `obligations.summary` |
-| F11 forecast | `forecast.balances`, `forecast.what_if` (stateless, **Q5**) |
+| F11 forecast | `forecast.balances`, `forecast.what_if` (stateless; F11 amendment task T078, Q5 resolved) |
 | F12 health score | `health.score` |
 | F13 optimizer | `optimizer.prepay_ranking` (guidance) |
 | F14 tax | `tax.estimate` (names AY, regime, sections) |
