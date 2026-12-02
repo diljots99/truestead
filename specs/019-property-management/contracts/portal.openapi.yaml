@@ -130,6 +130,21 @@ paths:
         '200': { description: File, content: { application/pdf: {}, image/*: {} } }
         '404': { $ref: '#/components/responses/Problem' }
 
+  /tenancy/notification-preferences:
+    get:
+      tags: [Tenant]
+      summary: My channels per alert type (in-app always on; others off until enabled and verified)
+      responses:
+        '200': { description: Preferences, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ChannelPreference' } } } } }
+    put:
+      tags: [Tenant]
+      summary: Enable or disable a channel for an alert type
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ChannelPreference' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/ChannelPreference' } } } }
+        '422': { description: 'Channel not verified (code channel_not_verified)', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
   /tenancy/deposit:
     get:
       tags: [Tenant]
@@ -277,6 +292,14 @@ components:
         claimed_amount: { $ref: '#/components/schemas/Money' }
         paid_on: { type: string, format: date }
         status: { type: string, enum: [pending, matched, flagged, duplicate], description: 'confirmed_inferred is shown to the tenant as matched' }
+    ChannelPreference:
+      type: object
+      required: [channel, alert_type, enabled]
+      properties:
+        channel: { type: string, enum: [in_app, email, whatsapp, sms] }
+        alert_type: { type: string, enum: [bill_issued, due_soon, overdue, receipt, proof_flagged] }
+        enabled: { type: boolean }
+        verified: { type: boolean, readOnly: true }
     Receipt:
       type: object
       properties: { bill_id: { type: string, format: uuid }, number: { type: string }, paid_on: { type: string, format: date }, total: { $ref: '#/components/schemas/Money' }, document_id: { type: string, format: uuid } }

@@ -31,19 +31,32 @@ code lives in a new `pfm.properties` module. Open questions are in the plan (OQ-
 - **Decision**: One named template per accounting event, in `ledger.domain.templates`, each taking
   the property tag and a person where relevant (R5):
 
-  | Event | Debit | Credit |
+  Each row is one posting template. "Account" means the F02 account that received or paid the money.
+  Every income or expense line carries the property tag.
+
+  | Template | Debit | Credit |
   |---|---|---|
-  | Rent receipt (matched credit, reclassified) | the receiving account | `Rental income` (category node, property tag) |
-  | Advance rent received for a future month | receiving account | `Rent received in advance` (liability, per tenancy) |
-  | Advance rent released when its month arrives | `Rent received in advance` | `Rental income` |
-  | Deposit received | receiving account | `Security deposits held` (liability, per tenancy sub-account) |
-  | Recharge billed (utility, reimbursement) | `Receivable from persons` (tenant) | the owner's expense category line, as a recovery |
-  | Recharge received | receiving account | `Receivable from persons` |
-  | Late fee received | receiving account | `Late fee income` |
-  | Deposit settlement (move-out) | `Security deposits held` for the deposit; | refund paid: bank (credit); deductions against rent arrears are already unposted, so they post as rent income; deductions for cost recovery credit the matching expense recovery; unpaid utility clears the receivable |
-  | Deductions exceeding deposit | `Receivable from persons` (tenant) | expense recovery or income |
-  | Staff advance | `Receivable from persons` (staff) | paying account |
-  | Advance recovery from pay | pay expense is gross; the net payment and the recovered part clear the receivable | |
+  | `rent_receipt` (matched credit, reclassified) | Account | `Rental income` |
+  | `advance_rent_received` (amount beyond the current dues) | Account | `Rent received in advance` (liability, per tenancy) |
+  | `advance_rent_release` (nightly, when the month arrives) | `Rent received in advance` | `Rental income` |
+  | `deposit_received` | Account | `Security deposits held` (per-tenancy sub-account) |
+  | `recharge_billed` (utility, reimbursement; at bill issue) | `Receivable from persons` (tenant) | the owner's expense category, as a recovery line |
+  | `recharge_received` | Account | `Receivable from persons` (tenant) |
+  | `late_fee_received` | Account | `Late fee income` |
+  | `deposit_settlement`, one entry with these lines: | | |
+  | – deposit released | `Security deposits held` (full held amount) | |
+  | – deduction recovering a cost | | the matching expense recovery line |
+  | – deduction for unpaid rent (arrears applied) | | `Rental income` (rent is income when received, and applying the deposit is the receipt) |
+  | – deduction for an unpaid recharge | | `Receivable from persons` (tenant), clearing it |
+  | – refund paid | | Account (refund account) |
+  | – deductions exceeding the deposit (shortfall) | `Receivable from persons` (tenant) | the credit line of the deduction it covers |
+  | `staff_advance` | `Receivable from persons` (staff) | Account |
+  | `staff_advance_recovery` (part of pay withheld) | the pay expense (gross) is debited by the pay entry; this template debits nothing new: | `Receivable from persons` (staff) is credited and the paid-out amount is reduced by the same sum, so debits equal credits |
+
+  An unpaid refund creates an F10 obligation and posts only when paid. An agreed lock-in penalty (spec
+  edge case) is a tenant bill line of kind `other` (source `lock_in_penalty`) or a move-out deduction
+  line, recognised as income when received through `rent_receipt`'s counterpart `late_fee_received`
+  (category "Other property income").
 
   **Expected rent and tenant bills are not ledger entries.** They are plan and record tables
   (`rent_due`, `tenant_bill`). The ledger sees rent only when a posted credit is matched to it, so
@@ -208,8 +221,10 @@ code lives in a new `pfm.properties` module. Open questions are in the plan (OQ-
   allow or deny; the default is deny; a manager may grant tenant access only within their own grant;
   tenant grants are scoped to one tenancy; co-owner writes are marked Inferred and kept as
   `pending_confirmation` property records until the owner confirms (they post nothing to household
-  accounts). Every view and change writes an audit record with the principal's identity (views are
-  sampled into the audit by area and day to bound volume, writes always). Grants are append-only
+  accounts). **Every view and every change** writes an audit record with the principal's identity
+  (FR-020, FR-022). View records are compact (principal, grant, area, resource id, time) and are kept in
+  the same append-only audit stream; they are never sampled or dropped. Volume is bounded by the small
+  number of guests and by paging, not by omission. Grants are append-only
   versions; revocation writes a new version.
 - **Rationale**: FR-022 and SC-008 need a single, testable decision point; default deny.
 - **Alternatives considered**: Django permission groups (cannot express per-area, per-property and expiry
@@ -234,7 +249,9 @@ code lives in a new `pfm.properties` module. Open questions are in the plan (OQ-
   `obligations.application.notify_external(recipient, template, params)`, to send to an **external
   recipient** (a guest principal's verified email, later WhatsApp and SMS). Triggers: bill issued, due
   soon, overdue, receipt, proof flagged. The schedule is a per-tenancy setting set by the person in
-  charge. Content is minimal and links back to the portal (OQ-5). Notifications contain only the
+  charge (`tenancy_notification_setting`). Channels follow Principle X: in-app is always on; email is
+  verified at enrolment; WhatsApp and SMS are off until the tenant enables and verifies them, each per
+  alert type (`tenant_channel_preference`); a failure on one channel never blocks the others. Content is minimal and links back to the portal (OQ-5). Notifications contain only the
   tenant's own data and are logged in F10's delivery log. Staff and vendors are never recipients. F10
   currently notifies household members only, so this port is a dependency to add to the F10 plan.
 - **Rationale**: Principle X channel rules; one delivery pipeline.

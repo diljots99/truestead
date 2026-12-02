@@ -85,6 +85,15 @@ paths:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/ShareSet' } } } }
         '422': { description: 'Shares do not add to 100 (code shares_not_100)', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
 
+  /units/{unitId}:
+    patch:
+      tags: [Units]
+      summary: Change a unit's name, area, asking rent or retire it
+      parameters: [ { in: path, name: unitId, required: true, schema: { type: string, format: uuid } } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { name: { type: string }, area_sqft: { $ref: '#/components/schemas/DecimalString' }, asking_rent: { $ref: '#/components/schemas/Money' }, status: { type: string, enum: [active, retired] } } } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Unit' } } } }
+
   /properties/{propertyId}/units:
     parameters: [ { $ref: '#/components/parameters/PropertyId' } ]
     get:
@@ -233,6 +242,64 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LateFeeRule' } } } }
       responses:
         '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/LateFeeRule' } } } }
+
+  /tenancies/{tenancyId}/deposit/receipts:
+    post:
+      tags: [Deposits]
+      summary: Record the deposit received, from a posted credit or in cash (FR-009)
+      description: Posts to the tenancy's security-deposit liability, never to income. A cash deposit names an F02 cash wallet.
+      parameters:
+        - $ref: '#/components/parameters/TenancyId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DepositReceipt' } } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/Deposit' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /tenancies/{tenancyId}/notice:
+    post:
+      tags: [Tenancies]
+      summary: Record notice given (moves the tenancy to `notice`)
+      parameters:
+        - $ref: '#/components/parameters/TenancyId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [given_on, expected_move_out], properties: { given_on: { type: string, format: date }, expected_move_out: { type: string, format: date }, note: { type: string } } } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Tenancy' } } } }
+
+  /tenancies/{tenancyId}/details:
+    patch:
+      tags: [Tenancies]
+      summary: Change co-tenant names, inclusions, collecting account or agreement documents (not rent terms)
+      parameters: [ { $ref: '#/components/parameters/TenancyId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { co_tenant_names: { type: array, items: { type: string } }, inclusions: { type: array, items: { type: string } }, collection_account_id: { type: string, format: uuid }, collecting_person_id: { type: string, format: uuid }, agreement_document_ids: { type: array, items: { type: string, format: uuid } } } } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Tenancy' } } } }
+
+  /tenancies/{tenancyId}/lock-in-penalty:
+    post:
+      tags: [Bills]
+      summary: Record an agreed penalty for leaving within the lock-in (edge case)
+      description: Adds an `other` charge, owed by the tenant and recognised as income when received. Nothing is assumed; the owner enters the amount.
+      parameters:
+        - $ref: '#/components/parameters/TenancyId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amount, reason], properties: { amount: { $ref: '#/components/schemas/Money' }, reason: { type: string } } } } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/BillLine' } } } }
+
+  /tenancies/{tenancyId}/notification-settings:
+    parameters: [ { $ref: '#/components/parameters/TenancyId' } ]
+    get:
+      tags: [Tenancies]
+      responses:
+        '200': { description: Current setting, content: { application/json: { schema: { $ref: '#/components/schemas/NotificationSetting' } } } }
+    put:
+      tags: [Tenancies]
+      summary: Set when the tenant is notified (FR-027); versioned and audited
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/NotificationSetting' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/NotificationSetting' } } } }
 
   /tenancies/{tenancyId}/deposit:
     parameters: [ { $ref: '#/components/parameters/TenancyId' } ]
@@ -398,6 +465,15 @@ paths:
       responses:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Ticket' } } } }
 
+  /tickets/{ticketId}:
+    get:
+      tags: [Tickets]
+      summary: One ticket with quotes, invoices, photos and payments
+      parameters: [ { in: path, name: ticketId, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: Ticket, content: { application/json: { schema: { $ref: '#/components/schemas/Ticket' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
   /tickets/{ticketId}/transition:
     post:
       tags: [Tickets]
@@ -445,6 +521,26 @@ paths:
       responses:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Staff' } } } }
 
+  /staff/{staffId}:
+    patch:
+      tags: [Staff]
+      summary: Change pay terms, contact, assignments (new effective-dated shares) or end employment
+      parameters: [ { in: path, name: staffId, required: true, schema: { type: string, format: uuid } } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { pay_amount: { $ref: '#/components/schemas/Money' }, pay_day: { type: integer, minimum: 1, maximum: 28 }, pay_method: { type: string }, status: { type: string, enum: [active, ended] }, assignments: { type: array, items: { type: object, properties: { property_id: { type: string, format: uuid }, share_percent: { $ref: '#/components/schemas/Percent' } } } }, effective_from: { type: string, format: date } } } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Staff' } } } }
+
+  /staff/{staffId}/payments:
+    post:
+      tags: [Staff]
+      summary: Record a pay payment (bank, UPI or cash wallet), matched to the F10 pay obligation; withholds advance recovery if planned
+      parameters:
+        - { in: path, name: staffId, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amount, paid_on, account_id], properties: { amount: { $ref: '#/components/schemas/Money' }, paid_on: { type: string, format: date }, account_id: { type: string, format: uuid }, recover_advance: { $ref: '#/components/schemas/Money' } } } } } }
+      responses:
+        '201': { description: Recorded }
+
   /staff/{staffId}/advances:
     post:
       tags: [Staff]
@@ -468,6 +564,16 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/VendorCreate' } } } }
       responses:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Vendor' } } } }
+
+  /vendors/{vendorId}/payments:
+    get:
+      tags: [Vendors]
+      summary: A vendor's tickets and all payments (FR-014)
+      parameters:
+        - { in: path, name: vendorId, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200': { description: Payments, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { type: object, properties: { ticket_id: { type: [string, 'null'], format: uuid }, entry_id: { type: string, format: uuid }, date: { type: string, format: date }, amount: { $ref: '#/components/schemas/Money' } } } }, next_cursor: { type: [string, 'null'] } } } } } }
 
   /properties/{propertyId}/pnl:
     get:
@@ -496,6 +602,12 @@ paths:
         '200': { description: Lines, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { type: object, properties: { entry_id: { type: string, format: uuid }, line_id: { type: string, format: uuid }, date: { type: string, format: date }, amount: { $ref: '#/components/schemas/Money' }, label: { type: string } } } }, next_cursor: { type: [string, 'null'] } } } } } }
 
   /tenancies/{tenancyId}/rent-receipts:
+    get:
+      tags: [Reports]
+      summary: Receipts already generated for the tenancy
+      parameters: [ { $ref: '#/components/parameters/TenancyId' } ]
+      responses:
+        '200': { description: Receipts, content: { application/json: { schema: { type: array, items: { type: object, properties: { document_id: { type: string, format: uuid }, number: { type: string }, from: { type: string, format: date }, to: { type: string, format: date }, amount: { $ref: '#/components/schemas/Money' } } } } } } }
     post:
       tags: [Reports]
       summary: Generate a rent receipt PDF for a period from matched rent, stored in the vault (FR-017)
@@ -616,6 +728,7 @@ components:
         person_in_charge_id: { type: string, format: uuid }
         contact_for_tenants: { type: [object, 'null'], properties: { name: { type: string }, contact: { type: string } } }
         rent_overdue_grace_days: { type: integer, minimum: 0 }
+        # Tenant notification schedule is per tenancy: see /tenancies/{id}/notification-settings
         agreement_end_reminder_days: { type: integer, minimum: 0 }
     Property:
       type: object
@@ -649,7 +762,7 @@ components:
     UnitCreate:
       type: object
       required: [name, type]
-      properties: { name: { type: string }, type: { type: string }, area_sqft: { type: string }, asking_rent: { $ref: '#/components/schemas/Money' } }
+      properties: { name: { type: string }, type: { type: string }, area_sqft: { $ref: '#/components/schemas/DecimalString' }, asking_rent: { $ref: '#/components/schemas/Money' } }
     Unit:
       allOf:
         - $ref: '#/components/schemas/UnitCreate'
@@ -798,6 +911,21 @@ components:
         applies_from: { type: string, format: date }
         active: { type: boolean, default: true }
 
+    DepositReceipt:
+      type: object
+      required: [amount]
+      properties:
+        amount: { $ref: '#/components/schemas/Money' }
+        line_id: { type: string, format: uuid, description: A posted credit line }
+        cash: { type: object, description: 'Instead of line_id: a cash deposit', properties: { wallet_account_id: { type: string, format: uuid }, received_on: { type: string, format: date } } }
+    NotificationSetting:
+      type: object
+      properties:
+        bill_issued: { type: boolean }
+        due_soon_days: { type: array, items: { type: integer, minimum: 0 } }
+        overdue_days: { type: array, items: { type: integer, minimum: 0 } }
+        receipt: { type: boolean }
+        include_amounts: { type: boolean, default: false, description: 'Default minimal content (Principle X)' }
     Deposit:
       type: object
       properties:

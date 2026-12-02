@@ -29,7 +29,7 @@ The approach (see [research.md](research.md)):
 - **Cash basis for rent.** Expected rent, escalations and tenant bills are plans and records, not
   ledger entries. Rent becomes income only when a posted bank, UPI or cash credit is matched to it, by
   F01 reclassification (the same pattern as F02 transfer links). Deposits post to a per-tenancy
-  liability account, advance rent to a rent-received-in-advance liability, never to income (R2, R3).
+  liability account, advance rent to a rent-received-in-advance liability, never to income (R2, R7).
 - **Recharges net against the owner's expense.** Metered utilities and tenant-borne costs the owner
   paid are posted as a receivable from the tenant with a credit to a recovery line on the same expense
   category, so the owner's cost is the unrecovered part (FR-011, R4).
@@ -119,7 +119,7 @@ Each has a default so planning is not blocked. They go to `/speckit-clarify` bef
 | OQ-2 | **Vacancy-loss rent**: which rent is lost when a unit is vacant? | The unit's optional `asking_rent`, else its last tenancy's current rent, else unknown (vacancy loss shown as unknown, not zero). |
 | OQ-3 | **Late fee recognition**: income when charged or when received? | When received (cash basis, consistent with rent); the fee is a bill line owed by the tenant until then. |
 | OQ-4 | **Guest authentication** for co-owners, managers and tenants (the spec says only "sign in"): passkey or TOTP required? | Emailed one-time link to enrol, then passkey or TOTP (Principle X); guests never get household-member features. |
-| OQ-5 | **Tenant notification content on email** (Principle X minimises third-party channels): are amounts allowed? | Minimal by default: "a new bill is ready" with a link; amounts only if the person in charge opts in per tenancy. |
+| OQ-5 | **Tenant notification content on email** (Principle X minimises third-party channels): are amounts allowed? | Minimal by default: "a new bill is ready" with a link; amounts only if the person in charge opts in per tenancy (`include_amounts`). Channels follow Principle X: in-app always on; email verified at enrolment; WhatsApp and SMS off until the tenant enables and verifies them, per alert type (`tenant_channel_preference`). The person in charge sets the schedule per tenancy (`tenancy_notification_setting`). Only the content default stays open. |
 | OQ-6 | **Property manager outside the household who is not a Person with a login** : is a manager always a guest principal? | Yes. A household member appointed as manager keeps their member login and gets the same grant checks. |
 | OQ-7 | **Rent matching of one credit across several tenancies** (one payer, two flats) | Allowed only by manual match; auto-match requires a single tenancy candidate. |
 | OQ-8 | **Staff statutory contributions and TDS on rent paid by company tenants** | Out of scope (assumption in the spec); recorded as paid, with TDS as a manual deduction line deferred to a later spec. |
@@ -127,6 +127,8 @@ Each has a default so planning is not blocked. They go to `/speckit-clarify` bef
 | OQ-10 | **Sub-letting and multiple tenants on one tenancy** | One primary tenant per tenancy plus optional co-tenants (names only, no portal login); shared-tenancy overlap per the spec edge case. |
 | OQ-11 | **Property sale (F15 disposal) with deposits still held** | Disposal is refused while any tenancy is active; a transfer of deposits to the buyer is a manual adjustment. |
 | OQ-12 | **Payment-proof reading** (screenshots): does "read" mean OCR? | Tenant types amount, date and UPI reference when uploading; an optional F03-style reader suggests the same fields. The proof is a hint only (FR-026). |
+| OQ-14 | **Co-owner entries and the P&L** (FR-022: "Inferred until evidence confirms them"): does a co-owner's pending cost appear in the property P&L before the owner confirms it? **Needs the owner's decision.** | Not decided. Until it is, a pending entry is listed on the Access tab and in the co-owner's own view, labelled Inferred, but is not in the P&L and posts nothing. |
+| OQ-15 | **Audit volume of guest views** (FR-022 says every view is audited) | Resolved in favour of the spec: every view is audited with a compact record (R11). Revisit only if measured volume is a problem. |
 | OQ-13 | **Catalogue numbering**: F22 maps to spec dir 019 and its dependencies to the dirs above. | Confirm the mapping when F15, F10, F16 plans are written; port names may change, behaviour must not. |
 
 ## Constitution Check

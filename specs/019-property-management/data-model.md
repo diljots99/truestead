@@ -42,7 +42,7 @@ pattern of F02: `*_ciphertext`, `*_last4` (or masked form) and, where lookup is 
 | use | enum `self_occupied`, `let_out`, `partly_let`, `vacant` | `let_out` and `partly_let` computed as a hint from units, stored as the owner's choice |
 | person_in_charge_id | UUID | Person; the owner by default |
 | contact_for_tenants | jsonb null | name and contact the person in charge chooses to show (FR-028) |
-| settings | jsonb | rent_overdue_grace_days (default 5), agreement_end_reminder_days (45), tenant notice schedule |
+| settings | jsonb | rent_overdue_grace_days (default 5), agreement_end_reminder_days (45) |
 | created_at, created_by | | |
 
 Audit: enable, change of use, person in charge, settings.
@@ -67,7 +67,7 @@ Constraint: `UNIQUE (property_id, kind, effective_from)`. The set in force at a 
 | id, property_id | UUID | |
 | name | text | unique per property |
 | type | text | from `property_types_v1` |
-| area_sqft | numeric(10,2) null | null = unknown |
+| area_sqft | numeric(10,2) null | null = unknown; serialised as a decimal string |
 | asking_rent | numeric(19,4) null | used for vacancy loss (OQ-2); null = unknown |
 | status | enum `active`, `retired` | occupancy is computed from tenancies, not stored |
 
@@ -75,9 +75,11 @@ Constraint: `UNIQUE (property_id, kind, effective_from)`. The set in force at a 
 
 ## Tenants and tenancies
 
-### Tenant (`tenant_party`)
+### Renter (`tenant_party`)
 
-Named `tenant_party` to avoid confusion with the system tenant (`tenant_id`).
+The person renting a unit. The table is `tenant_party` because "tenant" elsewhere in the platform means
+the household (`tenant_id`). In specs and screens the renter is "the tenant"; in code and this data model
+use `tenant_party` or "renter".
 
 | Field | Type | Rules |
 |---|---|---|
@@ -108,10 +110,13 @@ Named `tenant_party` to avoid confusion with the system tenant (`tenant_id`).
 
 **Constraints**
 
-- Exclusion constraint on `(unit_id WITH =, daterange(start_date, coalesce(moved_out_on, end_date,
-  'infinity')) WITH &&) WHERE (NOT shared AND status <> 'closed' OR …)` using `btree_gist`: overlapping
-  tenancies on one unit are refused unless `shared` (edge case). The exact predicate is finalised in the
-  migration; closed tenancies keep their real date range and still count for history.
+- A generated column `occupancy_range = daterange(start_date, coalesce(moved_out_on, end_date) + 1,
+  '[)')` (an open-ended tenancy has an unbounded upper end). Exclusion constraint
+  `EXCLUDE USING gist (unit_id WITH =, occupancy_range WITH &&) WHERE (shared = false)` using
+  `btree_gist`: two non-shared tenancies on one unit cannot overlap, closed ones included, because they
+  keep their real range. A shared tenancy is outside the constraint; the application refuses a
+  non-shared tenancy that overlaps a shared one unless the owner marks it shared (edge case "shared
+  tenancy"). The move-out date narrows the range when the tenancy closes.
 - A tenancy cannot be closed while a deposit balance or an open settlement exists.
 
 ### TenancyTerm (`tenancy_term`) — versioned, append-only
@@ -168,6 +173,25 @@ Invariant (domain and test): at settlement, received − Σdeductions − Σappl
 | cap | numeric(19,4) null | |
 | applies_from | date | the fee never applies to periods before this |
 | active | bool | `false` row ends the rule |
+
+### TenancyNotificationSetting (`tenancy_notification_setting`) — versioned, append-only
+
+| Field | Type | Rules |
+|---|---|---|
+| id, tenancy_id | UUID | |
+| schedule | jsonb | set by the person in charge: `{bill_issued: bool, due_soon_days: [int], overdue_days: [int], receipt: bool}` (FR-027) |
+| include_amounts | bool | default false: minimal content (OQ-5) |
+| set_by | UUID | audit |
+
+### TenantChannelPreference (`tenant_channel_preference`) — versioned, append-only
+
+| Field | Type | Rules |
+|---|---|---|
+| id, guest_principal_id | UUID | |
+| channel | enum `in_app`, `email`, `whatsapp`, `sms` | `in_app` is always on; the others are off until enabled and verified (Principle X) |
+| alert_type | enum `bill_issued`, `due_soon`, `overdue`, `receipt`, `proof_flagged` | enabled per alert type |
+| enabled | bool | |
+| verified_at | timestamptz null | email is verified at enrolment; others need their own verification |
 
 ### TenancyPaymentMethod (`tenancy_payment_method`) — versioned, append-only
 
@@ -409,8 +433,9 @@ credits are listed in research R2.
 Every tenancy create or change, term version, match and reversal, deposit event, move-out settlement,
 late-fee rule change and waiver, bill issue and void, meter reading and change, payment proof status
 change, ticket transition, staff payment and advance, share-set change, grant create, change, revoke and
-expiry, payment-method change, guest login, and every portal view by area (sampled per day) writes an
-audit record with the actor's identity.
+expiry, payment-method change, guest login, and every portal view (each one, never sampled)
+writes an audit record with the actor's identity. Notification-setting and channel-preference changes
+are audited too.
 
 ## Relationships
 
