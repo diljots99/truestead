@@ -333,7 +333,7 @@ permanent after confirmation and the export contains the remaining conversations
 - **SC-005**: In external mode, 0 unredacted identifiers appear in outbound content across the reference set
   (verified by inspecting the disclosure log and outbound traffic); in in-platform mode, 0 outbound requests
   carry household data.
-- **SC-006**: Typical answers arrive within 10 seconds.
+- **SC-006**: At least 95% of answers on the reference set arrive within 10 seconds.
 - **SC-007**: Cross-household access attempts through the assistant are refused in 100% of automated
   isolation tests.
 
