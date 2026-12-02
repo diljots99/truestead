@@ -24,7 +24,7 @@ tested and demonstrated on its own once the foundation is in place.
 - **[Story]**: the user story the task belongs to (US1–US8).
 - Field constraints are cited as `data-model.md Entity.field`. The data model is the source of truth
   for them; tasks do not restate unchanged constraints.
-- Decision references (R1–R26) point to [research.md](research.md); Q1–Q13 are the plan's open
+- Decision references (R1–R26) point to [research.md](research.md); Q1–Q14 are the plan's questions (Q2–Q14 resolved by the owner on 2 Dec 2026 as "accept plan default"; only Q1 is open)
   questions. Where a task depends on an unanswered question, it says which default it builds.
 
 ## Path Conventions
@@ -86,7 +86,7 @@ pipeline that every story uses. No user story can start before this phase is don
 ### Reference data, tables and the engine
 
 - [ ] T018 [P] Write the starter rule set loader tests in `backend/tests/unit/categorisation/test_starter_rules.py`: every rule has a `key`, conditions and a `category_ref` that exists in `category_template_v2.json`; keys are unique; the deterministic UUIDv5 rule id is stable across loads (R5)
-- [ ] T019 Create `backend/pfm/categorisation/infrastructure/reference/starter_rules_v1.json` (about 150 rules across the families in R5; Q12 asks the owner to review the list) and its loader in `backend/pfm/categorisation/application/starter.py` (depends on T018)
+- [ ] T019 Create `backend/pfm/categorisation/infrastructure/reference/starter_rules_v1.json` (about 150 rules across the families in R5; the owner reviews the list when this task is done, Q12) and its loader in `backend/pfm/categorisation/application/starter.py` (depends on T018)
 - [ ] T020 Create the categorisation models and a migration with `tenant_id`, RLS policies and append-only triggers in `backend/pfm/categorisation/infrastructure/models.py` and `migrations/`: `CategorisationRule` (constraints on `data-model.md CategorisationRule.conditions`, `.category_id`, `.pinned_rank`; also cite `data-model.md Suggestion.state`, `data-model.md Suggestion.confidence`, `data-model.md Suggestion.source`, `data-model.md CategorisationAttempt.outcome`, `data-model.md CategorisationAttempt.ruleset_version`, `data-model.md Correction.direction`, `data-model.md Correction.to_category_id`, `data-model.md RuleProposal.state`, `data-model.md RuleProposal.source`, `data-model.md RuleApplicationPreview.expires_at`, `data-model.md PayeeMerge.moved_aliases`, `data-model.md StarterRuleOverride.rule_key`, `data-model.md CategorisationQueueItem.processed_at`), `StarterRuleSetting`, `StarterRuleOverride`, `Payee`, `PayeeAlias` (uniqueness on `data-model.md PayeeAlias.value_normalised`), `PayeeMerge`, `EntryPayee`, `CategorisationAttempt`, `CategorisationQueueItem`, `Suggestion`, `Correction`, `RuleProposal`, `RuleApplicationPreview`, `CategorisationSettings`
 - [ ] T021 [P] Write RLS, append-only and tenant-isolation tests for every table created in T020 in `backend/tests/integration/categorisation/test_models_rls.py`
 - [ ] T022 [P] Define the `LineFactsProvider` port in `backend/pfm/categorisation/application/facts.py` and build its adapter in `backend/pfm/categorisation/infrastructure/facts_adapter.py` using the ledger (amount, account, kind, description) and, when F03 exposes it, parsed UPI fields; the fallback uses the entry description and a VPA pattern (R2, Q1). Tests in `backend/tests/unit/categorisation/test_facts_adapter.py`
@@ -416,7 +416,8 @@ US4 alone gives budgets over manually categorised data; US6 to US8 add insight w
 ### Notes
 
 - Tag writes always go through F01's `assign`; never add a second write path (R23).
-- Open questions Q1–Q13 are recorded in plan.md; tasks build the stated defaults, and the task that depends
+- Q2–Q14 are resolved in plan.md (owner decision 2 Dec 2026: accept plan default); Q1 is still open and
+  the Q1 fallback adapter is built. The task that depends
   on one names it (T022 and Q1, T058 and Q5, T073 and Q3, T074 and Q9, T095 and Q10, T116 and Q11, T122 and
   Q6, T140 and Q8, T019 and Q12, T050 and Q13).
 - Commit after each task or logical group, using the repository owner's git identity only.

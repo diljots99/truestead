@@ -78,8 +78,8 @@ rules; 8 frontend routes.
 shares, transfer matching, `AccountVisibility`), F03 (parsed UPI fields; connector transport). F03 has no plan
 yet, so the plan is built against a port and a fallback (Q1, Q9).
 
-No item in this section is left as NEEDS CLARIFICATION. Genuine spec gaps are listed as open questions
-below, each with the default this plan assumes.
+No item in this section is left as NEEDS CLARIFICATION. Q2–Q14 are resolved (owner decision 2 Dec 2026:
+accept plan default); only Q1 (F03's parsed UPI fields) remains open.
 
 ## Requirements coverage
 
@@ -251,7 +251,7 @@ carry "You chose". Uncategorised is its own labelled row in every total. Budgets
 2. **F02 accounts**: public `responsibility_share(account, person, on_date)` and
    `mark_line_as_transfer(entry, line)`.
 3. **F03 ingestion (not yet planned)**: expose parsed UPI details per posted line through its public
-   interface (Q1) and the connector transport with the two F05 scopes (Q9).
+   interface (Q1, still open) and, as decided in Q9, provide the connector transport that accepts the two F05 scopes.
 4. **identity**: connector scope names `categorisation.queue.read` and `categorisation.propose`.
 5. **design-system (022)**: add `BudgetMeter` and `TriageCard` to `components.md`.
 6. **Infrastructure and docs**: `httpx` dependency (provider adapter); `.env.example` variable names for the
@@ -262,25 +262,25 @@ carry "You chose". Uncategorised is its own labelled row in every total. Budgets
 
 ## Open questions
 
-Each is a spec gap or a dependency not yet decided. The plan states the default it assumes; none blocks
-`/speckit-tasks`, but each should be answered before implementation reaches that area.
+Q2–Q14 were answered by the owner on 2 Dec 2026: **accept the plan default** for each. Q1 was left blank
+and stays **open**; the plan builds against a port and a fallback until it is answered.
 
-| # | Question | Plan assumes (until answered) | Affects |
+| # | Question | Resolution | Affects |
 |---|---|---|---|
-| Q1 | How does F05 read a line's payee, UPI ID, reference and narration for lines that came from a statement? F03 has no plan yet. | F03 will expose a public function returning parsed fields per entry; until then a fallback uses the entry description and a pattern for the VPA (R2) | Rule matching quality, UPI views, SC-001 |
-| Q2 | FR-002 allows a rule to assign "a split by fixed amounts or percentages". A tag is one category per line and posted entries cannot change. May a split rule ever apply automatically (reverse and re-post), or only as a suggestion the owner confirms? | Suggestion only; the owner saves the F01 split form (R9) | FR-002, US2 scenario 4 |
-| Q3 | The spec says rules can be "ordered" (FR-016) but also that "the more specific rule wins". Should an owner-set order override specificity? | A pinned order beats specificity; unpinned rules follow specificity; ties go to triage (R3) | Rule list UI, precedence tests |
-| Q4 | Personal budgets count spending "at their responsibility share", but responsibility sits on the funding account, and an entry can have several expense lines or several funding lines. How is a line attributed to accounts? | The funding account is the account on the other side of the entry; with several counter lines the ledger allocates pro rata (R13) | FR-018a, SC-005 |
-| Q5 | F01 lets only the owner categorise more than one line at once. Should a member be able to bulk-categorise lines on their own accounts? | No: a member decides one line at a time, as F01 requires (R8) | FR-011 for members, SC-003 |
-| Q6 | "Expected" suppresses "the same alert type for the same payee and amount pattern" (FR-032), but "Higher than usual" and "Fee spike" are about categories, not payees. What is suppressed? | New payee: that payee. Duplicate: payee and amount within ±5%. Higher than usual: that category for that month. Fee spike: that fee kind (R19) | FR-032 |
-| Q7 | Where does the owner see all in-app alerts together (budget, unusual spending, later ones)? No notification centre is specified before F10. | Each feature keeps its own list; the topbar badge merges them in the client; F10 may add a common centre (R21) | FR-026, FR-030 UX |
-| Q8 | Which AI providers must the owner's own key support? | Anthropic only, behind a port (R10) | FR-007a |
-| Q9 | F05 relies on F03's FR-009c connector for the owner's assistant. What are its scope and token mechanics? | F05 defines two scopes and ordinary endpoints; F03 provides the transport (R11) | FR-007b |
-| Q10 | What does "towards a goal" do before F08 exists, and what does F08 expose to raise an earmark? | A link shown only when F08 exists; otherwise a "remind me to invest" note (R15) | FR-025b |
-| Q11 | When is a recurring pattern "materially changed" for a dismissed proposal? | A different frequency, or a typical amount more than 25% from the dismissed one (R18) | FR-029 |
-| Q12 | Which starter rules ship, and who reviews the list? The spec names "common Indian merchants and billers" only. | About 150 rules across the families in R5, reviewed by the owner at task time | FR-003, SC-001 |
-| Q14 | The spec says a refund is categorised like the purchase it reverses, but not how a credit is recognised as a refund rather than income. | A credit from a payee with an earlier posted debit of at least that amount within 90 days gets that purchase's category as a medium-confidence suggestion only; never applied automatically | Spec edge case "Refunds" |
-| Q13 | SC-001 (85% automatic after three months) and SC-002 need real use to measure. What proves them before then? | A synthetic month with a seeded owner rule set measures the engine; the real figures are tracked after launch from the audit | SC-001, SC-002 |
+| Q1 | How does F05 read a line's payee, UPI ID, reference and narration for lines that came from a statement? F03 has no plan yet. | **Open.** F03 will expose a public function returning parsed fields per entry; until then a fallback uses the entry description and a pattern for the VPA (R2) | Rule matching quality, UPI views, SC-001 |
+| Q2 | FR-002 allows a rule to assign "a split by fixed amounts or percentages". A tag is one category per line and posted entries cannot change. May a split rule ever apply automatically (reverse and re-post), or only as a suggestion the owner confirms? | **Resolved.** Owner decision 2 Dec 2026: accept plan default. Suggestion only; the owner saves the F01 split form (R9) | FR-002, US2 scenario 4 |
+| Q3 | The spec says rules can be "ordered" (FR-016) but also that "the more specific rule wins". Should an owner-set order override specificity? | **Resolved.** Owner decision 2 Dec 2026: accept plan default. A pinned order beats specificity; unpinned rules follow specificity; ties go to triage (R3) | Rule list UI, precedence tests |
+| Q4 | Personal budgets count spending "at their responsibility share", but responsibility sits on the funding account, and an entry can have several expense lines or several funding lines. How is a line attributed to accounts? | **Resolved.** Owner decision 2 Dec 2026: accept plan default. The funding account is the account on the other side of the entry; with several counter lines the ledger allocates pro rata (R13) | FR-018a, SC-005 |
+| Q5 | F01 lets only the owner categorise more than one line at once. Should a member be able to bulk-categorise lines on their own accounts? | **Resolved.** Owner decision 2 Dec 2026: accept plan default. No: a member decides one line at a time, as F01 requires (R8) | FR-011 for members, SC-003 |
+| Q6 | "Expected" suppresses "the same alert type for the same payee and amount pattern" (FR-032), but "Higher than usual" and "Fee spike" are about categories, not payees. What is suppressed? | **Resolved.** Owner decision 2 Dec 2026: accept plan default. New payee: that payee. Duplicate: payee and amount within ±5%. Higher than usual: that category for that month. Fee spike: that fee kind (R19) | FR-032 |
+| Q7 | Where does the owner see all in-app alerts together (budget, unusual spending, later ones)? No notification centre is specified before F10. | **Resolved.** Owner decision 2 Dec 2026: accept plan default. Each feature keeps its own list; the topbar badge merges them in the client; F10 may add a common centre (R21) | FR-026, FR-030 UX |
+| Q8 | Which AI providers must the owner's own key support? | **Resolved.** Owner decision 2 Dec 2026: accept plan default. Anthropic only, behind a port (R10) | FR-007a |
+| Q9 | F05 relies on F03's FR-009c connector for the owner's assistant. What are its scope and token mechanics? | **Resolved.** Owner decision 2 Dec 2026: accept plan default. F05 defines two scopes and ordinary endpoints; F03 provides the transport (R11) | FR-007b |
+| Q10 | What does "towards a goal" do before F08 exists, and what does F08 expose to raise an earmark? | **Resolved.** Owner decision 2 Dec 2026: accept plan default. A link shown only when F08 exists; otherwise a "remind me to invest" note (R15) | FR-025b |
+| Q11 | When is a recurring pattern "materially changed" for a dismissed proposal? | **Resolved.** Owner decision 2 Dec 2026: accept plan default. A different frequency, or a typical amount more than 25% from the dismissed one (R18) | FR-029 |
+| Q12 | Which starter rules ship, and who reviews the list? The spec names "common Indian merchants and billers" only. | **Resolved.** Owner decision 2 Dec 2026: accept plan default. About 150 rules across the families in R5, reviewed by the owner when the starter-rules task is done | FR-003, SC-001 |
+| Q14 | The spec says a refund is categorised like the purchase it reverses, but not how a credit is recognised as a refund rather than income. | **Resolved.** Owner decision 2 Dec 2026: accept plan default. A credit from a payee with an earlier posted debit of at least that amount within 90 days gets that purchase's category as a medium-confidence suggestion only; never applied automatically | Spec edge case "Refunds" |
+| Q13 | SC-001 (85% automatic after three months) and SC-002 need real use to measure. What proves them before then? | **Resolved.** Owner decision 2 Dec 2026: accept plan default. A synthetic month with a seeded owner rule set measures the engine; the real figures are tracked after launch from the audit | SC-001, SC-002 |
 
 ## Post-Design Constitution Re-check
 
