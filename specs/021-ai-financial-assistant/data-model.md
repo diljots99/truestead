@@ -15,7 +15,7 @@ only questions, answers, references to computations, and settings. "enc" = field
 | mode | enum `off`, `in_platform`, `external` | default `off`; changes need owner role; `external` needs an active ProviderOptIn |
 | provider | text null | required when `external`; one provider at a time |
 | retention_days | int | default 90; `0` = do not keep after session; max 365 |
-| daily_question_limit, daily_external_token_limit | int | defaults per Q6 |
+| daily_question_limit, daily_external_token_limit | int | defaults per Q6 (100 questions/day, 200k external tokens/day) |
 | updated_by/at | | audited |
 
 ### ProviderOptIn (append-only)

@@ -20,7 +20,7 @@ double; live-model runs are evaluation runs (research R12, R14).
 
 **Organization**: Grouped by user story (US1–US7 from spec.md). F21 is built last: it depends on the F01–F20
 query services. Capability adapter tasks assume each feature's query service exists; where a feature's plan
-has not confirmed one (plan Q10), the task adapts to the confirmed service or is deferred and recorded.
+has not confirmed one (plan Q10, resolved), the task adapts to the confirmed service and the gap is recorded by T078.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -92,7 +92,7 @@ Every story depends on this phase.
 - [ ] T025 [P] [US1] Implement capability adapters for F01, F02, F04 (`ledger.balance_at`, `ledger.entries_search`, `accounts.list`, `spend.by_category`, `spend.by_payee`, `budget.status`) in `backend/pfm/{ledger,accounts,categorisation}/application/assistant_capabilities.py` (contracts/capabilities.md)
 - [ ] T026 [P] [US1] Implement adapters for F05, F06, F07, F08, F10 (`loans.outstanding`, `portfolio.xirr`, `portfolio.allocation`, `networth.summary`, `goals.progress`, `bills.upcoming`) in the matching `assistant_capabilities.py` files
 - [ ] T027 [P] [US1] Implement adapters for F12, F14, F15, F16, F17, F19, F22 (`health.score`, `tax.estimate`, `assets.register`, `insurance.policies`, `reports.run`, `cards.fees`, `property.summary`) in the matching `assistant_capabilities.py` files; each result carries the source feature's label and warnings (uncategorised, stale)
-- [ ] T028 [US1] Implement the deterministic router for the ~30 common question shapes and the `LocalModel` adapter (OpenAI-compatible, internal network only) in `backend/pfm/assistant/application/router.py` and `backend/pfm/assistant/infrastructure/models_local.py` (research R5; model choice blocked on plan Q1, the adapter interface does not depend on it)
+- [ ] T028 [US1] Implement the deterministic router for the ~30 common question shapes and the `LocalModel` adapter (OpenAI-compatible, internal network only) in `backend/pfm/assistant/application/router.py` and `backend/pfm/assistant/infrastructure/models_local.py` (research R5; select the model by running the evaluation set on the owner's hardware and record it in research R5, plan Q1)
 - [ ] T029 [US1] Implement citation creation and re-open (recompute as the caller; 404 if no longer visible) in `backend/pfm/assistant/application/citations.py` (data-model.md Citation)
 - [ ] T030 [US1] Implement `AskService`, conversation creation (409 while mode is `off`) and the Celery task for slow capabilities with progress events in `backend/pfm/assistant/application/ask_service.py` and `backend/pfm/assistant/infrastructure/tasks.py`
 - [ ] T031 [US1] Implement the API views, serializers, SSE endpoint and routes (idempotent creating POSTs, problem details) in `backend/pfm/assistant/api/`; the generated schema must match `contracts/openapi.yaml`
@@ -149,8 +149,8 @@ Every story depends on this phase.
 
 - [ ] T049 [US4] Create models and migration for `ProviderOptIn` (data-model.md ProviderOptIn.provider, ProviderOptIn.action, ProviderOptIn.data_categories_shown, ProviderOptIn.reauthenticated_at) and `DisclosureLogEntry` (data-model.md DisclosureLogEntry.conversation_id, DisclosureLogEntry.provider, DisclosureLogEntry.sent_at, DisclosureLogEntry.content, DisclosureLogEntry.content_sha256, DisclosureLogEntry.byte_size, DisclosureLogEntry.blocked) in `backend/pfm/assistant/infrastructure/models.py` and `backend/pfm/assistant/infrastructure/migrations/0002_optin_disclosure.py`; append-only triggers
 - [ ] T050 [US4] Implement the `Redactor` (tenant dictionary via application ports from F01/F02, pattern detectors, payee rule per Q4, post-redaction scan, per-conversation map) in `backend/pfm/assistant/domain/redaction.py` and `backend/pfm/assistant/application/redactor_service.py` (research R7)
-- [ ] T051 [US4] Implement the `AnthropicModel` adapter with an egress allow-list limited to opted-in provider hosts, per-tenant API key from the secret store, in `backend/pfm/assistant/infrastructure/models_anthropic.py` (research R6; the choice of Anthropic as first provider is blocked on plan Q2, the port is provider-neutral)
-- [ ] T052 [US4] Implement `DisclosureService` (log exact outbound payload, blocked sends) and the daily limits (data-model.md AssistantSettings.daily_question_limit, AssistantSettings.daily_external_token_limit; 429 problem details when exceeded) in `backend/pfm/assistant/application/disclosure_service.py` (plan Q6)
+- [ ] T051 [US4] Implement the `AnthropicModel` adapter with an egress allow-list limited to opted-in provider hosts, per-tenant API key from the secret store, in `backend/pfm/assistant/infrastructure/models_anthropic.py` (research R6; Anthropic is the first provider, plan Q2; the port stays provider-neutral)
+- [ ] T052 [US4] Implement `DisclosureService` (log exact outbound payload, blocked sends) and the daily limits (data-model.md AssistantSettings.daily_question_limit, AssistantSettings.daily_external_token_limit; 429 problem details when exceeded) in `backend/pfm/assistant/application/disclosure_service.py` (plan Q6: 100 questions and 200k external tokens per day)
 - [ ] T053 [US4] Implement opt-in grant, withdrawal and mode switching with the fallback choice, the provider pinned per conversation, and audit actions `assistant.optin_granted`, `assistant.optin_withdrawn`, `assistant.mode_changed`, `assistant.disclosure`, `assistant.disclosure_blocked` in `backend/pfm/assistant/application/optin_service.py`
 - [ ] T054 [US4] Add settings, opt-in and disclosure API views per `contracts/openapi.yaml` in `backend/pfm/assistant/api/settings_views.py`
 - [ ] T055 [US4] Build settings, data-sent notice and disclosure-log screens in `frontend/src/app/assistant/settings/page.tsx` and `frontend/src/app/assistant/disclosures/page.tsx`
@@ -179,7 +179,7 @@ Every story depends on this phase.
 
 - [ ] T061 [P] [US6] Tests: "why" answers list only data-backed differences with citations; projection and guidance labels and assumptions; recommendation requests declined; tax answers name AY, regime and sections; F20 permission refusal in `backend/tests/integration/assistant/test_guidance.py`
 - [ ] T062 [US6] Implement `spend.compare_periods` ("why" breakdown by category and payee) in `backend/pfm/categorisation/application/assistant_capabilities.py`
-- [ ] T063 [P] [US6] Implement `forecast.what_if` (stateless, not saved; blocked on plan Q5: F11 must expose a non-persisting scenario query, otherwise the answer says it cannot project), `optimizer.prepay_ranking`, `credit.latest` (permission-gated) adapters in the F11, F13, F20 `assistant_capabilities.py` files
+- [ ] T063 [P] [US6] Implement `forecast.what_if` (stateless, not saved; needs the F11 stateless what-if added by T078, plan Q5; until it exists the answer says it cannot project), `optimizer.prepay_ranking`, `credit.latest` (permission-gated) adapters in the F11, F13, F20 `assistant_capabilities.py` files
 - [ ] T064 [US6] Copy the "estimate; final view rests with the chartered accountant" statement for tax answers and the projection and guidance labels with assumptions in `backend/pfm/assistant/application/orchestrator.py` (the `recommendation` refusal is in the US3 refusal-policy task)
 - [ ] T065 [P] [US6] Add the consistency-pair check and report (research R9) in `backend/pfm/assistant/application/consistency.py` with tests in `backend/tests/unit/assistant/test_consistency.py`
 - [ ] T066 [P] [US6] Add "why", guidance and permission reference cases in `tests/fixtures/anonymised/assistant-eval/guidance.yaml`
@@ -202,13 +202,16 @@ Every story depends on this phase.
 ## Phase 10: Polish & Cross-Cutting
 
 - [ ] T071 [P] Cross-household and cross-member isolation tests on every endpoint and capability (SC-007) in `backend/tests/isolation/assistant/test_isolation.py`
-- [ ] T072 Implement the evaluation command `assistant_eval` (`--double`, `--live`), result recording and the release-gate report (FR-016) on top of the foundational runner core in `backend/pfm/assistant/infrastructure/management/commands/assistant_eval.py` (live acceptance rule blocked on plan Q8)
-- [ ] T073 Add CI jobs: the deterministic evaluation run, contract diff against `contracts/openapi.yaml`, import-linter, 100% line and branch coverage on `backend/pfm/assistant/` excluding only the thin provider HTTP clients (research R14, covered by contract tests on recorded fixtures), and a release-gate checklist for the live run (Q8) in `.github/workflows/ci.yml`
+- [ ] T072 Implement the evaluation command `assistant_eval` (`--double`, `--live`), result recording and the release-gate report (FR-016) on top of the foundational runner core in `backend/pfm/assistant/infrastructure/management/commands/assistant_eval.py` (live acceptance rule from plan Q8: about 150 cases, ≥ 95% / 95% / 0 per SC-001–003, three runs, worst run counts)
+- [ ] T073 Add CI jobs: the deterministic evaluation run, contract diff against `contracts/openapi.yaml`, import-linter, 100% line and branch coverage on `backend/pfm/assistant/` excluding only the thin provider HTTP clients (research R14, covered by contract tests on recorded fixtures), and a release-gate checklist for the live run (Q8 thresholds) in `.github/workflows/ci.yml`
 - [ ] T074 [P] Performance test: at least 95% of answers on the reference set arrive within 10 s and the first status event within 2 s (SC-006) in `backend/tests/performance/assistant/test_latency.py`
 - [ ] T075 [P] Logging review: no prompts, answers or identifiers in logs; structured-field allow-list test in `backend/tests/unit/assistant/test_logging.py`
 - [ ] T076 [P] Accessibility and UI pre-ship checklist pass for all assistant screens against `DESIGN_RULES.md` in `frontend/tests/e2e/assistant-a11y.spec.ts`
 - [ ] T077 [P] Include conversations and disclosure metadata in the tenant data export and verifiable deletion (Principle X data control) in `backend/pfm/assistant/application/tenant_data.py` with tests in `backend/tests/integration/assistant/test_tenant_data.py` (data-model.md "Retention and deletion")
-- [ ] T078 Run every scenario in `quickstart.md` and record results; resolve or carry forward open questions Q1–Q10 in `specs/021-ai-financial-assistant/plan.md`
+- [ ] T078 [P] File the cross-feature amendments this feature needs: add a stateless (non-persisting) what-if query to the F11 forecast plan and tasks (`specs/012-cash-flow-forecast/`, plan Q5), and add an assistant-facing read-only query service to each feature listed in `contracts/capabilities.md` whose plan lacks one (plan Q10); record each in that feature's `plan.md` and `tasks.md`
+- [ ] T079 [P] Harden read-only access with a separate PostgreSQL role with SELECT-only grants for the assistant read path, plus an integration test that a write attempt fails at the database (plan Q7) in `backend/pfm/assistant/infrastructure/db_roles.py` and `backend/tests/integration/assistant/test_read_only_role.py`
+- [ ] T080 [P] Reconcile the new components `ChatThread`, `FigureChip`, `CitationDrawer` and `ModeBadge` with the F22 design system: register them with their states in `design-system/components.md` and replace any equivalents F22 already defines (plan Q9; `specs/022-design-system/`)
+- [ ] T081 Run every scenario in `quickstart.md` and record results; confirm the accepted decisions Q1–Q11 in `specs/021-ai-financial-assistant/plan.md` still hold
 
 ---
 
