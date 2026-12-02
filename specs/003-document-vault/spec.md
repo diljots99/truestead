@@ -428,8 +428,8 @@ archive matches the vault.
   separately for each supported language (English, Hindi, Punjabi, Urdu, Pashto) in the test set.
 - **SC-005**: Text extraction completes for 95% of documents of up to 20 pages within 2 minutes of
   upload.
-- **SC-006**: A batch of 20 statement files uploads and is stored in under 1 minute on a typical home
-  broadband connection.
+- **SC-006**: A batch of 20 statement files uploads and is stored in under 1 minute on a home broadband
+  connection of 50 Mbit/s upload, with files averaging 2 MB.
 - **SC-007**: Inspecting the underlying storage directly reveals no readable document content in
   100% of checks.
 - **SC-008**: Saved file passwords are never displayed or exported, verified across every screen,

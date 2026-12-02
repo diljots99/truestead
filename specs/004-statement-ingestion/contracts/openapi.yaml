@@ -1,0 +1,1027 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Statement & Email Ingestion (F03)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F03 endpoints (Principle VIII). The implementation's
+    drf-spectacular schema MUST match this file together with the F01, F02 and F09 contracts; CI diffs
+    them. Shared components (Money, Problem, Cursor, Idempotency-Key, FactStatus) come from the F01
+    contract by reference.
+    Conventions: money is {amount: decimal string, currency: ISO 4217}; dates are ISO 8601; list
+    endpoints use cursor pagination; every POST that creates a record requires an Idempotency-Key header
+    except the statement upload, which is idempotent by the vault's content fingerprint (F09); errors use
+    application/problem+json (RFC 9457).
+    Security: no field in this API accepts or returns a net-banking password, OTP, PIN or CVV (FR-030).
+    Mailbox credentials, the AI provider key and OAuth tokens are write-only or never exposed. Full
+    account numbers are never returned (FR-036); only the last four digits are.
+    The `/assistant/*` endpoints are called by the connector adapter with an OAuth access token whose
+    scopes limit them (see assistant-connector.md); they are not used by the web UI.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Imports
+  - name: Review
+  - name: Duplicates
+  - name: Overview
+  - name: Readers
+  - name: Mailboxes
+  - name: Alerts
+  - name: Assistant
+  - name: AiReading
+  - name: Settings
+
+paths:
+  /imports:
+    get:
+      tags: [Imports]
+      summary: List imports (FR-032)
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: state, schema: { $ref: '#/components/schemas/ImportState' } }
+        - { in: query, name: account_id, schema: { type: string, format: uuid } }
+        - { in: query, name: month, schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' } }
+        - { in: query, name: kind, schema: { type: string, enum: [statement, alert] } }
+      responses:
+        '200': { description: A page of imports, content: { application/json: { schema: { $ref: '#/components/schemas/ImportPage' } } } }
+    post:
+      tags: [Imports]
+      summary: Upload a statement, one file per request (FR-001, FR-002)
+      description: |
+        The original goes to the vault first (fingerprinted, scanned, de-duplicated). The same file
+        returns the existing import with `deduplicated: true` and nothing is read again. Reading then
+        runs in the background; poll the import. A batch is several requests.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              additionalProperties: false
+              properties:
+                file: { type: string, format: binary }
+                account_id: { type: string, format: uuid, description: Optional; skips account matching }
+                issuer_hint: { type: string, description: Helps open a protected file with a saved password }
+      responses:
+        '202': { description: Accepted, reading started, content: { application/json: { schema: { $ref: '#/components/schemas/ImportCreated' } } } }
+        '200': { description: The same file was imported before, content: { application/json: { schema: { $ref: '#/components/schemas/ImportCreated' } } } }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /imports/{importId}:
+    parameters: [ { $ref: '#/components/parameters/ImportId' } ]
+    get:
+      tags: [Imports]
+      summary: One import with its statement, gate result, review reasons and progress
+      responses:
+        '200': { description: The import, content: { application/json: { schema: { $ref: '#/components/schemas/ImportDetail' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /imports/{importId}/lines:
+    parameters: [ { $ref: '#/components/parameters/ImportId' } ]
+    get:
+      tags: [Imports]
+      summary: Extracted lines with locations, parsed UPI details and duplicate status (US1, US7)
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: dup_status, schema: { $ref: '#/components/schemas/DupStatus' } }
+      responses:
+        '200': { description: A page of lines, content: { application/json: { schema: { $ref: '#/components/schemas/LinePage' } } } }
+
+  /imports/{importId}/lines/{lineId}:
+    parameters:
+      - $ref: '#/components/parameters/ImportId'
+      - { in: path, name: lineId, required: true, schema: { type: string, format: uuid } }
+    patch:
+      tags: [Review]
+      summary: Correct an extracted value while the import is not posted; re-runs the gate (FR-013)
+      description: Recorded with who, before, after and why. The original document never changes.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LineCorrection' } } } }
+      responses:
+        '200': { description: Corrected; the gate re-ran, content: { application/json: { schema: { $ref: '#/components/schemas/ImportDetail' } } } }
+        '409': { description: 'import_posted: undo it first', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /imports/{importId}/statement:
+    parameters: [ { $ref: '#/components/parameters/ImportId' } ]
+    patch:
+      tags: [Review]
+      summary: Correct a statement-level value (period, opening or closing balance) or declare balances for a sheet (US6)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/StatementCorrection' } } } }
+      responses:
+        '200': { description: Corrected; the gate re-ran, content: { application/json: { schema: { $ref: '#/components/schemas/ImportDetail' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /imports/{importId}/account:
+    parameters: [ { $ref: '#/components/parameters/ImportId' } ]
+    post:
+      tags: [Review]
+      summary: Choose the account, or create it from the statement (US1 scenario 5)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - { type: object, required: [account_id], additionalProperties: false, properties: { account_id: { type: string, format: uuid } } }
+                - { type: object, required: [create], additionalProperties: false, properties: { create: { $ref: '#/components/schemas/AccountFromStatement' } } }
+      responses:
+        '200': { description: Account set; reading resumed, content: { application/json: { schema: { $ref: '#/components/schemas/ImportDetail' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /imports/{importId}/opening:
+    parameters: [ { $ref: '#/components/parameters/ImportId' } ]
+    post:
+      tags: [Review]
+      summary: Decide the opening balance or gap (FR-012)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              additionalProperties: false
+              properties:
+                decision: { type: string, enum: [set_opening_from_statement, accept_gap], description: '`accept_gap` is recorded with the gap amount' }
+                reason: { type: string }
+      responses:
+        '200': { description: Decided, content: { application/json: { schema: { $ref: '#/components/schemas/ImportDetail' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /imports/{importId}/mapping:
+    parameters: [ { $ref: '#/components/parameters/ImportId' } ]
+    get:
+      tags: [Review]
+      summary: First rows of an unrecognised spreadsheet and any saved mapping that fits (US6 scenario 1, 3)
+      responses:
+        '200': { description: Preview, content: { application/json: { schema: { $ref: '#/components/schemas/MappingPreview' } } } }
+    post:
+      tags: [Review]
+      summary: Save a column mapping as a reader and re-run the import (FR-008)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ColumnMapping' } } } }
+      responses:
+        '200': { description: Saved; the import re-ran, content: { application/json: { schema: { $ref: '#/components/schemas/ImportDetail' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /imports/{importId}/replace-document:
+    parameters: [ { $ref: '#/components/parameters/ImportId' } ]
+    post:
+      tags: [Review]
+      summary: Attach the complete document; creates a replacement import (US2 scenario 3)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              additionalProperties: false
+              properties: { file: { type: string, format: binary } }
+      responses:
+        '202': { description: Replacement import started, content: { application/json: { schema: { $ref: '#/components/schemas/ImportCreated' } } } }
+
+  /imports/{importId}/rerun:
+    parameters: [ { $ref: '#/components/parameters/ImportId' } ]
+    post:
+      tags: [Review]
+      summary: Re-read with the current reader, for example after a fix or a password (US4 scenario 4)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '202': { description: Re-reading, content: { application/json: { schema: { $ref: '#/components/schemas/ImportDetail' } } } }
+        '409': { description: 'import_posted: posted statements are not re-read', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /imports/{importId}/matches:
+    parameters: [ { $ref: '#/components/parameters/ImportId' } ]
+    get:
+      tags: [Duplicates]
+      summary: Proposed and decided matches between lines and existing entries (US3 scenario 4)
+      responses:
+        '200': { description: Matches, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/LineMatch' } } } } }
+  /imports/{importId}/matches/bulk:
+    parameters: [ { $ref: '#/components/parameters/ImportId' } ]
+    post:
+      tags: [Duplicates]
+      summary: Confirm or reject several proposals at once
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decisions]
+              additionalProperties: false
+              properties:
+                decisions:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [match_id, decision]
+                    properties:
+                      match_id: { type: string, format: uuid }
+                      decision: { type: string, enum: [confirm, reject] }
+      responses:
+        '200': { description: Decided, content: { application/json: { schema: { $ref: '#/components/schemas/ImportDetail' } } } }
+
+  /imports/{importId}/post:
+    parameters: [ { $ref: '#/components/parameters/ImportId' } ]
+    post:
+      tags: [Imports]
+      summary: Post a verified statement with one action; all or nothing (FR-019, FR-023)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '200': { description: Posted, content: { application/json: { schema: { $ref: '#/components/schemas/ImportDetail' } } } }
+        '409': { description: 'not_ready: a review reason is open, or the gate has not passed', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+        '422': { description: 'locked_period or another posting rule', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /imports/{importId}/undo:
+    parameters: [ { $ref: '#/components/parameters/ImportId' } ]
+    post:
+      tags: [Imports]
+      summary: Undo a posted import by reversing every entry (FR-023)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string } } } } } }
+      responses:
+        '200': { description: Undone, content: { application/json: { schema: { $ref: '#/components/schemas/ImportDetail' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /imports/review-queue:
+    get:
+      tags: [Review]
+      summary: Every import that needs the owner, with the reason and the action needed (FR-031)
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Review items, content: { application/json: { schema: { $ref: '#/components/schemas/ReviewPage' } } } }
+
+  /imports/posted-today:
+    get:
+      tags: [Overview]
+      summary: Imports posted today, for review and undo (FR-023)
+      responses:
+        '200': { description: Imports, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ImportSummary' } } } } }
+
+  /imports/overview:
+    get:
+      tags: [Overview]
+      summary: "Per account for a month: posted, verified, in review (with reason), processing or missing (FR-032, US9)"
+      parameters:
+        - { in: query, name: month, required: true, schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' } }
+      responses:
+        '200': { description: The overview, content: { application/json: { schema: { $ref: '#/components/schemas/MonthOverview' } } } }
+
+  /financial-accounts/{accountId}/import-settings:
+    parameters: [ { in: path, name: accountId, required: true, schema: { type: string, format: uuid } } ]
+    get:
+      tags: [Settings]
+      summary: Auto-post setting for an account
+      responses:
+        '200': { description: Settings, content: { application/json: { schema: { $ref: '#/components/schemas/AccountImportSetting' } } } }
+    put:
+      tags: [Settings]
+      summary: Switch an account between automatic posting and one-click posting (FR-023)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AccountImportSetting' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/AccountImportSetting' } } } }
+
+  /readers:
+    get:
+      tags: [Readers]
+      summary: The household's readers and mappings, and the shared built-in readers in use
+      responses:
+        '200': { description: Readers, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ReaderSummary' } } } } }
+  /readers/{readerId}:
+    parameters: [ { in: path, name: readerId, required: true, schema: { type: string, format: uuid } } ]
+    get:
+      tags: [Readers]
+      summary: A reader with its versions and samples (FR-009f)
+      responses:
+        '200': { description: The reader, content: { application/json: { schema: { $ref: '#/components/schemas/ReaderDetail' } } } }
+    patch:
+      tags: [Readers]
+      summary: Rename or retire a reader
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, properties: { name: { type: string }, status: { type: string, enum: [retired, active] } } } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/ReaderSummary' } } } }
+  /reader-schema:
+    get:
+      tags: [Readers]
+      summary: The JSON Schema every reader definition must satisfy (see reader-spec.schema.json)
+      security: [ { sessionCookie: [] }, { assistantOAuth: [readers:read] } ]
+      responses:
+        '200': { description: JSON Schema, content: { application/schema+json: { schema: { type: object } } } }
+
+  /mailboxes:
+    get:
+      tags: [Mailboxes]
+      summary: Mailboxes the caller may see (their own; the owner sees all)
+      responses:
+        '200': { description: Mailboxes, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Mailbox' } } } } }
+    post:
+      tags: [Mailboxes]
+      summary: Start connecting a mailbox (FR-027)
+      description: |
+        Gmail and Outlook return an `authorise_url` for the provider's own consent page (read-only
+        scope only). IMAP takes a host, port and an app-specific password, which is accepted only here,
+        write-only, stored encrypted and never returned. A main account password is never accepted.
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MailboxCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Mailbox' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /mailboxes/oauth/callback:
+    get:
+      tags: [Mailboxes]
+      summary: Provider redirect target; completes the connection and returns to the settings page
+      parameters:
+        - { in: query, name: state, required: true, schema: { type: string } }
+        - { in: query, name: code, schema: { type: string } }
+        - { in: query, name: error, schema: { type: string } }
+      responses:
+        '302': { description: Redirect to /settings/mailboxes }
+  /mailboxes/{mailboxId}:
+    parameters: [ { $ref: '#/components/parameters/MailboxId' } ]
+    patch:
+      tags: [Mailboxes]
+      summary: "Change the scope: senders, folders or labels, start date (FR-027)"
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MailboxScope' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Mailbox' } } } }
+    delete:
+      tags: [Mailboxes]
+      summary: Disconnect; revokes access and erases the credential; collected documents stay (FR-029)
+      responses:
+        '204': { description: Disconnected }
+  /mailboxes/{mailboxId}/collect:
+    parameters: [ { $ref: '#/components/parameters/MailboxId' } ]
+    post:
+      tags: [Mailboxes]
+      summary: Collect now
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '202': { description: Collection queued }
+
+  /alerts/discrepancies:
+    get:
+      tags: [Alerts]
+      summary: Alert-based transactions a posted statement did not confirm (FR-029b, US5 scenario 9)
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Discrepancies, content: { application/json: { schema: { $ref: '#/components/schemas/DiscrepancyPage' } } } }
+  /alerts/discrepancies/{lineId}/resolve:
+    parameters: [ { in: path, name: lineId, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      tags: [Alerts]
+      summary: "Resolve one: it was reversed or failed, it is on another account, or keep it"
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolution]
+              additionalProperties: false
+              properties:
+                resolution: { type: string, enum: [reversed_or_failed, other_account, keep] }
+                account_id: { type: string, format: uuid, description: Required for other_account }
+      responses:
+        '200': { description: Resolved }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /assistant/grants:
+    get:
+      tags: [Assistant]
+      summary: The owner's assistant authorisations and their activity (FR-009c)
+      responses:
+        '200': { description: Grants, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AssistantGrant' } } } } }
+  /assistant/grants/{grantId}:
+    parameters: [ { in: path, name: grantId, required: true, schema: { type: string, format: uuid } } ]
+    delete:
+      tags: [Assistant]
+      summary: Revoke at once; saved readers keep working (US8 scenario 6)
+      responses:
+        '204': { description: Revoked }
+  /assistant/grants/{grantId}/activity:
+    parameters: [ { in: path, name: grantId, required: true, schema: { type: string, format: uuid } } ]
+    get:
+      tags: [Assistant]
+      summary: Audited tool calls for a grant
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Activity, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AssistantActivity' } } } } }
+
+  /assistant/review-statements:
+    get:
+      tags: [Assistant]
+      summary: "Connector: statements in review that need a reader (scope statements:read_for_review)"
+      security: [ { assistantOAuth: [statements:read_for_review] } ]
+      responses:
+        '200': { description: Statements, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AssistantStatement' } } } } }
+  /assistant/review-statements/{importId}/text:
+    parameters: [ { $ref: '#/components/parameters/ImportId' } ]
+    get:
+      tags: [Assistant]
+      summary: "Connector: the redacted layout text of one such statement (scope statements:read_for_review)"
+      security: [ { assistantOAuth: [statements:read_for_review] } ]
+      responses:
+        '200': { description: Layout, content: { application/json: { schema: { $ref: '#/components/schemas/AssistantLayout' } } } }
+        '404': { description: 'Not a statement in review awaiting a reader, or outside the grant', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+  /assistant/readers:
+    get:
+      tags: [Assistant]
+      summary: "Connector: household readers, their versions and samples (scope readers:read)"
+      security: [ { assistantOAuth: [readers:read] } ]
+      responses:
+        '200': { description: Readers, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ReaderSummary' } } } } }
+  /assistant/readers/{readerId}:
+    parameters: [ { in: path, name: readerId, required: true, schema: { type: string, format: uuid } } ]
+    get:
+      tags: [Assistant]
+      summary: "Connector: one reader's current definition and its samples' summaries (scope readers:read)"
+      security: [ { assistantOAuth: [readers:read] } ]
+      responses:
+        '200': { description: Reader, content: { application/json: { schema: { $ref: '#/components/schemas/ReaderDetail' } } } }
+  /assistant/readers/validate:
+    post:
+      tags: [Assistant]
+      summary: "Connector: dry-run a definition against sample statements; saves nothing (scope readers:validate)"
+      security: [ { assistantOAuth: [readers:validate] } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ReaderSubmission' } } } }
+      responses:
+        '200': { description: Per-sample results, content: { application/json: { schema: { $ref: '#/components/schemas/ReaderValidation' } } } }
+  /assistant/readers/submit:
+    post:
+      tags: [Assistant]
+      summary: "Connector: submit a new reader or a fix; saved only if every sample passes exactly (scope readers:submit)"
+      security: [ { assistantOAuth: [readers:submit] } ]
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ReaderSubmission' } } } }
+      responses:
+        '201': { description: Saved as a new version, content: { application/json: { schema: { $ref: '#/components/schemas/ReaderDetail' } } } }
+        '422': { description: 'Not saved: per-sample failures returned (reader_samples_failed)', content: { application/json: { schema: { $ref: '#/components/schemas/ReaderValidation' } } } }
+  /assistant/imports/{importId}/rerun:
+    parameters: [ { $ref: '#/components/parameters/ImportId' } ]
+    post:
+      tags: [Assistant]
+      summary: "Connector: re-run a statement in review with the current reader (scope imports:rerun)"
+      security: [ { assistantOAuth: [imports:rerun] } ]
+      responses:
+        '202': { description: Re-reading, content: { application/json: { schema: { $ref: '#/components/schemas/ImportSummary' } } } }
+
+  /ai-reading:
+    get:
+      tags: [AiReading]
+      summary: Optional AI reading setting (off by default) and recent usage (FR-009g)
+      responses:
+        '200': { description: Setting, content: { application/json: { schema: { $ref: '#/components/schemas/AiReadingSetting' } } } }
+    put:
+      tags: [AiReading]
+      summary: Enable, change or disable; the key is write-only (owner only)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AiReadingUpdate' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/AiReadingSetting' } } } }
+    delete:
+      tags: [AiReading]
+      summary: Remove the key and turn AI reading off
+      responses:
+        '204': { description: Removed }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: sessionid }
+    assistantOAuth:
+      type: oauth2
+      description: OAuth 2.1 authorization code with PKCE, granted by the owner (assistant-connector.md)
+      flows:
+        authorizationCode:
+          authorizationUrl: /oauth/authorize
+          tokenUrl: /oauth/token
+          scopes:
+            readers:read: List readers, their versions and samples
+            statements:read_for_review: Read statements awaiting a reader, redacted
+            readers:validate: Dry-run a reader against samples
+            readers:submit: Save a reader or fix that passes all samples
+            imports:rerun: Re-run a statement in review
+
+  parameters:
+    IdempotencyKey: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/IdempotencyKey' }
+    Cursor: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/Cursor' }
+    ImportId: { in: path, name: importId, required: true, schema: { type: string, format: uuid } }
+    MailboxId: { in: path, name: mailboxId, required: true, schema: { type: string, format: uuid } }
+
+  responses:
+    Problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/responses/Problem' }
+
+  schemas:
+    Money: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+    PageInfo:
+      type: object
+      properties:
+        next_cursor: { type: [string, 'null'] }
+
+    ImportState:
+      type: string
+      enum: [received, reading, needs_review, ready, posting, posted, duplicate, failed, undone]
+    ReviewReason:
+      type: string
+      enum: [password_needed, account_needed, account_ambiguous, format_unrecognised, reader_needs_fix, gate_failed, duplicates_to_decide, locked_period, scanned_uncertain, overlap_mismatch, opening_gap, opening_balance_needed, lines_outside_period, alert_account_unknown, ai_read_review]
+    DupStatus:
+      type: string
+      enum: [new, already_imported, proposed_match, matched_manual, matched_alert, ambiguous, outside_period]
+
+    ImportCreated:
+      type: object
+      required: [import, deduplicated]
+      properties:
+        import: { $ref: '#/components/schemas/ImportSummary' }
+        deduplicated: { type: boolean }
+
+    ImportSummary:
+      type: object
+      required: [id, document_id, kind, source, state, stage, progress]
+      properties:
+        id: { type: string, format: uuid }
+        document_id: { type: string, format: uuid }
+        kind: { type: string, enum: [statement, alert] }
+        source: { type: string, enum: [upload, email] }
+        state: { $ref: '#/components/schemas/ImportState' }
+        stage: { type: string }
+        progress: { type: integer, minimum: 0, maximum: 100 }
+        account_id: { type: [string, 'null'], format: uuid }
+        institution_code: { type: [string, 'null'] }
+        reader: { type: [string, 'null'], description: 'reader key and version, for example hdfc.bank_account.pdf@3' }
+        period_start: { type: [string, 'null'], format: date }
+        period_end: { type: [string, 'null'], format: date }
+        line_count: { type: [integer, 'null'] }
+        review_reasons: { type: array, items: { $ref: '#/components/schemas/ReviewReason' } }
+        auto_posted: { type: boolean }
+        posted_at: { type: [string, 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
+
+    ImportPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          properties:
+            results: { type: array, items: { $ref: '#/components/schemas/ImportSummary' } }
+
+    GateResult:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [not_run, pass, fail] }
+        check: { type: [string, 'null'], enum: [chain, totals, card_totals, null] }
+        break_ordinal: { type: [integer, 'null'], description: The first line where the balance breaks }
+        expected: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        found: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        note: { type: [string, 'null'] }
+
+    StatementFacts:
+      type: object
+      properties:
+        statement_type: { type: string, enum: [bank_account, credit_card] }
+        period_start: { type: [string, 'null'], format: date }
+        period_end: { type: [string, 'null'], format: date }
+        opening_balance: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: Null means not read; it is shown as Unknown }
+        closing_balance: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        previous_balance: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        total_amount_due: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        account_last4: { type: [string, 'null'], pattern: '^[0-9A-Za-z]{4}$', description: The only account identifier ever returned }
+        holder_name: { type: [string, 'null'] }
+        opening_gap: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        trimmed_start: { type: [string, 'null'], format: date }
+        trimmed_end: { type: [string, 'null'], format: date }
+        balances_declared_by_owner: { type: boolean }
+        ocr_used: { type: boolean }
+
+    ReviewItem:
+      type: object
+      required: [reason, detail, action]
+      properties:
+        reason: { $ref: '#/components/schemas/ReviewReason' }
+        detail: { type: object, additionalProperties: true, description: What the owner needs to see for this reason }
+        action: { type: string, description: Plain-language action needed, for example "Enter the password for this file" }
+        import_id: { type: string, format: uuid }
+
+    ReviewPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          properties:
+            results: { type: array, items: { $ref: '#/components/schemas/ReviewItem' } }
+
+    ImportDetail:
+      allOf:
+        - $ref: '#/components/schemas/ImportSummary'
+        - type: object
+          required: [gate, review]
+          properties:
+            statement: { oneOf: [ { $ref: '#/components/schemas/StatementFacts' }, { type: 'null' } ] }
+            gate: { $ref: '#/components/schemas/GateResult' }
+            review: { type: array, items: { $ref: '#/components/schemas/ReviewItem' } }
+            candidate_accounts:
+              type: array
+              description: Possible accounts when the match is missing or ambiguous (masked)
+              items:
+                type: object
+                properties:
+                  account_id: { type: string, format: uuid }
+                  name: { type: string }
+                  last4: { type: [string, 'null'] }
+            summary: { type: object, properties: { new_lines: { type: integer }, already_imported: { type: integer }, matched: { type: integer }, proposed: { type: integer } } }
+            statement_id: { type: [string, 'null'], format: uuid, description: The F02 statement once posted }
+            error: { type: [string, 'null'] }
+
+    Location:
+      type: object
+      description: Where a line sits in the original (FR-002, SC-008)
+      properties:
+        page: { type: [integer, 'null'] }
+        bbox:
+          type: [array, 'null']
+          description: x0, y0, x1, y1 as fractions of the page
+          items: { type: number }
+          minItems: 4
+          maxItems: 4
+        sheet_row: { type: [integer, 'null'] }
+
+    UpiDetails:
+      type: object
+      description: Only fields present in the narration are set; none is guessed (FR-025)
+      properties:
+        payee: { type: string }
+        vpa: { type: string }
+        rrn: { type: string, description: UPI reference number }
+        direction: { type: string, enum: [debit, credit] }
+        bank: { type: string }
+
+    ExtractedLine:
+      type: object
+      required: [id, ordinal, narration, amount, direction, dup_status, upi_status]
+      properties:
+        id: { type: string, format: uuid }
+        ordinal: { type: integer }
+        line_date: { type: [string, 'null'], format: date }
+        narration: { type: string, description: The original, unchanged }
+        description: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        direction: { type: string, enum: [debit, credit] }
+        running_balance: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        reference: { type: [string, 'null'] }
+        location: { $ref: '#/components/schemas/Location' }
+        upi_status: { type: string, enum: [not_upi, parsed, unparsed] }
+        upi: { oneOf: [ { $ref: '#/components/schemas/UpiDetails' }, { type: 'null' } ] }
+        dup_status: { $ref: '#/components/schemas/DupStatus' }
+        entry_id: { type: [string, 'null'], format: uuid, description: The posted or matched ledger entry }
+        corrected: { type: boolean }
+
+    LinePage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          properties:
+            results: { type: array, items: { $ref: '#/components/schemas/ExtractedLine' } }
+
+    LineCorrection:
+      type: object
+      required: [reason]
+      additionalProperties: false
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }
+        line_date: { type: string, format: date }
+        amount: { $ref: '#/components/schemas/Money' }
+        direction: { type: string, enum: [debit, credit] }
+        running_balance: { $ref: '#/components/schemas/Money' }
+        description: { type: string, maxLength: 500 }
+
+    StatementCorrection:
+      type: object
+      required: [reason]
+      additionalProperties: false
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }
+        period_start: { type: string, format: date }
+        period_end: { type: string, format: date }
+        opening_balance: { $ref: '#/components/schemas/Money' }
+        closing_balance: { $ref: '#/components/schemas/Money' }
+        previous_balance: { $ref: '#/components/schemas/Money' }
+        total_amount_due: { $ref: '#/components/schemas/Money' }
+
+    AccountFromStatement:
+      type: object
+      required: [name]
+      additionalProperties: false
+      description: Pre-filled from the statement; the full number is taken from the original in memory and never accepted from the client here
+      properties:
+        name: { type: string }
+        type: { type: string, enum: [savings, current, salary, credit_card] }
+
+    LineMatch:
+      type: object
+      required: [id, line_id, entry_id, kind, state, reasons]
+      properties:
+        id: { type: string, format: uuid }
+        line_id: { type: string, format: uuid }
+        entry_id: { type: string, format: uuid }
+        kind: { type: string, enum: [manual, alert] }
+        state: { type: string, enum: [proposed, confirmed, rejected, auto_confirmed] }
+        reasons: { type: array, items: { type: string } }
+        entry_summary:
+          type: object
+          properties:
+            date: { type: string, format: date }
+            description: { type: string }
+            amount: { $ref: '#/components/schemas/Money' }
+
+    MappingPreview:
+      type: object
+      properties:
+        header_row: { type: array, items: { type: string } }
+        rows: { type: array, maxItems: 10, items: { type: array, items: { type: string } } }
+        layout_signature: { type: string }
+        saved_mapping: { oneOf: [ { $ref: '#/components/schemas/ColumnMapping' }, { type: 'null' } ], description: A saved mapping with the same layout signature for this account }
+
+    ColumnMapping:
+      type: object
+      required: [columns, date_format, amount_style]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        header_row: { type: integer, minimum: 1, default: 1 }
+        columns:
+          type: object
+          additionalProperties: false
+          properties:
+            date: { type: string }
+            description: { type: string }
+            debit: { type: string }
+            credit: { type: string }
+            amount: { type: string }
+            balance: { type: string }
+            reference: { type: string }
+        date_format: { type: string, examples: ['DD/MM/YYYY', 'DD-MMM-YYYY'] }
+        amount_style: { type: string, enum: [separate_debit_credit, signed_amount, amount_with_drcr] }
+        declared_opening: { $ref: '#/components/schemas/Money' }
+        declared_closing: { $ref: '#/components/schemas/Money' }
+
+    ReaderSummary:
+      type: object
+      required: [kind, key, name, status]
+      properties:
+        id: { type: [string, 'null'], format: uuid, description: Null for built-in readers }
+        kind: { type: string, enum: [builtin, household, mapping] }
+        key: { type: string }
+        name: { type: string }
+        institution_code: { type: [string, 'null'] }
+        statement_type: { type: string, enum: [bank_account, credit_card, alert] }
+        status: { type: string, enum: [active, needs_fix, retired] }
+        current_version: { type: integer }
+
+    ReaderDetail:
+      allOf:
+        - $ref: '#/components/schemas/ReaderSummary'
+        - type: object
+          properties:
+            definition: { type: object, description: The current definition; see reader-spec.schema.json }
+            versions:
+              type: array
+              items:
+                type: object
+                properties:
+                  version: { type: integer }
+                  submitted_by: { type: string }
+                  samples_passed: { type: integer }
+                  created_at: { type: string, format: date-time }
+                  note: { type: string }
+            samples:
+              type: array
+              items:
+                type: object
+                properties:
+                  import_id: { type: string, format: uuid }
+                  role: { type: string, enum: [original, failing, new_month] }
+                  period_start: { type: [string, 'null'], format: date }
+                  period_end: { type: [string, 'null'], format: date }
+
+    ReaderSubmission:
+      type: object
+      required: [definition, sample_import_ids]
+      additionalProperties: false
+      properties:
+        reader_id: { type: [string, 'null'], format: uuid, description: Null creates a new reader; set to submit a fix (a new version) }
+        name: { type: string }
+        definition: { type: object, description: Validated against reader-spec.schema.json }
+        sample_import_ids:
+          type: array
+          minItems: 1
+          maxItems: 24
+          items: { type: string, format: uuid }
+          description: The statements to test against; a fix is also held to every sample already on the reader
+        note: { type: string }
+
+    ReaderValidation:
+      type: object
+      required: [saved, results]
+      properties:
+        saved: { type: boolean }
+        schema_errors: { type: array, items: { type: object, properties: { path: { type: string }, message: { type: string } } } }
+        results:
+          type: array
+          items:
+            type: object
+            required: [import_id, passed]
+            properties:
+              import_id: { type: string, format: uuid }
+              passed: { type: boolean }
+              deterministic: { type: boolean, description: 'Two reads gave identical output' }
+              gate: { $ref: '#/components/schemas/GateResult' }
+              line_count: { type: integer }
+              first_failure: { type: [string, 'null'], description: Plain-language reason }
+
+    Mailbox:
+      type: object
+      required: [id, provider, address, status]
+      properties:
+        id: { type: string, format: uuid }
+        provider: { type: string, enum: [gmail, outlook, imap] }
+        address: { type: string }
+        status: { type: string, enum: [active, needs_reconnect, disconnected, error] }
+        credential_kind: { type: string, enum: [oauth_refresh, app_password] }
+        scope: { $ref: '#/components/schemas/MailboxScope' }
+        last_collected_at: { type: [string, 'null'], format: date-time }
+        last_error: { type: [string, 'null'] }
+        authorise_url: { type: [string, 'null'], description: Present while an OAuth connection is pending }
+        owner_person_id: { type: string, format: uuid }
+
+    MailboxScope:
+      type: object
+      additionalProperties: false
+      properties:
+        senders:
+          type: array
+          description: Exact sender addresses; nothing else is queried (R10)
+          items:
+            type: object
+            required: [address, accepts]
+            properties:
+              address: { type: string, format: email }
+              institution_code: { type: [string, 'null'] }
+              accepts: { type: string, enum: [statements, alerts, both] }
+        folders: { type: array, items: { type: string } }
+        start_date: { type: string, format: date }
+        store_other_attachments: { type: boolean, default: false }
+
+    MailboxCreate:
+      type: object
+      required: [provider, address]
+      additionalProperties: false
+      properties:
+        provider: { type: string, enum: [gmail, outlook, imap] }
+        address: { type: string, format: email }
+        scope: { $ref: '#/components/schemas/MailboxScope' }
+        imap:
+          type: object
+          required: [host, port, app_password]
+          additionalProperties: false
+          description: Only for provider imap; TLS is required
+          properties:
+            host: { type: string }
+            port: { type: integer }
+            app_password: { type: string, writeOnly: true, description: An app-specific password only; never the account password }
+
+    DiscrepancyPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          properties:
+            results:
+              type: array
+              items:
+                type: object
+                properties:
+                  line_id: { type: string, format: uuid }
+                  entry_id: { type: string, format: uuid }
+                  account_id: { type: string, format: uuid }
+                  line_date: { type: string, format: date }
+                  amount: { $ref: '#/components/schemas/Money' }
+                  description: { type: string }
+                  statement_import_id: { type: string, format: uuid }
+
+    AccountImportSetting:
+      type: object
+      required: [auto_post]
+      additionalProperties: false
+      properties:
+        auto_post: { type: boolean }
+        default_issuer_hint: { type: [string, 'null'] }
+
+    MonthOverview:
+      type: object
+      required: [month, accounts]
+      properties:
+        month: { type: string }
+        totals: { type: object, properties: { posted: { type: integer }, in_review: { type: integer }, missing: { type: integer }, processing: { type: integer } } }
+        accounts:
+          type: array
+          items:
+            type: object
+            required: [account_id, name, status]
+            properties:
+              account_id: { type: string, format: uuid }
+              name: { type: string }
+              status: { type: string, enum: [posted, verified, in_review, processing, missing] }
+              import_id: { type: [string, 'null'], format: uuid }
+              review_reasons: { type: array, items: { $ref: '#/components/schemas/ReviewReason' } }
+              coverage_link: { type: [string, 'null'], description: The F02 coverage map for a missing month }
+
+    AssistantGrant:
+      type: object
+      required: [id, client_name, scopes, granted_at, expires_at]
+      properties:
+        id: { type: string, format: uuid }
+        client_name: { type: string }
+        scopes: { type: array, items: { type: string } }
+        redaction: { type: string, enum: [standard, strict] }
+        granted_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        revoked_at: { type: [string, 'null'], format: date-time }
+        last_used_at: { type: [string, 'null'], format: date-time }
+
+    AssistantActivity:
+      type: object
+      properties:
+        at: { type: string, format: date-time }
+        tool: { type: string }
+        import_id: { type: [string, 'null'], format: uuid }
+        outcome: { type: string }
+
+    AssistantStatement:
+      type: object
+      properties:
+        import_id: { type: string, format: uuid }
+        institution_hint: { type: [string, 'null'] }
+        statement_type: { type: [string, 'null'] }
+        review_reason: { $ref: '#/components/schemas/ReviewReason' }
+        page_count: { type: [integer, 'null'] }
+
+    AssistantLayout:
+      type: object
+      description: Redacted words and lines with page positions; amounts, dates and narrations are kept
+      properties:
+        import_id: { type: string, format: uuid }
+        redaction: { type: string }
+        pages:
+          type: array
+          items:
+            type: object
+            properties:
+              page: { type: integer }
+              lines:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    text: { type: string }
+                    words: { type: array, items: { type: object, properties: { text: { type: string }, x0: { type: number }, x1: { type: number } } } }
+                    y: { type: number }
+        sheets: { type: array, items: { type: object, properties: { name: { type: string }, rows: { type: array, items: { type: array, items: { type: string } } } } } }
+
+    AiReadingSetting:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+        provider: { type: [string, 'null'], enum: [anthropic, openai_compatible, null] }
+        base_url: { type: [string, 'null'] }
+        model: { type: [string, 'null'] }
+        key_is_set: { type: boolean, description: The key itself is never returned }
+        usage:
+          type: array
+          items:
+            type: object
+            properties:
+              at: { type: string, format: date-time }
+              import_id: { type: string, format: uuid }
+              model: { type: string }
+              input_tokens: { type: integer }
+              output_tokens: { type: integer }
+
+    AiReadingUpdate:
+      type: object
+      required: [enabled]
+      additionalProperties: false
+      properties:
+        enabled: { type: boolean }
+        provider: { type: string, enum: [anthropic, openai_compatible] }
+        base_url: { type: string }
+        model: { type: string }
+        api_key: { type: string, writeOnly: true }

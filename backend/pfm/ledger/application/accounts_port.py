@@ -456,12 +456,18 @@ def post_transfer_fee(
     category_id: uuid.UUID | None,
     description: str,
     ctx: PostingContext,
+    charged_to_ledger_id: uuid.UUID | None = None,
 ) -> uuid.UUID:
-    """Post the difference between what left one account and what reached the other as a fee,
-    charged to Transfer in transit so the transit account nets to zero."""
+    """Post a charge as a fee. By default it is the difference between what left one account and
+    what reached the other, charged to Transfer in transit so that account nets to zero; a
+    premature-closure penalty is charged to the deposit itself."""
     category = categories.get_category(category_id) if category_id else None
     expense = repositories.system_account("SYS-HOUSEHOLD-EXPENSES")
-    transit = repositories.system_account(TRANSIT)
+    transit = (
+        repositories.get_account(charged_to_ledger_id)
+        if charged_to_ledger_id
+        else repositories.system_account(TRANSIT)
+    )
     if category is not None:
         categories.check_fits(category, expense.type)
     lines = get_template("fee")(
@@ -483,6 +489,80 @@ def post_transfer_fee(
                     actor=ctx.actor,
                 )
     return entry.id
+
+
+def penalty_category_id() -> uuid.UUID | None:
+    """Bank charges > Premature closure penalty, when the household still has it."""
+    found: uuid.UUID | None = (
+        Category.objects.filter(kind="expense", name="Premature closure penalty", active=True)
+        .values_list("id", flat=True)
+        .first()
+    )
+    return found
+
+
+def default_interest_category_id() -> uuid.UUID | None:
+    """Interest > Deposit interest, when the household still has it."""
+    found: uuid.UUID | None = (
+        Category.objects.filter(kind="income", name="Deposit interest", active=True)
+        .values_list("id", flat=True)
+        .first()
+    )
+    return found
+
+
+def post_interest_credit(
+    actor: Actor,
+    *,
+    on: dt.date,
+    gross: Money,
+    tds: Money,
+    receiving_ledger_id: uuid.UUID,
+    category_id: uuid.UUID | None,
+    description: str,
+    ctx: PostingContext,
+) -> uuid.UUID:
+    """Post interest paid on a deposit: net to the receiving account, tax to Tax deducted at
+    source, gross to interest income with its category. Returns the entry's id."""
+    category = categories.get_category(category_id) if category_id else None
+    income = repositories.system_account("SYS-HOUSEHOLD-INCOME")
+    tds_account = repositories.system_account("SYS-TDS")
+    receiving = repositories.get_account(receiving_ledger_id)
+    if category is not None:
+        categories.check_fits(category, income.type)
+    lines = get_template("interest_credit")(
+        gross=gross,
+        tds=tds,
+        receiving=AccountRef(receiving.id, receiving.currency, receiving.type),
+        tds_account=AccountRef(tds_account.id, tds_account.currency, tds_account.type),
+        income_account=AccountRef(income.id, income.currency, income.type),
+        category_id=category.id if category else None,
+    )
+    entry = posting.post(EntryDraft(on, description, JournalEntry.Kind.INCOME, lines), ctx)
+    if category is not None:
+        for line in JournalLine.objects.filter(entry=entry).select_related("ledger_account"):
+            if line.ledger_account.type in categories.CATEGORY_KINDS:
+                categories.tag_line(
+                    line,
+                    category,
+                    source=CategoryTag.Source.OWNER
+                    if actor.is_owner
+                    else CategoryTag.Source.MEMBER,
+                    actor=ctx.actor,
+                )
+    return entry.id
+
+
+def interest_totals(deposit_id: uuid.UUID) -> tuple[Decimal, Decimal]:
+    """(gross interest, tax deducted) posted for a deposit, found by the deposit id recorded in
+    each entry's source."""
+    entries = JournalEntry.objects.filter(
+        state=JournalEntry.State.POSTED, source_ref__deposit_id=str(deposit_id)
+    )
+    lines = JournalLine.objects.filter(entry__in=entries)
+    gross = lines.filter(side="C", ledger_account__type="income").aggregate(t=Sum("amount"))["t"]
+    tds = lines.filter(side="D", ledger_account__code="SYS-TDS").aggregate(t=Sum("amount"))["t"]
+    return Decimal(gross or 0), Decimal(tds or 0)
 
 
 def reverse_entry(actor: Actor, entry_id: uuid.UUID, reason: str, ctx: PostingContext) -> uuid.UUID:

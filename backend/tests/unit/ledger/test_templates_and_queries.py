@@ -161,3 +161,40 @@ def test_fee_template_debits_the_expense_and_credits_where_it_was_charged() -> N
     ):
         with pytest.raises(ValueError):
             get_template("fee")(**bad)
+
+
+def test_interest_credit_template_splits_net_tax_and_gross() -> None:
+    tds = AccountRef(uuid.uuid4(), "INR", "asset")
+    lines = get_template("interest_credit")(
+        gross=Money("1750"), tds=Money("175"), receiving=BANK, tds_account=tds, income_account=INC
+    )
+    assert [(ln.account_id, ln.side, ln.amount) for ln in lines] == [
+        (BANK.id, Side.DEBIT, Money("1575")),
+        (tds.id, Side.DEBIT, Money("175")),
+        (INC.id, Side.CREDIT, Money("1750")),
+    ]
+    no_tax = get_template("interest_credit")(
+        gross=Money("100"), tds=Money("0"), receiving=BANK, tds_account=tds, income_account=INC
+    )
+    assert len(no_tax) == 2
+    all_tax = get_template("interest_credit")(
+        gross=Money("100"), tds=Money("100"), receiving=BANK, tds_account=tds, income_account=INC
+    )
+    assert [ln.side for ln in all_tax] == [Side.DEBIT, Side.CREDIT]
+    for bad in (
+        {"income_account": EXP},
+        {"receiving": INC},
+        {"tds_account": INC},
+        {"gross": Money("0")},
+        {"tds": Money("-1")},
+        {"tds": Money("200")},
+    ):
+        args: dict = {
+            "gross": Money("100"),
+            "tds": Money("0"),
+            "receiving": BANK,
+            "tds_account": tds,
+            "income_account": INC,
+        } | bad
+        with pytest.raises(ValueError):
+            get_template("interest_credit")(**args)

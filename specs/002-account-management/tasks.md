@@ -473,13 +473,13 @@ scenario 5).
 
 ### Tests for User Story 5
 
-- [ ] T084 [P] [US5] Unit tests for the projections in backend/tests/unit/accounts/test_deposit_projection.py:
+- [X] T084 [P] [US5] Unit tests for the projections in backend/tests/unit/accounts/test_deposit_projection.py:
   - FD compound interest for whole periods plus simple interest on the remaining days at actual/365, for every compounding option;
   - RD with quarterly compounding;
   - results checked against published bank-calculator examples, recorded as test values;
   - full precision, rounded to paisa only for display.
-- [ ] T085 [P] [US5] Contract tests for `/deposits`, `/deposits/{id}`, `/deposits/{id}/interest-credits`, `/deposits/{id}/maturity` and `/deposits/{id}/renewal` in backend/tests/contract/test_deposits_us5.py
-- [ ] T086 [P] [US5] Integration tests in backend/tests/integration/accounts/test_us5_deposits.py:
+- [X] T085 [P] [US5] Contract tests for `/deposits`, `/deposits/{id}`, `/deposits/{id}/interest-credits`, `/deposits/{id}/maturity` and `/deposits/{id}/renewal` in backend/tests/contract/test_deposits_us5.py
+- [X] T086 [P] [US5] Integration tests in backend/tests/integration/accounts/test_us5_deposits.py:
   - US5 scenarios 1–6;
   - a cumulative FD credits interest to itself;
   - maturity payout above the balance posts final interest;
@@ -488,24 +488,24 @@ scenario 5).
 
 ### Implementation for User Story 5
 
-- [ ] T087 [US5] Add DepositTerms with tenant_id NOT NULL and RLS in backend/pfm/accounts/infrastructure/models.py and backend/pfm/accounts/infrastructure/migrations/0007_deposits.py. Fields:
+- [X] T087 [US5] Add DepositTerms with tenant_id NOT NULL and RLS in backend/pfm/accounts/infrastructure/models.py and backend/pfm/accounts/infrastructure/migrations/0007_deposits.py. Fields:
   - data-model.md DepositTerms.kind, DepositTerms.principal, DepositTerms.instalment, DepositTerms.instalment_frequency, DepositTerms.rate_pct
   - data-model.md DepositTerms.compounding, DepositTerms.payout, DepositTerms.start_date, DepositTerms.tenure_months, DepositTerms.tenure_days, DepositTerms.maturity_date
   - data-model.md DepositTerms.linked_account_id, DepositTerms.auto_renew, DepositTerms.predecessor_id, DepositTerms.recurring_item_id
-- [ ] T088 [US5] Add the `interest_credit` posting template (net to the receiving account, TDS to `SYS-TDS`, gross to interest income with a category) in backend/pfm/ledger/domain/templates.py, exposed through backend/pfm/ledger/application/accounts_port.py. Add it to the "Posting templates" table in specs/001-ledger-core/data-model.md.
-- [ ] T089 [P] [US5] Implement the pure deposit domain in backend/pfm/accounts/domain/deposits.py (research.md R9):
+- [X] T088 [US5] Add the `interest_credit` posting template (net to the receiving account, TDS to `SYS-TDS`, gross to interest income with a category) in backend/pfm/ledger/domain/templates.py, exposed through backend/pfm/ledger/application/accounts_port.py. Add it to the "Posting templates" table in specs/001-ledger-core/data-model.md.
+- [X] T089 [P] [US5] Implement the pure deposit domain in backend/pfm/accounts/domain/deposits.py (research.md R9):
   - maturity date derivation;
   - FD and RD projections with a method description;
   - closure arithmetic (final interest or penalty from the actual payout).
-- [ ] T090 [US5] Implement `DepositService` in backend/pfm/accounts/application/deposits.py. Every multi-step operation is one transaction, audited:
+- [X] T090 [US5] Implement `DepositService` in backend/pfm/accounts/application/deposits.py. Every multi-step operation is one transaction, audited:
   - open an FD: register the account, then a funding transfer or, for an existing FD, an opening balance;
   - open an RD: register the account and create an F01 RecurringItem transfer from the linked account;
   - interest credit;
   - maturity or premature closure: final interest or a penalty fee, a payout transfer, then close;
   - renewal: create the successor, transfer, close the old deposit.
-- [ ] T091 [US5] Implement the `/deposits*` endpoints from contracts/openapi.yaml, with a projection labelled "Projection" that states its rate, compounding and method, in backend/pfm/accounts/api/deposits.py
-- [ ] T092 [P] [US5] Frontend: deposit creation within /accounts/new for FD and RD, and a deposit detail section showing the actual balance, interest credited, TDS, and a projection card labelled "Projection" with its assumptions. Add interest, maturity and renewal dialogs. Files: frontend/src/components/accounts/DepositTerms.tsx and frontend/src/app/accounts/[id]/page.tsx.
-- [ ] T093 [P] [US5] Vitest tests for the deposit form and detail (FD and RD fields; the "Projection" label states its rate, compounding and method; actual balance shown apart from the projection; interest, maturity and renewal dialogs) in frontend/tests/unit/accounts/deposits.test.tsx
+- [X] T091 [US5] Implement the `/deposits*` endpoints from contracts/openapi.yaml, with a projection labelled "Projection" that states its rate, compounding and method, in backend/pfm/accounts/api/deposits.py
+- [X] T092 [P] [US5] Frontend: deposit creation within /accounts/new for FD and RD, and a deposit detail section showing the actual balance, interest credited, TDS, and a projection card labelled "Projection" with its assumptions. Add interest, maturity and renewal dialogs. Files: frontend/src/components/accounts/DepositTerms.tsx and frontend/src/app/accounts/[id]/page.tsx.
+- [X] T093 [P] [US5] Vitest tests for the deposit form and detail (FD and RD fields; the "Projection" label states its rate, compounding and method; actual balance shown apart from the projection; interest, maturity and renewal dialogs) in frontend/tests/unit/accounts/deposits.test.tsx
 
 **Checkpoint**: deposits are tracked as facts, with projections kept separate.
 

@@ -19,6 +19,7 @@ export interface InstitutionOption {
 type Step = 1 | 2 | 3;
 const STEPS: Record<Step, string> = { 1: "What and where", 2: "Who holds it", 3: "Opening balance" };
 const OTHER = "__other";
+const DEPOSITS = ["fixed_deposit", "recurring_deposit"]; // opened with their own form
 
 /** Add an account in three steps: what and where, who holds it, and its opening balance. */
 export function AccountForm({
@@ -163,7 +164,7 @@ export function AccountForm({
               Type of account
             </label>
             <select id="acc-type" value={type} onChange={(e) => setType(e.target.value)} className={FIELD}>
-              {TYPE_ORDER.map((t) => (
+              {TYPE_ORDER.filter((t) => !DEPOSITS.includes(t)).map((t) => (
                 <option key={t} value={t}>
                   {TYPE_LABEL[t]}
                 </option>

@@ -214,6 +214,39 @@ def loan_payment(
     return tuple(lines)
 
 
+@template("interest_credit")
+def interest_credit(
+    *,
+    gross: Money,
+    tds: Money,
+    receiving: AccountRef,
+    tds_account: AccountRef,
+    income_account: AccountRef,
+    category_id: uuid.UUID | None = None,
+    memo: str = "",
+) -> tuple[Line, ...]:
+    """Interest paid on a deposit: D the receiving account (net) + D tax deducted at source /
+    C interest income (gross, with its category). The net amount can be zero."""
+    if income_account.type != "income":
+        raise ValueError("Interest posts to an income account")
+    if receiving.type not in ("asset", "liability"):
+        raise ValueError("Interest is received into an asset or liability account")
+    if tds_account.type != "asset":
+        raise ValueError("Tax deducted at source is held in an asset account")
+    if not gross.is_positive():
+        raise ValueError("Interest is a positive amount")
+    if tds.amount < 0 or tds.amount > gross.amount:
+        raise ValueError("Tax deducted can't be negative or more than the interest")
+    net = gross - tds
+    lines: list[Line] = []
+    if net.is_positive():
+        lines.append(_line(receiving, Side.DEBIT, net))
+    if tds.is_positive():
+        lines.append(_line(tds_account, Side.DEBIT, tds))
+    lines.append(_line(income_account, Side.CREDIT, gross, category_id=category_id, memo=memo))
+    return tuple(lines)
+
+
 @template("opening_balance")
 def opening_balance(*, amount: Money, account: AccountRef, equity: AccountRef) -> tuple[Line, ...]:
     """Asset: D account / C opening-balance equity. Liability: D equity / C account (US5)."""

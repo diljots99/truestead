@@ -1,6 +1,14 @@
 from django.urls import path
 
-from pfm.accounts.api import accounts, coverage, institutions, settings, statements, transfers
+from pfm.accounts.api import (
+    accounts,
+    coverage,
+    deposits,
+    institutions,
+    settings,
+    statements,
+    transfers,
+)
 
 urlpatterns = [
     path("institutions", institutions.InstitutionListView.as_view(), name="institutions"),
@@ -116,4 +124,21 @@ urlpatterns = [
         name="financial-account-coverage",
     ),
     path("coverage", coverage.CoverageGapsView.as_view(), name="coverage"),
+    path("deposits", deposits.DepositCreateView.as_view(), name="deposits"),
+    path("deposits/<uuid:account_id>", deposits.DepositDetailView.as_view(), name="deposit"),
+    path(
+        "deposits/<uuid:account_id>/interest-credits",
+        deposits.InterestCreditView.as_view(),
+        name="deposit-interest",
+    ),
+    path(
+        "deposits/<uuid:account_id>/maturity",
+        deposits.MaturityView.as_view(),
+        name="deposit-maturity",
+    ),
+    path(
+        "deposits/<uuid:account_id>/renewal",
+        deposits.RenewalView.as_view(),
+        name="deposit-renewal",
+    ),
 ]

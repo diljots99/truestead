@@ -94,8 +94,8 @@ Playwright with axe (frontend).
 - 100% coverage gate. OWASP ASVS Level 2.
 
 **Scale/Scope**: One household; 1,000 documents in the first year, up to 10,000 in the test corpus;
-files up to 50 MB; batches of 50; five languages; five frontend routes (library, detail, bin, vault
-settings, and the reworked attachments panel).
+files up to 50 MB; batches of 50; five languages; four frontend routes (library, detail, bin, vault
+settings) and the reworked attachments panel.
 
 **Dependency on F01 and F02**: F01 US8 (attachments) is implemented and is migrated, not replaced.
 F02 is needed only for the `financial_account` and `statement` link targets; the vault works with

@@ -406,3 +406,13 @@ follow US1; US9 follows US2.
 - Every test task must fail before its implementation task starts (Principle IX).
 - Commit after each task or logical group; keep migrations reversible.
 - Never put real financial documents in the repository; fixtures go only in tests/fixtures/anonymised/.
+
+---
+
+## Phase 13: Convergence
+
+- [ ] T107 [US2] Allow reversing a reversal: `check_correctable` must accept an entry of kind `reversal` (reverse-only, no replacement), post a reversal that restores the original effect, and keep the chain visible through `reverses`/`reversed_by` links; replace `test_reversing_a_reversal_is_refused` with a test that balances return to the original's effect, in backend/pfm/ledger/application/corrections.py and backend/tests/integration/ledger/test_us2_corrections.py per spec Edge Cases "Reversing a reversal" (contradicts)
+- [ ] T108 [US6] Frontend: list recurring items on the recurring page with "Change future occurrences" and "End this series" actions using `PATCH /recurring-items/{id}`, with Vitest tests, in frontend/src/app/recurring/page.tsx, frontend/src/components/ledger/RecurringForm.tsx and frontend/tests/unit/recurring.test.tsx per FR-027, US6/AC5 (partial)
+- [ ] T109 [US7] Frontend: add the `exchange` kind to the journal editor (a leg in each currency with the effective rate, balanced per currency) and an optional "charged in another currency" original amount on the expense form, with Vitest tests, in frontend/src/components/ledger/JournalEditor.tsx, frontend/src/components/ledger/RecordForm.tsx, frontend/tests/unit/journal.test.tsx and frontend/tests/unit/record.test.tsx per FR-039, FR-005 (partial)
+- [ ] T110 Run the Playwright flow frontend/tests/e2e/ledger.spec.ts against the full stack (Django, Next.js, seeded development household) and drive quickstart.md scenarios 1–15 through the web app, then update specs/001-ledger-core/checklists/quickstart-run.md with the results per T099, T105 (partial)
+- [ ] T111 Run the backend suite against PostgreSQL 17 (the plan's database, not the embedded 16.2) and `S3ObjectStore` against MinIO, and check migration reversibility, recording results in specs/001-ledger-core/checklists/quickstart-run.md per plan: Storage and Testing, T083 (partial)

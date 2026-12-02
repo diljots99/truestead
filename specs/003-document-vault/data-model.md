@@ -60,7 +60,7 @@ passport are tags or the issuer, not types.
 | original_filename | text | the first name seen (more in `document_filename`) |
 | lifecycle | enum `active`, `in_bin`, `purged`, `quarantined` | see state transitions |
 | source | text | `manual_upload`, or the feature name that stored it (`ingestion`, `ledger`, …) |
-| page_count | int null | filled by extraction; null = unknown |
+| page_count | int null | read at upload for PDFs, set to 1 for single images, filled by extraction for other formats; null = unknown |
 | is_locked | bool | password-protected original (R14); false once known to open without a password |
 | scan_engine, scanned_at | text, timestamptz | scanner name and version, and when |
 | quarantine_reason | text null | only for `quarantined` |
@@ -79,7 +79,7 @@ passport are tags or the issuer, not types.
 - **Immutability trigger**: any `UPDATE` that changes `sha256`, `media_type`, `size_bytes`,
   `storage_key`, `wrapped_data_key`, `created_at` or `created_by` is rejected, except the one
   transition to `purged` (which nulls `storage_key` and `wrapped_data_key`). `DELETE` is rejected
-  for every row. (FR-004)
+  for every row, including quarantined ones. (FR-004)
 
 **Audit**: upload, duplicate upload, quarantine, delete, restore, purge, fixity failure.
 
@@ -258,7 +258,7 @@ spec would add `tenant_id` and per-tenant views.
  (none) ───────────────────────▶ active ───────────────▶ in_bin ─────────────────────────────────▶ purged
     │                              ▲                        │
     │  infected                    └──── restore ───────────┘   (merge into an active copy if one exists)
-    └────────────────────▶ quarantined ──── dismiss ────────▶ (row removed by the owner; no bytes ever kept)
+    └────────────────────▶ quarantined ──── dismiss ────────▶ (owner dismisses: row becomes a `purged` tombstone; no bytes ever kept)
 ```
 
 - A document is `active` only once the object is durably stored and the row has committed (FR-002).
@@ -266,7 +266,7 @@ spec would add `tenant_id` and per-tenant views.
   restoring on the last day is allowed).
 - `purged` is terminal. Its tombstone keeps fingerprint, media type, document type, document date,
   `purged_at` and who deleted it.
-- `quarantined` rows hold no bytes, no text and no links; the owner can dismiss the record.
+- `quarantined` rows hold no bytes, no text and no links; the owner can dismiss the record, which turns it into a `purged` tombstone (rows are never deleted).
 
 ### Extraction status
 
