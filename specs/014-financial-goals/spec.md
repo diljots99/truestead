@@ -292,8 +292,9 @@ average monthly savings, confirm the overview states a ₹15,000 monthly gap and
 - **FR-018**: The owner MAY state a target in today's money with an inflation rate; System MUST show the
   future target at the target date and state the rate.
 - **FR-019**: System MUST show all active goals with total required monthly contributions compared with
-  average monthly savings (F07) and disposable income (F11), ordered by owner-set priority, as facts
-  without recommendations.
+  average monthly savings (F07), ordered by owner-set priority, as facts without recommendations. The
+  difference is stated against average monthly savings; average monthly disposable income (F11) is shown
+  beside it as context, not as a second comparison.
 
 **General**
 
