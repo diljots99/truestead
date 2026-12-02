@@ -160,7 +160,7 @@ decision below says which question it assumes an answer to, so it can be revisit
 ## R9. Re-authentication, audit and the vault
 
 - **Decision**: `POST /report-exports` requires a recent re-authentication (F01 R10 mechanism) and an
-  Idempotency-Key; it writes an `export` audit record (who, report, params, hash, format) and stores the
+  Idempotency-Key; the re-authentication window is 5 minutes (`REPORTS_REAUTH_WINDOW_SECONDS`, default 300, checked in the service and stored in `ReportExport.reauthenticated_at`); it writes an `export` audit record (who, report, params, hash, format) and stores the
   file as a vault document with kind `generated_report`. The vault copy is the artefact later shared
   (R10, R11): a share link and a guest download both serve the stored bytes, never a regeneration.
 - **Rationale**: Reuses F01's documents and audit; "fixed copy as generated" (FR-016b) falls out for
@@ -175,7 +175,7 @@ decision below says which question it assumes an answer to, so it can be revisit
   the `/guest/...` endpoints, which return grant-listed stored packs (vault copies) and nothing
   else; all other routes reject the `guest` role in one permission class, with an isolation test
   matrix over every route. Expiry is checked on each request, not only at sign-in, and revocation
-  ends live sessions. Every sign-in, view and download writes an access event visible to the owner.
+  ends live sessions. Every sign-in, view and download writes an access event visible to the owner. Grants carry `periods` and `pack_kinds` as well as the chosen exports; the grant service rejects an export outside them. `expired` is derived on read; there is no expiry job. Invitation emails carry no financial content (Principle X); acceptance uses the public invitation endpoints, and sign-in uses the F01 authentication endpoints.
 - **Rationale**: Least privilege by serving only frozen exports avoids exposing ledger APIs to a
   semi-trusted person and keeps the grant's meaning exact.
 - **Alternatives considered**: guest sees live reports (needs row-level scoping of every ledger query

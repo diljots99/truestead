@@ -104,7 +104,7 @@ and an export of a report with a failed check carries the failure in its `Check`
 | content_hash | char(64) null | of the file bytes |
 | failure_reason | text null | plain language; no partial file exists on failure |
 | requested_by / requested_at | | |
-| reauthenticated_at | timestamptz | must be within the recent re-auth window at request time |
+| reauthenticated_at | timestamptz | must be within `REPORTS_REAUTH_WINDOW_SECONDS` (default 300) before `requested_at` |
 | idempotency_key | text | unique per tenant |
 
 **Audit**: request, success, failure, download.
@@ -116,10 +116,10 @@ and an export of a report with a failed check carries the failure in its `Check`
 | tenant_id | UUID | |
 | guest_user_id | UUID → user | a user with role `guest` (identity extension, research R10) |
 | invited_email | text | field-level encrypted |
-| status | enum `invited`, `active`, `revoked`, `expired` | `expired` is derived on read from `expires_at`; the stored value is updated by a daily job |
+| status | enum `invited`, `active`, `revoked` stored; `expired` is derived on read from `expires_at` | no daily job; every request checks `expires_at` |
 | expires_at | timestamptz | required; no grant without an end |
-| periods | jsonb | list of `{start, end}` the guest may see |
-| pack_kinds | jsonb | list of allowed kinds (`annual_pack`, `income_expense`, … , `tax_summary` when F14 exists) |
+| periods | jsonb | list of `{start, end}` the guest may see; a linked export's period must fall inside one of them |
+| pack_kinds | jsonb | list of allowed report types (`annual_pack`, `income_expense`, …; `tax_summary` is added when F14 exists); a linked export's type must be listed |
 | granted_by / revoked_by / revoked_at | | |
 
 **GuestGrantExport** links a grant to the specific `ReportExport` rows it exposes (the owner picks the
@@ -155,9 +155,14 @@ State is derived: `active` (not revoked, not expired, downloads left), `expired`
 ### ShareLinkAccessEvent (append-only)
 
 `link_id`, `at`, `outcome` (`unlocked`, `wrong_password`, `locked`, `downloaded`, `expired`, `revoked`,
-`exhausted`, `unknown_token`), `ip_hash`, `user_agent`. Unknown-token events are stored with
-`link_id` null and `tenant_id` null in a separate non-tenant security log table and are not shown to any
-owner, to avoid a tenant-scoping leak.
+`exhausted`, `unknown_token`), `ip_hash`, `user_agent`. Unknown-token events are **not** stored here: they go to `PublicAccessLog`.
+
+### PublicAccessLog (non-tenant, append-only)
+
+`at`, `endpoint`, `token_prefix_hash` (first 6 hex characters of the token hash), `ip_hash`, `user_agent`, `outcome`
+(`unknown_token`, `invalid_ticket`, `rate_limited`). No `tenant_id` and no owner access, to avoid a tenant-scoping
+leak; readable only by the platform operator and kept for the audit-log retention period. Used for rate limiting
+and abuse review.
 
 ### DownloadTicket
 

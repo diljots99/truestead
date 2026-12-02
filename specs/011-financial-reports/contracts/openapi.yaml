@@ -27,6 +27,7 @@ tags:
   - name: Share links
   - name: Guest portal
   - name: Public share
+  - name: Guest invitations
 
 paths:
   /report-periods:
@@ -136,7 +137,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ExportRequest' } } } }
       responses:
         '202': { description: 'Accepted; poll the export', content: { application/json: { schema: { $ref: '#/components/schemas/Export' } } } }
-        '401': { description: Re-authentication required, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '401': { description: Re-authentication required (older than the 5-minute window), content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
         '422': { $ref: '#/components/responses/Problem' }
 
   /report-exports/{exportId}:
@@ -259,6 +260,26 @@ paths:
             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
             application/pdf: { schema: { type: string, format: binary } }
         '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /public/guest-invitations/{token}:
+    get:
+      tags: [Guest invitations]
+      summary: Check an invitation (no session); identical 404 for unknown, used or expired
+      security: []
+      parameters: [ { $ref: '#/components/parameters/Token' } ]
+      responses:
+        '200': { description: Invitation details, content: { application/json: { schema: { $ref: '#/components/schemas/GuestInvitation' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /public/guest-invitations/{token}/accept:
+    post:
+      tags: [Guest invitations]
+      summary: Accept an invitation; the guest then enrols passkey or TOTP and signs in through the F01 authentication endpoints
+      security: []
+      parameters: [ { $ref: '#/components/parameters/Token' } ]
+      responses:
+        '204': { description: Accepted }
         '404': { $ref: '#/components/responses/Problem' }
 
   /public/share-links/{token}/unlock:
@@ -387,7 +408,7 @@ components:
       type: object
       required: [code, severity, text]
       properties:
-        code: { type: string, examples: [uncategorised, unknown_value, stale_price, started_mid_period, to_date, port_unavailable] }
+        code: { type: string, examples: [uncategorised, unknown_value, stale_price, started_mid_period, no_activity, to_date, port_unavailable] }
         severity: { type: string, enum: [info, warning, error] }
         text: { type: string }
         line_keys: { type: array, items: { type: string } }
@@ -567,16 +588,32 @@ components:
         next: { type: [string, 'null'] }
         results: { type: array, items: { $ref: '#/components/schemas/Export' } }
 
+    GrantPeriod:
+      type: object
+      required: [start, end]
+      properties:
+        start: { type: string, format: date }
+        end: { type: string, format: date }
+    GuestInvitation:
+      type: object
+      required: [household_name, expires_at]
+      properties:
+        household_name: { type: string }
+        expires_at: { type: string, format: date-time }
     GuestGrantCreate:
       type: object
-      required: [email, expires_at, export_ids]
+      required: [email, expires_at, periods, pack_kinds, export_ids]
       properties:
+        periods: { type: array, minItems: 1, items: { $ref: '#/components/schemas/GrantPeriod' } }
+        pack_kinds: { type: array, minItems: 1, items: { $ref: '#/components/schemas/ReportType' } }
         email: { type: string, format: email }
         expires_at: { type: string, format: date-time }
         export_ids: { type: array, minItems: 1, items: { type: string, format: uuid } }
     GuestGrantUpdate:
       type: object
       properties:
+        periods: { type: array, items: { $ref: '#/components/schemas/GrantPeriod' } }
+        pack_kinds: { type: array, items: { $ref: '#/components/schemas/ReportType' } }
         expires_at: { type: string, format: date-time }
         export_ids: { type: array, items: { type: string, format: uuid } }
     GuestGrant:
@@ -587,6 +624,8 @@ components:
         email_masked: { type: string }
         status: { type: string, enum: [invited, active, revoked, expired] }
         expires_at: { type: string, format: date-time }
+        periods: { type: array, items: { $ref: '#/components/schemas/GrantPeriod' } }
+        pack_kinds: { type: array, items: { $ref: '#/components/schemas/ReportType' } }
         export_ids: { type: array, items: { type: string, format: uuid } }
         last_access_at: { type: [string, 'null'], format: date-time }
     GuestGrantPage:

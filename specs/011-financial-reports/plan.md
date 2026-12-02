@@ -64,6 +64,7 @@ generated < 10 s and exported < 30 s total (SC-005); monthly layout from one gro
   tests (no float arithmetic in our code).
 - Reporting stores no facts, only frozen outputs and access metadata.
 - Share-link tokens and passwords are never stored in recoverable form.
+- Re-authentication for exports and sharing must be within 5 minutes (`REPORTS_REAUTH_WINDOW_SECONDS`, default 300).
 - No partial export files; no full account numbers in any export.
 - 100% coverage gate; OWASP ASVS Level 2.
 
@@ -87,6 +88,8 @@ directory numbers are used here):
 Statements and the trial balance need only 001–003 and can ship first; schedules and the realised-gain
 and market-value lines are added as 005–009 land (each behind a port with an "not available yet" note on the
 report, never zero). `/speckit-tasks` should order tasks accordingly.
+
+**Requirements this feature places on other features** (to be carried into their plans): F06 stores `published_at` with every price (FR-013, Q6); F14's tax summary pack becomes a grantable pack kind when it exists (FR-016a, Q3); F07 calls `reporting.application.positions` (FR-019, Q2); F02 exposes `classify()` and `responsibility_shares_as_of()`; F01 exposes `category_totals_as_of`, `flows_by_leg`, `equity_postings` and `lines_for_drill_down`.
 
 Open questions that change design are in "Open questions" below. None is left as NEEDS CLARIFICATION in
 the technical context; each decision in research.md names the question it assumes an answer to.
@@ -204,6 +207,8 @@ positions`.
 | Q8 | If a category is renamed, merged or moved, should a locked-period report show the category as it was (assumed, from the cut-off tree) or as it is now? | As of the cut-off, using the F01 category versions | May need category tree versioning in F01 |
 | Q9 | If the owner deletes a vault document that is an export, what happens to guest grants and share links pointing at it (assumed: link and grant entries show "file removed", access refused, audited)? Is there an export retention period? | As assumed; no automatic expiry of exports | Retention policy and the data-control feature |
 | Q10 | Cash flow: the spec lists three sections; the design also needs a visible fourth line for opening balances and equity adjustments, and card purchases appear in both day-to-day and borrowing lines (netting to zero cash). Acceptable? | Yes, with notes explaining each | Statement layout and test expectations |
+
+Task T006 in tasks.md records the owner's answers to Q1–Q6 before Phase 2 starts; the assumptions column is what is built until then.
 
 Also noted, not blocking: the spec says "Depends on F19 Credit cards" etc. using catalogue numbers; this plan
 uses directory numbers. Scheduled monthly packs are out of scope per the spec's assumptions.
