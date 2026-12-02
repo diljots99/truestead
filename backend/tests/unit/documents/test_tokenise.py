@@ -1,3 +1,4 @@
+# ruff: noqa: RUF001
 """T060: the tokeniser across the five scripts."""
 
 from __future__ import annotations

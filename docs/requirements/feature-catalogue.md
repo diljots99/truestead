@@ -158,6 +158,8 @@ resolve, drawn from Phase A evidence.
 
 ## F09 Document vault: R-022
 
+**Status:** implemented in `specs/003-document-vault` (backend complete; the OCR accuracy gate still needs a measured run in the worker image).
+
 **Owner's requirement:** "Store invoices, loan agreements, policies and receipts"
 
 **Notes for the spec:**

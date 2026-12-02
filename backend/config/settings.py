@@ -202,3 +202,14 @@ BACKUP_AGE_RECIPIENT = env("BACKUP_AGE_RECIPIENT", "")
 # Accounts (F02): how many times a person may reveal a full account number per hour (research R4).
 REVEAL_RATE_LIMIT_PER_HOUR = int(env("REVEAL_RATE_LIMIT_PER_HOUR", "5"))
 ACCOUNT_NUMBER_KEY_VERSION = int(env("ACCOUNT_NUMBER_KEY_VERSION", "1"))
+
+# Short-lived server-side state (unlock grants, wrong-password counters). Redis in production
+# (CACHE_URL=redis://...), process memory on a laptop.
+_cache_url = env("CACHE_URL", "")
+CACHES = {
+    "default": (
+        {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": _cache_url}
+        if _cache_url
+        else {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+    )
+}

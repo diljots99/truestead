@@ -278,6 +278,10 @@ def store(
         from pfm.documents.application import details as details_service
 
         details_service.set_initial(result.document, details, audit)
+        if result.document.is_locked:
+            from pfm.documents.application import passwords
+
+            passwords.retry_auto_unlock(result.document, audit)
     return result
 
 

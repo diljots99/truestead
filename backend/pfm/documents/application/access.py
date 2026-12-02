@@ -43,6 +43,8 @@ def _visible_through_links(actor: Actor, document_ids: list[uuid.UUID]) -> set[u
         by_kind[kind][target_id].add(document_id)
     seen: set[uuid.UUID] = set()
     for kind, by_target in by_kind.items():
+        if kind not in targets.kinds():
+            continue  # an unregistered kind can prove nothing about visibility
         target = targets.get(kind)
         ids = list(by_target)
         for start in range(0, len(ids), BATCH):

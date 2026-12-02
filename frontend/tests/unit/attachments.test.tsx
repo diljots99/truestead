@@ -5,10 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const refresh = vi.fn();
 const POST = vi.fn();
 const PUT = vi.fn();
+const GET = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/lib/api/client", async (original) => ({
   ...(await original<typeof import("@/lib/api/client")>()),
-  api: { POST: (...args: unknown[]) => POST(...args), PUT: (...args: unknown[]) => PUT(...args) },
+  api: { POST: (...args: unknown[]) => POST(...args), PUT: (...args: unknown[]) => PUT(...args), GET: (...args: unknown[]) => GET(...args) },
 }));
 
 import { Attachments, fileSize, NoteEditor } from "@/components/Attachments";
@@ -31,6 +32,7 @@ beforeEach(() => {
   refresh.mockReset();
   POST.mockReset();
   PUT.mockReset();
+  GET.mockReset();
 });
 
 describe("fileSize", () => {
@@ -62,16 +64,62 @@ describe("Attachments", () => {
     expect(POST).not.toHaveBeenCalled();
   });
 
-  it("refuses a wrong type or an oversized file before sending anything", async () => {
+  it("refuses an oversized file before sending anything", async () => {
     render(<Attachments entryId="e1" attachments={[]} />);
     const input = screen.getByLabelText("Attach a file");
-    await userEvent.upload(input, pdf("a.gif", "image/gif"), { applyAccept: false });
+    await userEvent.upload(input, pdf("big.pdf", "application/pdf", 51 * 1024 * 1024));
     await userEvent.click(screen.getByRole("button", { name: "Attach" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Attach a PDF, JPEG, PNG or HEIC file.");
-    await userEvent.upload(input, pdf("big.pdf", "application/pdf", 26 * 1024 * 1024));
-    await userEvent.click(screen.getByRole("button", { name: "Attach" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Files can be up to 25 MB");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Files can be up to 50 MB");
     expect(POST).not.toHaveBeenCalled();
+  });
+
+  it("shows the source-deleted marker with the retained fingerprint, type and date", () => {
+    render(
+      <Attachments
+        entryId="e1"
+        attachments={[
+          { ...RECEIPT, source_document_deleted: true, marker: { sha256: "abcdef0123456789ff", doc_type: "receipt", document_date: "2026-04-02" } },
+          { ...RECEIPT, document_id: "d3", source_document_deleted: true, marker: { sha256: "1234567890abcdef", doc_type: null, document_date: null } },
+          { ...RECEIPT, document_id: "d4", source_document_deleted: true, marker: null },
+        ]}
+      />,
+    );
+    expect(screen.getByText(/fingerprint abcdef012345….*receipt, 2 Apr 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/type not set, Date not set/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Source document deleted/)).toHaveLength(3);
+    expect(screen.queryByRole("link", { name: "receipt.pdf" })).not.toBeInTheDocument();
+  });
+
+  it("finds and links a document that is already in the vault", async () => {
+    GET.mockResolvedValue({ data: { results: [{ id: "v1", original_filename: "old.pdf" }, { id: "v2", original_filename: "" }] } });
+    POST.mockResolvedValue({});
+    render(<Attachments entryId="e1" attachments={[]} />);
+    await userEvent.type(screen.getByLabelText("Or link a document you already have"), "chai");
+    await userEvent.click(screen.getByRole("button", { name: "Find documents" }));
+    expect(GET.mock.calls[0][1].params.query).toEqual({ q: "chai" });
+    expect(await screen.findByText("old.pdf")).toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole("button", { name: "Link to this entry" })[0]);
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(POST.mock.calls[0][1].body).toEqual({ target_type: "journal_entry", target_id: "e1", is_evidence: true });
+    expect(POST.mock.calls[0][1].params.path.documentId).toBe("v1");
+  });
+
+  it("says when nothing matches, lists everything for an empty search, and reports failures", async () => {
+    GET.mockResolvedValueOnce({ data: { results: [] } });
+    render(<Attachments entryId="e1" attachments={[]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Find documents" }));
+    expect(GET.mock.calls[0][1].params.query).toEqual({});
+    expect(await screen.findByText("No documents match.")).toBeInTheDocument();
+    GET.mockResolvedValueOnce({ error: {} });
+    await userEvent.click(screen.getByRole("button", { name: "Find documents" }));
+    expect(await screen.findByText("Couldn't search your documents.")).toBeInTheDocument();
+    GET.mockResolvedValueOnce({ data: { results: [{ id: "v1", original_filename: "a.pdf" }] } });
+    POST.mockResolvedValueOnce({ error: { detail: "No such record." } });
+    await userEvent.click(screen.getByRole("button", { name: "Find documents" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Link to this entry" }));
+    expect(await screen.findByText("No such record.")).toBeInTheDocument();
+    expect(refresh).not.toHaveBeenCalled();
+    GET.mockResolvedValueOnce({});
   });
 
   it("uploads with an idempotency key and refreshes, noting a file it already had", async () => {
@@ -132,5 +180,14 @@ describe("NoteEditor", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save note" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save the note");
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("Attachments, link existing: empty answers", () => {
+  it("treats an answer with no results list as no matches", async () => {
+    GET.mockResolvedValue({ data: {} });
+    render(<Attachments entryId="e1" attachments={[]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Find documents" }));
+    expect(await screen.findByText("No documents match.")).toBeInTheDocument();
   });
 });

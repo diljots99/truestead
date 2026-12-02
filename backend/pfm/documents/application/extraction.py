@@ -13,10 +13,10 @@ from django.db import transaction
 
 from pfm.common.problems import NotVisible
 from pfm.common.tenancy import current_tenant_id
-from pfm.documents.application import indexing, keys, services
-from pfm.documents.application import password_grants as grants
+from pfm.documents.application import indexing, keys, passwords, services
+from pfm.documents.domain import sniff as kinds
 from pfm.documents.domain import suggest as suggestions
-from pfm.documents.infrastructure import crypto
+from pfm.documents.infrastructure import crypto, unlockers
 from pfm.documents.infrastructure.extractors import Page, UnreadableDocument, read_pages
 from pfm.documents.infrastructure.models import (
     Document,
@@ -75,7 +75,7 @@ def extract(document_id: uuid.UUID) -> DocumentText:
     row: DocumentText = DocumentText.objects.get_or_create(document=document)[0]
     row.status, row.error, row.failed_pages = "pending", None, []
     row.save()
-    password = grants.password_for(document) if document.is_locked else None
+    password = passwords.password_for(document) if document.is_locked else None
     if document.is_locked and password is None:
         row.status = "locked"
         row.save()
@@ -85,8 +85,12 @@ def extract(document_id: uuid.UUID) -> DocumentText:
     failed: list[int] = []
     confidences: list[float] = []
     engine = "text-layer"
+    media_type = document.media_type
     try:
-        for index, page in enumerate(read_pages(document.media_type, data, password), 1):
+        if media_type == kinds.OFFICE_ENCRYPTED and password is not None:
+            data = unlockers.decrypt_office(data, password)
+            media_type = kinds.sniff(data).media_type or media_type
+        for index, page in enumerate(read_pages(media_type, data, password), 1):
             text = page.text
             if page.image_png is not None:
                 try:
@@ -135,6 +139,7 @@ def _replace_suggestions(document: Document, text: str) -> None:
     DocumentSuggestion.objects.bulk_create(
         [
             DocumentSuggestion(
+                tenant_id=current_tenant_id(),
                 document=document,
                 field=s.field,
                 value=s.value,
@@ -162,3 +167,18 @@ def retry(document_id: uuid.UUID) -> None:
     DocumentText.objects.update_or_create(document_id=document_id, defaults={"status": "pending"})
     tid = current_tenant_id()
     transaction.on_commit(lambda: tasks.extract_text.delay(str(tid), str(document_id)))
+
+
+def reindex_stale() -> int:
+    """Rebuild every vector made with an older tokeniser or folding table (research R13)."""
+    from pfm.documents.domain.tokenise import INDEX_VERSION
+    from pfm.documents.infrastructure.models import DocumentSearch
+
+    stale = DocumentSearch.objects.exclude(index_version=INDEX_VERSION).values_list(
+        "document_id", flat=True
+    )
+    count = 0
+    for document in Document.objects.filter(id__in=list(stale), lifecycle="active"):
+        reindex(document)
+        count += 1
+    return count

@@ -43,7 +43,7 @@ The full sub-feature lists are recorded verbatim in `feature-catalogue.md`.
 | R-019 | Insurance Manager | "Track policies, premiums, coverage and renewals" | F16 | Captured |
 | R-020 | Financial Reports | "Generate monthly, quarterly and annual financial statements" | F17 | Captured |
 | R-021 | AI Financial Assistant | "Ask questions about spending, savings and investments" | F18; Principle VI | Captured |
-| R-022 | Document Vault | "Store invoices, loan agreements, policies and receipts" | F09; Principle III | Captured |
+| R-022 | Document Vault | "Store invoices, loan agreements, policies and receipts" | F09; Principle III | Implemented (F09, OCR gate pending) |
 
 ### Third batch (2026-11-28): north-star questions, automation, predictions, register, India-specific
 

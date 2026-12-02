@@ -274,6 +274,10 @@ def test_attaching_the_statement_file_dedupes_and_is_refused_once_reconciled(
 
     first = attach()
     assert first.status_code == 201 and first.json()["document_id"]
+    from pfm.documents.infrastructure.models import DocumentLink
+
+    vault_link = DocumentLink.objects.get(target_type="statement", target_id=sid)
+    assert vault_link.is_evidence and str(vault_link.document_id) == first.json()["document_id"]
     again = attach(name="copy.pdf")
     assert (
         again.json()["document_id"] == first.json()["document_id"]

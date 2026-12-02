@@ -1,10 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
+  Archive,
   ArrowLeftRight,
   BookOpen,
   CalendarClock,
   CalendarRange,
+  FolderOpen,
   Landmark,
   ListChecks,
   Lock,
@@ -19,6 +21,7 @@ import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = [
   { href: "/accounts", label: "Accounts", icon: Landmark },
+  { href: "/documents", label: "Documents", icon: FolderOpen },
   { href: "/transfers", label: "Transfers", icon: ArrowLeftRight },
   { href: "/coverage", label: "Coverage", icon: CalendarRange },
   { href: "/people", label: "People", icon: Users },
@@ -27,6 +30,7 @@ const NAV = [
   { href: "/recurring", label: "Recurring", icon: CalendarClock },
   { href: "/journal", label: "Journal", icon: NotebookPen },
   { href: "/settings/accounts", label: "Transfer matching", icon: SlidersHorizontal },
+  { href: "/settings/vault", label: "Document vault", icon: Archive },
   { href: "/settings/periods", label: "Month locking", icon: Lock },
   { href: "/trial-balance", label: "Trial balance", icon: Scale },
 ] as const;

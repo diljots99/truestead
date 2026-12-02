@@ -212,6 +212,11 @@ def list_documents(
     rows = rows[:limit]
     counts = readmodel.link_counts([r.document_id for r in rows])
     results = [readmodel.summary(r.document, r, counts.get(r.document_id, 0)) for r in rows]
+    if query is not None:
+        for item, row in zip(results, rows, strict=True):
+            item["snippets"], item["snippets_withheld"] = snippets_for(
+                row.document, row, query, reveal
+            )
     return Page(results, _encode(offset + limit) if more else None)
 
 

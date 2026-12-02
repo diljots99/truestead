@@ -9,18 +9,19 @@ import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD } from "@/components/ui/field";
 import { api, csrfToken, newIdempotencyKey } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 import { problemText } from "@/lib/categories";
+import { documentDate, fileSize as vaultFileSize, MAX_UPLOAD_BYTES } from "@/lib/documents";
 
-type Attachment = components["schemas"]["Attachment"];
+type Attachment = components["schemas"]["Attachment"] & {
+  /** Added by the vault (F09): the source document was deleted but its fingerprint, type and date remain. */
+  source_document_deleted?: boolean;
+  marker?: { sha256?: string; doc_type?: string | null; document_date?: string | null } | null;
+};
+type VaultDocument = components["schemas"]["DocumentSummary"];
 
-const MAX_BYTES = 25 * 1024 * 1024;
-const TYPES = ["application/pdf", "image/jpeg", "image/png", "image/heic"];
+const MAX_BYTES = MAX_UPLOAD_BYTES;
 
-/** Size as people say it: "1.4 MB". Plain integer maths on bytes, no money involved. */
-export function fileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
+/** Size as people say it: "1.4 MB". */
+export const fileSize = vaultFileSize;
 
 /** Receipts and other evidence on an entry (F01 US8). Files are kept exactly as uploaded. */
 export function Attachments({ entryId, attachments }: { entryId: string; attachments: Attachment[] }) {
@@ -38,11 +39,7 @@ export function Attachments({ entryId, attachments }: { entryId: string; attachm
       return;
     }
     if (file.size > MAX_BYTES) {
-      setProblem(`That file is ${fileSize(file.size)}. Files can be up to 25 MB.`);
-      return;
-    }
-    if (file.type && !TYPES.includes(file.type)) {
-      setProblem("Attach a PDF, JPEG, PNG or HEIC file.");
+      setProblem(`That file is ${fileSize(file.size)}. Files can be up to 50 MB.`);
       return;
     }
     const evidence = (form.elements.namedItem("is_evidence") as HTMLInputElement).checked;
@@ -81,10 +78,20 @@ export function Attachments({ entryId, attachments }: { entryId: string; attachm
           {attachments.map((a) => (
             <li key={a.document_id} className="flex flex-wrap items-center gap-2">
               <Paperclip aria-hidden="true" className="size-4 text-fg-muted" />
-              <a href={`/api/v1/documents/${a.document_id}/content`} className="text-fg-link underline" download>
-                {a.original_filename || "Attachment"}
-              </a>
-              <span className="text-fg-muted">{fileSize(a.size_bytes ?? 0)}</span>
+              {a.source_document_deleted ? (
+                <span>
+                  Source document deleted
+                  {a.marker?.sha256 ? ` (fingerprint ${a.marker.sha256.slice(0, 12)}…` : ""}
+                  {a.marker?.sha256 ? `, ${a.marker.doc_type ?? "type not set"}, ${documentDate(a.marker.document_date)})` : ""}
+                </span>
+              ) : (
+                <>
+                  <a href={`/api/v1/documents/${a.document_id}/content`} className="text-fg-link underline" download>
+                    {a.original_filename || "Attachment"}
+                  </a>
+                  <span className="text-fg-muted">{fileSize(a.size_bytes ?? 0)}</span>
+                </>
+              )}
               {a.is_evidence ? <span className="rounded-badge border border-line-subtle px-2 text-xs">Evidence</span> : null}
             </li>
           ))}
@@ -108,7 +115,7 @@ export function Attachments({ entryId, attachments }: { entryId: string; attachm
           <label htmlFor="attach-file" className="block text-sm font-medium">
             Attach a file
           </label>
-          <input id="attach-file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.heic" className={FIELD} />
+          <input id="attach-file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.xls,.xlsx,.csv,.eml,.docx,.txt" className={FIELD} />
         </div>
         <label className="flex min-h-10 items-center gap-2 text-sm">
           <input type="checkbox" name="is_evidence" />
@@ -118,7 +125,74 @@ export function Attachments({ entryId, attachments }: { entryId: string; attachm
           {busy ? "Attaching…" : "Attach"}
         </button>
       </form>
+      <LinkExisting entryId={entryId} />
     </section>
+  );
+}
+
+/** Link a document that is already in the vault to this entry, found by a word inside it. */
+function LinkExisting({ entryId }: { entryId: string }) {
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  const [found, setFound] = useState<VaultDocument[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function search() {
+    setProblem(null);
+    const { data, error } = await api.GET("/documents", { params: { query: q.trim() ? { q: q.trim() } : {} } });
+    if (error || !data) return setProblem(problemText(error, "Couldn't search your documents."));
+    setFound(data.results ?? []);
+  }
+
+  async function link(documentId: string) {
+    setProblem(null);
+    const { error } = await api.POST("/documents/{documentId}/links", {
+      params: { path: { documentId }, header: { "Idempotency-Key": newIdempotencyKey() } },
+      headers: { "X-CSRFToken": csrfToken() },
+      body: { target_type: "journal_entry", target_id: entryId, is_evidence: true },
+    });
+    if (error) return setProblem(problemText(error, "Couldn't link this document."));
+    setFound(null);
+    setQ("");
+    router.refresh();
+  }
+
+  return (
+    <div className="space-y-2">
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void search();
+        }}
+      >
+        <div className="space-y-1">
+          <label htmlFor="link-existing" className="block text-sm font-medium">
+            Or link a document you already have
+          </label>
+          <input id="link-existing" dir="auto" className={FIELD} value={q} onChange={(e) => setQ(e.target.value)} placeholder="A word from inside it" />
+        </div>
+        <button type="submit" className={BUTTON_SECONDARY}>
+          Find documents
+        </button>
+      </form>
+      {problem ? (
+        <Alert tone="danger" title="Not linked" live>
+          {problem}
+        </Alert>
+      ) : null}
+      {found && found.length === 0 ? <p className="text-sm text-fg-secondary">No documents match.</p> : null}
+      <ul className="space-y-1 text-sm">
+        {(found ?? []).map((d) => (
+          <li key={d.id} className="flex items-center gap-2">
+            <span dir="auto">{d.original_filename || "Document"}</span>
+            <button type="button" className="underline" onClick={() => void link(d.id)}>
+              Link to this entry
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

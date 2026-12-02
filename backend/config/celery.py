@@ -21,6 +21,9 @@ app.conf.beat_schedule = {
         "schedule": 24 * 60 * 60,
     },
     "documents-fixity-check": {"task": "documents.fixity_check", "schedule": 24 * 60 * 60},
+    "documents-reindex": {"task": "documents.reindex", "schedule": 24 * 60 * 60},
+    "documents-purge-due": {"task": "documents.purge_due", "schedule": 24 * 60 * 60},
+    "documents-backup-run": {"task": "documents.backup_run", "schedule": 24 * 60 * 60},
     "documents-orphan-sweep": {"task": "documents.orphan_sweep", "schedule": 24 * 60 * 60},
     "ledger-generate-expected-entries": {
         "task": "ledger.generate_expected_entries",

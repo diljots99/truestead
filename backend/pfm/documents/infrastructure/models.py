@@ -242,3 +242,66 @@ class DocumentSearch(TenantOwnedModel):
     class Meta:
         db_table = "document_search"
         indexes = [GinIndex(fields=["vector"], name="document_search_vector")]
+
+
+class SavedFilePassword(TenantOwnedModel):
+    """A remembered file password, wrapped and scoped to issuer and type. Never shown again."""
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    issuer_key = models.TextField()
+    doc_type = models.CharField(max_length=40)
+    label = models.CharField(max_length=40)
+    wrapped_secret = models.BinaryField()
+    last_success_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.CharField(max_length=64)
+
+    class Meta:
+        db_table = "saved_file_password"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant_id", "issuer_key", "doc_type", "label"],
+                name="saved_file_password_label_unique",
+            )
+        ]
+
+
+class BackupTombstone(models.Model):
+    """An object that was purged; the backup job removes its copy once retention has passed.
+
+    Operational, single-deployment table (not tenant-owned): a SaaS spec would scope it.
+    """
+
+    storage_key = models.TextField(primary_key=True)
+    purged_at = models.DateTimeField()
+    copy_deleted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "backup_tombstone"
+
+
+class BackupRun(models.Model):
+    """One backup or restore test, for the vault health panel (single-deployment table)."""
+
+    class Kind(models.TextChoices):
+        BACKUP = "backup"
+        RESTORE_TEST = "restore_test"
+
+    class Status(models.TextChoices):
+        RUNNING = "running"
+        SUCCEEDED = "succeeded"
+        FAILED = "failed"
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    status = models.CharField(max_length=10, choices=Status.choices)
+    started_at = models.DateTimeField()
+    finished_at = models.DateTimeField(null=True, blank=True)
+    db_dump_name = models.TextField(null=True, blank=True)
+    objects_copied = models.IntegerField(null=True, blank=True)
+    documents_checked = models.IntegerField(null=True, blank=True)
+    failures = models.IntegerField(default=0)
+    reason = models.TextField(null=True, blank=True)
+
+    class Meta:
+        db_table = "backup_run"

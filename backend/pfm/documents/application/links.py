@@ -157,6 +157,8 @@ def _labels(rows: list[DocumentLink]) -> dict[tuple[str, uuid.UUID], str]:
     for row in rows:
         by_kind.setdefault(row.target_type, []).append(row.target_id)
     for kind, ids in by_kind.items():
+        if kind not in targets.kinds():
+            continue  # its module is not installed (yet): show the link without a name
         for target_id, label in targets.get(kind).labels(ids).items():
             out[(kind, target_id)] = label
     return out

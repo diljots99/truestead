@@ -55,7 +55,8 @@ def fold(word: str) -> str:
                 break
         else:
             out.append(ch)
-    return unicodedata.normalize("NFC", "".join(out))
+    # Case folding can leave punctuation behind (a middle dot): keep word characters only.
+    return unicodedata.normalize("NFC", "".join(c for c in out if _is_word_char(c)))
 
 
 def tokenise(text: str) -> list[Token]:

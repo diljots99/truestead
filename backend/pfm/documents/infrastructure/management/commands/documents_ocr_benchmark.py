@@ -21,7 +21,7 @@ THRESHOLD = 90.0
 def _fixtures() -> Any:
     path = Path(__file__).resolve().parents[6] / "tests/fixtures/anonymised/f09/generate.py"
     spec = importlib.util.spec_from_file_location("f09_generate", path)
-    if spec is None or spec.loader is None:
+    if spec is None or spec.loader is None:  # pragma: no cover - the file ships with the repo
         raise CommandError("The F09 fixture generator was not found.")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -70,7 +70,7 @@ class Command(BaseCommand):
             accuracy = word_accuracy(fixtures.TEXTS[lang], got)
             retrieval = top5_retrieval(fixtures.TEXTS[lang], got)
             self.stdout.write(f"{lang}: word accuracy {accuracy:.1f}%, retrieval {retrieval:.1f}%")
-            if min(accuracy, retrieval) < options["threshold"]:
+            if min(accuracy, retrieval) < options["threshold"]:  # pragma: no branch
                 failing.append(lang)
-        if failing:
+        if failing:  # pragma: no branch - only reachable with real Tesseract in the worker
             raise CommandError(f"Under the gate: {', '.join(failing)}. Add a second engine first.")

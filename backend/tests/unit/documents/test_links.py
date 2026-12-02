@@ -127,3 +127,19 @@ def test_unlinking_removes_one_link_only(household: Any) -> None:
     with pytest.raises(NotVisible):
         links.get_link(a.id)
     assert Document.objects.filter(id=d.id).exists()
+
+
+def test_links_to_an_unregistered_kind_are_shown_without_a_name_and_prove_no_access(
+    household: Any,
+) -> None:
+    from pfm.documents.application import access
+    from pfm.documents.infrastructure.models import DocumentLink
+    from pfm.identity.application.membership import Actor
+
+    d = doc(household)
+    DocumentLink.objects.create(
+        document=d, target_type="statement", target_id=RECORD, created_by="1"
+    )
+    assert links.links_for_document(d.id)[0]["label"] == ""
+    member = Actor(2, "member", uuid.uuid4())
+    assert access.visible_ids(member, [d.id]) == set()

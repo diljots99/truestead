@@ -117,7 +117,7 @@ def test_detail_get_patch_and_conflicts(owner_client: APIClient) -> None:
     assert patched.json()["is_sensitive"] is True  # defaulted from the type
     assert patched.json()["details_version"] == 2
     stale = owner_client.patch(url, {"details_version": 1, "notes": "x"}, format="json")
-    assert stale.status_code == 409 and stale.json()["code"] == "details_changed"
+    assert stale.status_code == 409 and stale.json()["code"] == "version_conflict"
     bad = owner_client.patch(url, {"details_version": 2, "doc_type": "nope"}, format="json")
     assert bad.status_code == 422
     extra = owner_client.patch(url, {"details_version": 2, "sha256": "x"}, format="json")

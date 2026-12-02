@@ -68,3 +68,16 @@ class ListQuery(StrictSerializer):
     include_superseded = serializers.BooleanField(required=False)
     lifecycle = serializers.ChoiceField(choices=["active", "quarantined"], required=False)
     page_size = serializers.IntegerField(required=False, min_value=1, max_value=200)
+
+
+class RememberIn(StrictSerializer):
+    issuer_name = serializers.CharField(max_length=200)
+    doc_type = serializers.CharField(max_length=40)
+    label = serializers.CharField(max_length=40)  # type: ignore[assignment]
+
+
+class UnlockIn(StrictSerializer):
+    password = serializers.CharField(
+        min_length=1, max_length=256, write_only=True, trim_whitespace=False
+    )
+    remember = RememberIn(required=False)

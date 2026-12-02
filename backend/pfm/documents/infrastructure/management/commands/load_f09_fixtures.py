@@ -54,7 +54,7 @@ def corpus_document(index: int) -> tuple[str, str, bytes]:
 def _generator() -> Any:
     path = Path(__file__).resolve().parents[6] / "tests/fixtures/anonymised/f09/generate.py"
     spec = importlib.util.spec_from_file_location("f09_generate", path)
-    if spec is None or spec.loader is None:
+    if spec is None or spec.loader is None:  # pragma: no cover - the file ships with the repo
         raise CommandError("The F09 fixture generator was not found.")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

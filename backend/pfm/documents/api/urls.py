@@ -12,6 +12,49 @@ urlpatterns = [
         name="document-content",
     ),
     path(
+        "documents/<uuid:document_id>/extraction",
+        views.ExtractionRetryView.as_view(),
+        name="document-extraction",
+    ),
+    path(
+        "documents/<uuid:document_id>/open", views.DocumentOpenView.as_view(), name="document-open"
+    ),
+    path(
+        "documents/<uuid:document_id>/pages/<int:page>",
+        views.DocumentPageView.as_view(),
+        name="document-page",
+    ),
+    path(
+        "documents/<uuid:document_id>/download",
+        views.DocumentDownloadView.as_view(),
+        name="document-download",
+    ),
+    path("documents/<uuid:document_id>/unlock", views.UnlockView.as_view(), name="document-unlock"),
+    path("file-passwords", views.SavedPasswordsView.as_view(), name="file-passwords"),
+    path(
+        "file-passwords/<uuid:password_id>",
+        views.SavedPasswordView.as_view(),
+        name="file-password",
+    ),
+    path("document-vault/health", views.HealthView.as_view(), name="document-health"),
+    path("document-vault/expiries", views.ExpiriesView.as_view(), name="document-expiries"),
+    path(
+        "documents/<uuid:document_id>/deletion-impact",
+        views.DeletionImpactView.as_view(),
+        name="document-deletion-impact",
+    ),
+    path("document-bin", views.BinListView.as_view(), name="document-bin"),
+    path(
+        "document-bin/<uuid:document_id>/restore",
+        views.BinRestoreView.as_view(),
+        name="document-bin-restore",
+    ),
+    path(
+        "document-bin/<uuid:document_id>", views.BinPurgeView.as_view(), name="document-bin-purge"
+    ),
+    path("document-exports", views.ExportRequestView.as_view(), name="document-exports"),
+    path("document-exports/<str:token>", views.ExportStreamView.as_view(), name="document-export"),
+    path(
         "document-quarantine/<uuid:document_id>",
         views.QuarantineDismissView.as_view(),
         name="document-quarantine",

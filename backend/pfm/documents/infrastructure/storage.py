@@ -52,6 +52,21 @@ class S3ObjectStore:  # pragma: no cover - exercised against MinIO in CI, skippe
             aws_secret_access_key=settings.S3_SECRET_ACCESS_KEY,
         )
 
+    @classmethod
+    def for_backup(cls) -> S3ObjectStore:
+        """The second, off-site location (BACKUP_S3_*)."""
+        self = cls.__new__(cls)
+        import boto3
+
+        self._bucket = settings.BACKUP_S3_BUCKET
+        self._client = boto3.client(
+            "s3",
+            endpoint_url=settings.BACKUP_S3_ENDPOINT_URL or None,
+            aws_access_key_id=settings.BACKUP_S3_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.BACKUP_S3_SECRET_ACCESS_KEY,
+        )
+        return self
+
     def put(self, key: str, data: bytes) -> None:
         self._client.put_object(Bucket=self._bucket, Key=key, Body=data)
 

@@ -17,7 +17,13 @@ from pfm.audit.application.services import AuditActor
 from pfm.common.problems import Conflict, NotVisible, Problem
 from pfm.documents.application import access, extraction
 from pfm.documents.application import audit as vault_audit
-from pfm.documents.infrastructure.models import Document, DocumentDetail, DocumentType
+from pfm.documents.domain import versions
+from pfm.documents.infrastructure.models import (
+    Document,
+    DocumentDetail,
+    DocumentSuggestion,
+    DocumentType,
+)
 from pfm.identity.application.membership import Actor
 
 EDITABLE = (
@@ -39,8 +45,13 @@ class InvalidDetails(Problem):
     title = "Those details aren't valid"
 
 
+class SupersedeCycle(Problem):
+    code = "supersede_cycle"
+    title = "That would make a document replace itself"
+
+
 class DetailsChanged(Conflict):
-    code = "details_changed"
+    code = "version_conflict"
     title = "Someone else changed these details"
 
 
@@ -155,6 +166,49 @@ def _detail_for(document: Document) -> DocumentDetail:
     return detail
 
 
+_SUGGESTION_TARGET = {
+    "doc_type": "doc_type",
+    "document_date": "document_date",
+    "issuer": "issuer_name",
+    "expires_on": "expires_on",
+}
+
+
+def _accepted(document: Document, fields: list[str]) -> dict[str, Any]:
+    """Values of the named suggestions, ready to apply as confirmed details."""
+    out: dict[str, Any] = {}
+    for row in DocumentSuggestion.objects.filter(document=document, field__in=fields):
+        out.setdefault(_SUGGESTION_TARGET[row.field], row.value)
+    return out
+
+
+_UNSET: Any = object()
+
+
+def _set_supersedes(actor: Actor, detail: DocumentDetail, older_id: uuid.UUID | None) -> None:
+    """Mark this document as the newer version of another, or clear it (FR-012)."""
+    if older_id is None:
+        detail.supersedes = None
+        return
+    if older_id != detail.document_id:
+        access.require_visible(actor, older_id)  # not found if it is not in this vault
+    mapping = dict(
+        DocumentDetail.objects.exclude(supersedes__isnull=True).values_list(
+            "document_id", "supersedes_id"
+        )
+    )
+    mapping[detail.document_id] = None  # this document's current link is being replaced
+    if versions.would_cycle(detail.document_id, older_id, mapping):
+        raise SupersedeCycle("A document can't replace itself or a newer version of itself.")
+    if (
+        DocumentDetail.objects.filter(supersedes_id=older_id)
+        .exclude(document_id=detail.document_id)
+        .exists()
+    ):
+        raise InvalidDetails("Another document already replaces that one.")
+    detail.supersedes_id = older_id
+
+
 def update_details(
     actor: Actor,
     audit: AuditActor,
@@ -162,16 +216,25 @@ def update_details(
     changes: dict[str, Any],
     *,
     expected_version: int | None = None,
+    accept: list[str] | None = None,
 ) -> DocumentDetail:
-    """Change confirmed details. The stored file is never touched."""
+    """Change confirmed details. The stored file is never touched.
+
+    `accept` names suggested fields to confirm (FR-009); explicit `changes` win over them.
+    """
     document = access.require_visible(actor, document_id)
+    if accept:
+        changes = {**_accepted(document, accept), **changes}
     with transaction.atomic():
         detail: DocumentDetail = DocumentDetail.objects.select_for_update().get(document=document)
         if expected_version is not None and expected_version != detail.details_version:
             raise DetailsChanged("These details were changed since you opened them. Reload.")
         before = snapshot(detail)
         old_notes = detail.notes
+        supersede = changes.pop("supersedes_id", _UNSET) if "supersedes_id" in changes else _UNSET
         _apply(detail, changes, actor.is_owner)
+        if supersede is not _UNSET:
+            _set_supersedes(actor, detail, supersede)
         after = snapshot(detail)
         notes_changed = detail.notes != old_notes
         if after == before and not notes_changed:
@@ -186,6 +249,21 @@ def update_details(
             before=_audit_view(before, False),
             after=_audit_view(snapshot(detail), notes_changed),
         )
+        if before["supersedes_id"] != snapshot(detail)["supersedes_id"]:
+            vault_audit.audit_document(
+                audit,
+                "supersede" if detail.supersedes_id else "unsupersede",
+                document,
+                before={"supersedes_id": before["supersedes_id"]},
+                after={"supersedes_id": snapshot(detail)["supersedes_id"]},
+            )
+    if document.is_locked and (before["doc_type"], before["issuer_name"]) != (
+        after["doc_type"],
+        after["issuer_name"],
+    ):
+        from pfm.documents.application import passwords
+
+        passwords.retry_auto_unlock(document, audit)  # issuer and type may now match a password
     return detail
 
 
