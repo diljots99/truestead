@@ -16,8 +16,9 @@ the foreign-currency split and posting code are written test-first, and the cove
 and branch. In every phase, write the test tasks first and confirm they fail before you implement.
 
 **Organization**: Tasks are grouped by user story (US1–US8 from spec.md), so each story can be built,
-tested and demonstrated on its own once the foundation is in place. Imports (US1, US3, US6) are blocked
-on F03's extension point (plan.md O-01); every other story runs on manually entered data.
+tested and demonstrated on its own once the foundation is in place. Imports (US1, US3, US6) are built against
+F03's extension point, which F03 provides by owner decision (plan.md O-01, the cross-feature follow-up tasks in Phase 12 track
+the F03 amendment); every other story runs on manually entered data.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -350,16 +351,24 @@ from F02 shown in the portfolio.
 - [ ] T139 [P] Run the DESIGN_RULES.md pre-ship checklist and the accessibility checklist on every F06 screen and fix findings in `frontend/src/app/investments/`
 - [ ] T140 Run the full quickstart in [quickstart.md](quickstart.md) end to end with explicit timeouts, and record estimate against actual in `specs/009-investment-portfolio/quickstart.md` notes
 
+### Cross-feature follow-ups (documentation amendments, tracked here and made in the named feature)
+
+- [ ] T141 [P] Amend the F03 plan and tasks to provide `register_statement_kind` and the pluggable gate described in [contracts/ingestion-port.md](contracts/ingestion-port.md) (plan O-01), in `specs/004-statement-ingestion/plan.md` and `specs/004-statement-ingestion/tasks.md`
+- [ ] T142 [P] Amend the F14 plan to consume `realised_gains`, `income_summary`, `foreign_asset_statement` and `section_80c_contributions` from `investments.application` (plan O-06, O-11), in `specs/016-tax-planner/plan.md`
+- [ ] T143 [P] Amend the F04, F07 and F17 specs so reports treat the "Investment gains" income group separately and exclude it from the savings rate by default (plan O-13), in `specs/005-categorisation-budgets/spec.md`, `specs/010-net-worth-dashboard/spec.md` and `specs/011-financial-reports/spec.md`
+- [ ] T144 [P] Amend the F10 plan to accept `ObligationsPort` SIP obligations and report paid and missed status back (plan O-09), in `specs/008-bills-obligations/plan.md`; replace the no-op adapter then
+- [ ] T145 [P] Amend the F05 plan to call `pledge_items`, `release_pledge`, `pledge_status` and `pledged_items_value` from `investments.application` (plan R14), in `specs/007-loan-management/plan.md`
+
 ---
 
 ## Dependencies & Execution Order
 
 - **Phase 1** (Setup) has no dependency. **Phase 2** (Foundational) depends on Phase 1 and on F01/F02 prerequisites; it blocks everything else.
-- **US2 (Phase 4)** needs only Phase 2 and can be built before US1 on manual data. **US1 (Phase 3)** needs Phase 2 and F03's extension point (O-01).
+- **US2 (Phase 4)** needs only Phase 2 and can be built before US1 on manual data. **US1 (Phase 3)** needs Phase 2 and F03's extension point (decided, O-01).
 - **US3 (Phase 5)** needs Phase 2 and the F03 extension point for imports; manual entry and corporate actions need only Phase 2. **US4 (Phase 6)** needs US2's valuation and Phase 2's cash flows.
 - **US5, US6, US7, US8** need Phase 2 and US2. US6 imports need F03. US7 needs US2 and F02's deposit read function (T008). US8 detection reads US1's CAS transactions.
 - **Phase 11** extends US2, US3 and US4 and follows them. **Phase 12** is last.
-- **Source verification (plan O-02, O-03, O-04, O-14)**: the price-source spike in T053 must finish before T089 and T129. Unresolved sources use the labelled owner-entered fallbacks; nothing else waits on them.
+- **Source verification (plan O-02, O-03, O-04, O-14, all resolved to the plan default)**: the price-source spike in T053 must finish before T089 and T129. A source the spike cannot verify uses the owner-approved labelled owner-entered fallback; nothing else waits on it.
 - Within each story: tests first and failing, then domain, then application, then API, then UI.
 
 ## Parallel Execution Examples

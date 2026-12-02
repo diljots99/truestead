@@ -15,7 +15,7 @@ directories in links.
 **Source-verification note.** Price and statement sources are named by publisher and file kind. Exact
 URLs, file layouts and licence terms are checked in the first implementation task for each adapter
 (a spike with a stored sample) and recorded in the adapter's README. Where a source cannot satisfy a
-requirement, the plan says so (Open questions O-02, O-03, O-04).
+requirement, the plan says so and records the owner-approved fallback (O-02, O-03, O-04).
 
 ---
 
@@ -281,7 +281,7 @@ requirement, the plan says so (Open questions O-02, O-03, O-04).
   - **Dependency on F03**: F03's plan must expose a `register_statement_kind(reader_set, gate,
     posting_adapter)` extension point and let the gate be a plugin (its own gate is money-balance
     based). This plan states the contract it needs ([contracts/ingestion-port.md](contracts/ingestion-port.md))
-    and assumes F03 provides it (O-01).
+    and F03 provides it (owner decision 2 Dec 2026, O-01); F03's plan is amended to match.
   - **CAS reader**: a built-in reader for the CAMS/KFintech consolidated statement (mutual funds) and
     the NSDL/CDSL consolidated statement (demat), run on F03's PDF text layer. The password is the
     owner's saved or entered one (F09, stored only on opt-in). The reader is deterministic and
@@ -371,7 +371,7 @@ requirement, the plan says so (Open questions O-02, O-03, O-04).
 - **Alternatives considered**: ordering the split the other way (currency effect on cost, price effect
   at the new rate) gives a different but equally valid split; the chosen order follows how most
   investors reason ("what did the asset do in its own currency, then what did the rupee do on the
-  value") and is flagged for owner confirmation (O-05); average-rate conventions (not published for
+  value") and was confirmed by the owner on 2 Dec 2026 (O-05); average-rate conventions (not published for
   the ECB data, and not needed).
 
 ## R14. Gold, silver and pledges
@@ -430,7 +430,7 @@ requirement, the plan says so (Open questions O-02, O-03, O-04).
     plus "Other classes" (listed in the table view), and always offers "View as table" (WCAG 1.1.1).
     Each series has a direct label and a pattern or icon, never colour alone. The F06 spec does not
     state the 5-series rule even though `specs/022-design-system/plan.md` expects it there; this plan
-    follows the design-system plan and raises O-10 so the spec gets the matching line.
+    follows the design-system plan and the spec now carries the matching line (FR-025a, O-10).
 - **Rationale**: Honest facts view; the unvalued list keeps the percentages truthful.
 - **Alternatives considered**: counting unvalued holdings at cost (invents a value); a pie of all ten
   classes (unreadable, breaks the palette limit).

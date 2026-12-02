@@ -62,7 +62,7 @@ NPS. Fixed deposits from F02 appear in the portfolio and allocation.
   peer-to-peer lending, invoice discounting and post office schemes (all clarified 2026-11-28).
 - **Out of scope (other features)**: tax computation on gains (F14, which uses the lots and holding
   periods here); goals (F08); placing orders or any trade (never); recommendations of what to buy or
-  sell (not provided); real-estate holdings (F15/F22); insurance-linked investment policies (F16).
+  sell (not provided); real-estate holdings (F15/F22); insurance-linked investment policies (F16); demergers and spin-offs (the owner enters them manually); cost methods other than first-in-first-out.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -443,6 +443,7 @@ flagged through F10, and an unlisted shareholding shows cost and the owner's val
 - **FR-025**: System MUST show allocation by asset class (equity, debt, hybrid, gold, silver,
   deposits, retirement schemes, REITs and InvITs, crypto, other) by market value, overall and by responsibility share (default)
   or legal ownership; unvalued holdings MUST be listed separately.
+- **FR-025a**: Allocation charts MUST use the validated chart palette (at most 5 series) and offer a "view as table" alternative; colour MUST never be the only cue (design-system rules; plan R16).
 - **FR-026**: The owner MAY set a target allocation; System MUST show drift per class in percentage
   points and rupees as information only, with no buy or sell recommendation.
 
@@ -523,4 +524,12 @@ flagged through F10, and an unlisted shareholding shows cost and the owner's val
   formats via assistant-built readers as in F03; spreadsheet mapping and manual entry remain.
 - **Unlisted shares**: valued at cost or an owner valuation labelled as an estimate; no automated
   valuation.
+- **Gains in reports**: realised gains post to a separate "Investment gains" income group, shown
+  separately and not counted in the savings rate unless a report is set to include them (decided 2026-12-02).
+- **Foreign gains split**: the price effect is measured at the purchase-date rate and the currency effect on the
+  ending value; exchange rates come from F02 (ECB), and currencies outside that set take an owner-entered,
+  labelled rate (decided 2026-12-02).
+- **Untracked funding**: a purchase or event whose cash came from an account the household does not track, or
+  that predates the ledger start, is recorded as "funded from an untracked source" and shown as a gap
+  (decided 2026-12-02).
 - **No advice**: the platform shows facts, returns and drift; it does not recommend investments.
