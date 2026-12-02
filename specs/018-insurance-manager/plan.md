@@ -103,37 +103,37 @@ handful of claims a year, 5 years of history.
   people and `AccountVisibility` party links.
 - F10 obligations (008) and F09 vault (003) are required for US2/US3 and US1 documents. F10 is not yet
   planned; the port in [contracts/module-ports.md](contracts/module-ports.md) is the proposed contract
-  (open question Q1). US1 (register), US4 (coverage) and US6 (claims) can be built before F10 with the
+  (Q1, resolved). US1 (register), US4 (coverage) and US6 (claims) can be built before F10 with the
   port backed by a stub.
 - F15 (017) is needed for asset links and per-asset cover; before it exists, the link is a free-text
-  asset name and the asset cover list is empty (open question Q10).
+  asset name and the asset cover list is empty (Q10, resolved).
 - F05, F07 are needed only for rule-of-thumb targets; without them the target shows Unknown.
 - F03 (004) reader framework is needed for FR-001a; manual entry always works.
 
-Decisions are recorded in research.md (R1–R19). Items that need the owner's answer or another feature's
-plan are listed under **Open questions** below and are not guessed.
+Decisions are recorded in research.md (R1–R19). Open questions and their resolutions are listed below; only
+Q8 is still open.
 
 ## Open questions
 
-These are unresolved. Each states the working assumption the plan uses so design can proceed, and what
-changes if the answer differs.
+Q1–Q7 and Q9–Q14 are resolved: the owner accepted the plan default for each on 2 Dec 2026. Q8 is still
+open because it conflicts with spec FR-005 and SC-002 and needs an owner decision.
 
-| # | Question | Working assumption in this plan |
+| # | Question | Decision or status |
 |---|---|---|
-| Q1 | The F10 obligations interface (008) is not yet planned. What does it offer for creating an obligation with reminders, receiving a match, and sending a custom alert? | `ObligationsPort` as written in module-ports.md. If 008 differs, only the adapter changes. |
-| Q2 | FR-022 lets the owner grant access to "someone outside" the household. How does that person sign in without breaking tenant isolation (FR-021, SC-007)? | They become a limited **guest membership** in the household tenant that can see only granted policies. This needs a guest role in `identity`, which F01 does not plan; the task for it (T020) sits in the access-grants phase so no other story waits on this question. If the owner wants grantees to stay in their own tenant, that is a cross-tenant sharing design and a constitution Principle XI amendment discussion. |
-| Q3 | How is the gain or loss on maturity or surrender classified: income, a separate "insurance gain" category, or only a revaluation note? | Realised difference between proceeds and the policy asset's ledger cost is posted to a new starter-tree income category "Insurance maturity gain" (shortfall to expense "Surrender charge"), labelled Derived. The tax treatment is F14's. |
-| Q4 | Rule of thumb "10–15× income": is a multiple preselected when offered, and does "outstanding loans" include all loans or only those the owner bears? | No preselected multiple; the owner picks within the range. Loans are the sum the owner is responsible for per F05's responsibility shares. |
-| Q5 | Should the coverage view show a combined health figure (base plus top-up above deductible)? | No. Base, top-up (with its deductible) and employer cover are listed separately, never summed, because a top-up pays only above the deductible and employer cover depends on employment. |
-| Q6 | For floaters, how is remaining sum insured shown per person, and do no-claim bonus and restoration benefits increase it? | Remaining is shown for the policy year at policy level (shared). A no-claim bonus recorded by the owner adds to the sum insured for display, labelled "includes bonus". Restoration is not modelled. |
-| Q7 | Who owns the 80C and 80D classification: F16 or F14? | F16 provides policy type, insured relationship, age of the insured at the start of the FY and a non-binding `section_hint` from a small versioned reference file. F14 decides and computes. |
-| Q8 | A parent pays a premium from an account that is not in the household's records. SC-002 forbids "paid" without a matched transaction. How should this be shown? | **This conflicts with spec FR-005 and SC-002 as written, so it needs an owner decision (spec clarification) before T045 and the declared branch of T012.** Until then the declared state is not enabled. Proposed: the premium stays "not matched". The owner may mark it **Declared paid outside household records** with a receipt document; it shows as Declared, never as matched, and the lapse alert stops. This is the only exception and needs the owner's confirmation of the rule. |
-| Q9 | Where does the shared field-encryption helper live? | Moved from `accounts.infrastructure` to `pfm.common.fieldcrypto` by a small F02 refactor task. |
-| Q10 | The F15 asset register (017) is not yet planned. How does a policy link to an asset, and what does F15 show about insurance? | `AssetsPort`: list assets visible to the caller, and resolve an asset id to name, type and owner. Policy stores only the asset id. F15 reads policy cover through `insurance.application.cover_for_asset`. |
-| Q11 | Where are document-reader suggestions stored (F03, 004 is not yet planned)? | Insurance keeps its own encrypted `PolicySuggestion` rows and asks F03 only to run the reader. |
-| Q12 | Premium paid by a card EMI (F19, 006): is the match against the card purchase, the instalments, or the first charge? | Matched against the card purchase entry; F19 owns the EMI plan. |
-| Q13 | Are ULIP partial withdrawals and fund switches in scope? | Partial withdrawals are recorded as a `survival_benefit`-style event with proceeds (kind `partial_withdrawal`). Switches are not modelled. |
-| Q14 | Are premiums in currencies other than INR possible (for example a travel policy)? | INR only in this feature; other currencies are refused with a clear message. |
+| Q1 | The F10 obligations interface (008) is not yet planned. What does it offer for creating an obligation with reminders, receiving a match, and sending a custom alert? | **Resolved. Owner decision 2 Dec 2026: accept plan default.** `ObligationsPort` as written in module-ports.md. If 008 differs, only the adapter changes. |
+| Q2 | FR-022 lets the owner grant access to "someone outside" the household. How does that person sign in without breaking tenant isolation (FR-021, SC-007)? | **Resolved. Owner decision 2 Dec 2026: accept plan default.** They become a limited **guest membership** in the household tenant that can see only granted policies. This needs a guest role in `identity`, which F01 does not plan; the task for it (T020) sits in the access-grants phase so no other story waits on this question. |
+| Q3 | How is the gain or loss on maturity or surrender classified: income, a separate "insurance gain" category, or only a revaluation note? | **Resolved. Owner decision 2 Dec 2026: accept plan default.** Realised difference between proceeds and the policy asset's ledger cost is posted to a new starter-tree income category "Insurance maturity gain" (shortfall to expense "Surrender charge"), labelled Derived. The tax treatment is F14's. |
+| Q4 | Rule of thumb "10–15× income": is a multiple preselected when offered, and does "outstanding loans" include all loans or only those the owner bears? | **Resolved. Owner decision 2 Dec 2026: accept plan default.** No preselected multiple; the owner picks within the range. Loans are the sum the owner is responsible for per F05's responsibility shares. |
+| Q5 | Should the coverage view show a combined health figure (base plus top-up above deductible)? | **Resolved. Owner decision 2 Dec 2026: accept plan default.** No. Base, top-up (with its deductible) and employer cover are listed separately, never summed, because a top-up pays only above the deductible and employer cover depends on employment. |
+| Q6 | For floaters, how is remaining sum insured shown per person, and do no-claim bonus and restoration benefits increase it? | **Resolved. Owner decision 2 Dec 2026: accept plan default.** Remaining is shown for the policy year at policy level (shared). A no-claim bonus recorded by the owner adds to the sum insured for display, labelled "includes bonus". Restoration is not modelled. |
+| Q7 | Who owns the 80C and 80D classification: F16 or F14? | **Resolved. Owner decision 2 Dec 2026: accept plan default.** F16 provides policy type, insured relationship, age of the insured at the start of the FY and a non-binding `section_hint` from a small versioned reference file. F14 decides and computes. |
+| Q8 | A parent pays a premium from an account that is not in the household's records. SC-002 forbids "paid" without a matched transaction. How should this be shown? | **Open.** This conflicts with spec FR-005 and SC-002 as written, so it needs an owner decision (spec clarification) before T045 and the declared branch of T012.** Until then the declared state is not enabled. Proposed: the premium stays "not matched". The owner may mark it **Declared paid outside household records** with a receipt document; it shows as Declared, never as matched, and the lapse alert stops. This is the only exception and needs the owner's confirmation of the rule. |
+| Q9 | Where does the shared field-encryption helper live? | **Resolved. Owner decision 2 Dec 2026: accept plan default.** Moved from `accounts.infrastructure` to `pfm.common.fieldcrypto` by a small F02 refactor task. |
+| Q10 | The F15 asset register (017) is not yet planned. How does a policy link to an asset, and what does F15 show about insurance? | **Resolved. Owner decision 2 Dec 2026: accept plan default.** `AssetsPort`: list assets visible to the caller, and resolve an asset id to name, type and owner. Policy stores only the asset id. F15 reads policy cover through `insurance.application.cover_for_asset`. |
+| Q11 | Where are document-reader suggestions stored (F03, 004 is not yet planned)? | **Resolved. Owner decision 2 Dec 2026: accept plan default.** Insurance keeps its own encrypted `PolicySuggestion` rows and asks F03 only to run the reader. |
+| Q12 | Premium paid by a card EMI (F19, 006): is the match against the card purchase, the instalments, or the first charge? | **Resolved. Owner decision 2 Dec 2026: accept plan default.** Matched against the card purchase entry; F19 owns the EMI plan. |
+| Q13 | Are ULIP partial withdrawals and fund switches in scope? | **Resolved. Owner decision 2 Dec 2026: accept plan default.** Partial withdrawals are recorded as a `survival_benefit`-style event with proceeds (kind `partial_withdrawal`). Switches are not modelled. |
+| Q14 | Are premiums in currencies other than INR possible (for example a travel policy)? | **Resolved. Owner decision 2 Dec 2026: accept plan default.** INR only in this feature; other currencies are refused with a clear message. |
 
 ## Constitution Check
 
@@ -151,13 +151,13 @@ changes if the answer differs.
 | VIII. API-first | [contracts/openapi.yaml](contracts/openapi.yaml) written before the UI; reuses F01's Money, Problem, cursor and Idempotency-Key definitions; creating POSTs take an Idempotency-Key. | Pass |
 | IX. Test-proven correctness | Test-first for waiting-period dates, lapse state machine, premium matching, claim receivable, coverage arithmetic and access rules. Hypothesis: nominee shares sum to 100%; a matched premium always has a posted entry; remaining cover never goes negative; a grant never exposes more than its areas. Isolation and contract tests; 100% coverage (R17). | Pass |
 | X. Security and privacy | Policy numbers and nominee identifiers: field encryption, blind index, last 4 only, re-auth reveal, audit (R2). No passwords or OTPs. Alerts on third-party channels carry no policy number or amounts by default (R14). Grants audited with identity. Threat assessment below. | Pass |
-| XI. Multi-tenancy ready | `tenant_id` and RLS on every table. Outside grantees are guest members inside the tenant, not cross-tenant (R15, Q2). Settings per tenant. | Pass, subject to Q2 |
+| XI. Multi-tenancy ready | `tenant_id` and RLS on every table. Outside grantees are guest members inside the tenant, not cross-tenant (R15, Q2). Settings per tenant. | Pass |
 | XII. UI and brand consistency | Composed from the design-system inventory. New components each with a written reason: `CoverageBar` (cover against target, text plus icon, never colour alone) and `WaitingPeriodTimeline` (see R16). `PolicyCard`, `PremiumStatus`, `ClaimTimeline` and `GrantEditor` are feature compositions of inventory components. Reuses `MaskedNumber`, `ShareEditor` and `FactStatusBadge` from F02/F01. | Pass |
 | Money & Ledger Rules | `NUMERIC(19,4)` amounts; `NUMERIC(9,6)` percentages; rounding at named boundaries (target computation, nominee share display) with `ROUND_HALF_UP`; postings through F01 templates. | Pass |
 | Technology stack | Mandated stack only; no new dependency. | Pass |
 
-**Gate result**: Pass. No violations; Complexity Tracking is empty. Principle XI passes only on the
-assumption in Q2.
+**Gate result**: Pass. No violations; Complexity Tracking is empty. Principle XI passes with the
+accepted Q2 decision (guest membership inside the tenant).
 
 ### Threat assessment (Principle X)
 
@@ -244,7 +244,7 @@ because the list is illustrative.
 - **quickstart.md**: covers lapse alerts, no false "paid", accounting treatment, claim receivable,
   coverage arithmetic, access and isolation, and the coverage gate.
 
-Result: **Pass**, with the Q2 caveat and no new deviations.
+Result: **Pass**, with no new deviations.
 
 ## Complexity Tracking
 
