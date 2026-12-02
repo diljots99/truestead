@@ -5,7 +5,7 @@
 Each decision follows the format Decision / Rationale / Alternatives considered. F01's decisions
 (`specs/001-ledger-core/research.md`, R1–R17) and F02's still apply. Versions, tooling, tenancy, audit,
 idempotency, documents, fact status, dates and the frontend stack are not repeated here. Open questions
-(Q1–Q13) are in [plan.md](plan.md).
+(Q1–Q14, all resolved by the owner's decision of 2 Dec 2026 to accept the plan defaults) are in [plan.md](plan.md).
 
 ## R1. Module placement and source interfaces
 
@@ -14,7 +14,7 @@ idempotency, documents, fact status, dates and the frontend stack are not repeat
   adapters in `forecast.infrastructure.adapters`. Nothing else imports `forecast` except F07, F08, F12
   and F13, through `forecast.application.public`.
 
-  **Interface requests** (names are proposals; see Q1). Each returns plain DTOs with `Decimal` money:
+  **Interface requests** (agreed by the owner's decision on Q1, 2 Dec 2026; each source feature's plan adopts them, tasks T131–T132). Each returns plain DTOs with `Decimal` money:
 
   | Source | Function requested | Used for |
   |---|---|---|

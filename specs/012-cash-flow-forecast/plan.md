@@ -69,7 +69,7 @@ F01 and F02.
   `statistics.median` on `Decimal` values.
 - Frontend: Next.js 16, React 19, openapi-typescript and openapi-fetch, React Hook Form with Zod,
   decimal.js (display only), and the Truestead design system. Chart rendering library: to be chosen with
-  F07's plan (open question Q9); this plan only specifies the component and its states.
+  F07's plan (decision Q9); this plan only specifies the component and its states.
 
 **Storage**: PostgreSQL 17, `NUMERIC` money, row-level security on every tenant table. Run snapshots and
 assumptions are `jsonb`. No new extension.
@@ -105,34 +105,37 @@ A replay harness drives the engine over seeded history (SC-002, SC-003).
 
 **Dependencies on other plans**: F11 is built after F01, F02, F04, F19, F05, F10, F06 and F07 (build
 order in the feature catalogue). Each of those must expose the read functions listed in
-[research.md](research.md) R1 ("Interface requests"). These functions are requested here, not yet
-agreed by those plans; see open questions Q1 and Q2. Until a source module exists, its adapter returns
+[research.md](research.md) R1 ("Interface requests"). The owner accepted these functions as the interface
+(Q1, Q2), but those plans have not adopted them yet, so the other features' plans must adopt them (tasks
+T131–T132). Until a source module exists, its adapter returns
 nothing and the assumptions list says "not yet tracked", never zero.
 
-## Open questions
+## Decisions on scope questions
 
-These are recorded, not guessed. Each has a provisional default so planning and tasks can proceed. The
-owner should confirm or change them (`/speckit-clarify` or direct answer) before `/speckit-implement`.
+These questions came up in planning. **Owner decision 2 Dec 2026: accept the plan default for every
+question, Q1–Q14.** Each default below is therefore the decision, not a provisional choice. Nothing
+in this table is still waiting for the owner.
 
-| # | Question | Provisional default in this plan |
-|---|---|---|
-| Q1 | **Source interfaces.** F05, F06, F10, F19, F04 and F07 plans must each expose the functions in research R1 (names and DTOs are proposals). | Proposed as written; reconcile when those plans are finalised. Forecast uses adapters behind ports in `forecast.application.ports`, so a rename touches one file |
-| Q2 | **Recurring-income detection.** The spec says salary is "proposed from at least 3 recurring credits". F04 owns recurring detection (spec F04). Does F04 expose income candidates? | Forecast consumes F04's `recurring_candidates(kind="income")`. It builds no detector of its own (DRY). Until F04 confirms the function, US4 is built against a fake in the port fakes (tasks T012, T076) |
-| Q3 | **Outlier rule.** The spec says "outliers above 3 times the category median" without saying of what: single transaction, or monthly total. | A single transaction larger than 3 times the category's *median monthly total*, over the same 6 months. Listed for the owner, who can include any (R5) |
-| Q4 | **Late and overdue conventions.** Where do overdue unpaid obligations and late (not yet received) income sit in the projection? | Overdue obligation: projected tomorrow. Late income: projected tomorrow, with a sensitivity view where it arrives 7 days after its expected date. See R4 |
-| Q5 | **Working-day calendar** for "latest date to move money, allowing one working day" (FR-010a). No holiday dataset exists. | Sundays and 2nd and 4th Saturdays are non-working; national and bank holidays are a later shared reference dataset. The suggestion text says "assuming no bank holiday" |
-| Q6 | **Low-range breaches and months 7–12.** Should a breach only on the *low* line, or a breach after month 6, raise a flag? | No. Flags use the expected line, inside the daily horizon (6 months). Months 7–12 show their lowest projected balance and a "may go below zero" note, no alert |
-| Q7 | **Staleness for cash and wallets** (FR-009 says "reconciled statement covering the last 35 days"; cash has no statement). | Cash and wallets are stale when their latest F02 cash count is older than 35 days; no count at all counts as stale |
-| Q8 | **Savings definition.** Year-end savings (FR-015) and the six-month position (FR-016) need "savings". | Accrual basis, same as F07's "How much am I saving": income minus expenses, card spending counted when made, loan principal, SIPs and transfers excluded. Confirm F07 uses the same (R9) |
-| Q9 | **Chart component.** F07 also needs a line chart. Who owns the shared one? | F11 specifies `ProjectionChart` (R17). If F07's plan adds a general chart, `ProjectionChart` becomes a thin variant of it |
-| Q10 | **Interest income** (savings-account interest, dividends, SGB interest). The overview lists "interest" as expected income. | Deposit maturities and RD/FD interest come from F02 and F06 schedules when they exist. Savings-account interest and dividends are irregular and not assumed (spec: irregular income is not assumed) unless the owner adds a planned item |
-| Q11 | **Variable bills.** "Estimate from recent occurrences" (US1 scenario 5): how many? | Median of the last 3 occurrences, range from their min and max; F10 supplies the occurrences |
-| Q12 | **Checkpoint cadence and "large miss".** Back-test needs a cadence and a miss threshold. | Weekly checkpoint (Monday). A "large miss" is an actual outside the projected range |
-| Q13 | **Member visibility.** Household members see only accounts F01/F02 make visible to them. Do their totals then exclude hidden accounts? | Yes: totals cover visible accounts only and say "excludes accounts you can't see". Flags and alerts on hidden accounts go to the account's holders and the owner only |
-| Q14 | **Accuracy statistics.** The spec's example says "within ±₹12,000 of the actual 80% of the time" (a percentile of error); FR-021 asks for typical error and share of actuals within the range. | Typical error is the median absolute error, plus the share within range (R11). A percentile band such as the 80th percentile of absolute error is not built until the owner confirms it is wanted |
+| # | Question | Decision (the plan default) | Status |
+|---|---|---|---|
+| Q1 | **Source interfaces.** F05, F06, F10, F19, F04 and F07 plans must each expose the functions in research R1 (names and DTOs are proposals). | Proposed as written; reconcile when those plans are finalised. Forecast uses adapters behind ports in `forecast.application.ports`, so a rename touches one file | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q2 | **Recurring-income detection.** The spec says salary is "proposed from at least 3 recurring credits". F04 owns recurring detection (spec F04). Does F04 expose income candidates? | Forecast consumes F04's `recurring_candidates(kind="income")`. It builds no detector of its own (DRY). Until F04 confirms the function, US4 is built against a fake in the port fakes (tasks T012, T076) | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q3 | **Outlier rule.** The spec says "outliers above 3 times the category median" without saying of what: single transaction, or monthly total. | A single transaction larger than 3 times the category's *median monthly total*, over the same 6 months. Listed for the owner, who can include any (R5) | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q4 | **Late and overdue conventions.** Where do overdue unpaid obligations and late (not yet received) income sit in the projection? | Overdue obligation: projected tomorrow. Late income: projected tomorrow, with a sensitivity view where it arrives 7 days after its expected date. See R4 | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q5 | **Working-day calendar** for "latest date to move money, allowing one working day" (FR-010a). No holiday dataset exists. | Sundays and 2nd and 4th Saturdays are non-working; national and bank holidays are a later shared reference dataset. The suggestion text says "assuming no bank holiday" | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q6 | **Low-range breaches and months 7–12.** Should a breach only on the *low* line, or a breach after month 6, raise a flag? | No. Flags use the expected line, inside the daily horizon (6 months). Months 7–12 show their lowest projected balance and a "may go below zero" note, no alert | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q7 | **Staleness for cash and wallets** (FR-009 says "reconciled statement covering the last 35 days"; cash has no statement). | Cash and wallets are stale when their latest F02 cash count is older than 35 days; no count at all counts as stale | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q8 | **Savings definition.** Year-end savings (FR-015) and the six-month position (FR-016) need "savings". | Accrual basis, same as F07's "How much am I saving": income minus expenses, card spending counted when made, loan principal, SIPs and transfers excluded. Confirm F07 uses the same (R9) | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q9 | **Chart component.** F07 also needs a line chart. Who owns the shared one? | F11 specifies `ProjectionChart` (R17). If F07's plan adds a general chart, `ProjectionChart` becomes a thin variant of it | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q10 | **Interest income** (savings-account interest, dividends, SGB interest). The overview lists "interest" as expected income. | Deposit maturities and RD/FD interest come from F02 and F06 schedules when they exist. Savings-account interest and dividends are irregular and not assumed (spec: irregular income is not assumed) unless the owner adds a planned item | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q11 | **Variable bills.** "Estimate from recent occurrences" (US1 scenario 5): how many? | Median of the last 3 occurrences, range from their min and max; F10 supplies the occurrences | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q12 | **Checkpoint cadence and "large miss".** Back-test needs a cadence and a miss threshold. | Weekly checkpoint (Monday). A "large miss" is an actual outside the projected range | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q13 | **Member visibility.** Household members see only accounts F01/F02 make visible to them. Do their totals then exclude hidden accounts? | Yes: totals cover visible accounts only and say "excludes accounts you can't see". Flags and alerts on hidden accounts go to the account's holders and the owner only | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q14 | **Accuracy statistics.** The spec's example says "within ±₹12,000 of the actual 80% of the time" (a percentile of error); FR-021 asks for typical error and share of actuals within the range. | Typical error is the median absolute error, plus the share within range (R11). A percentile band such as the 80th percentile of absolute error is not built until the owner confirms it is wanted | Resolved. Owner decision 2 Dec 2026: accept plan default. |
 
-No `NEEDS CLARIFICATION` remains in Technical Context; the open questions above are scope decisions
-for the owner, each with a safe default.
+No `NEEDS CLARIFICATION` remains in Technical Context, and no scope question is open. What remains is
+cross-feature follow-through, recorded as tasks T131–T133: the other features' plans adopt the interfaces
+that Q1, Q2, Q8 and Q9 settle.
 
 ## Constitution Check
 
