@@ -36,6 +36,7 @@ The conventions are the same as F01 ([../001-ledger-core/data-model.md](../001-l
 | stale_days | int | 7–120, default 35 |
 | late_income_sensitivity_days | int | 1–30, default 7 |
 | alert_horizon_days | int | 1–60, default 30 |
+| realert_shortfall_growth | NUMERIC(19,4) | `> 0`, default 1000.0000 (INR); a flag re-alerts when its shortfall grows by more than this |
 | disposable_income_view | enum `actual_month`, `monthly_equivalent` | default `monthly_equivalent` |
 
 **Audit**: change (before and after).
@@ -185,7 +186,7 @@ source_ref, as_of }`. Every input that affected a figure is an entry (FR-007).
 | item_date | date | |
 | account_id | UUID | |
 | direction | enum `in`, `out` | |
-| amount, low_amount, high_amount | NUMERIC(19,4) | `low ≤ amount ≤ high` for inflows and outflows alike (the engine maps worst case onto the balance low line) |
+| amount, low_amount, high_amount | NUMERIC(19,4) | `low_amount ≤ amount ≤ high_amount` always describes the item's own amount range, for inflows and outflows alike. The engine, not this table, decides which end is the cautious one for the balance low line (an outflow's high amount lowers the balance; research.md R6) |
 | currency | char(3) | the account's currency |
 | exactness | enum `exact`, `estimated` | |
 | status | enum `expected`, `late`, `overdue` | late for income, overdue for obligations |
@@ -203,7 +204,7 @@ per account per day, with the category breakdown in the run's `spending_estimate
 | Field | Type | Rules |
 |---|---|---|
 | run_id | UUID | |
-| account_id | UUID null | null = household total on the requested basis is **not stored**; total rows use `scope_kind` below |
+| account_id | UUID null | set for `series = account`; null for the two household total series (`total_responsibility`, `total_legal`) |
 | series | enum `account`, `total_responsibility`, `total_legal` | |
 | day | date | one row per day for 6 months; the last day of each month for months 7–12 (`granularity = month_end`) |
 | granularity | enum `day`, `month_end` | |
@@ -252,7 +253,7 @@ Unique on (`account_id`, `kind`, `first_breach_date`) where `state = 'open'`.
 
 ```text
 (no flag) ──run finds a breach run──▶ open ──alert (first breach ≤ 30 days)──▶ open (alerted)
-open ──later run still breaches──▶ open (fields updated; re-alert if shortfall grew > ₹1,000 or date moved earlier)
+open ──later run still breaches──▶ open (fields updated; re-alert if shortfall grew by more than `realert_shortfall_growth` or the date moved earlier)
 open ──projection no longer breaches (for example a transfer recorded)──▶ cleared (alert cleared)
 ```
 

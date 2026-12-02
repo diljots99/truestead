@@ -841,4 +841,5 @@ components:
         stale_days: { type: integer, minimum: 7, maximum: 120 }
         late_income_sensitivity_days: { type: integer, minimum: 1, maximum: 30 }
         alert_horizon_days: { type: integer, minimum: 1, maximum: 60 }
+        realert_shortfall_growth: { type: string, description: 'decimal INR, greater than 0; default 1000.0000' }
         disposable_income_view: { type: string, enum: [actual_month, monthly_equivalent] }

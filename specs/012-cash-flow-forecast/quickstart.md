@@ -152,4 +152,4 @@ cd frontend; pnpm test; pnpm e2e --grep forecast
 - Every output in scenarios 1–8 matches its expected result on the anonymised fixture.
 - The pre-ship UI checklist in `DESIGN_RULES.md` is complete, including axe with zero violations in light
   and dark mode, and the chart table view.
-- Open questions Q1–Q13 in [plan.md](plan.md) are answered or their defaults accepted.
+- Open questions Q1–Q14 in [plan.md](plan.md) are answered or their defaults accepted.

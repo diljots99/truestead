@@ -374,7 +374,9 @@ the accuracy measure equals the computed differences between projected and actua
 - **FR-022**: The forecast MUST refresh whenever relevant facts change (new postings, obligations,
   matches) and show when it was last computed.
 - **FR-023**: Forecasting MUST NOT initiate any payment or transfer, and MUST NOT change any recorded
-  fact.
+  fact (journal entries, balances, statements, schedules). The only records it may create outside its
+  own plans are those the owner explicitly confirms, for example turning a proposed salary into a
+  recurring item (Principle VI).
 - **FR-024**: Forecasts and scenarios MUST be visible only to the owning household and isolated from
   every other household; forecast data MUST NOT be sent to external services.
 

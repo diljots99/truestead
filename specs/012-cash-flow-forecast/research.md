@@ -24,6 +24,7 @@ idempotency, documents, fact status, dates and the frontend stack are not repeat
   | F05 loans | `emi_schedule(from, to)`: date, paying account, amount, principal part, interest part; `outstanding_projection(on)` | EMIs, six-month loan outstanding |
   | F19 cards | `bills_due(from, to)` (billed total due, due date, usual paying account), `unbilled_estimate(card, to_statement_date)`, `card_emi_schedule(from, to)` | card bills, card EMIs |
   | F10 obligations | `expected_obligations(from, to)`: date, amount or `None`, recent amounts, paying account, commitment class, paid state, overdue; `raise_low_balance_alert(...)`, `clear_low_balance_alert(ref)` | bills, subscriptions, premiums, alerts |
+  | Change events | `LoanScheduleChanged`, `ObligationChanged`, `CardBillChanged`, `InvestmentScheduleChanged`, each published by its own module in the same way as F02's `EntriesPosted` (FR-022) | refresh triggers (R12) |
   | F06 investments | `sip_schedule(from, to)`, `maturities(from, to)` | SIPs, SGB interest and maturities |
   | F07 net worth | `net_worth(as_of, basis)`, `savings_between(start, end, basis)` | six-month position, year-end savings (actual part) |
 
@@ -103,8 +104,11 @@ idempotency, documents, fact status, dates and the frontend stack are not repeat
   - **Exclusions**: transfers, loan EMIs, card-bill payments, SIPs and anything matched to an obligation
     that is projected separately are excluded by F04's history query.
   - **Typical amount**: per-category median of the monthly totals (`statistics.median` on `Decimal`),
-    after removing outliers. **Low and high** for the category are the minimum and maximum of the
-    monthly totals after outlier removal.
+    after removing outliers. With an even number of months the median is the mean of the middle two,
+    rounded `ROUND_HALF_UP` at currency scale: the one rounding boundary of the estimate (Money &
+    Ledger Rules). **Low and high** for the category are the minimum and maximum of the monthly totals
+    after outlier removal. Daily and per-account allocation uses the largest-remainder allocator, which
+    does not round.
   - **Outliers (Q3)**: a single transaction larger than 3 times the category's median monthly total is
     removed from that month and listed. The owner can include any listed outlier
     (`outlier_decision`); the estimate is recomputed.
@@ -193,7 +197,7 @@ idempotency, documents, fact status, dates and the frontend stack are not repeat
     opens a new one, or marks it **cleared** when the projection no longer breaches (for example after a
     transfer is recorded). Flags clear automatically (FR-011).
   - **Alerts**: a flag whose first breach date is within 30 days raises one low-balance alert through
-    F10, once per flag (and again only if its shortfall grows by more than ₹1,000 or the date moves
+    F10, once per flag (and again only if its shortfall grows by more than the `realert_shortfall_growth` setting (default ₹1,000) or the date moves
     earlier). Clearing calls F10 to clear the alert.
 - **Rationale**: matches FR-010 to FR-012. Using the donor's low line is the conservative reading of
   "stays at or above zero and its minimum for the rest of the horizon".

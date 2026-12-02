@@ -117,7 +117,7 @@ owner should confirm or change them (`/speckit-clarify` or direct answer) before
 | # | Question | Provisional default in this plan |
 |---|---|---|
 | Q1 | **Source interfaces.** F05, F06, F10, F19, F04 and F07 plans must each expose the functions in research R1 (names and DTOs are proposals). | Proposed as written; reconcile when those plans are finalised. Forecast uses adapters behind ports in `forecast.application.ports`, so a rename touches one file |
-| Q2 | **Recurring-income detection.** The spec says salary is "proposed from at least 3 recurring credits". F04 owns recurring detection (spec F04). Does F04 expose income candidates? | Forecast consumes F04's `recurring_candidates(kind="income")`. It builds no detector of its own (DRY) |
+| Q2 | **Recurring-income detection.** The spec says salary is "proposed from at least 3 recurring credits". F04 owns recurring detection (spec F04). Does F04 expose income candidates? | Forecast consumes F04's `recurring_candidates(kind="income")`. It builds no detector of its own (DRY). Until F04 confirms the function, US4 is built against a fake in the port fakes (tasks T012, T076) |
 | Q3 | **Outlier rule.** The spec says "outliers above 3 times the category median" without saying of what: single transaction, or monthly total. | A single transaction larger than 3 times the category's *median monthly total*, over the same 6 months. Listed for the owner, who can include any (R5) |
 | Q4 | **Late and overdue conventions.** Where do overdue unpaid obligations and late (not yet received) income sit in the projection? | Overdue obligation: projected tomorrow. Late income: projected tomorrow, with a sensitivity view where it arrives 7 days after its expected date. See R4 |
 | Q5 | **Working-day calendar** for "latest date to move money, allowing one working day" (FR-010a). No holiday dataset exists. | Sundays and 2nd and 4th Saturdays are non-working; national and bank holidays are a later shared reference dataset. The suggestion text says "assuming no bank holiday" |
@@ -129,6 +129,7 @@ owner should confirm or change them (`/speckit-clarify` or direct answer) before
 | Q11 | **Variable bills.** "Estimate from recent occurrences" (US1 scenario 5): how many? | Median of the last 3 occurrences, range from their min and max; F10 supplies the occurrences |
 | Q12 | **Checkpoint cadence and "large miss".** Back-test needs a cadence and a miss threshold. | Weekly checkpoint (Monday). A "large miss" is an actual outside the projected range |
 | Q13 | **Member visibility.** Household members see only accounts F01/F02 make visible to them. Do their totals then exclude hidden accounts? | Yes: totals cover visible accounts only and say "excludes accounts you can't see". Flags and alerts on hidden accounts go to the account's holders and the owner only |
+| Q14 | **Accuracy statistics.** The spec's example says "within ±₹12,000 of the actual 80% of the time" (a percentile of error); FR-021 asks for typical error and share of actuals within the range. | Typical error is the median absolute error, plus the share within range (R11). A percentile band such as the 80th percentile of absolute error is not built until the owner confirms it is wanted |
 
 No `NEEDS CLARIFICATION` remains in Technical Context; the open questions above are scope decisions
 for the owner, each with a safe default.
@@ -226,6 +227,7 @@ backend/tests/
 ├── integration/forecast/            # PostgreSQL: RLS, constraints, retention, tasks
 ├── contract/                        # schemathesis against contracts/openapi.yaml
 ├── isolation/                       # cross-tenant and cross-member access for every endpoint
+├── performance/                     # engine, overview, scenario and refresh timings (SC-005, SC-008)
 └── acceptance/forecast/             # replay: SC-001..SC-004, planted 03-Oct-2026 style shortfall
 
 frontend/src/
