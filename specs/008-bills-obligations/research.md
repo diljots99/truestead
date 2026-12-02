@@ -161,14 +161,14 @@ are cross-referenced here; nothing below guesses at them.
 ## R10. Content minimisation
 
 - **Decision**: Messages are built only from a registry of `MessageTemplate` objects whose placeholders
-  are an allow-list: `count`, `due_date`, `payee_label`, `status_label`, `amount` (only when the channel
+  are an allow-list: `count`, `due_date`, `status_label`, `payee_label` and `amount` (both only when the channel
   has `include_amounts`), `deep_link`. There is no placeholder for account, card or PAN data, so a
   template cannot include them. Third-party channels (email, Telegram, WhatsApp, SMS) get the
   minimised renderer; in-app and web push to the member's own browser also use it (web push passes
   through the browser vendor's push service). A test iterates every template with worst-case data and
   asserts no 9+ digit run, no PAN pattern and no amount unless opted in (SC-006); another test samples
   stored `DeliveryAttempt.rendered_preview` values.
-- **Payee names**: see OQ-3. Until answered the default renders the payee label.
+- **Payee names**: see OQ-3. Until the owner answers, the conservative default applies: `payee_label` is allowed in a message only when the channel has `include_amounts` on, so by default a third-party message says how many bills are due and when, with a link into the app.
 - **Alternatives**: free-text templates with redaction after the fact (rejected: negative check instead of
   structural guarantee).
 
@@ -177,7 +177,7 @@ are cross-referenced here; nothing below guesses at them.
 - **Decision**: One `Alert` fans out to one `DeliveryAttempt` chain per enabled, verified, alert-type-
   subscribed channel; each chain is its own Celery task so a failing provider cannot delay another
   (FR-022, SC-005). Retry schedule on transient failure: 1, 5, 15, 45, 90, 180 minutes after the first
-  attempt (cumulative ≈ 5 h 56 min, within the 6-hour cap); permanent errors (bot blocked, invalid
+  attempt (cumulative 336 minutes = 5 h 36 min, within the 6-hour cap); permanent errors (bot blocked, invalid
   address) fail at once. Each attempt writes a row; `status` ∈ `queued`, `sent`, `delivered` (where the
   provider reports it), `failed`, `skipped_preference`, `skipped_unverified`, `cancelled`, `deferred_cap`.
   Before every retry the chain re-checks that the items are still unpaid and that the channel is still
@@ -205,7 +205,7 @@ are cross-referenced here; nothing below guesses at them.
 - **Unknown amounts**: autopay occurrences with an unknown amount use the mandate maximum if set, else the
   estimate, else are listed as "amount not known" and excluded from the sum (never counted as zero).
 - **Dedupe**: one alert per (occurrence, day); suppressed if the occurrence is already matched.
-- **Open points**: which ledger balance counts (OQ-4) and who is told (OQ-5).
+- **Resolved**: the latest ledger balance counts (spec FR-026). **Open**: who is told (OQ-5).
 
 ## R13. Subscriptions
 

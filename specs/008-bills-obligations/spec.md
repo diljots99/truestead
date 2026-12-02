@@ -22,6 +22,10 @@ F09 Document vault (bill documents, expiry dates), F04 Categorisation (recurring
 F19 Credit cards (card bills), F05 Loans (EMIs). **Feeds**: F11 forecast; reminders for F15, F16 and
 F22 when those are built.
 
+**Feature-number mapping used by the plan** (from the spec directory names): F01 = 001 ledger,
+F02 = 002 accounts, F09 vault = 003, F03 mailbox and readers = 004 ingestion, F04 categorisation = 005,
+F19 cards = 006, F05 loans = 007.
+
 ## Overview
 
 Every bill or commitment the household has — EMIs, card dues, utilities, society and maintenance

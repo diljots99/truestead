@@ -347,6 +347,21 @@ paths:
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Subscription' } } } }
 
+  /settings/obligations:
+    get:
+      tags: [Obligations]
+      summary: Household obligation settings (owner only)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ObligationSettings' } } } }
+    patch:
+      tags: [Obligations]
+      summary: Choose automatic matching for fixed single-candidate payments, or proposals only
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ObligationSettings' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ObligationSettings' } } } }
+
   /reminder-rules:
     get:
       tags: [Reminder rules]
@@ -543,9 +558,15 @@ components:
         linked: { type: [object, 'null'], properties: { type: { type: string }, id: { type: string, format: uuid } } }
         property_label: { type: [string, 'null'] }
         notify_owner_when_overdue: { type: boolean }
+        watched_sender: { type: [string, 'null'] }
         state: { type: string, enum: [active, ended, archived] }
         terms: { type: array, items: { $ref: '#/components/schemas/Terms' } }
         has_subscription: { type: boolean }
+    ObligationSettings:
+      type: object
+      required: [auto_match_mode]
+      properties:
+        auto_match_mode: { type: string, enum: [auto_fixed_single, proposals_only] }
     ObligationCreate:
       type: object
       required: [kind, payee_label, terms]
@@ -558,6 +579,8 @@ components:
         property_label: { type: string }
         notify_owner_when_overdue: { type: boolean, default: true }
         confirm_duplicate: { type: boolean, default: false }
+        watched_sender: { type: string, description: 'sender address whose bill emails are read for this obligation' }
+        consumer_number: { type: string, writeOnly: true, description: 'stored as a blind index for routing bills; never returned' }
         terms: { $ref: '#/components/schemas/Terms' }
     ObligationUpdate:
       type: object
@@ -566,6 +589,8 @@ components:
         category_id: { type: string, format: uuid }
         property_label: { type: string }
         notify_owner_when_overdue: { type: boolean }
+        watched_sender: { type: string }
+        consumer_number: { type: string, writeOnly: true }
         new_terms: { $ref: '#/components/schemas/Terms' }
     ObligationPage:
       type: object

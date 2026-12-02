@@ -70,7 +70,7 @@ schemathesis, import-linter; Vitest with Testing Library and Playwright with axe
 **Scale/Scope**: One household, about 60 active obligations, 12-month occurrence horizon (about 700 rows),
 up to 5 members, a few hundred deliveries a month.
 
-**Unknowns**: No item is left as NEEDS CLARIFICATION that blocks design. Ten questions that need the
+**Unknowns**: No item is left as NEEDS CLARIFICATION that blocks design. Fourteen questions, of which several are resolved or have a conservative default, that need the
 owner's answer are recorded under **Open questions** below, each with the default the design assumes.
 
 ## Constitution Check
@@ -167,10 +167,10 @@ Django.
 
 | # | Question | Assumed default in this design | Affects |
 |---|---|---|---|
-| OQ-1 | The spec's feature numbers (F03 mailbox, F04 categorisation, F05 loans, F09 vault, F19 cards, F22 property/assistant) do not match the spec directories (003 vault, 004 ingestion, 005 categorisation, 006 cards, 007 loans). Which are the dependencies? | Ports are named by capability, not number: vault 003, ingestion/readers 004, categorisation 005, cards 006, loans 007. Confirm before tasks. | R3, R6 |
+| OQ-1 | Resolved from directory names and recorded in spec Assumptions: vault 003, ingestion and readers 004, categorisation 005, cards 006, loans 007. Owner to confirm the catalogue numbers still map this way. | Ports are named by capability. | R3, R6 |
 | OQ-2 | When exactly one clear candidate payment exists, should the match be made automatically or only proposed? Spec says "proposes or makes". | Auto-match only for a fixed-amount obligation with one candidate; everything else is a proposal. A household setting can switch to proposals only. | R5, SC-002 |
-| OQ-3 | May third-party messages name the payee ("Jio bill due 15 Dec")? FR-019 forbids numbers, PAN and amounts, not names. | Payee label included; no amounts or numbers. If the owner prefers, names become part of the amount opt-in. | R10 |
-| OQ-4 | Which balance does the low-balance check use: ledger balance (includes entries not yet on a statement) or last reconciled statement balance? | Latest ledger balance with its as-of date (spec FR-026), stale if newest entry or statement is over 7 days old. | R12 |
+| OQ-3 | May third-party messages name the payee? FR-019 forbids numbers, PAN and amounts, not names, but Principle X asks for minimal content by default. | Names omitted by default; shown only when the channel's amount opt-in is on. Owner may widen this. | R10 |
+| OQ-4 | Resolved by spec FR-026: the latest ledger balance with its as-of date; stale if over 7 days old. | No decision needed. | R12 |
 | OQ-5 | Who receives a low-balance warning: the paying account's holders, the responsible member, or the owner? | Responsible member, plus the owner. | R12, FR-018 |
 | OQ-6 | On a detected price change, does the subscription price update automatically (US8 AS4 says it updates) or only after the owner confirms? | Alert is raised and the price version is appended automatically from the matched charge, marked source `detected_charge`; owner can correct. | R13 |
 | OQ-7 | A responsible person with no login (a household "person" without a membership): where do their reminders go? | They get none; the owner is told once that the obligation has no reachable responsible member and is alerted on overdue. | R15 |

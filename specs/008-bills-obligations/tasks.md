@@ -56,10 +56,10 @@ always-on in-app channel, which is built in Phase 2, so US4 does not wait for US
 - [ ] T002 [P] Add import-linter contracts in `backend/.importlinter`: notifications imports only common, audit.application, identity.application; obligations imports only ledger, accounts, documents, notifications, identity, audit `.application`; domain never imports Django (plan Structure Decision)
 - [ ] T003 [P] Add dependencies `pywebpush` and `httpx` to `backend/pyproject.toml` and lockfile (research R21)
 - [ ] T004 [P] Add env variable names only to `.env.example`: `TELEGRAM_BOT_TOKEN`, `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_FROM` and add MailHog to `docker-compose.yml`
-- [ ] T005 [P] Create anonymised bill fixtures (electricity email + PDF, a failing-total bill, an unreadable bill) in `tests/fixtures/anonymised/bills/` with a README stating they are synthetic
+- [ ] T005 [P] Create anonymised bill fixtures (at least two billers, for example electricity and broadband: email + PDF, a failing-total bill, an unreadable bill) in `tests/fixtures/anonymised/bills/` with a README stating they are synthetic
 - [ ] T006 [P] Add Celery beat schedule entries (5-minute reminder tick, daily occurrence generation, daily autopay check, daily subscription check, nightly retention purge) in `backend/config/celery.py`
 - [ ] T007 [P] Configure frontend route folders and add routes to the navigation in `frontend/src/app/` and `frontend/src/components/nav/` using existing Sidebar components
-- [ ] T008 Run `pnpm generate:api` against `specs/008-bills-obligations/contracts/openapi.yaml` and commit nothing generated (client dir is excluded from coverage)
+- [ ] T008 Run `pnpm generate:api` against `specs/008-bills-obligations/contracts/openapi.yaml`; the generated client directory is gitignored and excluded from coverage
 
 ---
 
@@ -78,7 +78,7 @@ always-on in-app channel, which is built in Phase 2, so US4 does not wait for US
 ### Implementation
 
 - [ ] T014 [P] Domain `schedule.py`: due-date generation with anchor-day clamping in `backend/pfm/obligations/domain/schedule.py` (`data-model.md ObligationTerms.schedule_kind`, `ObligationTerms.interval_n`, `ObligationTerms.anchor_date`)
-- [ ] T015 Models and migration for Obligation, ObligationTerms, Occurrence, OccurrenceEvent with tenant_id, RLS, append-only triggers in `backend/pfm/obligations/infrastructure/models.py` (`data-model.md Obligation.kind`, `Obligation.source`, `Obligation.owner_module`, `Obligation.state`, `ObligationTerms.amount`, `ObligationTerms.payment_method`, `ObligationTerms.reminder_offsets`, `Occurrence.due_date`, `Occurrence.amount_basis`, `Occurrence.state`, `Occurrence.waive_reason`)
+- [ ] T015 Models and migration for Obligation, ObligationTerms, Occurrence, OccurrenceEvent, ObligationMatch and MatchEvent (with the unique-allocation trigger) with tenant_id, RLS, append-only triggers in `backend/pfm/obligations/infrastructure/models.py` (`data-model.md Obligation.kind`, `Obligation.source`, `Obligation.owner_module`, `Obligation.state`, `ObligationTerms.amount`, `ObligationTerms.payment_method`, `ObligationTerms.reminder_offsets`, `Occurrence.due_date`, `Occurrence.amount_basis`, `Occurrence.state`, `Occurrence.waive_reason`) Also cites `data-model.md Obligation.payee_label`, `data-model.md ObligationTerms.amount_is_fixed`, `data-model.md ObligationTerms.responsible_person_id`, `data-model.md ObligationTerms.paying_account_id`, `data-model.md Occurrence.amount_after_due`, `data-model.md Occurrence.terms_id`, `data-model.md ObligationMatch.amount`, `data-model.md ObligationMatch.how`, `data-model.md ObligationMatch.state`.
 - [ ] T016 [P] Tenant-scoped repositories for obligations and occurrences in `backend/pfm/obligations/infrastructure/repositories.py`
 - [ ] T017 Domain `display_status.py`: computed status from state, active matches, coverage and today (research R4) in `backend/pfm/obligations/domain/display_status.py`, with unit tests in `backend/tests/unit/obligations/test_display_status.py`
 - [ ] T018 [P] Ports in `backend/pfm/obligations/application/ports.py`: `ObligationFeed`, `AccountBalances`, `Clock` and fakes in `backend/tests/fakes/`
@@ -86,7 +86,7 @@ always-on in-app channel, which is built in Phase 2, so US4 does not wait for US
 - [ ] T020 Occurrence generation service and daily task (rolling 12 months, on terms change from the change date, never regenerating past rows) in `backend/pfm/obligations/application/generation.py` and `backend/pfm/obligations/infrastructure/tasks.py`
 - [ ] T021 Notifications models and migration: NotificationChannel, ChannelAlertType, MemberPreferences, Alert, Notification, DeliveryAttempt, ChannelHealth, VerificationChallenge, ProviderUsage with RLS in `backend/pfm/notifications/infrastructure/models.py` (`data-model.md NotificationChannel.channel`, `NotificationChannel.availability`, `NotificationChannel.enabled`, `NotificationChannel.verified`, `NotificationChannel.include_amounts`, `Alert.dedupe_key`, `Alert.state`, `DeliveryAttempt.status`)
 - [ ] T022 Seed the six channel rows per member on membership creation (in-app enabled and verified; email, web push, Telegram off; WhatsApp and SMS `coming_soon`) in `backend/pfm/notifications/application/bootstrap.py` (FR-016, FR-017)
-- [ ] T023 [P] `ChannelProvider` port and `InAppChannel` adapter in `backend/pfm/notifications/application/ports.py` and `backend/pfm/notifications/infrastructure/channels/in_app.py`
+- [ ] T023 [P] `ChannelProvider` port, `InAppChannel` adapter and the base per-channel delivery task (one attempt, `DeliveryAttempt` row, minimised preview, no retry yet) in `backend/pfm/notifications/application/ports.py`, `backend/pfm/notifications/infrastructure/channels/in_app.py` and `backend/pfm/notifications/application/delivery.py` Also cites `data-model.md DeliveryAttempt.attempt_no`.
 - [ ] T024 `publish_alert` application service with dedupe key in `backend/pfm/notifications/application/publish.py` (used by every producer)
 - [ ] T025 Audit vocabulary for obligation, match, coverage, mandate, subscription, channel, preference and connector actions with masked before/after in `backend/pfm/obligations/application/audit_events.py` and `backend/pfm/notifications/application/audit_events.py` (research R16, FR-030)
 - [ ] T026 [P] Frontend shared pieces: occurrence row, status badge with text and icon, "Amount not yet known" display using existing Money and Badge components in `frontend/src/components/obligations/`
@@ -143,18 +143,18 @@ always-on in-app channel, which is built in Phase 2, so US4 does not wait for US
 
 ### Implementation
 
-- [ ] T048 [P] [US2] Models and migration: Bill, BillComponent, AdvanceCoverage, AdvanceCoverageItem, DuplicateCandidate, PendingChange in `backend/pfm/obligations/infrastructure/models.py` (`data-model.md Bill.consumer_number_enc`, `Bill.consumer_number_index`, `Bill.amount_due`, `Bill.status`, `Bill.extras`, `AdvanceCoverage.periods_covered`, `AdvanceCoverage.effective_per_period`, `AdvanceCoverageItem.allocated_amount`, `PendingChange.state`)
+- [ ] T048 [P] [US2] Models and migration: Bill, BillComponent, AdvanceCoverage, AdvanceCoverageItem, DuplicateCandidate, PendingChange in `backend/pfm/obligations/infrastructure/models.py` (`data-model.md Bill.consumer_number_enc`, `Bill.consumer_number_index`, `Bill.amount_due`, `Bill.status`, `Bill.extras`, `AdvanceCoverage.periods_covered`, `AdvanceCoverage.effective_per_period`, `AdvanceCoverageItem.allocated_amount`, `PendingChange.state`) Also cites `data-model.md Bill.origin`, `data-model.md Bill.amount_after_due`, `data-model.md AdvanceCoverage.offer_paid_periods`, `data-model.md AdvanceCoverage.offer_free_periods`, `data-model.md AdvanceCoverageItem.is_free_period`.
 - [ ] T049 [P] [US2] Domain `advance.py`: per-period allocation with ROUND_HALF_UP and remainder on the last period, offer handling, effective cost in `backend/pfm/obligations/domain/advance.py`
 - [ ] T050 [P] [US2] Domain `bill.py`: totals reconciliation and masking in `backend/pfm/obligations/domain/bill.py`
 - [ ] T051 [P] [US2] Domain `duplicates.py` scoring in `backend/pfm/obligations/domain/duplicates.py`
 - [ ] T052 [US2] Obligation services: create, change terms (append version), end, skip, waive, cancel, restore in `backend/pfm/obligations/application/obligations.py` (FR-001, FR-003, FR-004, FR-013)
 - [ ] T053 [US2] Record received bill service (manual): sets occurrence `received`, stores bill, optional vault link in `backend/pfm/obligations/application/bills.py` (FR-004, FR-004b)
-- [ ] T054 [US2] `receive_bill(BillRead)` consumer and reader registration, with `BillRead` port stub until F004 exists, in `backend/pfm/obligations/application/bill_reader.py` (FR-004a, research R6)
+- [ ] T054 [US2] `receive_bill(BillRead)` consumer and reader registration, with `BillRead` port stub until 004 exists, in `backend/pfm/obligations/application/bill_reader.py` (FR-004a, research R6)
 - [ ] T055 [US2] Advance coverage service: create, void, reminder exclusion hook in `backend/pfm/obligations/application/coverage.py` (FR-004c)
 - [ ] T056 [US2] Duplicate detection on create and merge/dismiss services (externally owned obligation kept) in `backend/pfm/obligations/application/duplicates.py` (FR-002)
 - [ ] T057 [US2] Auto-creation from document expiry dates via the vault in `backend/pfm/obligations/application/from_documents.py` (FR-002)
 - [ ] T058 [US2] `PendingChange` services (propose, confirm, reject) in `backend/pfm/obligations/application/pending_changes.py` (FR-004d)
-- [ ] T059 [US2] API for obligations, occurrences, bill, advance coverage, duplicates, connector in `backend/pfm/obligations/api/` with Idempotency-Key on creating POSTs
+- [ ] T059 [US2] API for obligations, occurrences, bill, advance coverage, duplicates, connector in `backend/pfm/obligations/api/` with Idempotency-Key on creating POSTs Includes the watched-sender and consumer-reference fields (`data-model.md Obligation.watched_sender`, `data-model.md Obligation.consumer_ref_index`; the consumer number is write-only and stored via the bill blind index).
 - [ ] T060 [P] [US2] Obligation create/edit form and list in `frontend/src/app/obligations/` (plain-language fields, "varies" amount, reminder offsets)
 - [ ] T061 [P] [US2] Occurrence detail page: bill details, record amount, skip, waive, restore in `frontend/src/app/occurrences/[id]/page.tsx`
 - [ ] T062 [P] [US2] Advance payment dialog with offer fields and effective cost preview (preview only; API is authoritative) in `frontend/src/components/obligations/AdvanceDialog.tsx`
@@ -181,13 +181,13 @@ always-on in-app channel, which is built in Phase 2, so US4 does not wait for US
 
 ### Implementation
 
-- [ ] T070 [P] [US3] Models and migration: ObligationMatch, MatchEvent, MatchProposal, PaymentCredit with the allocation trigger in `backend/pfm/obligations/infrastructure/models.py` (`data-model.md ObligationMatch.amount`, `ObligationMatch.state`, `MatchProposal.state`, `PaymentCredit.state`)
-- [ ] T071 [US3] Domain `matcher.py` in `backend/pfm/obligations/domain/matcher.py` (FR-005, FR-006)
-- [ ] T072 [US3] Matching service and Celery task on `EntriesPosted` and on amount received; auto-match only for fixed single-candidate when the household setting allows (OQ-2) in `backend/pfm/obligations/application/matching.py`
+- [ ] T070 [P] [US3] Models and migration: MatchProposal and PaymentCredit in `backend/pfm/obligations/infrastructure/models.py` (`data-model.md MatchProposal.state`, `data-model.md MatchProposal.proposed_amount`, `data-model.md PaymentCredit.state`); ObligationMatch and MatchEvent already exist from T015
+- [ ] T071 [US3] Domain `matcher.py` in `backend/pfm/obligations/domain/matcher.py` (FR-005, FR-006) Uses `data-model.md ObligationTerms.amount_is_fixed` to pick exact vs 1%/₹10 tolerance.
+- [ ] T072 [US3] Matching service and Celery task on `EntriesPosted` and on amount received; auto-match only for fixed single-candidate when the household setting allows (OQ-2) in `backend/pfm/obligations/application/matching.py` Records `data-model.md ObligationMatch.how` (`auto` or `confirmed_proposal`).
 - [ ] T073 [US3] Reversal handler voiding matches and writing events in `backend/pfm/obligations/application/reversal.py` (FR-008)
-- [ ] T074 [US3] Manual match, cash link, un-match, proposal accept/reject, credit assign services in `backend/pfm/obligations/application/match_actions.py`
+- [ ] T074 [US3] Manual match, cash link, un-match, proposal accept/reject, credit assign services in `backend/pfm/obligations/application/match_actions.py` Records `data-model.md ObligationMatch.how` (`manual`, `cash_link`).
 - [ ] T075 [US3] Status sync from owner modules through `ObligationFeed` (EMI, card bill) in `backend/pfm/obligations/application/feed.py` (FR-007)
-- [ ] T076 [US3] Household setting for auto-match vs proposals only in `backend/pfm/obligations/application/settings.py`
+- [ ] T076 [US3] Household setting for auto-match vs proposals only (`data-model.md HouseholdObligationSettings.auto_match_mode`) with `GET/PATCH /settings/obligations` in `backend/pfm/obligations/application/settings.py` and `backend/pfm/obligations/api/settings.py`; contract test in T069
 - [ ] T077 [US3] API for matches, proposals and credits in `backend/pfm/obligations/api/matching.py`
 - [ ] T078 [P] [US3] Proposal inbox, "choose payment" dialog and credit assignment UI in `frontend/src/app/occurrences/[id]/` and `frontend/src/components/obligations/MatchPanel.tsx`
 - [ ] T079 [US3] Playwright flow: match, partial, ambiguous, reverse in `frontend/tests/e2e/matching.spec.ts`
@@ -209,14 +209,14 @@ always-on in-app channel, which is built in Phase 2, so US4 does not wait for US
 - [ ] T082 [P] [US4] Property tests: no scheduled alert exists for paid, waived, cancelled, skipped or covered occurrences in `backend/tests/property/obligations/test_reminder_props.py` (SC-004)
 - [ ] T083 [P] [US4] Integration tests with the Clock port for catch-up after downtime and send-time re-check in `backend/tests/integration/notifications/test_reminder_tick.py`
 - [ ] T084 [P] [US4] Acceptance tests for US4 AS1–AS6 and FR-013a in `backend/tests/acceptance/obligations/test_us4_reminders.py`
-- [ ] T085 [P] [US4] Contract tests for reminder-rule and `/me/alerts` endpoints in `backend/tests/contract/notifications/test_alerts_contract.py`
+- [ ] T085 [P] [US4] Contract tests for reminder-rule and `/me/alerts` endpoints in `backend/tests/contract/notifications/test_alerts_contract.py` Also a `publish_alert` contract test covering alert types from other features (`budget`, `unusual_spending`, `import_result`).
 
 ### Implementation
 
 - [ ] T086 [P] [US4] Models and migration: ReminderRule in `backend/pfm/obligations/infrastructure/models.py` (`data-model.md ReminderRule.scope`, `ReminderRule.offsets_before`, `ReminderRule.overdue_offsets_after`)
 - [ ] T087 [P] [US4] Domain `reminder_rules.py` in `backend/pfm/obligations/domain/reminder_rules.py` (FR-012)
-- [ ] T088 [P] [US4] Domain `quiet_hours.py` and `combine.py` in `backend/pfm/notifications/domain/` (FR-014, FR-015)
-- [ ] T089 [US4] Reminder scheduling service: create alerts per occurrence from the effective rule, cancel with reason on pay/waive/skip/cover in `backend/pfm/obligations/application/reminders.py` (FR-013)
+- [ ] T088 [P] [US4] Domain `quiet_hours.py` and `combine.py` in `backend/pfm/notifications/domain/` (FR-014, FR-015) Quiet hours come from `data-model.md MemberPreferences.quiet_start` and `data-model.md MemberPreferences.quiet_end`.
+- [ ] T089 [US4] Reminder scheduling service: create alerts per occurrence from the effective rule, cancel with reason on pay/waive/skip/cover in `backend/pfm/obligations/application/reminders.py` (FR-013) Cancellation reason stored in `data-model.md Alert.cancel_reason`.
 - [ ] T090 [US4] Dispatch tick task: re-read live status, group per member per channel, apply quiet hours, enqueue delivery; metric `reminder_dispatch_lag_seconds` in `backend/pfm/notifications/application/dispatch.py` (research R8, SC-003)
 - [ ] T091 [US4] Overdue alert to the owner when another member is responsible, honouring `Obligation.notify_owner_when_overdue` in `backend/pfm/obligations/application/reminders.py` (FR-013a, `data-model.md Obligation.notify_owner_when_overdue`; OQ-7 for members without a login)
 - [ ] T092 [US4] Reminder-rule and in-app alert endpoints in `backend/pfm/obligations/api/reminder_rules.py` and `backend/pfm/notifications/api/alerts.py`
@@ -243,11 +243,11 @@ always-on in-app channel, which is built in Phase 2, so US4 does not wait for US
 
 ### Implementation
 
-- [ ] T100 [P] [US5] Domain `templates.py`: versioned allow-listed message registry in `backend/pfm/notifications/domain/templates.py` (research R10, FR-019)
+- [ ] T100 [P] [US5] Domain `templates.py`: versioned allow-listed message registry in `backend/pfm/notifications/domain/templates.py` (research R10, FR-019) Includes templates for every alert type in `data-model.md ChannelAlertType.alert_type`, including `budget`, `unusual_spending` and `import_result` published by other features.
 - [ ] T101 [P] [US5] Email adapter in `backend/pfm/notifications/infrastructure/channels/email.py`
 - [ ] T102 [P] [US5] Web push adapter with VAPID in `backend/pfm/notifications/infrastructure/channels/web_push.py`
 - [ ] T103 [P] [US5] Telegram adapter (Bot API over httpx, timeouts) in `backend/pfm/notifications/infrastructure/channels/telegram.py`
-- [ ] T104 [US5] Verification service for email link, Telegram code deep link, push test; codes hashed in `backend/pfm/notifications/application/verification.py` (`data-model.md VerificationChallenge.code_hash`, `VerificationChallenge.expires_at`; FR-017, FR-021)
+- [ ] T104 [US5] Verification service for email link, Telegram code deep link, push test; codes hashed in `backend/pfm/notifications/application/verification.py` (`data-model.md VerificationChallenge.code_hash`, `VerificationChallenge.expires_at`; FR-017, FR-021) Attempt limit uses `data-model.md VerificationChallenge.attempts`.
 - [ ] T105 [US5] Channel settings service: enable/disable, address (encrypted via F02 field encryption, hint masked), amount opt-in, alert types, cancel queued on disable in `backend/pfm/notifications/application/channels.py` (`data-model.md NotificationChannel.address_enc`, `NotificationChannel.address_hint`, `ChannelAlertType.alert_type`; FR-018, FR-020)
 - [ ] T106 [US5] Refuse disabling in-app and enabling `coming_soon` channels with problem codes `in_app_cannot_be_disabled`, `channel_coming_soon` in `backend/pfm/notifications/application/channels.py`
 - [ ] T107 [US5] Settings API in `backend/pfm/notifications/api/settings.py` (responses never contain addresses or codes)
@@ -269,9 +269,9 @@ always-on in-app channel, which is built in Phase 2, so US4 does not wait for US
 ### Implementation
 
 - [ ] T113 [P] [US6] Domain `retry.py` in `backend/pfm/notifications/domain/retry.py` (FR-022)
-- [ ] T114 [US6] Per-channel delivery task with attempt rows, minimised preview, error class, re-check of status and channel before each retry in `backend/pfm/notifications/application/delivery.py` (`data-model.md DeliveryAttempt.rendered_preview`, `DeliveryAttempt.error_class`, `DeliveryAttempt.next_retry_at`)
-- [ ] T115 [US6] Channel health counter, in-app failing notice with fix instructions in `backend/pfm/notifications/application/health.py` (FR-023)
-- [ ] T116 [US6] Provider usage caps and fallback with owner notice in `backend/pfm/notifications/application/caps.py` (FR-024)
+- [ ] T114 [US6] Extend the Phase 2 delivery task (T023) with retry at increasing intervals, error class, and re-check of status and channel before each retry in `backend/pfm/notifications/application/delivery.py` (`data-model.md DeliveryAttempt.rendered_preview`, `DeliveryAttempt.error_class`, `DeliveryAttempt.next_retry_at`)
+- [ ] T115 [US6] Channel health counter, in-app failing notice with fix instructions in `backend/pfm/notifications/application/health.py` (FR-023) Counter is `data-model.md ChannelHealth.consecutive_failures`.
+- [ ] T116 [US6] Provider usage caps and fallback with owner notice in `backend/pfm/notifications/application/caps.py` (FR-024) Cap is `data-model.md ProviderUsage.cap`.
 - [ ] T117 [US6] Delivery history and owner health endpoints (no addresses) in `backend/pfm/notifications/api/delivery.py`
 - [ ] T118 [US6] 24-month retention purge task (OQ-9) in `backend/pfm/notifications/infrastructure/tasks.py`
 - [ ] T119 [P] [US6] Delivery history view and failing-channel banner in `frontend/src/app/alerts/history/page.tsx`
@@ -290,7 +290,7 @@ always-on in-app channel, which is built in Phase 2, so US4 does not wait for US
 
 ### Implementation
 
-- [ ] T123 [P] [US7] Model and migration: Mandate in `backend/pfm/obligations/infrastructure/models.py` (`data-model.md Mandate.type`, `Mandate.max_amount`, `Mandate.reference_enc`, `Mandate.state`)
+- [ ] T123 [P] [US7] Model and migration: Mandate in `backend/pfm/obligations/infrastructure/models.py` (`data-model.md Mandate.type`, `Mandate.max_amount`, `Mandate.reference_enc`, `Mandate.state`) Also cites `data-model.md Mandate.frequency`.
 - [ ] T124 [P] [US7] Domain `low_balance.py` in `backend/pfm/obligations/domain/low_balance.py` (FR-026)
 - [ ] T125 [US7] Mandate services (create, change, end; information only) in `backend/pfm/obligations/application/mandates.py` (FR-025, FR-029)
 - [ ] T126 [US7] Daily autopay check task using `AccountBalances.balance_as_of`, one alert per occurrence and day, to the responsible member and owner (OQ-5, OQ-11) in `backend/pfm/obligations/application/autopay_check.py`
@@ -312,7 +312,7 @@ always-on in-app channel, which is built in Phase 2, so US4 does not wait for US
 
 ### Implementation
 
-- [ ] T133 [P] [US8] Models and migration: Subscription, SubscriptionPriceVersion, SubscriptionAlertState in `backend/pfm/obligations/infrastructure/models.py` (`data-model.md Subscription.status`, `Subscription.cancelled_on`, `Subscription.trial_ends_on`, `SubscriptionPriceVersion.price`, `SubscriptionAlertState.kind`, `SubscriptionAlertState.state`)
+- [ ] T133 [P] [US8] Models and migration: Subscription, SubscriptionPriceVersion, SubscriptionAlertState in `backend/pfm/obligations/infrastructure/models.py` (`data-model.md Subscription.status`, `Subscription.cancelled_on`, `Subscription.trial_ends_on`, `SubscriptionPriceVersion.price`, `SubscriptionAlertState.kind`, `SubscriptionAlertState.state`) Also cites `data-model.md Subscription.provider`, `data-model.md Subscription.plan`.
 - [ ] T134 [P] [US8] Domain `subscription_cost.py` (periods per year, ROUND_HALF_UP) in `backend/pfm/obligations/domain/subscription_cost.py`
 - [ ] T135 [US8] Subscription services: create with obligation atomically, accept proposal through `RecurringProposalFeed` port (stub until categorisation is built), price versions, pause, cancel, restart in `backend/pfm/obligations/application/subscriptions.py` (FR-027)
 - [ ] T136 [US8] Detection from matching: price change (OQ-6), charged after cancellation; daily missing-renewal check; renewal and trial reminders through the reminder rule engine (T-10 annual, T-3 trial) in `backend/pfm/obligations/application/subscription_checks.py` (FR-028)
@@ -331,14 +331,19 @@ always-on in-app channel, which is built in Phase 2, so US4 does not wait for US
 - [ ] T144 [P] Verify no log line or audit record contains consumer numbers, addresses, chat ids or mandate references in `backend/tests/integration/test_pii_logs.py`
 - [ ] T145 [P] Accessibility and design-token checks on all new screens, copy review against `DESIGN_RULES.md`
 - [ ] T146 Run the quickstart scenarios 1–22 end to end and record results in `specs/008-bills-obligations/quickstart.md` notes
-- [ ] T147 Confirm 100% line and branch coverage and import-linter pass on both new modules
+- [ ] T147 Confirm 100% line and branch coverage (backend `pytest-cov`, frontend Vitest thresholds) and import-linter pass on both new modules
 - [ ] T148 [P] Update `docs/roadmap.md` and `docs/architecture.md` with the two new modules
+- [ ] T149 [P] Include obligations, occurrences, bills, subscriptions, mandates, channels, preferences and delivery history in the owner's data export and verifiable-delete flows through the F01 export interface in `backend/pfm/obligations/application/export.py` and `backend/pfm/notifications/application/export.py` (Principle X data control)
+- [ ] T150 [P] Match-rate test over a seeded set of fixed-amount obligations asserting at least 95% matched or proposed in `backend/tests/acceptance/obligations/test_match_rate.py` (SC-002)
+- [ ] T151 [P] Reminder lag test asserting 99% of scheduled reminders on healthy channels are dispatched within 15 minutes using the Clock port in `backend/tests/integration/notifications/test_dispatch_lag.py` (SC-003)
+- [ ] T152 [P] Schema test that fails if any path or operation in the OpenAPI schema can initiate a payment or money movement in `backend/tests/contract/test_no_payment_endpoints.py` (FR-029)
+- [ ] T153 [P] Bill reading exactness test over all reference fixtures (two or more billers): 100% exact amount and due date in `backend/tests/integration/obligations/test_reference_bills.py` (SC-008a)
 
 ---
 
 ## Dependencies and execution order
 
-- Phase 1 → Phase 2 → stories. US1 and US2 can start together after Phase 2; US3 needs the US2 obligation and occurrence services (T052). Advance coverage (T055, T062) links to a match, so build it after T070; the rest of US2 does not wait for it; US4 needs US2 and US3 (cancel on paid); US5 needs Phase 2 only and can run in parallel with US2–US4; US6 needs US5; US7 needs US2 and US3; US8 needs US2 and US3.
+- Phase 1 → Phase 2 → stories. US1 and US2 can start together after Phase 2; US3 needs the US2 obligation and occurrence services (T052). Advance coverage (T055, T062) links to a match; the match model is built in Phase 2 (T015), so US2 does not wait for US3. US4 needs US2 and US3 (cancel on paid); US5 needs Phase 2 only and can run in parallel with US2–US4; US6 needs US5; US7 needs US2 and US3; US8 needs US2 and US3.
 - Within a story: tests → models/domain → services → API → frontend → e2e.
 
 ```text
@@ -358,4 +363,4 @@ Phase 1 → Phase 2 ─┬─ US1
 
 - **MVP**: Phases 1–6 (US1–US4): see everything due, track obligations, paid only by match, in-app reminders.
 - Increment 2: US5 (real channels) and US6 (reliability). Increment 3: US7 and US8. Then Polish.
-- Open questions OQ-1…OQ-14 should be answered before Phase 5 (OQ-2), Phase 7 (OQ-3, OQ-14) and Phase 9 (OQ-4, OQ-5, OQ-11).
+- Open questions OQ-1…OQ-14 should be answered before Phase 5 (OQ-2), Phase 7 (OQ-3, OQ-14) and Phase 9 (OQ-5, OQ-11); OQ-1 and OQ-4 are resolved (see plan.md).
