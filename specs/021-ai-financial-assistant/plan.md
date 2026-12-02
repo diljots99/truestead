@@ -50,14 +50,14 @@ short-lived progress state; no new object storage.
 
 **Testing**: pytest, pytest-django, Hypothesis (redaction round-trip, token validator), Testcontainers-Postgres,
 schemathesis (contract), import-linter, a recorded-model test double for deterministic CI, the evaluation
-runner (R12); Vitest + Playwright (frontend). 100% line and branch coverage on the module (F01 R17).
+runner (R12); Vitest + Playwright (frontend). 100% line and branch coverage on `backend/pfm/assistant/`, excluding only the thin provider HTTP clients, which are covered by contract tests on recorded fixtures (research R14; same style of narrow exclusion as F01 R17).
 
 **Target Platform**: Linux containers; the inference container is optional and profile-gated
 (`docker compose --profile assistant`). The PWA shows the assistant only when a mode is chosen.
 
 **Project Type**: Web application (extends the existing Django API + Next.js repository)
 
-**Performance Goals**: typical answer in under 10 s (SC-006) end to end for in-platform and external
+**Performance Goals**: at least 95% of reference-set answers in under 10 s (SC-006) end to end for in-platform and external
 modes; first tokens streamed within 2 s; capabilities are bounded by their feature's own budgets; slow
 capabilities (large reports) run as tracked jobs with progress events (spec edge case).
 
@@ -158,6 +158,12 @@ docker-compose.yml                                # adds profile `assistant`: in
 `application` package (so a feature owns how it is read) and register with the assistant at start-up.
 The assistant never imports a feature's internals.
 
+## Feature numbering note
+
+The spec's Depends-on list uses older feature numbers (F01–F22; its own input line calls this feature F18), while
+the directories are `specs/001`–`022` (this feature is 021). The mapping between the two is not stated anywhere
+in the docs, so it is recorded as open question Q11 rather than guessed. Module names in capability-adapter paths in tasks.md are provisional until each feature's plan confirms them (Q10).
+
 ## Open Questions (recorded, not guessed)
 
 | # | Question | Impact | Default used in this plan |
@@ -171,6 +177,7 @@ The assistant never imports a feature's internals.
 | Q7 | Can read-only be enforced by a separate PostgreSQL role for assistant reads? Depends on RLS and repository design in each feature. | Defence in depth | `SET TRANSACTION READ ONLY` plus audit assertion in v1; role-level split as a hardening task. |
 | Q8 | Size and ownership of the reference evaluation set, and the acceptance threshold for live-model runs (non-deterministic). | Release gate | About 150 cases; live run needs ≥ 95% / 95% / 0 per SC-001–003; run 3 times, worst run counts. |
 | Q9 | Does the design system (F22) already define chat, citation and "figure chip" components? | UI component reuse (Principle XII) | Assume not; new components justified in R13, reconcile when F22 is planned. |
+| Q11 | Authoritative map from the spec's old F-numbers to the `specs/NNN` directories (the spec calls this feature F18 and itself uses F01–F22). | Traceability of capability adapters | Tasks cite both forms as written in the spec; owner to confirm the map. |
 | Q10 | The F07/F12/F13/F14 and others' capability list depends on their not-yet-written plans. | Capability catalogue | contracts/capabilities.md lists intended capabilities by feature; each feature's plan must confirm its query service. |
 
 ## Post-Design Constitution Re-check

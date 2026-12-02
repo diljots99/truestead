@@ -38,7 +38,7 @@ Active opt-in = latest row per provider is `granted`. Withdrawing sets mode to `
 | id, owner_user_id | UUID | conversations belong to the asker; not visible to other members |
 | title | text enc | first question, truncated |
 | mode, provider | | fixed at creation (provider pinned, FR-012) |
-| state | enum `active`, `deleted` | `deleted` rows are physically removed after confirmation; only the disclosure metadata remains |
+| (no state column) | | Deleting a conversation physically removes the row after confirmation; only the disclosure metadata remains (see Retention and deletion) |
 | expires_at | timestamp null | from retention |
 | redaction_map | bytea enc | external mode only; placeholder↔identifier |
 
@@ -86,7 +86,7 @@ Opening a citation re-runs the capability read as the current user; a user witho
 |---|---|---|
 | message_id, capability_key, parameters_hash, duration_ms, outcome | | one per read; mirrors audit records; no values |
 
-### EvaluationRun / EvaluationCaseResult (shared by tenant, not user content)
+### EvaluationRun / EvaluationCaseResult (tenant-scoped: `tenant_id NOT NULL` and RLS like every table; they hold no user content)
 
 | Field | Type | Rules |
 |---|---|---|
