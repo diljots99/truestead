@@ -179,7 +179,7 @@ requirement, the plan says so (Open questions O-02, O-03, O-04).
   price on or before `as_of` (R6), or a `StatedValue` (statement-stated or owner estimate), or a
   derived rule (R12). It returns amount, status, source, price date and a `stale` flag when the price
   is more than 5 working days old (working days per the Indian business calendar kept as shared
-  reference data; weekends and listed trading holidays). Precedence when more than one exists for the
+  reference data, updated yearly by `load_business_calendar` from the exchange holiday list, O-15; weekends and listed trading holidays). Precedence when more than one exists for the
   same date: a statement-stated value **dated exactly `as_of`** (Verified) over an official price
   (Derived), over an owner estimate (Inferred); otherwise the newest source on or before `as_of`
   wins, ties broken in that order. Statuses: **Verified** (statement-stated), **Derived** (units ×
@@ -289,6 +289,7 @@ requirement, the plan says so (Open questions O-02, O-03, O-04).
     (`casparser`) is evaluated in the CAS spike as a **test oracle**, not as a runtime dependency,
     because every reader must be a versioned deterministic definition that records page and row
     provenance (Principle II) and be reproducible by F03's reader rules.
+  - **Household readers are data, not code**: broker and other formats are declarative reader definitions stored per household and versioned (F03 FR-009f), created by the owner's assistant through the connector. The repository ships only the built-in readers (CAS, EPF, NPS) and a sample household reader as a **test fixture**.
   - **Provenance**: each transaction stores the document id and the page and row (or field path).
   - **De-duplication and overlap** (US1 scenario 4): a transaction's **natural key** is
     (holding, trade date, type, quantity, amount, source reference where the source gives one, such as

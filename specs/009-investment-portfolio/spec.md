@@ -285,7 +285,7 @@ is shown as facts only.
 ### User Story 8 - SIPs, unlisted shares and other investments (Priority: P3)
 
 The owner sees each active SIP (scheme, amount, date, bank, start, instalments made, missed
-instalments), records shares in their own company/ companies they have investead  and other
+instalments), records shares in their own company or in companies they have invested in, and other
 unlisted or manually valued investments with a valuation they enter and its source and date.
 
 **Why this priority**: Rounds out coverage; SIP tracking relies on CAS data from US1.
@@ -395,6 +395,13 @@ flagged through F10, and an unlisted shareholding shows cost and the owner's val
 - **FR-013b**: Foreign holdings MUST be marked for foreign-asset reporting and made available to F14 with
   the values and dates its rules require; returns (FR-019) MUST be computable in INR and in the holding's
   own currency.
+- **FR-013c**: Valuation for the added types MUST follow FR-013: bonds and debentures at the exchange
+  closing price when traded, otherwise at face value plus accrued interest labelled Derived; REITs and
+  InvITs at the exchange closing price; crypto at a published price from a recognised exchange with its
+  source and time, held in units at full precision; peer-to-peer lending at outstanding principal from
+  the platform's statement, less defaults; post office schemes at principal plus contractually accrued
+  interest, labelled Derived. Crypto wallet addresses and exchange account identifiers MUST be stored
+  protected and shown masked.
 - **FR-014**: The price used MUST be the latest published price on or before the valuation date; prices
   older than 5 working days MUST be flagged stale.
 - **FR-015**: A holding without a usable price MUST show market value unknown and be excluded from
@@ -433,15 +440,8 @@ flagged through F10, and an unlisted shareholding shows cost and the owner's val
 
 **Allocation**
 
-- **FR-013c**: Valuation for the added types MUST follow FR-013: bonds and debentures at the exchange
-  closing price when traded, otherwise at face value plus accrued interest labelled Derived; REITs and
-  InvITs at the exchange closing price; crypto at a published price from a recognised exchange with its
-  source and time, held in units at full precision; peer-to-peer lending at outstanding principal from
-  the platform's statement, less defaults; post office schemes at principal plus contractually accrued
-  interest, labelled Derived. Crypto wallet addresses and exchange account identifiers MUST be stored
-  protected and shown masked.
 - **FR-025**: System MUST show allocation by asset class (equity, debt, hybrid, gold, silver,
-  deposits, retirement schemes, real estate and infrastructure trusts, crypto, other) by market value, overall and by responsibility share (default)
+  deposits, retirement schemes, REITs and InvITs, crypto, other) by market value, overall and by responsibility share (default)
   or legal ownership; unvalued holdings MUST be listed separately.
 - **FR-026**: The owner MAY set a target allocation; System MUST show drift per class in percentage
   points and rupees as information only, with no buy or sell recommendation.
@@ -511,7 +511,8 @@ flagged through F10, and an unlisted shareholding shows cost and the owner's val
 - **Official price sources**: mutual fund NAVs as published daily by the industry body; stock and ETF
   closing prices as published by the exchanges; gold and silver rates per gram as published by a
   recognised bullion association; NPS NAVs as published by pension fund managers. Specific sources
-  are fixed in the plan.
+  are named in the plan; any not yet verified are listed there as open questions (O-02, O-03, O-04,
+  O-14), each with a labelled owner-entered fallback.
 - **FIFO** is used for lots because it matches Indian capital-gains rules for these instruments; F14
   applies tax rules on top.
 - **Jewellery valued at metal content**: resale deductions are not assumed; the owner can record an

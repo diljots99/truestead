@@ -79,7 +79,7 @@ Unique on (`instrument_id`, `price_date`, `source`) where `superseded_by_id IS N
 - **AssetClassMap** (`official_category` → asset class, `dataset_version`), R9.
 - **PurityFactor** (purity → fraction of 24K), R12.
 - **PostOfficeRule** (scheme code, version, compounding rule, rate history with dates), R12.
-- **BusinessCalendar** (date, is_working_day), for the stale rule (FR-014).
+- **BusinessCalendar** (date, is_working_day, source), for the stale rule (FR-014). Maintained yearly by the `load_business_calendar` command from the exchange holiday list (plan O-15); a date with no row is treated as a weekday unless Saturday or Sunday, and the freshness line says when the calendar was last updated.
 
 ---
 
@@ -117,7 +117,7 @@ The household's position in an instrument or item, backed by a ledger account.
 |---|---|---|
 | tenant_id | UUID | |
 | kind | enum `mutual_fund`, `stock`, `etf`, `sgb`, `physical_metal` (via MetalItem), `digital_metal`, `epf`, `ppf`, `nps`, `bond`, `reit_invit`, `crypto`, `foreign_stock_etf`, `p2p`, `post_office`, `unlisted_share`, `other_manual` | immutable |
-| instrument_id | UUID null → Instrument | exactly one of `instrument_id`, `custom_instrument_id` or `metal_item_id` is set (check constraint) |
+| instrument_id | UUID null → Instrument | exactly one of `instrument_id` or `custom_instrument_id` is set, except kind `physical_metal`, which has neither and is described by `MetalItem.holding_id` (check constraint on `kind`) |
 | custom_instrument_id | UUID null → CustomInstrument | |
 | display_name | text | |
 | currency | char(3) | immutable; equals the backing ledger account's currency |
@@ -307,7 +307,7 @@ detail F14 needs stay linked.
 | paying_account_id | UUID null | F02 financial account |
 | start_date | date | |
 | end_date | date null | |
-| status | enum `active`, `paused`, `ended` | |
+| status | enum `detected`, `active`, `paused`, `ended` | |
 | origin | enum `owner`, `detected` | detected plans await owner confirmation |
 | obligation_id | UUID null | F10 |
 
@@ -352,7 +352,7 @@ thresholds, `default_view` (`responsibility` or `legal`).
 
 ```text
 Instrument 1─* PublishedPrice            CustomInstrument ─┐
-Holding *─1 Instrument | CustomInstrument | MetalItem      │
+Holding *─1 Instrument | CustomInstrument; MetalItem 1─1 Holding (physical_metal only)      │
 Holding 1─1 ledger account (cost)                          │
 Holding 1─* InvestmentTransaction 1─* TransactionCharge ───┘
 InvestmentTransaction 0..1─1 JournalEntry; 0..1─1 counterpart bank entry

@@ -91,6 +91,7 @@ month at peak (SIPs and broker trades), 10 years of history.
 - **F09 Document vault (003)**: originals, saved CAS passwords, invoice links.
 - **F05 Loans (007, spec only)** and **F10 Obligations (008, spec only)**: ports defined here with
   fakes; real adapters when those plans exist.
+- **Cross-feature edits**: tasks T007–T010 change F01/F02 code (share validation, two F02 read functions, ledger system accounts and categories). They must be coordinated with the F01/F02 task lists so each change is made once.
 - **F14 Tax (016)**: reads realised-gain lots and the foreign-asset statement; F06 defines the DTOs.
 
 Decisions are in research.md (R1–R20). Items that could not be settled from the spec are listed under
@@ -241,6 +242,7 @@ so work can proceed.
 | O-12 | Demergers, spin-offs and cost apportionment ratios are not in the spec (it lists split, bonus, merger, rights). | R5 | Out of scope; the owner enters a demerger manually as sale-like transfers if needed. Needs a spec decision. |
 | O-13 | Do realised gains count as income in budgets, savings rate and cash-flow reports (US3 says "recorded as income")? | R2 | Posted to a separate `Investment gains` income group that reports can include or exclude; default: shown separately and not counted in savings rate. Confirm with F04/F07/F17 specs and the owner. |
 | O-14 | Exchange data licence and terms for end-of-day files, and the BSE-only securities path. | R6 | Verified in the spike; if an exchange file is unusable, exchange prices are owner-entered until another source is chosen. |
+| O-15 | Source and upkeep of the Indian market-holiday calendar used for the stale rule (FR-014). | R7 | Exchange holiday list, loaded each year by `load_business_calendar`; weekends otherwise; the freshness line shows the calendar's last update. |
 
 ## Post-Design Constitution Re-check
 
