@@ -210,6 +210,10 @@ labelled figures.
 - [ ] T078 [P] Playwright with axe in light and dark mode on all five routes, design-token lint and DESIGN_RULES.md pre-ship checklist in `frontend/tests/e2e/assets-a11y.spec.ts`
 - [ ] T079 Verify 100% line and branch coverage, import-linter, mypy, ruff, and the OpenAPI contract diff (bounded timeouts per the constitution) in CI config `backend/` and `frontend/`
 - [ ] T080 [P] Document handover changes for other features (F05 disbursal account, F10 feed, F07 values, F16 link, F22 property, F17 reports: show `SYS-ASSET-DISPOSAL` results and disposal gain or loss under "asset disposals", separate from income and spending, per the OQ1 outcome) and update `docs/architecture.md` in `docs/architecture.md`
+- [ ] T081 [P] Amend F01 ledger plan/data model for the three system accounts and the same-type system-account reclassification exception for `SYS-ASSETS-PENDING` (OQ2) in `specs/001-ledger-core/data-model.md` notes or its follow-up amendment list
+- [ ] T082 [P] Record the F05 amendment: a loan disbursed to a seller posts Dr `SYS-ASSETS-PENDING` / Cr loan, and F05 exposes the loan id for `AssetFunding` (OQ2) when `specs/007-loan-management/plan.md` is written
+- [ ] T083 [P] Record hand-overs: F04 merchant identity and category names (OQ4, OQ13), F10 pulls `/asset-reminders` (OQ5), F19 EMI plan id, in the plans of `specs/005-categorisation-budgets/`, `specs/008-bills-obligations/` and `specs/006-credit-cards/` when they are written
+- [ ] T084 [P] Record the F18 amendment (distinct read-mostly assistant principal; registration state code shareable in the research brief, OQ7) and the F03 `AssetDocumentReader` port (OQ8) in the plans of `specs/021-ai-financial-assistant/` and `specs/004-statement-ingestion/` when they are written
 
 ---
 
@@ -237,6 +241,6 @@ warranties, validate with quickstart scenarios 1–9, then P2 stories (US5, US4,
 
 ## Notes
 
-- Open questions OQ1–OQ11 in plan.md are provisional decisions: re-check tasks T024, T060 and T072
-  if the owner answers differently (gain basis, loan disbursal account, depreciation steps).
+- OQ2–OQ13 in plan.md are resolved (owner accepted the plan defaults, 2 Dec 2026). Only OQ1 (gain
+  basis on disposal) is open: re-check T060, T068 and T072 when the owner answers.
 - Do not commit real financial data; fixtures stay in `tests/fixtures/anonymised/f15/`.

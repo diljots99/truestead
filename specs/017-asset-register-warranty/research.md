@@ -8,8 +8,8 @@ use spec numbers (this feature is `017`, loans `007`, obligations `008`, net wor
 `019`, insurance `018`, cards `006`, ingestion `004`, categorisation `005`). This plan keeps the
 catalogue numbers in prose.
 
-Decisions marked **Provisional** depend on a feature that has only a spec; they are listed again as
-open questions in plan.md.
+Decisions that depend on a feature that has only a spec were accepted as the plan default by the
+owner on 2 Dec 2026 (OQ2–OQ13 in plan.md); only OQ1 stays open.
 
 ## R1. Module placement: a new `pfm.assets` module
 
@@ -39,7 +39,7 @@ open questions in plan.md.
 - **Alternatives**: post each accepted valuation as an adjustment to a `SYS-ASSET-REVAL` equity
   account (ledger balance then equals value, no F07 special case). Rejected because depreciation
   estimates would still need either postings or a special case, and unknown values would sit in the
-  ledger at cost. Open question OQ1 asks the owner to confirm.
+  ledger at cost. Open question OQ1 (which figure reports treat as the gain) is still unanswered.
 
 ## R3. Registering from a purchase
 
@@ -83,7 +83,7 @@ open questions in plan.md.
 - **Decision**: Card purchase on EMI (F19): the purchase is already an expense on the card account, so
   the asset links to the EMI plan by id (`AssetFunding`, kind `card_emi`) and is capitalised exactly
   like any card purchase; the EMI conversion changes only the liability. Loan disbursed to a seller
-  (F05): **Provisional**: F05 posts the disbursal as Dr `SYS-ASSETS-PENDING` ("Assets awaiting
+  (F05): Owner-accepted (OQ2): F05 posts the disbursal as Dr `SYS-ASSETS-PENDING` ("Assets awaiting
   registration", a new system asset account) / Cr the loan; registration reclassifies from that
   account to the asset account. Both are assets, and F02's rule allows a same-type reclassification
   when one side is a system account. Funding link `loan` stores the F05 loan id. Cost is the full
@@ -92,7 +92,7 @@ open questions in plan.md.
   of the asset (for F15)"; this account is the smallest thing that satisfies it.
 - **Alternatives**: F05 debits the asset account directly (needs the asset to exist first; breaks
   "register after the fact"); F05 creates the asset (couples F05 to asset rules).
-- **Open**: OQ2.
+- Resolved: OQ2, owner decision 2 Dec 2026: accept plan default.
 
 ## R7. Holders and responsibility
 
@@ -120,9 +120,9 @@ open questions in plan.md.
   `line_id`; dismissal is permanent for that line, but registering by hand stays possible.
   Changing the threshold re-sweeps open candidates; dismissed ones stay dismissed.
 - **Merchant list**: shared reference data `durable_merchants_v1.json` (seeded with Cellcronic, Acer,
-  Samsung and common Indian retailers), matched on a normalised merchant string. **Provisional**: F04
+  Samsung and common Indian retailers), matched on a normalised merchant string. Owner-accepted (OQ4): F04
   (categorisation) owns merchant identity; until it exists the rule matches normalised description
-  text. OQ4.
+  text.
 - **Rationale**: FR-006, SC-001. Suggestions never post anything (Principle VI).
 
 ## R9. Warranties, AMCs and the coverage rule
@@ -153,7 +153,7 @@ open questions in plan.md.
   X); the lead-time arithmetic is tested in `assets` itself.
 - **Rationale**: FR-009, SC-003; keeps channel preference logic in F10 only (DRY). A renewal
   obligation is paid only when matched to a payment, which F10 owns.
-- **Open**: F10's real intake mechanism is not yet planned (OQ5).
+- Resolved: F10 pulls this feed (OQ5, owner decision 2 Dec 2026: accept plan default).
 
 ## R11. Valuation
 
@@ -171,7 +171,7 @@ open questions in plan.md.
 - **Rationale**: FR-011–FR-015, SC-005, SC-006. Whole years are hand-computable (SC-005) and match
   the spec example.
 - **Alternatives**: fractional years or monthly steps (smoother, but needs a non-integer power and is
-  harder to verify by hand). **Open**: OQ3 (smoothness), OQ6 (category "other" has no default rate,
+  harder to verify by hand). Resolved (owner decision 2 Dec 2026: accept plan default): OQ3 (whole years), OQ6 (category "other" has no default rate,
   so it is unknown until the owner enters a value or a rate).
 
 ## R12. Assistant-researched estimates (FR-012a)
@@ -187,7 +187,7 @@ open questions in plan.md.
   rejection is audited. The assistant has no endpoint that writes a valuation directly.
 - **Rationale**: Principle VI (guidance never changes records), X (no external sharing beyond the
   per-integration authorisation), FR-012a.
-- **Open**: the connector's transport is defined in F18's plan (OQ7).
+- Resolved: the assistant principal and sharing of the state code are accepted (OQ7); the transport is defined in F18's plan.
 
 ## R13. Reading invoices and warranty cards (FR-001a)
 
@@ -200,7 +200,7 @@ open questions in plan.md.
   If no reader exists the endpoint returns a "no reader" problem and the form works by hand.
 - **Rationale**: F03 owns extraction; assets must not grow a second extraction pipeline. Nothing is
   saved without confirmation (spec clarification).
-- **Open**: F03 has no plan yet, so the port signature is provisional (OQ8).
+- Resolved: the port signature is accepted as defined here (OQ8); F03's plan adopts it.
 
 ## R14. Documents
 
@@ -246,7 +246,7 @@ open questions in plan.md.
   and is closed when the receipt is matched.
 - **Rationale**: US7 requires ₹40,000 against book value ₹2,80,000 while the ledger carries cost; both
   are true, so both are shown, labelled.
-- **Open**: OQ1 (which figure is "the" gain), OQ9 (tax treatment out of scope; F14 may need holding
+- **Open**: OQ1 (which figure is "the" gain). Resolved: OQ9 (tax treatment out of scope; F14 may need holding
   period, so purchase date and disposal date are kept).
 
 ## R17. Idempotency, concurrency and atomicity
