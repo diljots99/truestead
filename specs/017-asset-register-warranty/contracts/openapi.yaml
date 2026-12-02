@@ -1,0 +1,916 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Asset Register & Warranty Manager (F15)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F15 endpoints (Principle VIII). The implementation's
+    drf-spectacular schema MUST match this file together with the F01 contract; CI diffs them.
+    Shared components (Money, Problem, Cursor, Idempotency-Key) come from the F01 contract.
+    Conventions: money is {amount: decimal string, currency: ISO 4217}; percentages are decimal
+    strings; dates are ISO 8601; list endpoints use cursor pagination; every POST that creates a
+    record takes an Idempotency-Key header; errors use application/problem+json (RFC 9457).
+    Documents are attached through the vault: /records/asset/{id}/documents (F09); no document
+    endpoints are repeated here. Security: serial and registration numbers are accepted on write and
+    returned masked (last four); no field carries a password, PIN, CVV or OTP. Values are always
+    returned with method, source and date, or as {unknown: true, reason}.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - { name: Assets }
+  - { name: Suggestions }
+  - { name: Cover }
+  - { name: Claims }
+  - { name: Valuation }
+  - { name: Vehicle and property }
+  - { name: Disposal }
+  - { name: Settings }
+  - { name: Feeds }
+
+paths:
+  /assets:
+    get:
+      tags: [Assets]
+      summary: The register, with search and filters (SC-004)
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: q, description: 'Name, brand, model; exact match on serial number', schema: { type: string } }
+        - { in: query, name: category, schema: { $ref: '#/components/schemas/AssetCategory' } }
+        - { in: query, name: state, schema: { type: string, enum: [active, closing, closed] } }
+        - { in: query, name: coverage, schema: { $ref: '#/components/schemas/CoverageStatus' } }
+        - { in: query, name: capitalised, schema: { type: boolean } }
+        - { in: query, name: basis, schema: { type: string, enum: [responsibility, legal], default: responsibility } }
+        - { in: query, name: as_of, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Page of assets, content: { application/json: { schema: { $ref: '#/components/schemas/AssetPage' } } } }
+    post:
+      tags: [Assets]
+      summary: Register an asset (FR-001 to FR-005). Posts the reclassification atomically
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AssetRegister' } } } }
+      responses:
+        '201': { description: Registered, content: { application/json: { schema: { $ref: '#/components/schemas/Asset' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { description: 'line_not_capitalisable, amount_exceeds_remaining, components_not_equal_cost, shares_not_100, gold_belongs_in_investments, future_purchase_date', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /assets/{assetId}:
+    parameters: [ { $ref: '#/components/parameters/AssetId' } ]
+    get:
+      tags: [Assets]
+      summary: Asset detail with cost, current value, coverage and links
+      parameters:
+        - { in: query, name: as_of, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Asset, content: { application/json: { schema: { $ref: '#/components/schemas/Asset' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Assets]
+      summary: Edit descriptive details (never cost; cost changes go through purchases)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AssetUpdate' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Asset' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+  /assets/{assetId}/purchases:
+    parameters: [ { $ref: '#/components/parameters/AssetId' } ]
+    post:
+      tags: [Assets]
+      summary: Capitalise (more of) a purchase into this asset; also upgrades a warranty-only asset
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PurchaseAdd' } } } }
+      responses:
+        '201': { description: Posted, content: { application/json: { schema: { $ref: '#/components/schemas/Asset' } } } }
+        '422': { description: 'amount_exceeds_remaining, line_not_expense, asset_closed', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /assets/{assetId}/holders:
+    parameters: [ { $ref: '#/components/parameters/AssetId' } ]
+    post:
+      tags: [Assets]
+      summary: Add a holding version (legal and responsibility shares)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/HoldingVersionCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/HoldingVersion' } } } }
+        '422': { description: shares_not_100, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /assets/{assetId}/fundings:
+    parameters: [ { $ref: '#/components/parameters/AssetId' } ]
+    post:
+      tags: [Assets]
+      summary: Link a loan or card EMI plan (counted once)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/FundingCreate' } } } }
+      responses:
+        '201': { description: Linked, content: { application/json: { schema: { $ref: '#/components/schemas/Funding' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /purchase-candidates:
+    get:
+      tags: [Assets]
+      summary: Expense lines with a remaining capitalisable amount, for the registration picker
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/PurchaseCandidatePage' } } } }
+  /asset-document-readings:
+    post:
+      tags: [Assets]
+      summary: Read an invoice or warranty card into suggestions. Stores nothing (FR-001a)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [document_id], additionalProperties: false, properties: { document_id: { type: string, format: uuid }, purpose: { type: string, enum: [asset, cover] } } } } } }
+      responses:
+        '200': { description: Suggestions, content: { application/json: { schema: { $ref: '#/components/schemas/ReadingSuggestions' } } } }
+        '422': { description: 'no_reader_available or unreadable_document', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /asset-suggestions:
+    get:
+      tags: [Suggestions]
+      summary: Suggestions from large purchases (FR-006)
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: state, schema: { type: string, enum: [open, accepted, dismissed, stale], default: open } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/SuggestionPage' } } } }
+  /asset-suggestions/{suggestionId}/dismiss:
+    post:
+      tags: [Suggestions]
+      summary: Dismiss; never suggested again
+      parameters: [ { $ref: '#/components/parameters/SuggestionId' }, { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '200': { description: Dismissed, content: { application/json: { schema: { $ref: '#/components/schemas/Suggestion' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+  /asset-suggestions/{suggestionId}/prefill:
+    get:
+      tags: [Suggestions]
+      summary: A pre-filled registration body; accepting means posting it to POST /assets with suggestion_id
+      parameters: [ { $ref: '#/components/parameters/SuggestionId' } ]
+      responses:
+        '200': { description: Prefill, content: { application/json: { schema: { $ref: '#/components/schemas/AssetRegister' } } } }
+  /durable-merchants:
+    get:
+      tags: [Suggestions]
+      summary: The shared durable-goods merchant list
+      parameters: [ { in: query, name: q, schema: { type: string } } ]
+      responses:
+        '200': { description: Merchants, content: { application/json: { schema: { type: array, items: { type: object, required: [display_name], properties: { display_name: { type: string }, suggested_category: { $ref: '#/components/schemas/AssetCategory' } } } } } } }
+
+  /coverage:
+    get:
+      tags: [Cover]
+      summary: Register-wide coverage view (FR-008)
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: status, schema: { $ref: '#/components/schemas/CoverageStatus' } }
+        - { in: query, name: as_of, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/CoveragePage' } } } }
+  /assets/{assetId}/covers:
+    parameters: [ { $ref: '#/components/parameters/AssetId' } ]
+    get:
+      tags: [Cover]
+      summary: Warranties and AMCs with the coverage chain
+      parameters: [ { in: query, name: as_of, schema: { type: string, format: date } } ]
+      responses:
+        '200': { description: Covers, content: { application/json: { schema: { $ref: '#/components/schemas/CoverList' } } } }
+    post:
+      tags: [Cover]
+      summary: Record a warranty, extended warranty or AMC (FR-007)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CoverCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Cover' } } } }
+        '422': { description: 'end_before_start, amc_only_field', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /covers/{coverId}:
+    parameters: [ { $ref: '#/components/parameters/CoverId' } ]
+    patch:
+      tags: [Cover]
+      summary: Edit or cancel a cover
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CoverUpdate' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Cover' } } } }
+  /covers/{coverId}/renew:
+    parameters: [ { $ref: '#/components/parameters/CoverId' } ]
+    post:
+      tags: [Cover]
+      summary: Create the renewal cover row (AMC renewal)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CoverCreate' } } } }
+      responses:
+        '201': { description: Renewed, content: { application/json: { schema: { $ref: '#/components/schemas/Cover' } } } }
+  /covers/{coverId}/payments:
+    parameters: [ { $ref: '#/components/parameters/CoverId' } ]
+    post:
+      tags: [Cover]
+      summary: Link the purchase transaction of an extended warranty or AMC (spending, never capitalised)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [entry_id], additionalProperties: false, properties: { entry_id: { type: string, format: uuid }, line_id: { type: [string, 'null'], format: uuid } } } } } }
+      responses:
+        '201': { description: Linked }
+  /covers/{coverId}/visits:
+    parameters: [ { $ref: '#/components/parameters/CoverId' } ]
+    post:
+      tags: [Cover]
+      summary: Log an AMC service visit
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/VisitCreate' } } } }
+      responses:
+        '201': { description: Logged, content: { application/json: { schema: { $ref: '#/components/schemas/Visit' } } } }
+        '422': { description: not_an_amc, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /assets/{assetId}/claims:
+    parameters: [ { $ref: '#/components/parameters/AssetId' } ]
+    get:
+      tags: [Claims]
+      summary: Claims for the asset, newest first
+      responses:
+        '200': { description: Claims, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Claim' } } } } }
+    post:
+      tags: [Claims]
+      summary: Log a claim (FR-010); lists the documents needed
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ClaimCreate' } } } }
+      responses:
+        '201': { description: Logged, content: { application/json: { schema: { $ref: '#/components/schemas/Claim' } } } }
+  /claims/{claimId}/events:
+    parameters: [ { $ref: '#/components/parameters/ClaimId' } ]
+    post:
+      tags: [Claims]
+      summary: Move a claim to resolved, rejected or back to open
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [status], additionalProperties: false, properties: { status: { type: string, enum: [open, resolved, rejected] }, note: { type: string }, cost_borne: { $ref: '#/components/schemas/Money' }, cost_entry_id: { type: [string, 'null'], format: uuid } } } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Claim' } } } }
+        '422': { description: invalid_transition, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /assets/{assetId}/valuations:
+    parameters: [ { $ref: '#/components/parameters/AssetId' } ]
+    get:
+      tags: [Valuation]
+      summary: Valuation history plus the current value and the depreciation estimate
+      parameters: [ { in: query, name: as_of, schema: { type: string, format: date } } ]
+      responses:
+        '200': { description: History, content: { application/json: { schema: { $ref: '#/components/schemas/ValuationHistory' } } } }
+    post:
+      tags: [Valuation]
+      summary: Enter an owner valuation or quote (source and date required)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ValuationCreate' } } } }
+      responses:
+        '201': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/Valuation' } } } }
+        '422': { description: source_required, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /assets/{assetId}/research-brief:
+    parameters: [ { $ref: '#/components/parameters/AssetId' } ]
+    get:
+      tags: [Valuation]
+      summary: Minimal details for an assistant to research an estimate (FR-012a). Audited
+      description: Assistant principal only. Never returns serial or registration numbers, holder names, accounts or documents.
+      responses:
+        '200': { description: Brief, content: { application/json: { schema: { $ref: '#/components/schemas/ResearchBrief' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+  /assets/{assetId}/valuation-proposals:
+    parameters: [ { $ref: '#/components/parameters/AssetId' } ]
+    get:
+      tags: [Valuation]
+      summary: Pending and decided proposals
+      responses:
+        '200': { description: Proposals, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ValuationProposal' } } } } }
+    post:
+      tags: [Valuation]
+      summary: Assistant submits a proposal. It is not a valuation until the owner accepts
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ProposalCreate' } } } }
+      responses:
+        '201': { description: Pending, content: { application/json: { schema: { $ref: '#/components/schemas/ValuationProposal' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+  /valuation-proposals/{proposalId}/accept:
+    post:
+      tags: [Valuation]
+      summary: A signed-in household session accepts; creates an assistant_estimate valuation. Refused for the assistant principal
+      parameters: [ { $ref: '#/components/parameters/ProposalId' }, { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '200': { description: Accepted, content: { application/json: { schema: { $ref: '#/components/schemas/Valuation' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /valuation-proposals/{proposalId}/reject:
+    post:
+      tags: [Valuation]
+      summary: Reject a proposal
+      parameters: [ { $ref: '#/components/parameters/ProposalId' }, { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '200': { description: Rejected, content: { application/json: { schema: { $ref: '#/components/schemas/ValuationProposal' } } } }
+
+  /assets/{assetId}/vehicle:
+    parameters: [ { $ref: '#/components/parameters/AssetId' } ]
+    put:
+      tags: [Vehicle and property]
+      summary: Set vehicle details (category vehicle only)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/VehicleDetails' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/VehicleDetails' } } } }
+        '422': { description: not_a_vehicle, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /assets/{assetId}/property:
+    parameters: [ { $ref: '#/components/parameters/AssetId' } ]
+    put:
+      tags: [Vehicle and property]
+      summary: Set property details (category property only)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PropertyDetails' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/PropertyDetails' } } } }
+        '422': { description: not_a_property, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /assets/{assetId}/expiries:
+    parameters: [ { $ref: '#/components/parameters/AssetId' } ]
+    get:
+      tags: [Vehicle and property]
+      summary: Current expiry dates with history
+      responses:
+        '200': { description: Expiries, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Expiry' } } } } }
+    post:
+      tags: [Vehicle and property]
+      summary: Add an expiry date, or renew one (supersedes_id)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ExpiryCreate' } } } }
+      responses:
+        '201': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/Expiry' } } } }
+
+  /assets/{assetId}/disposal-preview:
+    parameters: [ { $ref: '#/components/parameters/AssetId' } ]
+    post:
+      tags: [Disposal]
+      summary: Show cost, carried value, ledger result and gain or loss before anything is posted
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DisposalCreate' } } } }
+      responses:
+        '200': { description: Preview, content: { application/json: { schema: { $ref: '#/components/schemas/DisposalPreview' } } } }
+  /assets/{assetId}/disposal:
+    parameters: [ { $ref: '#/components/parameters/AssetId' } ]
+    post:
+      tags: [Disposal]
+      summary: Close as sold, gifted, written off, returned or replaced (FR-018)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DisposalCreate' } } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/Disposal' } } } }
+        '409': { description: already_disposed, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '422': { description: 'proceeds_line_not_income, proceeds_exceed_receipt, replacement_missing', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /assets/{assetId}/disposal/proceeds:
+    parameters: [ { $ref: '#/components/parameters/AssetId' } ]
+    post:
+      tags: [Disposal]
+      summary: Match the receipt of a sale saved as pending_proceeds; completes the disposal
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [entry_id, line_id], additionalProperties: false, properties: { entry_id: { type: string, format: uuid }, line_id: { type: string, format: uuid } } } } } }
+      responses:
+        '200': { description: Completed, content: { application/json: { schema: { $ref: '#/components/schemas/Disposal' } } } }
+
+  /asset-settings:
+    get:
+      tags: [Settings]
+      summary: Threshold, lead times and depreciation rates (defaults and overrides)
+      responses:
+        '200': { description: Settings, content: { application/json: { schema: { $ref: '#/components/schemas/AssetSettings' } } } }
+    patch:
+      tags: [Settings]
+      summary: Change settings (owner only)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AssetSettingsUpdate' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/AssetSettings' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { description: 'property_not_depreciable, rate_out_of_range', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /asset-reminders:
+    get:
+      tags: [Feeds]
+      summary: Dated items for F10 and the in-app "due soon" list (warranty ends, AMC renewals, expiries)
+      parameters:
+        - { in: query, name: from, required: true, schema: { type: string, format: date } }
+        - { in: query, name: to, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Items, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ReminderItem' } } } } }
+  /asset-values:
+    get:
+      tags: [Feeds]
+      summary: Per-asset value or unknown, cost and revaluation, for F07
+      parameters:
+        - { in: query, name: as_of, schema: { type: string, format: date } }
+        - { in: query, name: basis, schema: { type: string, enum: [responsibility, legal], default: responsibility } }
+      responses:
+        '200': { description: Values, content: { application/json: { schema: { $ref: '#/components/schemas/AssetValues' } } } }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: sessionid }
+  parameters:
+    IdempotencyKey: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/IdempotencyKey' }
+    Cursor: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/Cursor' }
+    AssetId: { in: path, name: assetId, required: true, schema: { type: string, format: uuid } }
+    CoverId: { in: path, name: coverId, required: true, schema: { type: string, format: uuid } }
+    ClaimId: { in: path, name: claimId, required: true, schema: { type: string, format: uuid } }
+    ProposalId: { in: path, name: proposalId, required: true, schema: { type: string, format: uuid } }
+    SuggestionId: { in: path, name: suggestionId, required: true, schema: { type: string, format: uuid } }
+  responses:
+    Problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/responses/Problem' }
+
+  schemas:
+    Money: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+    Problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' }
+    Pct: { type: string, pattern: '^\d{1,3}(\.\d{1,6})?$', description: Decimal string percent }
+    AssetCategory: { type: string, enum: [electronics, appliance, furniture, vehicle, property, other] }
+    CoverageStatus: { type: string, enum: [covered, expiring, expired, unknown] }
+    FactStatus: { type: string, enum: [Verified, Derived, Inferred, Unknown] }
+
+    CostComponent:
+      type: object
+      required: [kind, amount]
+      additionalProperties: false
+      properties:
+        kind: { type: string, enum: [item_price, tax, delivery, installation, stamp_duty, registration, other] }
+        amount: { $ref: '#/components/schemas/Money' }
+        note: { type: string }
+    CapitaliseLine:
+      type: object
+      required: [line_id, amount]
+      additionalProperties: false
+      properties:
+        line_id: { type: string, format: uuid, description: The expense journal line }
+        amount: { $ref: '#/components/schemas/Money' }
+    HoldingShare:
+      type: object
+      required: [person_id, legal_pct]
+      additionalProperties: false
+      properties:
+        person_id: { type: string, format: uuid }
+        legal_pct: { $ref: '#/components/schemas/Pct' }
+        responsibility_pct: { $ref: '#/components/schemas/Pct' }
+    HoldingVersionCreate:
+      type: object
+      required: [effective_from, shares]
+      additionalProperties: false
+      properties:
+        effective_from: { type: string, format: date }
+        reason: { type: string }
+        shares: { type: array, minItems: 1, items: { $ref: '#/components/schemas/HoldingShare' } }
+    HoldingVersion:
+      allOf:
+        - $ref: '#/components/schemas/HoldingVersionCreate'
+        - { type: object, required: [id], properties: { id: { type: string, format: uuid } } }
+    AssetRegister:
+      type: object
+      required: [category, name, capitalise_mode]
+      additionalProperties: false
+      properties:
+        suggestion_id: { type: [string, 'null'], format: uuid }
+        category: { $ref: '#/components/schemas/AssetCategory' }
+        name: { type: string }
+        brand: { type: string }
+        model: { type: string }
+        serial_number: { type: string, writeOnly: true }
+        purchase_date: { type: string, format: date }
+        seller: { type: string }
+        location_note: { type: string }
+        capitalise_mode:
+          type: string
+          enum: [from_purchase, opening, warranty_only, loan_disbursal]
+          description: from_purchase uses lines; opening uses owner_cost; warranty_only posts nothing
+        lines: { type: array, items: { $ref: '#/components/schemas/CapitaliseLine' } }
+        loan_disbursal_entry_id: { type: [string, 'null'], format: uuid }
+        owner_cost: { $ref: '#/components/schemas/Money' }
+        cost_components: { type: array, items: { $ref: '#/components/schemas/CostComponent' } }
+        holders: { type: array, items: { $ref: '#/components/schemas/HoldingShare' } }
+        acquired_for_person_id: { type: [string, 'null'], format: uuid }
+        fundings: { type: array, items: { $ref: '#/components/schemas/FundingCreate' } }
+        document_ids: { type: array, items: { type: string, format: uuid } }
+    AssetUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        brand: { type: string }
+        model: { type: string }
+        serial_number: { type: string, writeOnly: true }
+        seller: { type: string }
+        location_note: { type: string }
+        notes: { type: string }
+    CurrentValue:
+      type: object
+      required: [unknown]
+      properties:
+        unknown: { type: boolean }
+        reason: { type: string, description: 'Present when unknown, for example "no valuation method for this category"' }
+        value: { $ref: '#/components/schemas/Money' }
+        my_value: { $ref: '#/components/schemas/Money' }
+        method: { type: string, enum: [owner_valuation, owner_market_quote, assistant_estimate, depreciation_estimate] }
+        source: { type: string }
+        value_date: { type: string, format: date }
+        rate_pct: { $ref: '#/components/schemas/Pct' }
+        stale: { type: boolean }
+        status: { $ref: '#/components/schemas/FactStatus' }
+    CoverageSummary:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: '#/components/schemas/CoverageStatus' }
+        text: { type: string, description: 'For example "covered by manufacturer warranty until 09 Jan 2027, then extended warranty until 09 Jan 2029"' }
+        covered_until: { type: [string, 'null'], format: date }
+    Asset:
+      type: object
+      required: [id, category, name, capitalised, state, cost, current_value, coverage]
+      properties:
+        id: { type: string, format: uuid }
+        category: { $ref: '#/components/schemas/AssetCategory' }
+        name: { type: string }
+        brand: { type: string }
+        model: { type: string }
+        serial_last4: { type: string }
+        purchase_date: { type: [string, 'null'], format: date }
+        seller: { type: string }
+        capitalised: { type: boolean }
+        cost_source: { type: string, enum: [purchase_transaction, owner_entered, loan_disbursal] }
+        state: { type: string, enum: [active, closing, closed] }
+        cost: { description: Null for a warranty-only asset, oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        cost_components: { type: array, items: { $ref: '#/components/schemas/CostComponent' } }
+        my_cost: { $ref: '#/components/schemas/Money' }
+        current_value: { $ref: '#/components/schemas/CurrentValue' }
+        coverage: { $ref: '#/components/schemas/CoverageSummary' }
+        holders: { $ref: '#/components/schemas/HoldingVersion' }
+        held_by_others: { type: boolean }
+        ledger_account_id: { type: [string, 'null'], format: uuid }
+        purchase_links: { type: array, items: { type: object, properties: { entry_id: { type: string, format: uuid }, line_id: { type: [string, 'null'], format: uuid }, amount: { $ref: '#/components/schemas/Money' }, kind: { type: string } } } }
+        fundings: { type: array, items: { $ref: '#/components/schemas/Funding' } }
+        replaced_by_asset_id: { type: [string, 'null'], format: uuid }
+    AssetPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Asset' } }
+        next_cursor: { type: [string, 'null'] }
+        total_cost: { $ref: '#/components/schemas/Money' }
+        total_value: { type: object, properties: { amount: { $ref: '#/components/schemas/Money' }, excludes_unknown_count: { type: integer } } }
+    PurchaseAdd:
+      type: object
+      required: [lines]
+      additionalProperties: false
+      properties:
+        lines: { type: array, minItems: 1, items: { $ref: '#/components/schemas/CapitaliseLine' } }
+        cost_components: { type: array, items: { $ref: '#/components/schemas/CostComponent' } }
+    PurchaseCandidate:
+      type: object
+      required: [line_id, entry_id, entry_date, amount, remaining]
+      properties:
+        line_id: { type: string, format: uuid }
+        entry_id: { type: string, format: uuid }
+        entry_date: { type: string, format: date }
+        description: { type: string }
+        category_name: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        remaining: { $ref: '#/components/schemas/Money' }
+    PurchaseCandidatePage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/PurchaseCandidate' } }
+        next_cursor: { type: [string, 'null'] }
+    FundingCreate:
+      type: object
+      required: [kind, external_id]
+      additionalProperties: false
+      properties:
+        kind: { type: string, enum: [loan, card_emi] }
+        external_id: { type: string, format: uuid }
+    Funding:
+      allOf:
+        - $ref: '#/components/schemas/FundingCreate'
+        - { type: object, required: [id], properties: { id: { type: string, format: uuid } } }
+    ReadingSuggestions:
+      type: object
+      required: [reader, fields]
+      properties:
+        reader: { type: string, enum: [built_in, assistant_built, ai_own_key] }
+        fields:
+          type: array
+          items:
+            type: object
+            required: [name, value]
+            properties:
+              name: { type: string, enum: [brand, model, serial_number, purchase_date, price, tax, seller, provider, start_date, end_date, coverage] }
+              value: { type: string }
+              confidence: { type: string, pattern: '^(0|1)(\.\d+)?$' }
+              page: { type: [integer, 'null'] }
+        invoice_total_difference: { description: Difference against the linked transaction, oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+
+    Suggestion:
+      type: object
+      required: [id, state, amount, entry_date]
+      properties:
+        id: { type: string, format: uuid }
+        state: { type: string, enum: [open, accepted, dismissed, stale] }
+        reason: { type: string, enum: [category, merchant, category_and_merchant] }
+        entry_id: { type: string, format: uuid }
+        line_id: { type: string, format: uuid }
+        merchant_text: { type: string }
+        entry_date: { type: string, format: date }
+        amount: { $ref: '#/components/schemas/Money' }
+        asset_id: { type: [string, 'null'], format: uuid }
+    SuggestionPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Suggestion' } }
+        next_cursor: { type: [string, 'null'] }
+
+    CoverCreate:
+      type: object
+      required: [kind, provider, start_date]
+      additionalProperties: false
+      properties:
+        kind: { type: string, enum: [manufacturer_warranty, extended_warranty, amc] }
+        provider: { type: string }
+        start_date: { type: string, format: date }
+        end_date: { type: [string, 'null'], format: date, description: 'Null means unknown, and coverage is then "unknown"' }
+        coverage_notes: { type: string }
+        claim_contact: { type: string }
+        cost: { $ref: '#/components/schemas/Money' }
+        visits_included: { type: [integer, 'null'], minimum: 0 }
+        renewal_cost: { $ref: '#/components/schemas/Money' }
+        reminder_lead_days: { type: [integer, 'null'], minimum: 0 }
+        document_ids: { type: array, items: { type: string, format: uuid } }
+    CoverUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        provider: { type: string }
+        end_date: { type: [string, 'null'], format: date }
+        coverage_notes: { type: string }
+        claim_contact: { type: string }
+        reminder_lead_days: { type: [integer, 'null'] }
+        state: { type: string, enum: [active, cancelled] }
+    Cover:
+      allOf:
+        - $ref: '#/components/schemas/CoverCreate'
+        - type: object
+          required: [id, state]
+          properties:
+            id: { type: string, format: uuid }
+            state: { type: string, enum: [active, cancelled] }
+            visits_used: { type: integer }
+            visits_remaining: { type: integer }
+            extra_visits: { type: integer }
+            renewed_by_cover_id: { type: [string, 'null'], format: uuid }
+    CoverList:
+      type: object
+      required: [coverage, items]
+      properties:
+        coverage: { $ref: '#/components/schemas/CoverageSummary' }
+        items: { type: array, items: { $ref: '#/components/schemas/Cover' } }
+    CoveragePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [asset_id, asset_name, coverage]
+            properties:
+              asset_id: { type: string, format: uuid }
+              asset_name: { type: string }
+              coverage: { $ref: '#/components/schemas/CoverageSummary' }
+        next_cursor: { type: [string, 'null'] }
+    VisitCreate:
+      type: object
+      required: [visit_date]
+      additionalProperties: false
+      properties:
+        visit_date: { type: string, format: date }
+        note: { type: string }
+        cost_entry_id: { type: [string, 'null'], format: uuid }
+    Visit:
+      allOf:
+        - $ref: '#/components/schemas/VisitCreate'
+        - { type: object, required: [id, status], properties: { id: { type: string, format: uuid }, status: { type: string, enum: [done, cancelled] } } }
+    ClaimCreate:
+      type: object
+      required: [claim_date, issue]
+      additionalProperties: false
+      properties:
+        cover_id: { type: [string, 'null'], format: uuid }
+        claim_date: { type: string, format: date }
+        issue: { type: string }
+        reference: { type: string }
+        cost_borne: { $ref: '#/components/schemas/Money' }
+        cost_entry_id: { type: [string, 'null'], format: uuid }
+        document_ids: { type: array, items: { type: string, format: uuid } }
+    Claim:
+      allOf:
+        - $ref: '#/components/schemas/ClaimCreate'
+        - type: object
+          required: [id, status]
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [open, resolved, rejected] }
+            documents_needed: { type: array, items: { type: string }, description: 'Invoice, warranty card and cover documents on file, with gaps named' }
+            events: { type: array, items: { type: object, properties: { status: { type: string }, note: { type: string }, recorded_at: { type: string, format: date-time } } } }
+
+    ValuationCreate:
+      type: object
+      required: [value, method, source, value_date]
+      additionalProperties: false
+      properties:
+        value: { $ref: '#/components/schemas/Money' }
+        method: { type: string, enum: [owner_valuation, owner_market_quote] }
+        source: { type: string, minLength: 1 }
+        value_date: { type: string, format: date }
+        document_id: { type: [string, 'null'], format: uuid }
+    Valuation:
+      allOf:
+        - $ref: '#/components/schemas/ValuationCreate'
+        - type: object
+          required: [id, status]
+          properties:
+            id: { type: string, format: uuid }
+            method: { type: string, enum: [owner_valuation, owner_market_quote, assistant_estimate] }
+            status: { $ref: '#/components/schemas/FactStatus' }
+            proposal_id: { type: [string, 'null'], format: uuid }
+    ValuationHistory:
+      type: object
+      required: [current, history]
+      properties:
+        current: { $ref: '#/components/schemas/CurrentValue' }
+        depreciation_estimate: { $ref: '#/components/schemas/CurrentValue' }
+        history: { type: array, items: { $ref: '#/components/schemas/Valuation' } }
+    ResearchBrief:
+      type: object
+      additionalProperties: false
+      properties:
+        category: { $ref: '#/components/schemas/AssetCategory' }
+        brand: { type: string }
+        model: { type: string }
+        variant: { type: string }
+        manufacture_year: { type: [integer, 'null'] }
+        fuel_type: { type: string }
+        odometer_km: { type: [integer, 'null'] }
+        registration_state_code: { type: [string, 'null'] }
+        property_type: { type: string }
+        city: { type: string }
+        locality: { type: string }
+        area_sqft: { type: [string, 'null'] }
+        purchase_date: { type: string, format: date }
+        cost: { $ref: '#/components/schemas/Money' }
+    ProposalCreate:
+      type: object
+      required: [proposed_value, method_note, source, source_date]
+      additionalProperties: false
+      properties:
+        proposed_value: { $ref: '#/components/schemas/Money' }
+        method_note: { type: string }
+        source: { type: string }
+        source_date: { type: string, format: date }
+    ValuationProposal:
+      allOf:
+        - $ref: '#/components/schemas/ProposalCreate'
+        - type: object
+          required: [id, state]
+          properties:
+            id: { type: string, format: uuid }
+            state: { type: string, enum: [pending, accepted, rejected, expired] }
+            submitted_by_principal: { type: string }
+
+    VehicleDetails:
+      type: object
+      required: [fuel_type]
+      additionalProperties: false
+      properties:
+        registration_number: { type: string, writeOnly: true }
+        registration_last4: { type: string, readOnly: true }
+        registration_state_code: { type: string, minLength: 2, maxLength: 2 }
+        fuel_type: { type: string, enum: [petrol, diesel, cng, electric, hybrid, other] }
+        variant: { type: string }
+        manufacture_year: { type: [integer, 'null'] }
+        odometer_km: { type: [integer, 'null'] }
+        odometer_date: { type: [string, 'null'], format: date }
+        insurance_policy_id: { type: [string, 'null'], format: uuid }
+    PropertyDetails:
+      type: object
+      required: [property_type, city]
+      additionalProperties: false
+      properties:
+        property_type: { type: string, enum: [flat, house, plot, commercial, agricultural, other] }
+        address: { type: string }
+        city: { type: string }
+        locality: { type: string }
+        pin_code: { type: string }
+        area_sqft: { type: [string, 'null'] }
+        insurance_policy_id: { type: [string, 'null'], format: uuid }
+    ExpiryCreate:
+      type: object
+      required: [kind, due_date]
+      additionalProperties: false
+      properties:
+        kind: { type: string, enum: [insurance, pollution, registration, fitness, other] }
+        due_date: { type: string, format: date }
+        reminder_lead_days: { type: [integer, 'null'] }
+        supersedes_id: { type: [string, 'null'], format: uuid }
+        document_id: { type: [string, 'null'], format: uuid }
+    Expiry:
+      allOf:
+        - $ref: '#/components/schemas/ExpiryCreate'
+        - { type: object, required: [id, current], properties: { id: { type: string, format: uuid }, current: { type: boolean }, days_left: { type: integer } } }
+
+    DisposalCreate:
+      type: object
+      required: [type, disposal_date]
+      additionalProperties: false
+      properties:
+        type: { type: string, enum: [sold, gifted, written_off, returned, replaced] }
+        disposal_date: { type: string, format: date }
+        proceeds_entry_id: { type: [string, 'null'], format: uuid }
+        proceeds_line_id: { type: [string, 'null'], format: uuid }
+        proceeds: { $ref: '#/components/schemas/Money' }
+        recipient_person_id: { type: [string, 'null'], format: uuid }
+        recipient_text: { type: string }
+        replacement_asset_id: { type: [string, 'null'], format: uuid }
+        insurance_claim_note: { type: string }
+    DisposalPreview:
+      type: object
+      required: [cost, ledger_result]
+      properties:
+        cost: { $ref: '#/components/schemas/Money' }
+        carried_value: { $ref: '#/components/schemas/CurrentValue' }
+        ledger_result: { $ref: '#/components/schemas/Money' }
+        gain_loss: { description: 'Null when carried value is unknown', oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        postings: { type: array, items: { type: string }, description: Plain-language lines of what will be posted }
+        labels: { type: array, items: { type: string, enum: [gain_on_disposal, loss_on_disposal, gift_given, written_off, returned] } }
+    Disposal:
+      allOf:
+        - $ref: '#/components/schemas/DisposalCreate'
+        - type: object
+          required: [id, state]
+          properties:
+            id: { type: string, format: uuid }
+            state: { type: string, enum: [pending_proceeds, completed, reversed] }
+            ledger_result: { $ref: '#/components/schemas/Money' }
+            gain_loss: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+
+    AssetSettings:
+      type: object
+      properties:
+        capitalisation_threshold: { $ref: '#/components/schemas/Money' }
+        warranty_lead_days: { type: integer }
+        amc_lead_days: { type: integer }
+        expiry_lead_days: { type: integer }
+        expiring_window_days: { type: integer }
+        valuation_stale_months: { type: integer }
+        durable_category_ids: { type: array, items: { type: string, format: uuid } }
+        depreciation_rates:
+          type: array
+          items:
+            type: object
+            properties:
+              category: { $ref: '#/components/schemas/AssetCategory' }
+              default_pct: { oneOf: [ { $ref: '#/components/schemas/Pct' }, { type: 'null' } ] }
+              override_pct: { oneOf: [ { $ref: '#/components/schemas/Pct' }, { type: 'null' } ] }
+    AssetSettingsUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        capitalisation_threshold: { $ref: '#/components/schemas/Money' }
+        warranty_lead_days: { type: integer, minimum: 0 }
+        amc_lead_days: { type: integer, minimum: 0 }
+        expiry_lead_days: { type: integer, minimum: 0 }
+        expiring_window_days: { type: integer, minimum: 1 }
+        durable_category_ids: { type: array, items: { type: string, format: uuid } }
+        depreciation_overrides:
+          type: array
+          items:
+            type: object
+            required: [category]
+            properties:
+              category: { $ref: '#/components/schemas/AssetCategory' }
+              rate_pct: { oneOf: [ { $ref: '#/components/schemas/Pct' }, { type: 'null' } ], description: Null removes the override }
+
+    ReminderItem:
+      type: object
+      required: [kind, asset_id, due_date, lead_days]
+      properties:
+        kind: { type: string, enum: [warranty_end, amc_renewal, insurance_expiry, pollution_expiry, registration_expiry, fitness_expiry, other_expiry] }
+        asset_id: { type: string, format: uuid }
+        asset_name: { type: string }
+        source_id: { type: string, format: uuid }
+        due_date: { type: string, format: date }
+        remind_on: { type: string, format: date }
+        lead_days: { type: integer }
+        amount: { description: AMC renewal cost when known, oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        renewable: { type: boolean }
+    AssetValues:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [asset_id, cost, current_value]
+            properties:
+              asset_id: { type: string, format: uuid }
+              name: { type: string }
+              held_by_others: { type: boolean }
+              cost: { $ref: '#/components/schemas/Money' }
+              current_value: { $ref: '#/components/schemas/CurrentValue' }
+              revaluation: { description: 'value − cost; null when value is unknown', oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        unknown_count: { type: integer }
