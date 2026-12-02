@@ -1,0 +1,881 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Credit Card Management (F19)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F19 endpoints (Principle VIII). The implementation's
+    drf-spectacular schema MUST match this file together with the F01 and F02 contracts; CI diffs them.
+    Shared components (Money, Problem, Cursor, Idempotency-Key, FactStatus) come from the F01 contract
+    by reference.
+    Conventions: money is {amount: decimal string, currency: ISO 4217}; rates and percentages are
+    decimal strings; dates are ISO 8601; list endpoints use cursor pagination; every POST that creates
+    a record requires an Idempotency-Key; errors use application/problem+json (RFC 9457).
+    Security: no field in this API accepts or returns a full card number, CVV or PIN (FR-028).
+    There is no payment endpoint (FR-029). Statement summaries from documents are recorded by F03
+    in-process (contracts/module-ports.md), not over HTTP; this API offers manual bill entry only.
+    Nothing is deleted: records are superseded, closed or resolved.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Cards
+  - name: Bills
+  - name: Statements
+  - name: EMI
+  - name: Utilisation
+  - name: Costs
+  - name: Rewards
+  - name: AddOns
+  - name: Disputes
+  - name: Settings
+
+paths:
+  /cards:
+    get:
+      tags: [Cards]
+      summary: List cards with latest bill, owed split and utilisation
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page of cards, content: { application/json: { schema: { $ref: '#/components/schemas/CardPage' } } } }
+
+  /cards/{accountId}:
+    parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+    get:
+      tags: [Cards]
+      summary: One card (profile, current limit and cycle, owed split, expected next dates)
+      responses:
+        '200': { description: Card, content: { application/json: { schema: { $ref: '#/components/schemas/Card' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Cards]
+      summary: Update variant or per-point rupee value (estimate only, FR-023a)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CardUpdate' } } }
+      responses:
+        '200': { description: Updated card, content: { application/json: { schema: { $ref: '#/components/schemas/Card' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /cards/{accountId}/limits:
+    parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+    get:
+      tags: [Cards]
+      summary: Credit limit history (FR-010)
+      responses:
+        '200': { description: Versions, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/LimitVersion' } } } } }
+    post:
+      tags: [Cards]
+      summary: Record a limit change with its effective date, or mark the limit unknown
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/LimitCreate' } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/LimitVersion' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /cards/{accountId}/cycle:
+    parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+    get:
+      tags: [Cards]
+      summary: Billing cycle versions, the proposal from statements (if any) and next expected dates
+      responses:
+        '200': { description: Cycle, content: { application/json: { schema: { $ref: '#/components/schemas/CycleView' } } } }
+    post:
+      tags: [Cards]
+      summary: Set or confirm the billing cycle (statement day, due period, rates; FR-009)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CycleCreate' } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/CycleVersion' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /cards/{accountId}/statements:
+    parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+    get:
+      tags: [Statements]
+      summary: Statement summaries, newest first
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/StatementPage' } } } }
+    post:
+      tags: [Statements]
+      summary: Enter a bill manually for a card without imported statements (FR-004)
+      description: Recorded with source owner and status Derived; no lines are posted.
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ManualBillCreate' } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/Statement' } } } }
+        '409': { description: 'A statement already exists for that date (code statement_exists)', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /cards/{accountId}/statements/{statementId}:
+    parameters:
+      - $ref: '#/components/parameters/AccountId'
+      - $ref: '#/components/parameters/StatementId'
+    get:
+      tags: [Statements]
+      summary: One summary with its identity check, line comparison flags, points and source document
+      responses:
+        '200': { description: Statement, content: { application/json: { schema: { $ref: '#/components/schemas/StatementDetail' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /card-dues:
+    get:
+      tags: [Bills]
+      summary: Upcoming card dues across all cards, ordered by due date (FR-008)
+      parameters:
+        - in: query
+          name: status
+          description: Filter by bill status; default is every bill that is not paid in full
+          schema: { type: array, items: { $ref: '#/components/schemas/BillStatus' } }
+        - { in: query, name: as_of, description: 'Assessment date, default today', schema: { type: string, format: date } }
+      responses:
+        '200': { description: Dues, content: { application/json: { schema: { $ref: '#/components/schemas/DueList' } } } }
+
+  /cards/{accountId}/bills:
+    parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+    get:
+      tags: [Bills]
+      summary: Bills of one card with status, payments applied and warnings
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: as_of, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/BillPage' } } } }
+
+  /cards/{accountId}/bills/{statementId}:
+    parameters:
+      - $ref: '#/components/parameters/AccountId'
+      - $ref: '#/components/parameters/StatementId'
+    get:
+      tags: [Bills]
+      summary: One bill: status, each payment applied, unconfirmed payments, credits received, interest estimate and actual-versus-estimate
+      parameters: [ { in: query, name: as_of, schema: { type: string, format: date } } ]
+      responses:
+        '200': { description: Bill, content: { application/json: { schema: { $ref: '#/components/schemas/Bill' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /cards/{accountId}/outside-payments:
+    parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+    post:
+      tags: [Bills]
+      summary: Mark a credit on the card as paid by someone outside the owner's accounts (FR-027)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/OutsidePaymentCreate' } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/OutsidePayment' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /cards/{accountId}/emi-plans:
+    parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+    get:
+      tags: [EMI]
+      summary: EMI plans on the card
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: state, schema: { $ref: '#/components/schemas/EmiState' } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/EmiPlanPage' } } } }
+    post:
+      tags: [EMI]
+      summary: Record an EMI conversion (creates no spending, FR-012)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/EmiPlanCreate' } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/EmiPlan' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /cards/{accountId}/emi-plans/{planId}:
+    parameters:
+      - $ref: '#/components/parameters/AccountId'
+      - $ref: '#/components/parameters/PlanId'
+    get:
+      tags: [EMI]
+      summary: A plan with billed and expected instalments, remaining principal and mismatch flags
+      responses:
+        '200': { description: Plan, content: { application/json: { schema: { $ref: '#/components/schemas/EmiPlanDetail' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /cards/{accountId}/emi-plans/{planId}/pre-close:
+    parameters:
+      - $ref: '#/components/parameters/AccountId'
+      - $ref: '#/components/parameters/PlanId'
+    post:
+      tags: [EMI]
+      summary: Mark the plan as pre-closed by the owner; it completes when the statement bills the remaining principal (FR-015)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '200': { description: Plan, content: { application/json: { schema: { $ref: '#/components/schemas/EmiPlan' } } } }
+        '409': { description: 'Plan is not active (code plan_not_active)', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /emi-plans:
+    get:
+      tags: [EMI]
+      summary: Every card EMI plan across cards (read by the loan views)
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: state, schema: { $ref: '#/components/schemas/EmiState' } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/EmiPlanPage' } } } }
+
+  /card-utilisation:
+    get:
+      tags: [Utilisation]
+      summary: Utilisation per card and overall (FR-017, FR-018)
+      parameters: [ { in: query, name: as_of, schema: { type: string, format: date } } ]
+      responses:
+        '200': { description: Utilisation, content: { application/json: { schema: { $ref: '#/components/schemas/UtilisationSummary' } } } }
+
+  /cards/{accountId}/utilisation-trend:
+    parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+    get:
+      tags: [Utilisation]
+      summary: Utilisation at each statement date (FR-019)
+      responses:
+        '200': { description: Trend, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/UtilisationPoint' } } } } }
+
+  /card-costs:
+    get:
+      tags: [Costs]
+      summary: Cost, benefit and net per card for a period, side by side (FR-021)
+      parameters:
+        - { in: query, name: financial_year, description: 'For example 2025-26', schema: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Costs, content: { application/json: { schema: { $ref: '#/components/schemas/CostComparison' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /cards/{accountId}/costs/lines:
+    parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+    get:
+      tags: [Costs]
+      summary: The lines behind a cost or benefit figure (drill-down)
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: charge_type, schema: { $ref: '#/components/schemas/ChargeType' } }
+        - { in: query, name: unclassified, schema: { type: boolean } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/ClassifiedLinePage' } } } }
+
+  /cards/{accountId}/line-types/{entryId}:
+    parameters:
+      - $ref: '#/components/parameters/AccountId'
+      - $ref: '#/components/parameters/EntryId'
+    put:
+      tags: [Costs]
+      summary: Set the charge type of a card line (owner override)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: false, required: [charge_type], properties: { charge_type: { $ref: '#/components/schemas/ChargeType' } } } } }
+      responses:
+        '200': { description: Classified, content: { application/json: { schema: { $ref: '#/components/schemas/ClassifiedLine' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /cards/{accountId}/rewards:
+    parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+    get:
+      tags: [Rewards]
+      summary: Points chain per statement, current balance and expiring points (FR-022)
+      responses:
+        '200': { description: Rewards, content: { application/json: { schema: { $ref: '#/components/schemas/RewardsView' } } } }
+
+  /cards/{accountId}/add-ons:
+    parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+    get:
+      tags: [AddOns]
+      summary: Add-on cards and spends by holder and payments by payer per statement (FR-024b)
+      parameters: [ { in: query, name: statement_id, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: Add-ons, content: { application/json: { schema: { $ref: '#/components/schemas/AddOnView' } } } }
+    post:
+      tags: [AddOns]
+      summary: Record an add-on card under this card
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AddOnCreate' } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/AddOn' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /cards/{accountId}/disputes:
+    parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+    get:
+      tags: [Disputes]
+      summary: Disputed lines
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: state, schema: { $ref: '#/components/schemas/DisputeState' } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/DisputePage' } } } }
+    post:
+      tags: [Disputes]
+      summary: Mark a card line as disputed (FR-026)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/DisputeCreate' } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/Dispute' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /cards/{accountId}/disputes/{disputeId}:
+    parameters:
+      - $ref: '#/components/parameters/AccountId'
+      - { in: path, name: disputeId, required: true, schema: { type: string, format: uuid } }
+    patch:
+      tags: [Disputes]
+      summary: Link the issuer's reversal, or mark the dispute rejected
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/DisputeResolve' } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Dispute' } } } }
+        '409': { description: 'Dispute already resolved (code dispute_closed)', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /card-settings:
+    get:
+      tags: [Settings]
+      summary: Utilisation threshold and default GST rate
+      responses:
+        '200': { description: Settings, content: { application/json: { schema: { $ref: '#/components/schemas/CardSettings' } } } }
+    put:
+      tags: [Settings]
+      summary: Change the household's card settings
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CardSettings' } } }
+      responses:
+        '200': { description: Settings, content: { application/json: { schema: { $ref: '#/components/schemas/CardSettings' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: sessionid }
+
+  parameters:
+    IdempotencyKey:
+      in: header
+      name: Idempotency-Key
+      required: true
+      schema: { type: string, minLength: 16, maxLength: 128 }
+    Cursor: { in: query, name: cursor, schema: { type: string } }
+    AccountId: { in: path, name: accountId, required: true, description: The F02 card account id, schema: { type: string, format: uuid } }
+    StatementId: { in: path, name: statementId, required: true, schema: { type: string, format: uuid } }
+    PlanId: { in: path, name: planId, required: true, schema: { type: string, format: uuid } }
+    EntryId: { in: path, name: entryId, required: true, schema: { type: string, format: uuid } }
+
+  responses:
+    Problem:
+      description: Problem details (RFC 9457)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+
+  schemas:
+    Money: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+    Problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' }
+    FactStatus: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/FactStatus' }
+
+    Decimal: { type: string, pattern: '^-?[0-9]+(\.[0-9]+)?$' }
+
+    BillStatus:
+      type: string
+      enum: [due, partly_paid, minimum_paid, paid_in_full, overdue, nothing_due]
+    EmiState: { type: string, enum: [active, pre_closed, completed] }
+    DisputeState: { type: string, enum: [open, reversed, rejected] }
+    ChargeType:
+      type: string
+      enum:
+        - annual_joining_fee
+        - interest_revolving
+        - late_fee
+        - over_limit_fee
+        - emi_interest
+        - emi_processing_foreclosure_fee
+        - cash_advance_fee
+        - forex_markup
+        - fuel_surcharge
+        - fuel_surcharge_waiver
+        - other_fee
+        - tax_on_charge
+        - cashback
+        - reward_redemption
+
+    Flag:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [summary_mismatch, principal_mismatch, points_chain_broken, points_not_continuous, payment_not_confirmed, credit_received, interest_expected, disputed_amount, limit_unknown, untyped_charge]
+        message: { type: string }
+        figures:
+          type: object
+          description: The numbers behind the flag, for example summary versus lines
+          additionalProperties: { $ref: '#/components/schemas/Money' }
+
+    OwedSplit:
+      type: object
+      required: [billed, unbilled, emi_unbilled, total]
+      properties:
+        billed: { $ref: '#/components/schemas/Money' }
+        unbilled: { $ref: '#/components/schemas/Money' }
+        emi_unbilled: { $ref: '#/components/schemas/Money' }
+        total: { $ref: '#/components/schemas/Money' }
+
+    Utilisation:
+      type: object
+      required: [state]
+      properties:
+        state: { type: string, enum: [known, unknown] }
+        used: { $ref: '#/components/schemas/Money' }
+        limit: { $ref: '#/components/schemas/Money' }
+        percent: { $ref: '#/components/schemas/Decimal' }
+        above_threshold: { type: boolean }
+        note: { type: string, description: 'For example "Limit not recorded"' }
+
+    Card:
+      type: object
+      required: [account_id, last4, owed, utilisation]
+      properties:
+        account_id: { type: string, format: uuid }
+        nickname: { type: string }
+        last4: { type: string, pattern: '^[0-9]{4}$' }
+        network: { type: [string, 'null'] }
+        variant: { type: [string, 'null'] }
+        point_value: { $ref: '#/components/schemas/Money' }
+        limit: { $ref: '#/components/schemas/LimitVersion' }
+        cycle: { $ref: '#/components/schemas/CycleVersion' }
+        latest_bill: { $ref: '#/components/schemas/Bill' }
+        next_expected: { $ref: '#/components/schemas/ExpectedDates' }
+        owed: { $ref: '#/components/schemas/OwedSplit' }
+        utilisation: { $ref: '#/components/schemas/Utilisation' }
+        points_balance: { type: [integer, 'null'], format: int64 }
+        active_emi_plans: { type: integer }
+        flags: { type: array, items: { $ref: '#/components/schemas/Flag' } }
+    CardPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Card' } }
+        next_cursor: { type: [string, 'null'] }
+    CardUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        variant: { type: [string, 'null'], maxLength: 80 }
+        point_value: { $ref: '#/components/schemas/Decimal' }
+
+    LimitVersion:
+      type: object
+      required: [effective_from, source]
+      properties:
+        id: { type: string, format: uuid }
+        effective_from: { type: string, format: date }
+        limit_amount: { $ref: '#/components/schemas/Money' }
+        known: { type: boolean }
+        source: { type: string, enum: [owner, statement, registration] }
+    LimitCreate:
+      type: object
+      additionalProperties: false
+      required: [effective_from, known]
+      properties:
+        effective_from: { type: string, format: date }
+        known: { type: boolean }
+        limit_amount: { $ref: '#/components/schemas/Decimal' }
+
+    CycleVersion:
+      type: object
+      required: [effective_from, statement_day, due_days, status]
+      properties:
+        id: { type: string, format: uuid }
+        effective_from: { type: string, format: date }
+        statement_day: { type: integer, minimum: 1, maximum: 31 }
+        due_days: { type: integer, minimum: 1, maximum: 60 }
+        monthly_rate: { $ref: '#/components/schemas/Decimal' }
+        gst_rate: { $ref: '#/components/schemas/Decimal' }
+        status: { type: string, enum: [owner, proposed, confirmed] }
+    CycleCreate:
+      type: object
+      additionalProperties: false
+      required: [effective_from, statement_day, due_days]
+      properties:
+        effective_from: { type: string, format: date }
+        statement_day: { type: integer, minimum: 1, maximum: 31 }
+        due_days: { type: integer, minimum: 1, maximum: 60 }
+        monthly_rate: { $ref: '#/components/schemas/Decimal' }
+        gst_rate: { $ref: '#/components/schemas/Decimal' }
+        confirms_proposal_id: { type: string, format: uuid }
+    ExpectedDates:
+      type: object
+      description: Always labelled expected, never a fact (FR-009)
+      required: [statement_date, due_date, fact_status]
+      properties:
+        statement_date: { type: string, format: date }
+        due_date: { type: string, format: date }
+        fact_status: { $ref: '#/components/schemas/FactStatus' }
+    CycleView:
+      type: object
+      required: [versions]
+      properties:
+        versions: { type: array, items: { $ref: '#/components/schemas/CycleVersion' } }
+        proposal: { $ref: '#/components/schemas/CycleVersion' }
+        next_expected: { $ref: '#/components/schemas/ExpectedDates' }
+
+    Statement:
+      type: object
+      required: [id, statement_date, due_date, total_due, minimum_due, source, fact_status]
+      properties:
+        id: { type: string, format: uuid }
+        statement_date: { type: string, format: date }
+        period_start: { type: [string, 'null'], format: date }
+        period_end: { type: [string, 'null'], format: date }
+        due_date: { type: string, format: date }
+        opening_balance: { $ref: '#/components/schemas/Money' }
+        purchases: { $ref: '#/components/schemas/Money' }
+        emis_billed: { $ref: '#/components/schemas/Money' }
+        interest: { $ref: '#/components/schemas/Money' }
+        fees: { $ref: '#/components/schemas/Money' }
+        taxes: { $ref: '#/components/schemas/Money' }
+        payments_credits: { $ref: '#/components/schemas/Money' }
+        new_emi_conversions: { $ref: '#/components/schemas/Money' }
+        total_due: { $ref: '#/components/schemas/Money' }
+        minimum_due: { $ref: '#/components/schemas/Money' }
+        source: { type: string, enum: [document, owner] }
+        document_id: { type: [string, 'null'], format: uuid }
+        identity_result: { type: string, enum: [balanced, not_checked] }
+        fact_status: { $ref: '#/components/schemas/FactStatus' }
+    StatementDetail:
+      allOf:
+        - $ref: '#/components/schemas/Statement'
+        - type: object
+          properties:
+            points: { $ref: '#/components/schemas/PointsRecord' }
+            flags: { type: array, items: { $ref: '#/components/schemas/Flag' } }
+    StatementPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Statement' } }
+        next_cursor: { type: [string, 'null'] }
+    ManualBillCreate:
+      type: object
+      additionalProperties: false
+      required: [statement_date, due_date, total_due, minimum_due]
+      properties:
+        statement_date: { type: string, format: date }
+        due_date: { type: string, format: date }
+        total_due: { $ref: '#/components/schemas/Decimal' }
+        minimum_due: { $ref: '#/components/schemas/Decimal' }
+
+    PaymentApplication:
+      type: object
+      description: A payment's share applied to a bill (read model, oldest bill first)
+      required: [entry_id, date, applied]
+      properties:
+        entry_id: { type: string, format: uuid }
+        date: { type: string, format: date }
+        applied: { $ref: '#/components/schemas/Money' }
+        source: { type: string, enum: [own_transfer, outside_payer] }
+        payer_name: { type: [string, 'null'] }
+    InterestEstimate:
+      type: object
+      required: [amount, method, fact_status]
+      properties:
+        amount: { $ref: '#/components/schemas/Money' }
+        unpaid: { $ref: '#/components/schemas/Money' }
+        monthly_rate: { $ref: '#/components/schemas/Decimal' }
+        gst_rate: { $ref: '#/components/schemas/Decimal' }
+        method: { type: string, description: 'States the rate, the method and that the actual may be higher' }
+        fact_status: { $ref: '#/components/schemas/FactStatus' }
+        actual_interest: { $ref: '#/components/schemas/Money' }
+        difference: { $ref: '#/components/schemas/Money' }
+    Bill:
+      type: object
+      required: [statement_id, due_date, total_due, minimum_due, applied, remaining, status]
+      properties:
+        statement_id: { type: string, format: uuid }
+        card_account_id: { type: string, format: uuid }
+        card_last4: { type: string }
+        statement_date: { type: string, format: date }
+        due_date: { type: string, format: date }
+        total_due: { $ref: '#/components/schemas/Money' }
+        minimum_due: { $ref: '#/components/schemas/Money' }
+        applied: { $ref: '#/components/schemas/Money' }
+        remaining: { $ref: '#/components/schemas/Money' }
+        shortfall_to_minimum: { $ref: '#/components/schemas/Money' }
+        status: { $ref: '#/components/schemas/BillStatus' }
+        on_time: { type: boolean }
+        unconfirmed_amount: { $ref: '#/components/schemas/Money' }
+        payments: { type: array, items: { $ref: '#/components/schemas/PaymentApplication' } }
+        credits_received: { $ref: '#/components/schemas/Money' }
+        interest_estimate: { $ref: '#/components/schemas/InterestEstimate' }
+        flags: { type: array, items: { $ref: '#/components/schemas/Flag' } }
+    BillPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Bill' } }
+        next_cursor: { type: [string, 'null'] }
+    DueList:
+      type: object
+      required: [items, total_remaining]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Bill' } }
+        total_remaining: { $ref: '#/components/schemas/Money' }
+    OutsidePaymentCreate:
+      type: object
+      additionalProperties: false
+      required: [entry_id, treatment]
+      properties:
+        entry_id: { type: string, format: uuid }
+        payer_person_id: { type: string, format: uuid }
+        payer_name: { type: string, maxLength: 120 }
+        treatment: { type: string, enum: [gift, loan, other] }
+    OutsidePayment:
+      allOf:
+        - $ref: '#/components/schemas/OutsidePaymentCreate'
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            confirmed: { type: boolean }
+
+    EmiPlanCreate:
+      type: object
+      additionalProperties: false
+      required: [principal, start_date]
+      properties:
+        source_entry_id: { type: string, format: uuid }
+        principal: { $ref: '#/components/schemas/Decimal' }
+        annual_rate: { $ref: '#/components/schemas/Decimal' }
+        tenure_months: { type: integer, minimum: 1, maximum: 120 }
+        instalment_amount: { $ref: '#/components/schemas/Decimal' }
+        processing_fee: { $ref: '#/components/schemas/Decimal' }
+        start_date: { type: string, format: date }
+    EmiPlan:
+      type: object
+      required: [id, principal, start_date, state, remaining_principal, fact_status]
+      properties:
+        id: { type: string, format: uuid }
+        card_account_id: { type: string, format: uuid }
+        source: { type: string, enum: [card], description: Read-only marker for the loan views }
+        source_entry_id: { type: [string, 'null'], format: uuid }
+        principal: { $ref: '#/components/schemas/Money' }
+        annual_rate: { $ref: '#/components/schemas/Decimal' }
+        tenure_months: { type: [integer, 'null'] }
+        instalment_amount: { $ref: '#/components/schemas/Money' }
+        processing_fee: { $ref: '#/components/schemas/Money' }
+        start_date: { type: string, format: date }
+        state: { $ref: '#/components/schemas/EmiState' }
+        instalments_billed: { type: integer }
+        instalments_remaining: { type: [integer, 'null'] }
+        remaining_principal: { $ref: '#/components/schemas/Money' }
+        remaining_principal_status: { $ref: '#/components/schemas/FactStatus' }
+        net_cost: { $ref: '#/components/schemas/Money' }
+        fact_status: { $ref: '#/components/schemas/FactStatus' }
+        flags: { type: array, items: { $ref: '#/components/schemas/Flag' } }
+    EmiInstalment:
+      type: object
+      required: [sequence, statement_id, principal_part, interest_part, tax_part]
+      properties:
+        sequence: { type: integer }
+        statement_id: { type: string, format: uuid }
+        principal_part: { $ref: '#/components/schemas/Money' }
+        interest_part: { $ref: '#/components/schemas/Money' }
+        tax_part: { $ref: '#/components/schemas/Money' }
+        computed_remaining: { $ref: '#/components/schemas/Money' }
+        issuer_remaining: { $ref: '#/components/schemas/Money' }
+    EmiExpected:
+      type: object
+      properties:
+        sequence: { type: integer }
+        expected_date: { type: string, format: date }
+        principal_part: { $ref: '#/components/schemas/Money' }
+        interest_part: { $ref: '#/components/schemas/Money' }
+        fact_status: { $ref: '#/components/schemas/FactStatus' }
+    EmiPlanDetail:
+      allOf:
+        - $ref: '#/components/schemas/EmiPlan'
+        - type: object
+          properties:
+            billed: { type: array, items: { $ref: '#/components/schemas/EmiInstalment' } }
+            expected: { type: array, items: { $ref: '#/components/schemas/EmiExpected' } }
+    EmiPlanPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/EmiPlan' } }
+        next_cursor: { type: [string, 'null'] }
+
+    UtilisationSummary:
+      type: object
+      required: [cards, threshold_percent]
+      properties:
+        cards:
+          type: array
+          items:
+            type: object
+            properties:
+              account_id: { type: string, format: uuid }
+              last4: { type: string }
+              utilisation: { $ref: '#/components/schemas/Utilisation' }
+              owed: { $ref: '#/components/schemas/OwedSplit' }
+        overall: { $ref: '#/components/schemas/Utilisation' }
+        excluded: { type: array, items: { type: string, format: uuid }, description: Cards left out because the limit is unknown }
+        threshold_percent: { $ref: '#/components/schemas/Decimal' }
+    UtilisationPoint:
+      type: object
+      required: [statement_date, utilisation]
+      properties:
+        statement_date: { type: string, format: date }
+        utilisation: { $ref: '#/components/schemas/Utilisation' }
+
+    CostLine:
+      type: object
+      required: [charge_type, amount]
+      properties:
+        charge_type: { $ref: '#/components/schemas/ChargeType' }
+        amount: { $ref: '#/components/schemas/Money' }
+        line_count: { type: integer }
+    CardCost:
+      type: object
+      required: [account_id, costs, benefits, net_cost]
+      properties:
+        account_id: { type: string, format: uuid }
+        last4: { type: string }
+        costs: { type: array, items: { $ref: '#/components/schemas/CostLine' } }
+        unclassified: { $ref: '#/components/schemas/Money' }
+        total_cost: { $ref: '#/components/schemas/Money' }
+        benefits: { type: array, items: { $ref: '#/components/schemas/CostLine' } }
+        total_benefit: { $ref: '#/components/schemas/Money' }
+        net_cost: { $ref: '#/components/schemas/Money' }
+        estimated_points_value: { $ref: '#/components/schemas/Money' }
+        points_balance: { type: [integer, 'null'], format: int64 }
+    CostComparison:
+      type: object
+      required: [period_from, period_to, cards, grand_total_cost]
+      properties:
+        period_from: { type: string, format: date }
+        period_to: { type: string, format: date }
+        cards: { type: array, items: { $ref: '#/components/schemas/CardCost' } }
+        grand_total_cost: { $ref: '#/components/schemas/Money' }
+    ClassifiedLine:
+      type: object
+      required: [entry_id, date, amount]
+      properties:
+        entry_id: { type: string, format: uuid }
+        date: { type: string, format: date }
+        description: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        charge_type: { $ref: '#/components/schemas/ChargeType' }
+        confidence: { type: string, enum: [high, medium, low, owner] }
+        rule_id: { type: [string, 'null'] }
+    ClassifiedLinePage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/ClassifiedLine' } }
+        next_cursor: { type: [string, 'null'] }
+
+    PointsRecord:
+      type: object
+      properties:
+        statement_id: { type: string, format: uuid }
+        statement_date: { type: string, format: date }
+        opening: { type: [integer, 'null'], format: int64 }
+        earned: { type: [integer, 'null'], format: int64 }
+        redeemed: { type: [integer, 'null'], format: int64 }
+        expired: { type: [integer, 'null'], format: int64 }
+        closing: { type: [integer, 'null'], format: int64 }
+        expiring_soon_points: { type: [integer, 'null'], format: int64 }
+        expiring_on: { type: [string, 'null'], format: date }
+        chain_ok: { type: boolean }
+        continues_previous: { type: boolean }
+    RewardsView:
+      type: object
+      required: [records]
+      properties:
+        balance: { type: [integer, 'null'], format: int64 }
+        expiring_within_60_days: { type: integer, format: int64 }
+        records: { type: array, items: { $ref: '#/components/schemas/PointsRecord' } }
+
+    AddOnCreate:
+      type: object
+      additionalProperties: false
+      required: [holder_person_id, last4]
+      properties:
+        holder_person_id: { type: string, format: uuid }
+        last4: { type: string, pattern: '^[0-9]{4}$' }
+    AddOn:
+      allOf:
+        - $ref: '#/components/schemas/AddOnCreate'
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            active: { type: boolean }
+    HolderTotal:
+      type: object
+      required: [person_id, amount]
+      properties:
+        person_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+    AddOnView:
+      type: object
+      required: [add_ons]
+      properties:
+        add_ons: { type: array, items: { $ref: '#/components/schemas/AddOn' } }
+        spends_by_holder: { type: array, items: { $ref: '#/components/schemas/HolderTotal' } }
+        payments_by_payer: { type: array, items: { $ref: '#/components/schemas/HolderTotal' } }
+
+    DisputeCreate:
+      type: object
+      additionalProperties: false
+      required: [entry_id]
+      properties:
+        entry_id: { type: string, format: uuid }
+        note: { type: string, maxLength: 500 }
+    DisputeResolve:
+      type: object
+      additionalProperties: false
+      properties:
+        reversal_entry_id: { type: string, format: uuid }
+        rejected: { type: boolean }
+        note: { type: string, maxLength: 500 }
+    Dispute:
+      type: object
+      required: [id, entry_id, state]
+      properties:
+        id: { type: string, format: uuid }
+        entry_id: { type: string, format: uuid }
+        state: { $ref: '#/components/schemas/DisputeState' }
+        reversal_entry_id: { type: [string, 'null'], format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        note: { type: [string, 'null'] }
+    DisputePage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Dispute' } }
+        next_cursor: { type: [string, 'null'] }
+
+    CardSettings:
+      type: object
+      additionalProperties: false
+      required: [utilisation_threshold, default_gst_rate]
+      properties:
+        utilisation_threshold: { $ref: '#/components/schemas/Decimal' }
+        default_gst_rate: { $ref: '#/components/schemas/Decimal' }
