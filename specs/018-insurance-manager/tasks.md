@@ -56,7 +56,7 @@ The F01 web-application layout from plan.md:
 - [ ] T001 Create the module skeleton `backend/pfm/insurance/{domain,application,infrastructure,api}/` with `application/ports/`, register the app in `backend/config/settings` and mount `/api/v1/insurance` in `backend/config/urls.py`
 - [ ] T002 [P] Add import-linter contract `insurance-isolation` (domain imports nothing from Django or other modules; application imports other modules only under `ports`; adapters import only another module's `application`) in `backend/pyproject.toml`
 - [ ] T003 [P] Create reference files `backend/pfm/insurance/infrastructure/reference/rules_of_thumb_v1.json` (life 10–15× income plus loans, health ₹10–25 lakh per family, critical illness 3× income; plan R11) and `premium_tax_classes_v1.json` (plan R18)
-- [ ] T004 [P] Create synthetic fixtures under `tests/fixtures/anonymised/f16/`: five policies of US1, a lapse scenario, a maturity, a reimbursement claim, and policy schedule, premium notice, renewal notice and yearly statement samples (no real data)
+- [ ] T004 [P] Create synthetic fixtures under `tests/fixtures/anonymised/f16/`: five policies of US1, a lapse scenario, a maturity, a reimbursement claim, and policy schedule, premium notice, renewal notice and yearly statement samples (no real data); add the `seed_f16_fixture` management command the quickstart uses in `backend/pfm/insurance/management/commands/seed_f16_fixture.py`
 - [ ] T005 [P] Add the insurance routes and component folders to `frontend/src/app/insurance/` and `frontend/src/components/insurance/`, and regenerate the typed client from `contracts/openapi.yaml`
 
 ---
@@ -71,22 +71,24 @@ The F01 web-application layout from plan.md:
 
 - [ ] T006 [P] Write failing integration tests for RLS, append-only triggers (`PolicyEvent`, `PolicyValue`, `ClaimEvent`), and the nominee-share trigger citing `data-model.md PolicyNominee.share_percent` in `backend/tests/integration/insurance/test_schema.py`
 - [ ] T007 [P] Write failing property tests for the access resolver (owner sees all; member sees only proposer, payer or insured policies; nominees only owner and proposer; grants add exactly their areas; expired and revoked grants add nothing) in `backend/tests/property/insurance/test_access_resolver.py`
-- [ ] T008 [P] Write failing tests for field encryption reuse: ciphertext, last 4 and blind index for `data-model.md Policy.number_ciphertext` and `PolicyNominee.identifier_ciphertext`, in `backend/tests/integration/insurance/test_identifiers.py`
-- [ ] T009 [P] Write failing import-boundary and "no full number in any response schema" contract tests in `backend/tests/contract/test_insurance_schema_safety.py`
+- [ ] T008 [P] Write failing tests for field encryption reuse: ciphertext, last 4 and blind index for `data-model.md Policy.number_ciphertext`, `PolicyNominee.identifier_ciphertext` and `Claim.claim_reference_ciphertext`, in `backend/tests/integration/insurance/test_identifiers.py`
+- [ ] T009 [P] Write failing import-boundary and "no full number in any response schema" contract tests, plus a test that the API exposes no endpoint to buy, renew or pay a policy (FR-019), in `backend/tests/contract/test_insurance_schema_safety.py`
+- [ ] T105 [P] Write failing integration tests that the new ledger templates `claim_receivable`, `claim_settlement` and `claim_writeback` post balanced entries and that `SYS-INSURER-RECEIVABLE` nets to zero after settlement plus write-back (these exist before T016 and T078 rely on them) in `backend/tests/integration/insurance/test_ledger_templates.py`
 
 ### Implementation
 
 - [ ] T010 Move the AES-256-GCM and blind-index helper from `backend/pfm/accounts/infrastructure/` to `backend/pfm/common/fieldcrypto.py` and update F02 imports and tests (plan Q9)
-- [ ] T011 Create migrations and models for `Policy`, `PolicyInsured`, `PolicyNominee`, `PolicyRider`, `PolicySubLimit`, `PolicyWaitingPeriod`, `PolicyAsset`, `PolicyEvent`, `InsuranceSettings` with `tenant_id`, RLS, and the checks in `data-model.md Policy.treatment`, `Policy.ledger_account_id`, `Policy.condition_text`, `PolicyNominee.share_percent`, in `backend/pfm/insurance/infrastructure/models/policy.py` and `migrations/0001_policy.py`
-- [ ] T012 [P] Create migrations and models for `PremiumSchedule`, `PremiumDue`, `PremiumPayment` with the check on `data-model.md PremiumPayment.entry_id` and `PremiumPayment.declared_outside_records`, in `backend/pfm/insurance/infrastructure/models/premium.py`
-- [ ] T013 [P] Create migrations and models for `PolicyValue`, `Claim`, `ClaimEvent`, `ClaimExpenseLink`, `PreventiveCheckup`, `CoverageRule`, `CoverageTarget`, `PolicyAccessGrant`, `PolicyAccessGrantArea`, `PolicySuggestion` per `data-model.md` in `backend/pfm/insurance/infrastructure/models/other.py`
+- [ ] T011 Create migrations and models for `Policy`, `PolicyInsured`, `PolicyNominee`, `PolicyRider`, `PolicySubLimit`, `PolicyWaitingPeriod`, `PolicyAsset`, `PolicyEvent`, `InsuranceSettings` with `tenant_id`, RLS, and the checks and enums in `data-model.md Policy.policy_type`, `Policy.provider_kind`, `Policy.treatment`, `Policy.ledger_account_id`, `Policy.condition_text`, `Policy.term_end_date`, `Policy.sum_assured`, `PolicyInsured.role`, `PolicySubLimit.amount`, `PolicySubLimit.percent`, `PolicyNominee.share_percent`, in `backend/pfm/insurance/infrastructure/models/policy.py` and `migrations/0001_policy.py`
+- [ ] T012 [P] Create migrations and models for `PremiumSchedule`, `PremiumDue`, `PremiumPayment` with `data-model.md PremiumSchedule.frequency`, `PremiumDue.due_date` (unique per policy) and the check on `PremiumPayment.entry_id` and `PremiumPayment.declared_outside_records` (the declared branch stays disabled until plan.md Q8 is decided), in `backend/pfm/insurance/infrastructure/models/premium.py`
+- [ ] T013 [P] Create migrations and models for `PolicyValue`, `Claim`, `ClaimEvent`, `ClaimExpenseLink`, `PreventiveCheckup` per `data-model.md`, including the checks in `Claim.person_id` and `Claim.asset_id` (at most one set) and `ClaimEvent.kind`, in `backend/pfm/insurance/infrastructure/models/claims.py`
+- [ ] T106 [P] Create migrations and models for `CoverageRule`, `CoverageTarget`, `PolicyAccessGrant` (with `data-model.md PolicyAccessGrant.status`), `PolicyAccessGrantArea` and `PolicySuggestion` per `data-model.md` in `backend/pfm/insurance/infrastructure/models/coverage_access.py`
 - [ ] T014 Implement tenant-scoped repositories and an audit-writing unit of work in `backend/pfm/insurance/infrastructure/repositories.py`
 - [ ] T015 Implement the pure `PolicyAccessResolver` (domain) plus its application service that every query and serializer must use, in `backend/pfm/insurance/domain/access.py` and `backend/pfm/insurance/application/access.py`
-- [ ] T016 Extend the ledger: system account `SYS-INSURER-RECEIVABLE`, templates `claim_receivable`, `claim_settlement`, `claim_writeback`, and starter-tree v3 nodes (Insurance by type, maturity gain, surrender charge, out-of-pocket after claim) in `backend/pfm/ledger/domain/templates.py`, `system_accounts.py` and `infrastructure/reference/category_template_v3.json` (data-model "Ledger and identity additions")
+- [ ] T016 Extend the ledger: system account `SYS-INSURER-RECEIVABLE`, templates `claim_receivable`, `claim_settlement`, `claim_writeback`, and starter-tree v3 nodes (Insurance by type, maturity gain, surrender charge, out-of-pocket after claim), making the failing tests of T105 pass, in `backend/pfm/ledger/domain/templates.py`, `system_accounts.py` and `infrastructure/reference/category_template_v3.json` (data-model "Ledger and identity additions")
 - [ ] T017 [P] Define the port protocols and DTOs in `backend/pfm/insurance/application/ports/` per `contracts/module-ports.md` (`LedgerPort`, `ObligationsPort`, `DocumentsPort`, `AssetsPort`, `ReaderPort`, `LoansPort`, `IncomePort`, `PeoplePort`, `Clock`)
 - [ ] T018 [P] Implement the ledger and documents adapters in `backend/pfm/insurance/infrastructure/adapters/ledger.py` and `documents.py`
 - [ ] T019 [P] Implement stub adapters (`StubObligationsAdapter`, `StubAssetsAdapter`, `StubReaderAdapter`, `StubLoansAdapter`, `StubIncomeAdapter`) in `backend/pfm/insurance/infrastructure/adapters/stubs.py`
-- [ ] T020 [P] Add a guest-member role to `backend/pfm/identity/` that can read only what the access resolver allows (plan Q2) with tests in `backend/tests/unit/identity/test_guest_role.py`
+- [ ] T107 [P] Seed the per-tenant `CoverageRule` rows from `rules_of_thumb_v1.json` (T003) when a tenant is created, editable afterwards (FR-016a), with a test, in `backend/pfm/insurance/application/seed.py` and `backend/tests/integration/insurance/test_rule_seeding.py`
 - [ ] T021 [P] Implement the re-auth reveal helper (rate limit 5 per hour, `no-store`, audit) for policy numbers and nominee identifiers in `backend/pfm/insurance/api/reveal.py`
 - [ ] T022 [P] Implement the insurance settings service and `GET/PATCH /insurance/settings` in `backend/pfm/insurance/application/settings.py` and `api/settings.py`
 - [ ] T023 [P] Add frontend primitives: shared policy-type labels, access-aware layout and `MaskedNumber` reuse in `frontend/src/components/insurance/policy-labels.ts` and `layout.tsx`
@@ -113,7 +115,7 @@ documents in the vault, masked identifiers and the cover totals by type.
 
 ### Implementation for User Story 1
 
-- [ ] T029 [P] [US1] Implement the waiting-period domain function per research R7 using `data-model.md PolicyWaitingPeriod.duration_unit` in `backend/pfm/insurance/domain/waiting_periods.py`
+- [ ] T029 [P] [US1] Implement the waiting-period domain function per research R7 using `data-model.md PolicyWaitingPeriod.duration_value` (greater than zero) and `PolicyWaitingPeriod.duration_unit` in `backend/pfm/insurance/domain/waiting_periods.py`
 - [ ] T030 [P] [US1] Implement policy domain rules and totals-by-type in `backend/pfm/insurance/domain/policy.py`
 - [ ] T031 [US1] Implement the policy application service (create, update, void, list, detail, applying the access resolver, audit, duplicate warning by number index, vault document links, free-text asset label fallback) in `backend/pfm/insurance/application/policies.py`
 - [ ] T032 [US1] Implement serializers that omit hidden areas and never include full numbers in `backend/pfm/insurance/api/serializers/policies.py`
@@ -135,7 +137,7 @@ documents in the vault, masked identifiers and the cover totals by type.
 ### Tests for User Story 2
 
 - [ ] T037 [P] [US2] Write failing unit tests for the status derivation table in `data-model.md` "State transitions" in `backend/tests/unit/insurance/test_status.py`
-- [ ] T038 [P] [US2] Write failing unit tests for alert scheduling with a fake clock (due date, grace end minus 7, short grace, dedupe key, cancel on match) in `backend/tests/unit/insurance/test_alerts.py`
+- [ ] T038 [P] [US2] Write failing unit tests for alert scheduling with a fake clock (due date, grace end minus 7, short grace, dedupe key, cancel on match) and that every alert DTO handed to `ObligationsPort.raise_alert` carries no policy number and no amount by default (Principle X, research R14) in `backend/tests/unit/insurance/test_alerts.py`
 - [ ] T039 [P] [US2] Write failing Hypothesis properties: a payment always references a posted entry; no alert after a matching payment; every unpaid due alerts once per type, in `backend/tests/property/insurance/test_premiums.py`
 - [ ] T040 [P] [US2] Write failing integration tests for the `PremiumPayment` constraint and entry-posted trigger in `backend/tests/integration/insurance/test_premium_payment.py`
 - [ ] T041 [P] [US2] Write failing contract and isolation tests for the premium endpoints in `backend/tests/contract/test_insurance_premiums.py` and `backend/tests/isolation/insurance/test_premiums.py`
@@ -146,10 +148,11 @@ documents in the vault, masked identifiers and the cover totals by type.
 - [ ] T043 [P] [US2] Implement the pure status derivation in `backend/pfm/insurance/domain/status.py`
 - [ ] T044 [P] [US2] Implement the alert planner in `backend/pfm/insurance/domain/alerts.py`
 - [ ] T045 [US2] Implement the premium application service (schedule, dues, candidate proposals with reasons, match, void, declared-outside-records per plan Q8, payer recording, change display with reason) using `data-model.md PremiumSchedule.change_reason` and `PremiumDue.skipped_reason`, in `backend/pfm/insurance/application/premiums.py`
-- [ ] T046 [US2] Implement lapse confirmation and revival events with owner-only confirmation and optional insurer notice in `backend/pfm/insurance/application/events.py`
+- [ ] T046 [US2] Implement lapse confirmation and revival events with owner-only confirmation and optional insurer notice, and a revival payment matched to the event through `data-model.md PolicyEvent.entry_id` and treated like a premium of that policy, in `backend/pfm/insurance/application/events.py`
 - [ ] T047 [US2] Implement the daily Celery task `evaluate_insurance` (idempotent per tenant) in `backend/pfm/insurance/infrastructure/tasks.py`
 - [ ] T048 [US2] Wire the F10 `on_match` callback and the alert types through `ObligationsPort` in `backend/pfm/insurance/infrastructure/adapters/obligations.py` (stub until F10)
-- [ ] T049 [US2] Implement views and routes for premiums, dues, proposals, payments and void in `backend/pfm/insurance/api/premiums.py`
+- [ ] T049 [US2] Implement views and routes for premiums, dues (including `PATCH /premium-dues/{dueId}` for `data-model.md PremiumDue.skipped_reason`), proposals, payments and void in `backend/pfm/insurance/api/premiums.py`
+- [ ] T108 [P] [US2] Implement `upcoming_premiums(window)` for F11 and F10 (due date, amount, policy label, payer, never the number) with a unit test in `backend/pfm/insurance/application/public.py` and `backend/tests/unit/insurance/test_public_upcoming.py`
 - [ ] T050 [P] [US2] Build `PremiumStatus` and the premium tab with old and new amounts in `frontend/src/components/insurance/PremiumStatus.tsx` and `frontend/src/app/insurance/[id]/premiums/page.tsx`
 - [ ] T051 [US2] Build the match-candidate dialog and lapse confirm flow with the "may have lapsed — confirm with the insurer" wording in `frontend/src/app/insurance/[id]/premiums/match-dialog.tsx`
 
@@ -173,7 +176,7 @@ documents in the vault, masked identifiers and the cover totals by type.
 
 - [ ] T055 [P] [US3] Implement renewal domain logic in `backend/pfm/insurance/domain/renewal.py`
 - [ ] T056 [US3] Implement renewal and the upcoming-renewals read model in `backend/pfm/insurance/application/renewals.py`
-- [ ] T057 [US3] Extend events for maturity, survival benefit, partial withdrawal, surrender, cancellation and free-look with matched proceeds, `LedgerPort.post_policy_proceeds`, and difference from stated value, using `data-model.md PolicyEvent.kind` and `PolicyEvent.notice_document_id`, in `backend/pfm/insurance/application/events.py`
+- [ ] T057 [US3] Extend events for maturity, survival benefit, partial withdrawal, surrender, cancellation and free-look with matched proceeds, `LedgerPort.post_policy_proceeds`, and difference from stated value, using `data-model.md PolicyEvent.kind` and `PolicyEvent.notice_document_id` and the free-look and revival postings in data-model.md "Posting templates used", in `backend/pfm/insurance/application/events.py`
 - [ ] T058 [US3] Implement views and routes for `/policies/{id}/renew`, `/renewals` and `/events` in `backend/pfm/insurance/api/events.py`
 - [ ] T059 [P] [US3] Build the renewals page and the renew and record-event dialogs in `frontend/src/app/insurance/renewals/page.tsx` and `[id]/events/`
 
@@ -202,6 +205,7 @@ documents in the vault, masked identifiers and the cover totals by type.
 - [ ] T067 [P] [US4] Build `CoverageBar` with every state in `frontend/src/components/insurance/CoverageBar.tsx`
 - [ ] T068 [US4] Build the coverage page, rule-of-thumb offer and target dialog in `frontend/src/app/insurance/coverage/page.tsx`
 - [ ] T069 [US4] Implement `cover_for_asset` for F15 in `backend/pfm/insurance/application/public.py` with a unit test
+- [ ] T109 [P] [US4] Implement `coverage_summary()` (read-only facts for F12 and F18, restricted by the caller's access, never advice) with a unit test in `backend/pfm/insurance/application/public.py` and `backend/tests/unit/insurance/test_public_coverage.py`
 
 ---
 
@@ -238,7 +242,7 @@ documents in the vault, masked identifiers and the cover totals by type.
 - [ ] T078 [P] [US6] Write failing integration tests for the receivable, settlement and write-back postings balancing to zero in `backend/tests/integration/insurance/test_claim_postings.py`
 - [ ] T079 [P] [US6] Write failing Hypothesis properties: receivable clears exactly on settlement; remaining cover never negative, in `backend/tests/property/insurance/test_claims.py`
 - [ ] T080 [P] [US6] Write failing unit tests for cashless claims (no postings, reduces remaining cover) and no-claim bonus change on renewal in `backend/tests/unit/insurance/test_claims.py`
-- [ ] T081 [P] [US6] Write failing contract and isolation tests for `/claims` (members see only claims about themselves) in `backend/tests/contract/test_insurance_claims.py`
+- [ ] T081 [P] [US6] Write failing contract and isolation tests for `/claims` (members see only claims about themselves or about assets they hold) in `backend/tests/contract/test_insurance_claims.py`
 
 ### Implementation for User Story 6
 
@@ -257,7 +261,7 @@ documents in the vault, masked identifiers and the cover totals by type.
 
 - [ ] T086 [P] [US7] Write failing tests for the tax feed totals, relationship split, age on FY start and section hints in `backend/tests/unit/insurance/test_tax_feed.py`
 - [ ] T087 [P] [US7] Write failing contract test for `/insurance/tax/premiums` and `/insurance/checkups` in `backend/tests/contract/test_insurance_tax.py`
-- [ ] T088 [US7] Implement `premiums_for_tax` and preventive check-ups in `backend/pfm/insurance/application/tax.py` and `public.py`
+- [ ] T088 [US7] Implement `premiums_for_tax` (including `premium_to_sum_assured_ratio` for savings plans) and preventive check-ups in `backend/pfm/insurance/application/tax.py` and `public.py`
 - [ ] T089 [US7] Implement views and routes for the tax feed and check-ups in `backend/pfm/insurance/api/tax.py`
 
 ---
@@ -277,6 +281,7 @@ documents in the vault, masked identifiers and the cover totals by type.
 
 **Goal**: owner-issued, area-limited, expiring and revocable grants, audited with identity.
 
+- [ ] T020 [P] [US1] Add a guest-member role to `backend/pfm/identity/` that can read only what the access resolver allows (plan Q2; do not start until Q2 is decided) with tests in `backend/tests/unit/identity/test_guest_role.py`
 - [ ] T094 [P] [US1] Write failing tests: grantee sees and changes only listed areas; entries marked Inferred; revoke and expiry take effect immediately; every view audited, in `backend/tests/isolation/insurance/test_grants.py`
 - [ ] T095 [US1] Implement the grants service using `data-model.md PolicyAccessGrantArea.area` and `PolicyAccessGrant.expires_at` (90-day guest default) in `backend/pfm/insurance/application/grants.py`
 - [ ] T096 [US1] Implement views and routes for `/grants`, `/grants/{id}`, `/revoke`, `/my-access` in `backend/pfm/insurance/api/grants.py`
@@ -287,6 +292,10 @@ documents in the vault, masked identifiers and the cover totals by type.
 ## Phase 12: Polish & Cross-Cutting Concerns
 
 - [ ] T098 [P] Write the acceptance test running every quickstart scenario in `backend/tests/acceptance/insurance/test_quickstart.py` (SC-001 to SC-008)
+- [ ] T110 [P] Write audit-record assertions for policy changes, premium matches, lapse confirmations, claims, grants and reveals (FR-020) in `backend/tests/integration/insurance/test_audit.py`
+- [ ] T111 [P] Add performance tests for the plan.md goals (policy list with 40 policies under 1 s, coverage view for 8 people and 20 assets under 1 s, daily evaluation of 40 policies under 30 s) in `backend/tests/performance/insurance/test_insurance_perf.py`, each with an explicit timeout
+- [ ] T112 [P] Add a timed Playwright check that "who is covered for health, by which policy, for how much?" is answerable in 15 s of scripted steps (SC-003) in `frontend/tests/e2e/insurance-sc003.spec.ts`
+- [ ] T113 [P] Register the insurance tables with the owner's full data export and verifiable delete (Principle X) in `backend/pfm/insurance/infrastructure/export.py`, or record in the PR that F01's generic mechanism already covers them, with a test
 - [ ] T099 [P] Add module-level domain events (`PolicyStatusChanged`, `PremiumMatched`, `PolicyClosed`, `ClaimSettled`) published after commit in `backend/pfm/insurance/application/events_out.py`
 - [ ] T100 [P] Add the nightly job that re-verifies referenced entries of `PremiumPayment` rows are still posted, in `backend/pfm/insurance/infrastructure/tasks.py`
 - [ ] T101 [P] Run axe in light and dark on every insurance route and fix violations in `frontend/tests/e2e/insurance-a11y.spec.ts`
@@ -305,7 +314,7 @@ documents in the vault, masked identifiers and the cover totals by type.
 
 ## Parallel Opportunities
 
-- Phase 2: T006–T009 together; T012, T013, T017–T023 once T011 is done.
+- Phase 2: T006–T009 and T105 together; T012, T013, T106, T107, T017–T019 and T021–T023 once T011 is done.
 - US1: T024–T028, then T029 and T030 and T034 together.
 - US2: T037–T041, then T042–T044 together.
 - After US2: US4, US6 and US7 can proceed in parallel (different files).
@@ -315,4 +324,4 @@ documents in the vault, masked identifiers and the cover totals by type.
 - **MVP**: Phases 1, 2 and US1 to US3 (Phases 3–5). That gives the register, matched premiums with lapse alerts, and renewals and events, which is R-019 and R-015.
 - **Increment 2**: US4 coverage, US5 savings assets, US6 claims.
 - **Increment 3**: US7 tax feed, document reading (Phase 10), access grants (Phase 11); these can be pulled forward if the household needs shared access sooner.
-- **Open questions** in plan.md (Q1–Q14) must be answered or accepted before the tasks that depend on them: Q1, Q10, Q11 before T104; Q2 before T020 and Phase 11; Q3 before T057; Q8 before T045.
+- **Open questions** in plan.md (Q1–Q14) must be answered or accepted before the tasks that depend on them: Q1, Q10, Q11 before T104; Q2 before T020 and Phase 11 (T020 now sits in Phase 11); Q3 before T057; Q8 before T045 and the declared branch of T012 (Q8 conflicts with spec FR-005 and SC-002 and needs an owner decision).

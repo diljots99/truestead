@@ -156,6 +156,15 @@ paths:
         '201': { description: Matched, content: { application/json: { schema: { $ref: '#/components/schemas/PremiumDue' } } } }
         '409': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
+  /insurance/premium-dues/{dueId}:
+    parameters: [ { $ref: '#/components/parameters/DueId' } ]
+    patch:
+      tags: [Premiums]
+      summary: Mark a due skipped (premium holiday or paid-up policy) with a reason, or clear it; a skipped due raises no alerts
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [skipped_reason], additionalProperties: false, properties: { skipped_reason: { type: [string, 'null'] } } } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/PremiumDue' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
   /insurance/premium-payments/{paymentId}/void:
     parameters: [ { $ref: '#/components/parameters/PaymentId' } ]
     post:
@@ -678,6 +687,7 @@ components:
         payments: { type: array, items: { $ref: '#/components/schemas/PremiumPayment' } }
         previous_amount: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
         change_reason: { type: [string, 'null'] }
+        skipped_reason: { type: [string, 'null'] }
     PaymentCandidate:
       type: object
       required: [entry_id, amount, date, reasons]
@@ -970,6 +980,7 @@ components:
               person_id: { type: string, format: uuid }
               relationship: { type: string }
               age_on_fy_start: { type: integer }
+        premium_to_sum_assured_ratio: { oneOf: [{ $ref: '#/components/schemas/DecimalString' }, { type: 'null' }], description: 'Savings plans only; lets F14 apply its limits' }
         section_hint: { type: [string, 'null'], enum: ['80C', '80D_self_family', '80D_parents', '80D_senior', '80D_preventive', null], description: Non-binding; F14 decides }
     CheckupCreate:
       type: object

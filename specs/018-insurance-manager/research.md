@@ -19,8 +19,9 @@ referenced here.
     `LoansPort` (F05) and `IncomePort` (F07) for rule-of-thumb inputs; `PeoplePort` (identity).
 - **Rationale**: Principle VII. Ports let F16 be built and tested before F10, F15 and F03 exist (stubs),
   and keep module-boundary contracts simple. Feeds back out through application functions the others call:
-  `insurance.application.cover_for_asset` (F15), `policy_values` (F07), `premiums_for_tax` (F14), and
-  `premium_outflows` is not needed because F11 reads the obligations.
+  `insurance.application.cover_for_asset` (F15), `policy_values` (F07), `premiums_for_tax` (F14),
+  `upcoming_premiums` (F11 and F10) and `coverage_summary` (F12 and F18); the full list is in
+  [contracts/module-ports.md](contracts/module-ports.md).
 - **Alternatives considered**: calling F10 or F15 models directly (breaks Principle VII); publishing only
   events and letting others pull (loses the synchronous checks the lapse alert needs).
 
