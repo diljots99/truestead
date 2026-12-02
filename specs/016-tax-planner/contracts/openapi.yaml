@@ -70,11 +70,11 @@ paths:
         '422': { $ref: '#/components/responses/Problem' }
 
   /tax/people/{personId}/owner-entries:
-    parameters: [ { $ref: '#/components/parameters/PersonId' }, { $ref: '#/components/parameters/Year' } ]
+    parameters: [ { $ref: '#/components/parameters/PersonId' } ]
     get:
       tags: [Profiles]
       summary: Owner-entered figures for the year (salary gross, other income, losses, landlord)
-      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      parameters: [ { $ref: '#/components/parameters/Year' }, { $ref: '#/components/parameters/Cursor' } ]
       responses:
         '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/OwnerEntryPage' } } } }
     post:
@@ -294,10 +294,9 @@ paths:
         '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/PackPage' } } } }
     post:
       tags: [Packs]
-      summary: Build a summary pack (Excel and PDF); requires re-authentication
+      summary: Build a summary pack (Excel and PDF); requires recent re-authentication (401 `reauthentication_required` otherwise, as in F01 and F03)
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
-        - { in: header, name: X-Reauth-Token, required: true, schema: { type: string } }
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/PackCreate' } } }
@@ -378,7 +377,6 @@ paths:
       description: Owner only; requires re-authentication. Fails with 409 unless the checks passed on the same content hash.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
-        - { in: header, name: X-Reauth-Token, required: true, schema: { type: string } }
       responses:
         '201': { description: Published and approved, content: { application/json: { schema: { $ref: '#/components/schemas/RuleSet' } } } }
         '401': { $ref: '#/components/responses/Problem' }
@@ -392,7 +390,6 @@ paths:
       summary: Owner withdraws this household's approval (the year then has no estimate)
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
-        - { in: header, name: X-Reauth-Token, required: true, schema: { type: string } }
       responses:
         '200': { description: Revoked, content: { application/json: { schema: { $ref: '#/components/schemas/RuleSet' } } } }
         '403': { $ref: '#/components/responses/Problem' }
@@ -454,7 +451,7 @@ components:
       properties:
         type:
           type: string
-          description: e.g. no-approved-rule-set, reauth-required, checks-not-passed, needs-confirmation, tie-out-failed
+          description: e.g. no-approved-rule-set, reauthentication_required, checks-not-passed, needs-confirmation, tie-out-failed
         title: { type: string }
         status: { type: integer }
         detail: { type: string }
@@ -535,8 +532,9 @@ components:
 
     OwnerEntryWrite:
       type: object
-      required: [kind, label]
+      required: [financial_year, kind, label]
       properties:
+        financial_year: { type: integer }
         kind: { $ref: '#/components/schemas/OwnerEntryKind' }
         label: { type: string }
         amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }

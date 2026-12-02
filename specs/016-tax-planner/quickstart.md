@@ -98,9 +98,12 @@ Each scenario maps to a spec user story and success criterion.
 3. Mark one explained with a note. Expect the match status unchanged, the item explained, and the
    remaining unexplained items included in the pack.
 4. Import a password-protected AIS through the vault. Expect the vault's unlock flow, and a file whose
-   totals do not tie out to land in `needs_review` with nothing used.
+   totals do not tie out (including a household-reader output) to land in `needs_review` with nothing
+   used; manual entry of its figures is offered, labelled owner-entered and validated by the same rule.
 
 ### 8. What-if (US6)
+
+Recomputation must finish in under 1 s (asserted in a timing test).
 
 1. Add ₹50,000.00 to an 80C-type section with room. Expect the old-regime tax to fall by the amount
    the oracle gives, the new-regime tax unchanged, and a statement of whether the lower regime
@@ -112,13 +115,13 @@ Each scenario maps to a spec user story and success criterion.
 
 ### 9. Summary pack (US7, SC-007)
 
-1. Request a pack for the previous year without re-authenticating. Expect 401 `reauth-required`.
+1. Request a pack for the previous year without re-authenticating. Expect 401 `reauthentication_required` (as in F01 and F03).
 2. Request with re-authentication. Expect the Excel and PDF in the vault, an audit record, PAN masked
    unless the full-PAN opt-in is set, and every section present (both computations, income by head
    with sources, deductions with documents, capital-gains schedule, taxes paid, AIS reconciliation,
    open questions).
 3. Compare the pack's figures with the on-screen estimate. Expect equality in 100% of checks, and
-   expect the build to finish in under 1 minute.
+   expect the build to finish in under 1 minute (asserted in the test).
 
 ### 10. Reproducibility (US8, SC-003)
 
@@ -130,8 +133,8 @@ Each scenario maps to a spec user story and success criterion.
 
 ### 11. Isolation and privacy (SC-008, FR-022, FR-023)
 
-1. Run the isolation suite. Expect every tax endpoint to refuse cross-household access, and a member
-   to be refused another member's estimate, AIS items and packs.
+1. Run the isolation suites. Expect every tax endpoint to refuse cross-household access, a member to
+   be refused another member's estimate, owner entries, AIS items and packs, and the owner to see all.
 2. Read PAN and landlord PAN through every response and log. Expect masked values only; the database
    columns are ciphertext.
 3. Run the import-linter contracts. Expect `tax` to have no import of network clients, other modules'

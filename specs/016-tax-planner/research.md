@@ -99,6 +99,7 @@ a rule set that the owner approves (spec Assumptions).
   - *Capital gains*: from realised gains with lots; the engine classifies by asset type and holding
     period using the rule set, applies the rule in force on each sale date, sets off losses in the
     order the rule set states and carries forward from the owner-entered prior losses.
+  - *Foreign income and assets*: foreign holdings (investments) and foreign-currency accounts (deposits) are listed with the values and dates the rule set's `foreign_reporting` block requires; no tax on foreign income and no foreign tax credit is computed, and the CA flag is raised.
   - *Other sources*: interest on a receipt basis by default or accrual basis if chosen per profile;
     dividends; SGB interest; owner-entered other income. Business income is an owner-entered figure.
   - Every line has a `status` (Verified / Derived / Inferred / Owner-entered) and `source_refs`.
@@ -194,7 +195,11 @@ a rule set that the owner approves (spec Assumptions).
   drill-down. All money arrives as decimal strings from the API. The what-if panel posts hypothetical
   items and shows the deltas the API returns; no arithmetic in the browser. The estimate label is a
   component that cannot be omitted from any view that shows tax. New components are only those that
-  have no equivalent in the inventory (comparison columns, room bar, rule-set review).
+  have no equivalent in the inventory.
+- **Component check** (against `design-system/components.md`): Table, Card, Badge, Alert, Dialog, Money,
+  FactStatusBadge and MaskedNumber exist; no progress or meter exists. New: `RegimeComparison` (row
+  alignment across two regimes with "not available" cells and one difference banner) and
+  `DeductionRoomBar` (limit, used, room with a text equivalent). Everything else is a composition.
 - **Rationale**: Principles VIII, XII, V.
 - **Alternatives**: A spreadsheet-style editor for what-if (rejected: arithmetic in the client).
 
@@ -208,6 +213,24 @@ a rule set that the owner approves (spec Assumptions).
 - **Rationale**: FR-018, SC-007; Principle X.
 - **Alternatives**: Generating on the fly per download (rejected: audit needs a stored artifact);
   HTML-to-PDF (rejected: heavier dependency than needed).
+
+## R16. Document readers and the tie-out rule (FR-015a)
+
+- **Decision**: Tax does not own the reader framework. It owns the *output contract*: parsed-document
+  DTOs in `tax.domain.documents` for Form 16 (Part A and B), salary slip, tax challan, AIS and 26AS,
+  and one tie-out validator (the document's own totals must tie out before anything is used; otherwise
+  the import is `needs_review` and nothing is counted). Built-in readers (standard Form 16, AIS, 26AS,
+  challan), household readers (employer-specific Form 16, salary slips, challans: created and fixed by
+  the owner's assistant through the connector, deterministic, versioned, saved only when totals tie
+  out) and the optional AI reader (the owner's own key, results must tie out and be reviewed) all emit
+  those DTOs through F03's framework in statement ingestion (004). Manual entry of the same figures is
+  always available in tax and goes through the same validator, labelled owner-entered. The tax module
+  never holds the AI key and makes no AI call (plan threat table).
+- **Rationale**: F03 FR-009a–g already defines the reader rules; duplicating them would break Principle
+  VII (one home per rule). A single DTO and tie-out rule keeps tax testable with fakes.
+- **Alternatives**: Readers inside tax (duplicates F03); trusting readers without tie-out (violates
+  Principle III).
+- **Open**: OQ-1 (module that hosts the built-in readers).
 
 ## R15. AIS / 26AS reconciliation
 
@@ -242,3 +265,4 @@ Recorded rather than guessed. Each says what is assumed in the meantime.
 | OQ-11 | Loss carry-forward across years: owner-entered only (spec), but may the platform carry forward from its own saved prior-year snapshot? | Owner-entered only; offer "use last year's computed carry-forward" as a suggestion the owner confirms | Owner |
 | OQ-12 | Residency status other than resident individual and HUF/AOP: flagged only | Non-resident or other status → no estimate, shows "flagged for your CA" | Owner |
 | OQ-13 | Does the new-regime default / opt-out choice need to be stored per person (as a filing election)? | Not stored; both regimes are always shown; the choice itself is not an action the platform takes | Owner |
+| OQ-14 | Spec SC-001 requires verification of at least one year by a chartered accountant, while the 2026-11-28 clarification says CA verification is optional because the CA may never use the software. Is the CA check a release gate for SC-001 or a recommendation? | Treated as a manual acceptance step recorded in the hand-over notes; SC-001's automated part (oracle equality) is built regardless; no release gate is assumed | Owner |

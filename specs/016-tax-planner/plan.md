@@ -95,12 +95,13 @@ OQ-4 block specific tasks.
 
 | Requirement | Where it is met |
 |---|---|
-| FR-001–003 (estimate, label, actual vs projected) | `tax.domain.engine`, `tax.application.estimates`; data-model `TaxEstimateSnapshot`; contract `/tax/estimates` |
+| FR-001–003 (estimate, label, exemptions and deductions, actual vs projected) | `tax.domain.engine`, `tax.application.estimates`; data-model `TaxEstimateSnapshot`; contract `/tax/estimates` |
 | FR-004 (per person, no clubbing) | `TaxProfile` per person; `ClubbingFlag` computed; research R9 |
 | FR-005–009 (income heads) | `tax.application.facts` + ports; `OwnerEntry`; research R5, R6 |
 | FR-010–012 (deductions, possible eligibility, feed to EMI optimizer) | `DeductionClassification`, engine deduction step, `planning-facts` endpoint |
 | FR-013–014 (taxes paid, advance tax) | `TaxPayment`, `AdvanceTaxInstalment`, obligations port |
-| FR-015–016, FR-015a (AIS/26AS) | `AisImport`, `AisItem`, reconciler, reader contracts with documents/ingestion |
+| FR-015–016 (AIS/26AS) | `AisImport`, `AisItem`, reconciler |
+| FR-015a (document readers) | `tax.domain.documents` fixes the DTOs and the tie-out rule that every reader (built-in, household assistant-built, optional AI with the owner's own key) must meet; readers and their framework live in ingestion (OQ-1, research R16); manual entry in `tax.application.documents` |
 | FR-017 (what-if) | `/tax/what-ifs`, stateless |
 | FR-018 (pack) | `SummaryPack`, Celery job, vault storage, audit |
 | FR-019–020, FR-019a (rule sets) | `TaxRuleSetVersion` (shared), `TaxRuleSetApproval`, check service |
@@ -154,7 +155,7 @@ interpreter).
 specs/016-tax-planner/
 ├── spec.md
 ├── plan.md              # This file
-├── research.md          # Phase 0: decisions R1–R15 and open questions
+├── research.md          # Phase 0: decisions R1–R16 and open questions
 ├── data-model.md        # Phase 1: tables, rule-set document shape, state transitions
 ├── quickstart.md        # Phase 1: setup and validation scenarios
 ├── contracts/
@@ -182,7 +183,10 @@ backend/pfm/tax/
 │   ├── reconcile.py                 # AIS/26AS item matching
 │   ├── compare.py                   # regime comparison and difference
 │   ├── whatif.py                    # apply hypothetical items, report deltas
-│   └── clubbing.py                  # flag-only detection rules
+│   ├── clubbing.py                  # flag-only detection rules
+│   ├── exemptions.py                # exemptions by section from Form 16 or owner-entered figures
+│   ├── foreign.py                   # foreign holdings/accounts listing and flags (no tax computed)
+│   └── documents.py                 # parsed-document DTOs (Form 16, slip, challan, AIS, 26AS) and tie-out rule
 ├── application/
 │   ├── ports.py                     # LedgerFacts, DepositFacts, LoanFacts, InvestmentFacts,
 │   │                                #   TaxDocuments, Obligations, Forecast, PersonDirectory
@@ -196,7 +200,10 @@ backend/pfm/tax/
 │   ├── packs.py                     # build, store, audit
 │   ├── rulesets.py                  # draft ingest, check, approve, verify, diff, refresh notice
 │   ├── planning_facts.py            # public interface for the EMI optimizer
-│   └── events.py                    # RuleSetPublished, EstimateSaved, ...
+│   ├── documents.py                 # manual entry of document figures; reader-output intake
+│   ├── access.py                    # object-level visibility: owner sees all, member sees own
+│   ├── auditing.py                  # audit-record writers for tax events
+│   └── events.py                    # domain events: RuleSetPublished, EstimateSaved, ...
 ├── infrastructure/
 │   ├── models.py, migrations/       # tables, RLS, append-only triggers, shared-table grants
 │   ├── ports_impl/                  # adapters calling other modules' public interfaces
@@ -213,6 +220,7 @@ backend/tests/
 ├── unit/tax/                        # engine and domain with fakes
 ├── property/tax/                    # Hypothesis
 ├── oracle/tax/                      # independent naive calculator and worked examples
+├── regression/tax/                  # stored per-engine-version fixtures that must still reproduce
 ├── integration/tax/                 # PostgreSQL, RLS, triggers, pack generation
 ├── contract/                        # schemathesis against contracts/openapi.yaml
 ├── isolation/                       # cross-household and cross-member
@@ -233,10 +241,16 @@ tests/fixtures/anonymised/f14/       # synthetic Form 16, AIS, 26AS, challans; s
 implemented as adapters in `tax/infrastructure/ports_impl`, so the domain and application layers can
 be tested with fakes before the modules they read (loans, investments, obligations, forecast) exist.
 
-**New UI components** (Principle XII, each needing all states per the design system):
-`RegimeComparison` (two columns, difference banner), `DeductionRoomBar` (limit, used, room, text
-alternative), `RuleSetReview` (diff and sources). All others reuse existing inventory (table,
-badge, banner, dialog, file drop, stat). The reasons are in research R13.
+**New UI components** (Principle XII). Checked against `design-system/components.md`: the inventory has
+Table, Card, Badge, Alert, Dialog, Money, FactStatusBadge and MaskedNumber, and no progress or meter.
+- `RegimeComparison`: a Table cannot align the rows of two regimes with differing lines (an old-only
+  deduction is "not available" in the new column) under one difference banner, and two Cards break
+  row alignment. It is composed from Table, Money, FactStatusBadge and Alert, with all states.
+- `DeductionRoomBar`: the inventory has no progress or meter; it shows limit, used and room with a
+  text equivalent, and never relies on colour alone.
+- `LineWithSection`, `EstimateLabel`, `AdvanceTaxTable`, `AisMatchList`, `WhatIfPanel` and
+  `RuleSetReview` are compositions of existing components, not new primitives.
+Reasons in research R13.
 
 ## Post-Design Constitution Re-check
 
@@ -254,7 +268,7 @@ Result: **Pass**, with no new deviations.
 
 ## Open questions (carried into tasks; none guessed)
 
-Full text in [research.md](research.md#open-questions). In short:
+Full text in [research.md](research.md#open-questions) (OQ-1 to OQ-14; OQ-11 to OQ-13 are listed there only). In short:
 
 | # | Question | Blocks |
 |---|---|---|
@@ -268,6 +282,7 @@ Full text in [research.md](research.md#open-questions). In short:
 | OQ-8 | Retention and visibility of the summary pack for non-owner members | Packs |
 | OQ-9 | Does "previous financial year" also cover the one before (revised/belated return window)? Plan supports any year that has an approved rule set | Year selector |
 | OQ-10 | Whether shared rule-set publication needs an operator role distinct from the owner in single-tenant mode | Rule-set publish |
+| OQ-14 | SC-001 asks for CA verification of at least one year, but the clarification makes CA review optional. Is the CA check a release gate or a recommendation? | Declaring SC-001 met |
 
 ## Complexity Tracking
 

@@ -235,7 +235,8 @@ true` and the hypothetical items; it never changes records.
     "<id>": { "name", "limit", "group": "<id>|null", "regimes": ["old"],
               "qualifying_kinds": [...], "age_variants": {...}, "needs_classification": bool }
   },
-  "exemptions": [ ... ],
+  "exemptions": [ ... ],                                // from a Form 16 or owner-entered figure; formula-driven (e.g. HRA) is flagged for the CA until OQ-4 is decided
+  "foreign_reporting": { "fields": [...], "dates": [...] },   // what to list for foreign holdings and accounts; no tax rule
   "house_property": { "self_occupied_interest_limit": {...}, "let_out_standard_deduction": {...} },
   "capital_gains": [ {id, asset_type, effective_from, effective_to, holding_months, rate,
                       exemption, setoff_order} ... ],
