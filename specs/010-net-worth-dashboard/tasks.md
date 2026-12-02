@@ -38,8 +38,9 @@ and US7 are P2, US8 is P3.
   (F02 stories US1, US2 and the coverage map).
 - Cards, loans, investments, obligations and forecast are **not** required: tests use fake
   contributors. Real ones register later (plan, "Extensions to earlier features").
-- Open questions Q1–Q9 in plan.md use the defaults stated there; a changed answer reopens only the
-  task named in the Q's "Affects" column.
+- Open questions: Q2–Q9 are resolved (owner decision 2 Dec 2026: accept plan default). Q1 (member
+  attribution of income and expense) is still open and uses its stated default; a different answer
+  reopens only the member-view income, expense and savings tasks (T015, T011, T058).
 
 ---
 
@@ -49,7 +50,8 @@ and US7 are P2, US8 is P3.
 - [ ] T002 [P] Extend `.importlinter` so `pfm.networth` may import only `pfm.common` and the `identity`, `audit` and `ledger` application layers, and so no source module imports `pfm.networth`
 - [ ] T003 [P] Create fixture directory `tests/fixtures/anonymised/f07/` with a README describing the households, hand-computed totals and the back-dated correction (no real data)
 - [ ] T004 [P] Copy `contracts/openapi.yaml` into the schema-drift CI check (alongside the F01 and F02 contracts) and generate the frontend client with `pnpm generate:api`
-- [ ] T096 [P] Chart library spike (open question Q6): compare candidates against the 100% coverage gate, token-only styling and a built-in table view; record the choice and reasons in `research.md` R19 before any chart task starts
+- [ ] T097 [P] Write a hand-over note in `docs/` and add a task line to the specs of the module that will own salary-slip parsing and EPF/NPS contribution records (candidates: F03 ingestion directory 004, F06 investments directory 009) to register a `PayrollContributionSource` (Q2 accepted default); until then contributions are Unknown and the dashboard says so
+- [ ] T096 [P] Chart library spike (Q6, resolved: the spike decides): compare candidates against the 100% coverage gate, token-only styling and a built-in table view; record the choice and reasons in `research.md` R19 before any chart task starts
 
 ---
 
@@ -240,7 +242,7 @@ them; resolving one moves it into the totals.
 - [ ] T092 [P] Add a SC-001 usability check script and a note in `docs/` describing the 10-second, 5-participant test (manual)
 - [ ] T093 [P] Run axe in light and dark mode, and phone and desktop viewports (FR-023), on every new screen; assert every projection renders inside `ProjectionFrame` with the "Estimate" label (SC-008); tick the `DESIGN_RULES.md` pre-ship checklist in `frontend/tests/e2e/dashboard-a11y.spec.ts`
 - [ ] T094 Verify the 100% line and branch coverage gate and import-linter contracts for `pfm.networth`; run all quickstart scenarios (1–12)
-- [ ] T095 Update `docs/roadmap.md` status for F07, record the answers to open questions Q1–Q9 in `plan.md`, and list the F01 and F02 changes (`reporting_port`, accounts adapter, share resolver) in the PR description as cross-feature changes
+- [ ] T095 Update `docs/roadmap.md` status for F07, record the answer to Q1 in `plan.md` when the owner gives it, and list the F01 and F02 changes (`reporting_port`, accounts adapter, share resolver) in the PR description as cross-feature changes
 
 ---
 
