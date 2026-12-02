@@ -81,6 +81,7 @@ One asset or liability item, returned by a contributor.
 | pledged | bool | pledged gold (spec edge case) |
 | maturity_date | date or null | SGBs and deposits, used by the locked rule |
 | last_reconciled_through | date or null | statement-based accounts only (freshness) |
+| missing_months | list of `YYYY-MM` | statement-based accounts only: months in the account's tracked period with no reconciled statement on the F02 coverage map (empty for other items); drives the `missing_month` stale reason and the "complete to" date (FR-008) |
 
 **Invariants**: `value_inr` null ⇔ `unknown_reason` set; `Σ shares.legal_inr = Σ shares.responsibility_inr
 = value_inr`; a liability's `value_inr` is positive (the side carries the sign); `cost_inr` only on
@@ -119,13 +120,15 @@ target, defined in one table.
 | `NetWorthContributor` | `positions(as_of_dates, scope_people, acting_person)` | `dict[date, list[ValuedItem]]` |
 | | `changed_since(as_of, since)` | list of `ChangeRef` (record kind, id, dated, created_at, entry id) |
 | | `coverage()` | `CoverageDeclaration`: the kinds this module covers |
+| `AccountShareResolver` (implemented by F02) | `shares(ledger_account_ids, dates)` | per account and date: legal and responsibility percentages in effect; used to attribute income and expense (research R10) |
 | `ObligationSource` (F10) | `dues(from_date, to_date, scope)` | `Due`: id, label, due_date, amount (Money or null), source link, `billed_card` flag |
 | `PayrollContributionSource` | `contributions(months, scope)` | `PayrollMonth`: employee/employer EPF, employee/employer NPS, employer EPS; each Money or null, with `source_ref` and `fact_status` |
 | `InvestmentFlowSource` | `flows(months, scope)` | per month: purchases at cost, sales at cost |
 | `ForecastHeadlineSource` | `headline(as_of, months_ahead)` | `ForecastHeadline` or none |
 
 The ledger's `reporting_port` (an F01 extension, see plan "Extensions to earlier features") provides
-`period_totals`, `balances_as_of_many` and `entries_changed_since`.
+`period_totals` (grouped by month, category group and cash-side ledger account; no shares),
+`balances_as_of_many` and `entries_changed_since`.
 
 ---
 
@@ -173,6 +176,7 @@ of all of them, sorted by side then label.
 
 | Field | Type | Rules |
 |---|---|---|
+| as_of | date | the date the freshness applies to |
 | complete_to | date or null | last day of the latest month for which every statement-based active account is reconciled; null when none |
 | stale_accounts | list | `account_id`, `label`, `last_reconciled_through`, `reason` (`no_recent_statement`, `missing_month`), `coverage_link` |
 | stale_after_days | int | the tenant setting, default 35 |
@@ -181,7 +185,7 @@ of all of them, sorted by side then label.
 ### LiquidityPosition
 
 `immediately_available`, `accessible_with_notice`, `locked` (each Money, with item counts and
-`drilldown`), `dues_30d` (list of `Due` with amounts), `dues_total` (known only), `dues_unknown`
+`drilldown`), `dues` (list of `Due` with amounts, next 30 days), `dues_total` (known only), `dues_unknown`
 (list of dues with unknown amount), `available_after_dues` (= immediately available − `dues_total`),
 `unbilled_card_note` (Money or null).
 
@@ -192,7 +196,7 @@ of all of them, sorted by side then label.
 | month | `YYYY-MM` | |
 | month_to_date | bool | true for the current, incomplete month |
 | income_take_home | Money | from the ledger |
-| payroll_contributions | `ContributionSummary` | EPF and NPS employee and employer, each Money or Unknown, with source; `eps_employer` shown apart |
+| contributions | list of `ContributionAmount` | EPF and NPS employee and employer, each Money or Unknown, with source; `eps_employer` shown apart |
 | income | Money | take-home + counted contributions |
 | expenses | Money | |
 | net_savings | Money | income − expenses |

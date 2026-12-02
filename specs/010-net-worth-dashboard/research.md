@@ -121,8 +121,9 @@ catalogue number in brackets where the spec does. The mapping is in `docs/roadma
 
 ## R7. Freshness and "complete to" date
 
-- **Decision**: Freshness comes from the F02 coverage and reconciliation read model, through
-  `accounts` contributor's `coverage()`. An account is stale when no reconciled statement covers any
+- **Decision**: Freshness comes from the F02 coverage and reconciliation read model, through the
+  accounts contributor, which puts `last_reconciled_through` and `missing_months` on each statement-
+  based item. An account is stale when no reconciled statement covers any
   of the last 35 days of the as-of date, or when the F02 coverage map shows a missing month. The
   household "complete to" date is the last day of the latest month for which every active, statement-
   based account is reconciled. Accounts without statements (cash, receivables) are not stale by this
@@ -178,6 +179,12 @@ catalogue number in brackets where the spec does. The mapping is in `docs/roadma
   that carried the cash side of the entry, as effective on the entry date: economic responsibility on
   the default basis, legal on the other. A split entry's parts follow the part's own owner when F01
   records `owed_by_person_id`.
+  **Where the rule runs**: the ledger does not know shares (F02 owns them), so
+  `reporting_port.period_totals` returns totals grouped by month, category group **and cash-side
+  ledger account** only, with no shares. `pfm.networth` then asks an `AccountShareResolver` (a port in
+  `pfm.common.networth_contract`, implemented by the F02 accounts adapter) for the shares of those
+  ledger accounts as of each entry date, and allocates with the shared largest-remainder allocator in
+  `pfm.common.allocation`. The ledger never imports accounts.
 - **Rationale**: F01 and F02 define shares per account, not per category. The cash account is the one
   place both exist for every entry.
 - **Open**: confirm with the owner (plan open question Q1). It affects member views of income, expenses
@@ -296,9 +303,12 @@ catalogue number in brackets where the spec does. The mapping is in `docs/roadma
 
 - **Decision**:
   - No server cache in v1. HTTP responses are `Cache-Control: private, no-store` for figures.
-  - The summary endpoint runs the contributors concurrently (a thread pool of at most the number of
-    contributors, each in its own read-only transaction at `REPEATABLE READ` so one view sees one
-    consistent set of facts) and returns one payload.
+  - The summary endpoint calls the contributors **sequentially inside one read-only transaction at
+    `REPEATABLE READ`** on one database connection, so one view sees one snapshot of facts. (Separate
+    connections would not share a snapshot, and a back-dated posting could land between two reads,
+    breaking SC-005.) If the benchmark in quickstart scenario 11 misses SC-007, the alternative is
+    parallel workers that each import the same snapshot with `pg_export_snapshot()` /
+    `SET TRANSACTION SNAPSHOT`; never independent transactions.
   - Indexes: `(tenant_id, account_id, entry_date)` already exist from F01; F02 adds
     `(tenant_id, statement account, end_date)` for coverage. The only new index is on
     `DashboardViewMark(tenant_id, user_id, view_key)`.

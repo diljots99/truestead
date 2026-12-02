@@ -115,7 +115,7 @@ labelled incomplete.
 ### User Story 3 - Know how current and how proven each number is (Priority: P1)
 
 Each headline shows how much of it is verified (reconciled to statements or source documents), derived
-(computed from verified facts, such as units × published price), or estimated (owner valuations), and
+(computed from verified facts, such as units × published price), inferred (owner-entered, not yet confirmed by evidence), or estimated (owner valuations), and
 which accounts have stale data — for example no statement for more than 35 days, or a missing month on
 the coverage map.
 

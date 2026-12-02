@@ -65,7 +65,7 @@ readable within 10 s of opening (SC-001).
 - No stored copy of any figure (FR-024).
 - Exact decimal arithmetic; no floats; the savings rate is rounded in one function.
 - Unknown is never zero.
-- Reads are consistent: one view sees one snapshot of facts (`REPEATABLE READ`).
+- Reads are consistent: one view sees one snapshot of facts (one read-only `REPEATABLE READ` transaction on one connection; contributors called sequentially, R18).
 - Responses `Cache-Control: private, no-store`.
 - No endpoint writes a financial fact.
 - 100% coverage gate; OWASP ASVS Level 2.
@@ -76,7 +76,7 @@ readable within 10 s of opening (SC-001).
 - F01 ledger, F02 accounts: built or being built. They supply bank, cash, deposit and card-account
   items, coverage and shares.
 - Needed from F01: `reporting_port` (`period_totals`, `balances_as_of_many`, `entries_changed_since`).
-  Needed from F02: an accounts `NetWorthContributor` and the coverage read model.
+  Needed from F02: an accounts `NetWorthContributor` (including per-account missing statement months) and an `AccountShareResolver` for income and expense attribution.
 - F19 cards (006), F05 loans (007), F06 investments (009), F10 obligations (008), F04 categorisation
   (005) are specified but not planned in this run. Each must register a contributor or source. Until
   they do, their kinds show as "not yet tracked", which is the correct behaviour, so F07 is
@@ -155,7 +155,7 @@ specs/010-net-worth-dashboard/
 ```text
 backend/pfm/
 ├── common/
-│   ├── networth_contract.py         # NEW: ValuedItem, NetWorthContributor, ObligationSource,
+│   ├── networth_contract.py         # NEW: ValuedItem, NetWorthContributor, AccountShareResolver, ObligationSource,
 │   │                                #      PayrollContributionSource, InvestmentFlowSource, ForecastHeadlineSource
 │   └── registry.py                  # NEW: contributor/source registry (filled from AppConfig.ready)
 ├── ledger/application/reporting_port.py   # NEW (F01 extension): period_totals, balances_as_of_many, entries_changed_since
@@ -168,6 +168,7 @@ backend/pfm/
     └── api/                         # DRF views, serializers, routes
 
 backend/tests/
+├── fakes/networth.py                # fake contributors and sources (shared by all test types)
 ├── unit/networth/                   # domain services with fake contributors
 ├── property/networth/               # sums, reproducibility, no-double-counting, unknowns excluded
 ├── integration/networth/            # PostgreSQL: RLS, triggers, REPEATABLE READ, ledger port queries
@@ -193,8 +194,8 @@ tests/fixtures/anonymised/f07/       # households with known hand-computed total
 
 | Feature | Extension | Why |
 |---|---|---|
-| F01 ledger | `reporting_port`: `period_totals(start, end, group_by, scope, basis)`, `balances_as_of_many(account_ids, dates)`, `entries_changed_since(as_of, since)` | Grouped, tenant-scoped, read-only queries; the dashboard must not loop per account or per month |
-| F02 accounts | `networth_adapter` implementing `NetWorthContributor` for bank, cash, wallet and deposit accounts, with shares as of the date and the coverage declaration | F02 owns account metadata, shares and coverage |
+| F01 ledger | `reporting_port`: `period_totals(start, end, group_by month/category group/cash-side ledger account)` (no shares), `balances_as_of_many(account_ids, dates)`, `entries_changed_since(as_of, since)` | Grouped, tenant-scoped, read-only queries; the dashboard must not loop per account or per month |
+| F02 accounts | `networth_adapter` implementing `NetWorthContributor` for bank, cash, wallet and deposit accounts, (shares as of the date, `missing_months`, coverage declaration) and `AccountShareResolver` | F02 owns account metadata, shares and coverage |
 | F19, F05, F06, F10 | Each registers its contributor or source (kinds listed in data-model.md) when it is planned | Keeps the dashboard open for extension |
 
 ## Post-Design Constitution Re-check
@@ -215,12 +216,12 @@ Recorded rather than guessed. None blocks `/speckit-tasks`; each has a stated de
 
 | # | Question | Default used in this plan | Affects |
 |---|---|---|---|
-| Q1 | How are income and expense attributed to members in the responsibility view: by the account that carried the cash, by category, or by a per-entry override? | By the cash-side account's shares on the entry date (R10) | Member views of income, expenses and savings only; household totals unchanged |
+| Q1 | How are income and expense attributed to members in the responsibility view: by the account that carried the cash, by category, or by a per-entry override? Needs an owner decision. | By the cash-side account's shares on the entry date, resolved in `networth` through `AccountShareResolver`, not in the ledger (R10) | Member views of income, expenses and savings only; household totals unchanged |
 | Q2 | Which module parses salary slips and records EPF/NPS contributions: F03 (ingestion), F06 (investments) or the documents module? | A `PayrollContributionSource` port; contributions are Unknown until a source registers (R11) | FR-014a, savings rate |
 | Q3 | How does the spec's "estimated" status map to F01's four statuses (Verified, Derived, Inferred, Unknown)? | An `estimated` flag on the item beside the F01 status (R6) | Status split display |
 | Q4 | Should the explanation's "other changes" show a non-zero "not explained" amount, or should a month with one be flagged as needing review? | Show it, itemised, with a note (R13) | User Story 6 |
 | Q5 | Is the 30-day dues window and the 35-day staleness threshold fixed or a per-household setting? | Dues window fixed at 30 days (spec); staleness a per-tenant setting, default 35 (R7) | Liquidity, freshness |
-| Q6 | Which chart library, given the 100% frontend coverage gate and token-only styling? | Undecided; evaluate during tasks with a spike (R19) | Frontend only |
+| Q6 | Which chart library, given the 100% frontend coverage gate and token-only styling? | Undecided; spike task T096 runs before any chart task and records the choice in research R19; the owner may overrule | Frontend only |
 | Q7 | Do the catalogue numbers in the spec (F19, F05, F06, F10, F04) map to directories 006, 007, 009, 008, 005 as the roadmap shows? | Yes (this plan assumes the roadmap) | Dependency wording |
 | Q8 | Are Unknown items excluded from "available after dues" tiers the same way as from net worth (listed, not zero)? | Yes | Liquidity |
 | Q9 | Should "locked" include a loan-pledged item other than gold (for example a fixed deposit under lien)? | Only pledged gold, as the spec says; a `pledged` flag exists on every item for later use | Liquidity |
