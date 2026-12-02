@@ -5,7 +5,7 @@
 Each decision follows the format Decision / Rationale / Alternatives considered. F01's decisions
 (`specs/001-ledger-core/research.md`) and F02's still apply: versions, tooling, tenancy, audit,
 idempotency, fact status, dates and the frontend stack are not repeated here. Open owner questions
-(Q1–Q13) are in [plan.md](plan.md).
+(Q1–Q15) are in [plan.md](plan.md).
 
 ## R1. Module placement and feature numbering
 
@@ -141,6 +141,8 @@ idempotency, fact status, dates and the frontend stack are not repeated here. Op
   Recomputing a past date with the same version re-reads the ports and compares hashes: equal means
   identical results (SC-003); different means the result is returned fresh with `facts_changed =
   true` and the list of inputs that differ, never silently overwriting the stored snapshot (FR-014).
+  Month-to-date scores are computed on read and never persisted; a changed past month is flagged and
+  returned fresh, never stored over or beside the original (plan Q14).
   The month-end job persists snapshots for household and each member on the responsibility basis
   (Q8) the first night after month-end; other combinations persist on first view. A "current
   settings" history view recomputes from the stored input rows under the new version without

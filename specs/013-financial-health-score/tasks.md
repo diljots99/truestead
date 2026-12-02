@@ -38,7 +38,9 @@ Only F02 (`002`) exists as code. F013 must be ordered after the net worth dashbo
 other provider (`005`, `006`, `007`, `009`, `014`, `018`, `020`) is reached through a port that is
 bound to a stub returning `Unknown(reason="provider_not_available")` until the provider ships (plan,
 "Dependencies"). Tasks below build against ports and fakes, so none of them waits on a provider except
-T072 and T073 (real-dashboard validation). Open questions Q1–Q13 in plan.md use their stated working defaults.
+T075 and T076 (real-dashboard validation). Open questions Q2–Q15 in plan.md use their stated working
+defaults; Q2 (who builds the owner's essential-category marking, FR-003) is still open and must be
+settled in `005`'s plan: this feature only reads the marking.
 
 ---
 
@@ -59,8 +61,8 @@ T072 and T073 (real-dashboard validation). Open questions Q1–Q13 in plan.md us
 - [ ] T008 Implement piecewise-linear band mapping in `Decimal` in `backend/pfm/health/domain/bands.py` and validate bands (strictly increasing thresholds, scores 0–100, monotonic direction, at least two points) citing `data-model.md BandPoint.threshold`, `BandPoint.score`, `BandPoint.position`
 - [ ] T009 [P] Declare the input ports and DTOs (`CashFlowPort`, `LiquidityPort`, `AssetPort`, `DebtPort`, `EssentialSpendPort`, `FreshnessPort`, `CardUtilisationPort`, `InsurancePort`, `CreditScorePort`, `GoalsPort`) in `backend/pfm/health/application/ports.py`
 - [ ] T010 [P] Implement in-memory fake ports driven by the F13 fixtures in `backend/tests/unit/health/fakes.py`
-- [ ] T011 Create migrations and models for `SettingsVersion`, `ComponentSetting` and `BandPoint` (citing `data-model.md SettingsVersion.version_no`, `ComponentSetting.weight_pct`, `BandPoint.threshold`), with `tenant_id NOT NULL`, RLS, append-only triggers and the deferred Σweight = 100 constraint, in `backend/pfm/health/infrastructure/models.py` and `backend/pfm/health/infrastructure/migrations/`
-- [ ] T012 Create migrations and models for `Snapshot`, `ComponentResult` and `ComponentInput` (citing `data-model.md Snapshot.status`, `Snapshot.facts_hash`, `ComponentResult.status`, `ComponentResult.unknown_reason`, `ComponentResult.component_score`, `ComponentInput.value`, `ComponentInput.fact_status`), with RLS, append-only triggers and the "unknown ⇒ score null, known ⇒ score set" constraint, in `backend/pfm/health/infrastructure/models.py` and `backend/pfm/health/infrastructure/migrations/`
+- [ ] T011 Create migrations and models for `SettingsVersion`, `ComponentSetting` and `BandPoint` (citing `data-model.md SettingsVersion.version_no`, `SettingsVersion.origin`, `ComponentSetting.component_key`, `ComponentSetting.weight_pct`, `BandPoint.threshold`), with `tenant_id NOT NULL`, RLS, append-only triggers and the deferred Σweight = 100 constraint, in `backend/pfm/health/infrastructure/models.py` and `backend/pfm/health/infrastructure/migrations/`
+- [ ] T012 Create migrations and models for `Snapshot`, `ComponentResult` and `ComponentInput` (citing `data-model.md Snapshot.status`, `Snapshot.facts_hash`, `ComponentResult.status`, `ComponentResult.metric_unit`, `ComponentResult.notes`, `ComponentInput.value_unit`, `ComponentResult.unknown_reason`, `ComponentResult.component_score`, `ComponentInput.value`, `ComponentInput.fact_status`), with RLS, append-only triggers and the "unknown ⇒ score null, known ⇒ score set" constraint, in `backend/pfm/health/infrastructure/models.py` and `backend/pfm/health/infrastructure/migrations/`
 - [ ] T013 [P] Write integration tests on real PostgreSQL for RLS, append-only triggers, the weights-total constraint and the unknown/score constraint in `backend/tests/integration/health/test_schema.py`
 - [ ] T014 Implement tenant-scoped repositories for settings versions and snapshots (unscoped queries fail closed) in `backend/pfm/health/infrastructure/repositories.py`
 - [ ] T015 Implement the lazy first settings version from `defaults_v1` in `backend/pfm/health/application/settings.py`
@@ -82,7 +84,7 @@ investments 100, score 83, contributions sum to the total, and each component op
 
 ### Tests for US1 (write first; confirm they fail)
 
-- [ ] T020 [P] [US1] Unit tests for the four metric calculations (savings 25%, DSR 27.3%, liquidity 3.24 months, investment share 72.9%; sum-over-sum 3-month window; no EMIs gives 0%; negative savings scores 0; no essential categories uses all expenses and notes it) in `backend/tests/unit/health/test_metrics.py`
+- [ ] T020 [P] [US1] Unit tests for the four metric calculations (savings 25%, DSR 27.3%, liquidity 3.24 months, investment share 72.9%; sum-over-sum 3-month window; no EMIs gives 0%; negative savings scores 0; no essential categories uses all expenses and notes it); spec edge cases: pledged gold counts as an investment but not as available money, retirement schemes count as investments, bonus-month smoothing by the 3-month window, uncovered asset types noted, a member scope in `backend/tests/unit/health/test_metrics.py`
 - [ ] T021 [P] [US1] Unit tests for the weighted total, rounding (components to 1 decimal, total whole number from unrounded values) and contribution reconciliation in `backend/tests/unit/health/test_scoring.py`
 - [ ] T022 [P] [US1] Acceptance test for spec scenarios 1–6 of US1 against the fake ports in `backend/tests/acceptance/health/test_us1_score.py`
 - [ ] T023 [P] [US1] Contract tests for `GET /health-score`, `/health-score/summary` and `/health-score/components/{componentKey}` in `backend/tests/contract/test_health_score_endpoints.py`
@@ -122,8 +124,8 @@ investments 100, score 83, contributions sum to the total, and each component op
 
 - [ ] T038 [US2] Implement unknown handling in the scoring service: `Unknown` reason codes, effective weights scaled to known weight, completeness label, status `complete`/`partial`/`none` (citing `data-model.md Snapshot.status`, `ComponentResult.unknown_reason`, `ComponentResult.effective_weight_pct`) in `backend/pfm/health/domain/scoring.py`
 - [ ] T039 [P] [US2] Map zero income, missing valuations, unknown EMIs and missing providers to reason codes and plain-language messages in `backend/pfm/health/domain/unknown_reasons.py`
-- [ ] T040 [US2] Implement stale-input marking from `FreshnessPort` (35-day rule, accounts named, score unchanged) in `backend/pfm/health/application/compute_score.py`
-- [ ] T041 [US2] Implement the optional components' metrics and unknown rules (utilisation, insurance cover, credit score with 12-month flag, goal progress; research R4, Q5, Q6, Q10, Q11) in `backend/pfm/health/domain/metrics_optional.py`
+- [ ] T040 [US2] Implement stale-input marking from `FreshnessPort` (35-day rule, accounts named, score unchanged; citing `data-model.md ComponentResult.stale_accounts`) in `backend/pfm/health/application/compute_score.py`
+- [ ] T041 [US2] Implement the optional components' metrics and unknown rules (metrics only; weights are set in US3; utilisation, insurance cover, credit score with 12-month flag, goal progress; research R4, Q5, Q6, Q10, Q11) in `backend/pfm/health/domain/metrics_optional.py`
 - [ ] T042 [P] [US2] Frontend: unknown, partial and no-score states with reasons and stale labels in `frontend/src/components/health/ComponentCard.tsx` and `frontend/src/app/health-score/page.tsx`
 - [ ] T043 [P] [US2] Frontend component tests and axe checks for the unknown, partial and none states in `frontend/tests/health-score/unknown.test.tsx`
 
@@ -171,8 +173,8 @@ exactly to its change; a back-dated fact flags `facts_changed`.
 
 ### Implementation for US4
 
-- [ ] T055 [US4] Implement the facts hash and snapshot persistence (citing `data-model.md Snapshot.facts_hash`, `Snapshot.settings_version_id`, `ComponentInput.position`) in `backend/pfm/health/application/snapshots.py`
-- [ ] T056 [US4] Implement history with `at_time` and `current` views (current recomputes from stored inputs), the single-month recomputation with `facts_changed` and changed inputs, and the audited re-record action in `backend/pfm/health/application/history.py`
+- [ ] T055 [US4] Implement the facts hash and snapshot persistence (citing `data-model.md Snapshot.facts_hash`, `Snapshot.settings_version_id`, `Snapshot.as_of` (month-ends only; month-to-date is never persisted), `ComponentInput.position`) in `backend/pfm/health/application/snapshots.py`
+- [ ] T056 [US4] Implement history with `at_time` and `current` views (current recomputes from stored inputs), the single-month recomputation with `facts_changed` and changed inputs in `backend/pfm/health/application/history.py` A changed month is returned fresh and flagged, never stored (plan Q14).
 - [ ] T057 [US4] Implement change explanation using `pfm.common.allocation` largest-remainder, main input changes and the settings-changed line (research R6) in `backend/pfm/health/domain/attribution.py` and `backend/pfm/health/application/explain_change.py`
 - [ ] T058 [US4] Add the month-end Celery task (household and each member, responsibility basis; Q8) in `backend/pfm/health/infrastructure/tasks.py`
 - [ ] T059 [US4] Implement the history DRF views (`/health-score/history`, `/history/{month}`, `/history/{month}/explanation`) in `backend/pfm/health/api/history.py`
@@ -205,19 +207,23 @@ exactly to its change; a back-dated fact flags `facts_changed`.
 
 ## Phase 8: Polish and cross-cutting
 
-- [ ] T068 Run the quickstart scenarios 1–12 against fakes and record results in `specs/013-financial-health-score/quickstart.md` (estimate and actual run time per the constitution)
-- [ ] T069 [P] Verify the 100% line and branch gate for `pfm.health` and health frontend files; justify any `pragma: no cover` inline, in `backend/pyproject.toml`
-- [ ] T070 [P] Run import-linter and the OpenAPI contract diff for `contracts/openapi.yaml`
-- [ ] T071 [P] Add a log-scrubbing test that no input amounts or scope ids beyond ids appear in logs or problem details in `backend/tests/integration/health/test_logging.py`
-- [ ] T072 Run the full quickstart with the real net worth dashboard bound (after `010` ships), and bind each real provider adapter as its feature lands, in `backend/pfm/health/infrastructure/adapters/`
-- [ ] T073 [P] Replace the dashboard tile stub with the real `health.application` summary call once `010` ships, in `backend/pfm/health/application/summary.py`
+- [ ] T068 Implement the `seed_health_fixture` management command (scenarios from T004) used by the quickstart in `backend/pfm/health/infrastructure/management/commands/seed_health_fixture.py`
+- [ ] T069 Run quickstart scenarios 1–12 against fakes and record results, estimate and actual run time (constitution, bounded run time) in `specs/013-financial-health-score/validation-results.md`
+- [ ] T070 [P] Verify the 100% line and branch gate for `pfm.health` and the health frontend files; justify any `pragma: no cover` inline, in `backend/pyproject.toml`
+- [ ] T071 [P] Run import-linter and the OpenAPI contract diff for `contracts/openapi.yaml`
+- [ ] T072 [P] Add a log-scrubbing test (no input amounts in logs or problem details) and a test that the module makes no outbound network calls (FR-018) in `backend/tests/integration/health/test_logging_and_egress.py`
+- [ ] T073 [P] Add performance tests for the plan's targets (current score under 1 s, 12-month history under 500 ms, settings save and recompute under 1 s) on the representative fixture, with the timeout estimated from a small first run, in `backend/tests/performance/health/test_health_performance.py`
+- [ ] T074 Run the SC-005 usability check (at least 5 participants name the weakest component and why within 30 seconds; 90% succeed) and record results in `specs/013-financial-health-score/validation-results.md`
+- [ ] T075 Run the full quickstart with the real net worth dashboard bound (after `010` ships), and bind each real provider adapter as its feature lands, in `backend/pfm/health/infrastructure/adapters/`
+- [ ] T076 [P] Expose the `health.application` summary for the dashboard tile (the tile itself is rendered by `010`) and confirm `010` consumes it, in `backend/pfm/health/application/summary.py`
 
 ---
 
 ## Dependencies and order
 
 - Phase 1 → Phase 2 → stories. US1 first (MVP); US2 extends US1's scoring service; US3 needs only
-  Phase 2 but US4's "at the time" view needs US3's versions; US5 needs US1.
+  Phase 2 (T015 creates the first settings version lazily, so US4 can use it before US3 adds
+  editing); US5 needs US1.
 - Story order: US1 → US2 → US3 → US4 → US5 (US3 and US5 can run in parallel after US1/US2).
 - Within a story: tests, then domain, then application, then API, then frontend.
 

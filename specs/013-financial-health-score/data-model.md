@@ -104,9 +104,7 @@ A computed score for one `(scope, basis, as_of, settings_version)`.
 | scope_kind | text | `household` or `member` |
 | scope_person_id | UUID null | the member for `member` scope; null for household |
 | basis | text | `responsibility` or `legal` |
-| as_of | date | month-end or a live date |
-| is_month_end | boolean | true for the job's snapshots |
-| is_month_to_date | boolean | true when `as_of` falls inside an unfinished month |
+| as_of | date | always a month-end; month-to-date scores are computed on read and never persisted |
 | settings_version_id | UUID | version used |
 | status | text | `complete` (known weight 100), `partial` (50 ≤ known < 100), `none` (< 50) |
 | known_weight_pct | NUMERIC(7,4) | share of weight with known components |
@@ -117,9 +115,11 @@ A computed score for one `(scope, basis, as_of, settings_version)`.
 
 **Rules**: unique (`tenant_id`, `scope_kind`, `scope_person_id`, `basis`, `as_of`,
 `settings_version_id`) with `scope_person_id` treated as a value for uniqueness (a partial unique
-index each for household and member scope). A recomputation with changed facts is returned fresh and
-**not** stored over the old snapshot; it is stored as a new snapshot only if the owner asks to
-re-record the month (an explicit action, audited as `health.snapshot.rerecorded`), keeping both.
+index each for household and member scope). A check constraint requires `as_of` to be a month-end
+date. A recomputation with changed facts is returned fresh with `facts_changed` and is **never**
+stored over, or beside, the original snapshot: the stored snapshot stays the record of what was shown
+at the time, so the unique key above is never violated and no revision column is needed. (Re-recording
+a changed month is not offered; plan Q14.)
 Indexes: (`tenant_id`, `scope_kind`, `scope_person_id`, `basis`, `as_of`).
 
 ## ComponentResult (append-only)
@@ -197,5 +197,4 @@ a pure function of two stored snapshots and the settings versions.
 |---|---|
 | `health.settings.saved` | a new SettingsVersion is created by edit |
 | `health.settings.reset` | reset to defaults |
-| `health.snapshot.rerecorded` | the owner re-records a month after facts changed |
 | `health.score.viewed` | not audited (reads of derived guidance are not financial changes) |

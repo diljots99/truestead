@@ -106,18 +106,6 @@ paths:
         '200': { description: Recomputation result, content: { application/json: { schema: { $ref: '#/components/schemas/Recomputation' } } } }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
-    post:
-      tags: [History]
-      summary: Re-record a month whose facts changed, keeping the original (owner only)
-      parameters:
-        - $ref: '#/components/parameters/IdempotencyKey'
-        - $ref: '#/components/parameters/Scope'
-        - $ref: '#/components/parameters/MemberId'
-        - $ref: '#/components/parameters/Basis'
-      responses:
-        '201': { description: Re-recorded snapshot, content: { application/json: { schema: { $ref: '#/components/schemas/HealthScore' } } } }
-        '403': { $ref: '#/components/responses/Problem' }
-        '409': { $ref: '#/components/responses/Problem' }
 
   /health-score/history/{month}/explanation:
     parameters:

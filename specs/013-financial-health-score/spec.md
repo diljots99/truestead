@@ -18,6 +18,11 @@ and F19 Credit cards (EMIs), F06 Investments, F04 Categorisation (essential cate
 (freshness); optional components read F16 Insurance, F20 Credit score and F08 Goals. **Feeds**: F07 (a score tile), F18 assistant. **Shares** the essential-spending definition
 with F08's emergency-fund target.
 
+**Cross-reference note**: the F-codes above are the feature-catalogue numbers. The repository's spec
+directories number them differently: F02 Accounts = `002`, F04 Categorisation = `005`, F05 Loans =
+`007`, F06 Investments = `009`, F07 Net worth dashboard = `010`, F08 Goals = `014`, F16 Insurance =
+`018`, F19 Credit cards = `006`, F20 Credit score = `020`; this feature is `013` (catalogue F12).
+
 ## Overview
 
 The health score is one number from 0 to 100 that summarises financial stability, built from four
@@ -192,8 +197,10 @@ input and the next band's threshold.
 - **Retirement schemes** (EPF, PPF, NPS): count as investments.
 - **Pledged gold**: counts as an investment but not as available money.
 - **Household versus member scope**: the score follows the dashboard's scope and ownership view.
-- **Score exactly on a band boundary**: the higher band's score applies (bands are inclusive at their
-  thresholds).
+- **Score exactly on a band boundary**: the band point's own score applies (bands are inclusive at
+  their thresholds, so the metric sits in the band that starts there); the "next band" for a gap
+  statement is the next threshold beyond it in the improving direction. Because scores interpolate
+  linearly between points, the score itself has no jump at a boundary.
 
 ## Requirements *(mandatory)*
 

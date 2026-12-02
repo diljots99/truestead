@@ -101,8 +101,8 @@ Each has a stated working default so design can proceed. Answers go to `/speckit
 
 | # | Question | Working default in this plan |
 |---|---|---|
-| Q1 | Spec text says F05, F06, F07, F08, F16, F19, F20 (catalogue numbers); directories use other numbers. Confirm the mapping in the table above. | Mapping as in the table; plan uses directory numbers |
-| Q2 | **Essential-category marking** is listed as a key entity here and shared with goals (`014`). Which module owns it? | Owned by categorisation (`005`) as a category attribute; health and goals read it through a port. Health stores nothing |
+| Q1 | *Resolved:* the spec now carries a cross-reference note mapping catalogue F-codes to directory numbers (spec.md, "Cross-reference note"). | Mapping as in the dependency table above |
+| Q2 | **Essential-category marking** is listed as a key entity here and shared with goals (`014`). Which module owns it? | Owned by categorisation (`005`) as a category attribute; health and goals read it through a port. Health stores nothing. **Still open:** FR-003's owner marking of essential categories is not built here; `005`'s plan must confirm it delivers it. Until then the port returns "no categories marked", so liquidity uses all expenses and says so |
 | Q3 | **Averaging window for the current (month-to-date) score.** The 3-month average and 6-month essential average: do they include the partial current month? | No. Flows use the last 3 (essential: 6) **completed** months before the as-of date; positions (liquidity, investments) use the as-of date. MTD label shows the window |
 | Q4 | **Debt-service ratio** with a 3-month average: average of actual EMIs paid, or current scheduled EMIs? The liquidity example uses current EMIs. | Debt: sum of EMIs due in the 3 completed months ÷ sum of income in the same months. Liquidity: current monthly EMIs (as the spec's example) |
 | Q5 | **Credit score for household scope**: F20 holds a score per person. Which person's score counts at household scope? | The owner's. Member scope uses that member's |
@@ -115,6 +115,9 @@ Each has a stated working default so design can proceed. Answers go to `/speckit
 | Q12 | **Band edits validity**: may the owner reorder or make a band non-monotonic (for example liquidity score falling as months rise)? | Refused: thresholds strictly increasing, scores within 0–100 and monotonic in the component's stated direction |
 
 | Q13 | **Investment gap**: the spec's gap needs a stated assumption. Does extra investment come from outside the asset base (total assets also rise) or from converting other assets? | Converting other assets: "with total assets unchanged"; the statement says so |
+
+| Q14 | **Re-recording a changed past month.** The spec only requires flagging changed facts (FR-014). The first design offered a re-record action; it conflicted with append-only snapshots and is not in the spec. | Not offered: the stored snapshot stays the record of what was shown, and a changed month is returned fresh and flagged. Add later only if the owner asks |
+| Q15 | **Month-to-date persistence.** | Never persisted; only month-end snapshots are stored (data-model, Snapshot) |
 
 ## Constitution Check
 
