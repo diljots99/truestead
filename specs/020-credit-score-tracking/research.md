@@ -11,7 +11,7 @@ here.
 directories use build-order numbers. This plan names both once: F09 Document vault = `specs/003`,
 F03 Statement ingestion = `specs/004`, F19 Credit cards = `specs/006`, F05 Loan management =
 `specs/007`, F10 Bills & reminders = `specs/008`. Elsewhere the plan uses the catalogue numbers, as
-the spec does. See open question OQ-1.
+the spec does. Resolved (OQ-1): the catalogue numbering is the intended reference.
 
 **Status of dependencies at planning time.** F01, F02 and F09 are planned. F03, F05, F10 and F19 have
 specs only. Where this plan needs something from them, it states the **port** it needs (a small
@@ -70,8 +70,8 @@ features register adapters when they land. Each such assumption is listed in pla
 - **Alternatives considered**: a separate reader engine in `credit` (a second declarative language,
   second connector and second review queue to maintain); readers as Python code (reader definitions
   must be data, never executable code, per F03 FR-009a).
-- **Open**: whether F03's runtime can host a second document kind with non-tabular structure (a score
-  block plus accounts with a per-month strip) is not yet known, because F03 has no plan. See OQ-2. If
+- **Resolved (OQ-2, Owner decision 2 Dec 2026: accept plan default)**: F03's runtime is assumed able to host a second document kind with non-tabular structure (a score
+  block plus accounts with a per-month strip). If
   it cannot, the fallback is a small `credit.domain.layouts` engine that reuses F03's connector and
   versioning. This does not change F20's public behaviour or data model.
 
@@ -168,8 +168,8 @@ features register adapters when they land. Each such assumption is listed in pla
   read-only, tenant data is per tenant).
 - **Alternatives considered**: letting household edits update the shared list (cross-tenant effect);
   alias learning inferred silently from a match (the owner must confirm).
-- **Open**: the spec says the alias list is "shared"; this plan reads that as shared reference data plus
-  per-household additions. See OQ-5.
+- **Resolved (OQ-5, Owner decision 2 Dec 2026: accept plan default)**: the alias list is shared reference data plus
+  per-household additions; the spec wording was aligned.
 
 ## R8. Persistent identity of a report account, and owner decisions
 
@@ -245,7 +245,7 @@ features register adapters when they land. Each such assumption is listed in pla
   due_date, link, text_key)` and `Reminders.cancel(...)`. Two kinds: `credit_report_refresh`
   (due = last recorded report date + interval, default 3 months, per member, setting editable) and
   `credit_dispute_review` (due = last review date or dispute date + review interval; default 30 days,
-  see OQ-7). The reminder body contains **no** score, account, lender or amount: only "A new credit
+  OQ-7 resolved). The reminder body contains **no** score, account, lender or amount: only "A new credit
   report is due for {member display name}" and a link to the app, in line with Principle X's minimal
   third-party-channel content. Reminders are visible only to the member and the owner (R4), so a
   member's reminder is addressed to the member and the owner only. When a report is recorded, the
@@ -274,8 +274,8 @@ features register adapters when they land. Each such assumption is listed in pla
   which is why the personal section is dropped wholesale and the owner previews the rest.
 - **Alternatives considered**: sending unmasked text under the owner's consent (the spec requires
   masking); masking by AI (sends the data it is meant to protect).
-- **Open**: whether addresses that appear **inside** account rows (some layouts show a lender branch
-  address) need masking. See OQ-6.
+- **Resolved (OQ-6, Owner decision 2 Dec 2026: accept plan default)**: addresses that appear **inside** account rows (some layouts show a lender branch
+  address) are masked when the row text contains an address-like pattern.
 
 ## R13. Personal details
 
@@ -316,7 +316,7 @@ features register adapters when they land. Each such assumption is listed in pla
   (`POST /credit/reports/{id}/reassign`, audited, which re-runs cross-check). A report with no PAN, or a
   member with no stored PAN, shows "could not verify the report is for this person" and nothing is
   assumed. This is not in the spec; it is proposed as a protection against attaching a report to the
-  wrong member, which would break R4. See OQ-8.
+  wrong member, which would break R4. Resolved (OQ-8, Owner decision 2 Dec 2026: accept plan default).
 - **Rationale**: Edge case "Report for a household member: members' reports kept apart". Misfiled
   reports would expose one person's data to another.
 - **Alternatives considered**: blocking on mismatch (the owner may legitimately upload a parent's report
