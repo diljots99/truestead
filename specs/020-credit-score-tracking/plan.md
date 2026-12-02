@@ -95,17 +95,18 @@ up to about 60 accounts and 40 enquiries per report; eight routes in the fronten
 | A3 | F19, F05 and F02 register adapters for `PlatformCreditAccounts` (candidate pool, outstanding as of a date, payment status for a month, next statement date). | Fakes in tests and dev; the screen shows which providers answered, so "unknown" is never claimed on missing coverage (OQ-3). |
 | A4 | F02, F05 and F19 create forms accept a prefill (with outstanding status Derived and provenance) and call `credit.application.accounts.link` on success. | Credit cannot add records itself (Principle VII); linking to an existing record still works. |
 | A5 | F10 exposes a reminder service (`schedule`, `cancel`) with minimal-content messages. | A null adapter shows due dates on the overview; reminders are added when F10 lands. |
-| A6 | F03 mailbox collection can route a message from a watched sender to `credit` as a `credit_report` document for a chosen member. | Upload remains the way in. |
+| A6 | F03 mailbox collection can route a message from a watched sender to `credit` as a `credit_report` document for a chosen member (credit side: `create_from_collected`, task T113). | Upload remains the way in. |
+| A7 | The owner supplies one anonymised real-layout report per bureau (task T110) before the readers are finished. | A bureau without a sample ships "synthetic only", marked on screen; SC-001 is not claimed for it (R25). |
 
 ## Requirements coverage
 
 | Requirements | Where it is designed |
 |---|---|
-| FR-001 import, duplicates | R2, R14; `POST /credit/reports`, F09 vault |
-| FR-002, FR-002a reading and readers, masking | R3, R12; `BureauReport`, `ReportAccount`, `ReportEnquiry`, `ReportPaymentMonth` |
+| FR-001 import, email source, duplicates | R2, R14; `POST /credit/reports`, F09 vault, `create_from_collected` (T113) |
+| FR-002, FR-002a reading and readers, masking, external-use preview and audit | R3, R12, R25; `/external-preview`, `/external-submissions`; `BureauReport`, `ReportAccount`, `ReportEnquiry`, `ReportPaymentMonth` |
 | FR-003 reading check | R5; `check_result`; `/credit/reports/{id}` |
 | FR-004 no bureau access | R19; no credential fields, egress test |
-| FR-005, FR-006 cross-check and unknown accounts | R6, R7, R8, R18; `AccountLink`, `/credit/report-accounts/*` |
+| FR-005, FR-006 cross-check and unknown accounts; same account across bureaus | R6, R7, R8, R18, R24; `/bureau-comparison`; `AccountLink`, `/credit/report-accounts/*` |
 | FR-007, FR-008 balance, late, adverse, overdue, closed-open, guarantor | R9; `CrossCheckFlag` |
 | FR-009 enquiries | `EnquiryMark`, `ReportEnquiry`; `/credit/enquiries/*` |
 | FR-010, FR-011 history and differences, no score | R10; `/credit/history`, `/credit/differences` |
@@ -162,7 +163,7 @@ up to about 60 accounts and 40 enquiries per report; eight routes in the fronten
 specs/020-credit-score-tracking/
 ├── spec.md
 ├── plan.md              # This file
-├── research.md          # Phase 0: decisions R1–R23
+├── research.md          # Phase 0: decisions R1–R25
 ├── data-model.md        # Phase 1: tables, rules, state transitions, cross-module effects
 ├── quickstart.md        # Phase 1: setup and validation scenarios
 ├── contracts/
@@ -198,6 +199,7 @@ backend/pfm/
 │   │   ├── crosscheck.py            # match, persist, recheck
 │   │   ├── accounts.py              # link, not-mine, expected-absent, prefill
 │   │   ├── enquiries.py, flags.py, disputes.py, suggestions.py, history.py
+│   │   ├── external_use.py          # masked preview, owner confirmation, audit (FR-002a)
 │   │   ├── details.py               # masked list, reveal
 │   │   ├── settings.py              # settings and aliases
 │   │   └── summaries.py             # owner-only public summaries for other modules
@@ -273,11 +275,11 @@ Recorded rather than guessed. None blocks the design; each states the plan's wor
 | OQ-2 | Can F03's reader runtime host a non-tabular document kind (score block, accounts with monthly strips)? F03 has no plan yet. | Yes (A2); fallback is a small layout engine in `credit.domain`, with no change to behaviour or data. |
 | OQ-3 | If the credit-card or loan modules are not yet built when F20 ships, "unknown account" would wrongly include their accounts. Should F20 wait for F05 and F19, or ship with a provider-coverage notice? | Ship order per the catalogue (after F19, F05, F10); the report screen always lists which providers answered and never flags as unknown against a missing provider. |
 | OQ-4 | May other features' read-only views, the F21 assistant or the F13 health score use credit data (for example utilisation)? The spec allows only owner-visible summaries. | Only `credit.application.summaries`, owner-only. The F21 assistant is **not** given credit data until the owner decides (it would otherwise read member data). |
-| OQ-5 | The spec's "shared alias list": shared reference data only, or also household additions? | Both: shared read-only dataset plus owner-confirmed household aliases that never alter the shared list. |
+| OQ-5 | The spec's "shared alias list": shared reference data only, or also household additions? Spec wording ("shared mapping") is left unchanged until the owner answers. | Both: shared read-only dataset plus owner-confirmed household aliases that never alter the shared list. |
 | OQ-6 | Do lender branch addresses printed inside account rows count as personal identifiers to mask before sending to an assistant or AI? | Yes if the row text contains an address-like pattern; the personal-details section is always removed wholesale and the owner previews what is sent. |
 | OQ-7 | How often should open disputes be reviewed (FR-013 says "check open disputes" without an interval)? | 30 days, editable in settings. |
 | OQ-8 | Should a report whose PAN differs from the chosen member's PAN be blocked or only flagged? (Not in the spec; proposed protection.) | Flagged (`identity_mismatch`), recorded, owner can reassign; never blocked. |
-| OQ-9 | When the owner deletes a report's vault document, should score history points remain? | Score, date and bureau remain unless the owner chooses "delete all data from this report"; to be confirmed. |
+| OQ-9 | When the owner deletes a report's vault document, should score history points remain? | Score, date and bureau remain unless the owner chooses "delete all data from this report"; to be confirmed. Task T102 is blocked until answered. |
 | OQ-10 | What balance tolerance should flag a difference (the spec's example is ₹12,000; no tolerance given)? And how long after closing may a bureau still list an account open before it is a "possible reporting error"? | Tolerance ₹1.00 and 45 days, both editable settings. |
 | OQ-11 | Should payment-history months with no platform record (account tracked only from a later date) be shown as "platform unknown" rather than disagree? | Yes (Principle I). |
 

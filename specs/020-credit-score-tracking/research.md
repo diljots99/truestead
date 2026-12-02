@@ -459,3 +459,24 @@ features register adapters when they land. Each such assumption is listed in pla
   - **Egress** (SC-005): R19.
   - Contract tests against `contracts/openapi.yaml`; 100% line and branch coverage.
 - **Rationale**: Principle IX.
+
+## R24. Same account across bureaus
+
+- **Decision**: When two bureaus' reports (latest per bureau) have accounts linked to the **same platform
+  record** through `AccountLink`, `GET /credit/report-accounts/{id}/bureau-comparison` returns the entries
+  side by side and the names of fields that differ (balance, limit, status class, latest payment class).
+  It is computed on read from stored report rows; nothing is stored. Bureau scores are still never compared
+  (R10). Accounts not yet linked have no comparison.
+- **Rationale**: Spec edge case "differences between bureaus are shown"; compute-on-read keeps one home for
+  each fact (Principle I).
+- **Alternatives considered**: matching report accounts across bureaus by lender and dates directly (a
+  second matching rule to maintain; the platform record is the reliable join).
+
+## R25. Real-layout fixtures
+
+- **Decision**: Built-in readers are authored against the owner's anonymised real-layout reports (one per
+  bureau, redacted by the owner, task T110) as well as the synthetic generator. A bureau without a real
+  sample ships its reader marked "synthetic only" and the report screen says so. The generator alone never
+  proves SC-001.
+- **Rationale**: Principle V ("done means working on the owner's real, anonymised data formats").
+- **Alternatives considered**: synthetic fixtures only (the layout may differ from real reports).

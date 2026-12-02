@@ -126,6 +126,30 @@ paths:
           content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PersonalDetailRevealed' } } } }
         '401': { description: Re-authentication required, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
 
+  /credit/reports/{reportId}/external-preview:
+    post:
+      tags: [Reports]
+      summary: Preview exactly what would be sent to the owner's assistant or AI service, with identifiers masked (FR-002a)
+      description: Server-side masking only. Nothing is sent by this call. Disabled unless the owner enabled the assistant connector or AI reading.
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [destination], additionalProperties: false, properties: { destination: { type: string, enum: [assistant_connector, ai_reading] } } } } } }
+      responses:
+        '200': { description: Masked preview, content: { application/json: { schema: { $ref: '#/components/schemas/ExternalPreview' } } } }
+        '409': { description: Neither destination is enabled, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+  /credit/reports/{reportId}/external-submissions:
+    post:
+      tags: [Reports]
+      summary: Confirm a previewed submission; writes the audit record (sample hash, destination, masking version) and releases it to the destination
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sample_hash], additionalProperties: false, properties: { sample_hash: { type: string } } } } } }
+      responses:
+        '202': { description: Submission audited and released, content: { application/json: { schema: { type: object, properties: { submission_id: { type: string, format: uuid } } } } } }
+        '409': { description: Sample hash does not match a current preview, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
   /credit/reports/{reportId}/accounts:
     get:
       tags: [Accounts]
@@ -143,6 +167,13 @@ paths:
       summary: One report account with payment history and match evidence
       responses:
         '200': { description: Account, content: { application/json: { schema: { $ref: '#/components/schemas/ReportAccountDetail' } } } }
+  /credit/report-accounts/{accountId}/bureau-comparison:
+    get:
+      tags: [Accounts]
+      summary: The same platform record as reported by the other bureaus' latest reports, with the fields that differ
+      parameters: [ { $ref: '#/components/parameters/AccountId' } ]
+      responses:
+        '200': { description: Comparison, content: { application/json: { schema: { $ref: '#/components/schemas/BureauComparison' } } } }
   /credit/report-accounts/{accountId}/candidates:
     get:
       tags: [Accounts]
@@ -548,10 +579,42 @@ components:
         display_name: { type: string }
         expectation: { type: string, enum: [expected_absent, missing_from_report] }
         reason: { type: string, nullable: true }
+    ExternalPreview:
+      type: object
+      required: [masked_text, sample_hash, masking_version, destination]
+      properties:
+        destination: { type: string, enum: [assistant_connector, ai_reading] }
+        masked_text: { type: string }
+        sample_hash: { type: string }
+        masking_version: { type: string }
+    BureauComparison:
+      type: object
+      required: [record, entries]
+      properties:
+        record: { $ref: '#/components/schemas/RecordRef' }
+        entries:
+          type: array
+          items:
+            type: object
+            required: [bureau, report_id, report_date, report_account_id]
+            properties:
+              bureau: { $ref: '#/components/schemas/Bureau' }
+              report_id: { type: string, format: uuid }
+              report_date: { type: string, format: date }
+              report_account_id: { type: string, format: uuid }
+              current_balance: { allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
+              credit_limit: { allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
+              status_class: { type: string }
+              latest_payment_class: { type: string, nullable: true }
+        differing_fields: { type: array, items: { type: string } }
     ReportAccountsView:
       type: object
       required: [accounts, not_on_report]
       properties:
+        guarantee_obligations:
+          type: array
+          description: Guarantor accounts listed apart; a guarantee is not the member's debt unless called
+          items: { $ref: '#/components/schemas/ReportAccount' }
         accounts: { type: array, items: { $ref: '#/components/schemas/ReportAccount' } }
         not_on_report: { type: array, items: { $ref: '#/components/schemas/NotOnReport' } }
     PlatformCandidate:

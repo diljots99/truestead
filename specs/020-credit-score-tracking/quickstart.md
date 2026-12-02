@@ -17,6 +17,7 @@ report is ever used or committed.
 - F19, F05 and F10 registered **or** their fakes enabled (`CREDIT_USE_FAKE_PROVIDERS=1` in the test
   environment; the dev seed registers fake card, loan and reminder providers so every scenario runs
   before those features exist). When a real provider is missing, the report screen says so (see scenario 4).
+- One anonymised real-layout report per bureau from the owner is in `tests/fixtures/anonymised/f20/real-layout/` (task T110); without it, scenario 1 passes on synthetic reports only and the bureau is marked "synthetic only".
 - `.env` has the F20 variable names (names only in `.env.example`): the per-tenant blind-index key
   (shared with F02) and, optionally, `CREDIT_AI_READING_ENABLED` (off by default).
 
@@ -138,6 +139,7 @@ generated client.
     storage. *Expect:* all pass; the static check finds no HTTP client in `credit` outside the two
     owner-enabled adapters; no schema field carries a bureau credential; `integration_enabled` cannot be
     set to true.
+14a. **Same account, two bureaus.** Link a loan that appears on both a CIBIL and an Experian report to one platform record. *Expect:* the comparison lists both bureaus' balances and statuses with the differing fields named, and no combined score.
 15. **Deleting a report.** Delete the report's vault document (re-authentication, impact preview).
     *Expect:* the preview lists the dependent credit rows; the report becomes superseded; the score point
     remains unless the owner picks "delete all data from this report"; disputes and their documents remain.
