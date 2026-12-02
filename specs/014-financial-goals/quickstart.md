@@ -150,5 +150,4 @@ Run for `/goals`, `/goals/new`, `/goals/[id]` (all tabs) and `/goals/settings`:
 ## Done when
 
 All automated gates pass; scenarios 1 to 15 pass (those marked "needs upstream" with fakes until the
-upstream modules ship, then re-run with the real adapters); the open questions in plan.md are answered or
-their defaults accepted; and `/speckit-tasks` can be run.
+upstream modules ship, then re-run with the real adapters); the plan.md questions are resolved (owner accepted every default on 2 Dec 2026); and `/speckit-tasks` can be run.

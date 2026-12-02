@@ -5,7 +5,7 @@
 Each decision follows the format Decision / Rationale / Alternatives considered. F01's and F02's
 decisions (`specs/001-ledger-core/research.md`, `specs/002-account-management/research.md`) still
 apply. Versions, tooling, tenancy, RLS, audit, idempotency, fact status, dates and the frontend stack
-are not repeated here. Questions that need the owner are in plan.md, "Open Questions" (OQ-n).
+are not repeated here. Questions raised while planning, and the owner's decisions on them (all plan defaults accepted, 2 Dec 2026), are in plan.md, "Resolved Questions" (OQ-n).
 
 ## R1. Module placement
 
@@ -52,7 +52,7 @@ are not repeated here. Questions that need the owner are in plan.md, "Open Quest
   rules to unfinished interfaces and makes tests slow); duplicating balances or tiers in goals tables
   (breaks Principle I, one home per fact); waiting for all upstream plans (blocks the owner's
   requirement for no reason).
-- **Open**: exact names and shapes are reconciled when the upstream plans exist (OQ-15).
+- **Decided (OQ-15, owner 2 Dec 2026: accept plan default)**: the port shapes above are the contract F14 needs. The upstream features are asked to expose them (task T116); their plans may rename them, and only the adapters change.
 
 ## R3. Progress, sources and the over-earmark waterfall
 
