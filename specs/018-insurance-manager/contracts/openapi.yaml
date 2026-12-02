@@ -1,0 +1,1007 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Insurance Manager (F16)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F16 endpoints (Principle VIII). The implementation's
+    drf-spectacular schema MUST match this file together with the F01 contract; CI diffs them.
+    Shared components (Money, Problem, Cursor, Idempotency-Key, FactStatus) come from the F01
+    contract by reference and are not redefined.
+    Conventions: money is {amount: decimal string, currency: ISO 4217, INR only here}; percentages are
+    decimal strings; dates are ISO 8601; list endpoints use cursor pagination; every POST that creates a
+    financial record requires an Idempotency-Key header; errors use application/problem+json (RFC 9457).
+    Visibility: every endpoint returns only what the caller's role or grant allows (FR-021, FR-022);
+    a hidden area is omitted from the body, never returned as null; a hidden policy is a 404.
+    Security: no field accepts or returns a password or OTP. Full policy numbers and nominee identifiers are
+    returned only by the reveal endpoints (FR-004). Nothing in this API buys, renews or pays a policy
+    (FR-019), and no response suggests a product, insurer or amount to buy (FR-016).
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Policies
+  - name: Premiums
+  - name: Events
+  - name: Values
+  - name: Claims
+  - name: Coverage
+  - name: Access
+  - name: Suggestions
+  - name: Tax
+  - name: Settings
+
+paths:
+  /insurance/policies:
+    get:
+      tags: [Policies]
+      summary: List policies visible to the caller, with derived status and cover totals by type
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: type, schema: { $ref: '#/components/schemas/PolicyType' } }
+        - { in: query, name: person_id, description: 'Policies covering this person', schema: { type: string, format: uuid } }
+        - { in: query, name: status, schema: { $ref: '#/components/schemas/PolicyStatus' } }
+        - { in: query, name: include_closed, schema: { type: boolean, default: false } }
+      responses:
+        '200': { description: Page of policies, content: { application/json: { schema: { $ref: '#/components/schemas/PolicyPage' } } } }
+    post:
+      tags: [Policies]
+      summary: Add a policy by hand, with insured persons, nominees, waiting periods and premium schedule
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PolicyCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Policy' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /insurance/policies/{policyId}:
+    parameters: [ { $ref: '#/components/parameters/PolicyId' } ]
+    get:
+      tags: [Policies]
+      summary: Policy detail (areas limited by role or grant)
+      responses:
+        '200': { description: Policy, content: { application/json: { schema: { $ref: '#/components/schemas/Policy' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Policies]
+      summary: Change policy details (audited)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PolicyUpdate' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Policy' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /insurance/policies/{policyId}/void:
+    parameters: [ { $ref: '#/components/parameters/PolicyId' } ]
+    post:
+      tags: [Policies]
+      summary: Void a policy entered in error (never deleted); requires a reason
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], additionalProperties: false, properties: { reason: { type: string } } } } } }
+      responses:
+        '200': { description: Voided, content: { application/json: { schema: { $ref: '#/components/schemas/Policy' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+  /insurance/policies/{policyId}/reveal-number:
+    parameters: [ { $ref: '#/components/parameters/PolicyId' } ]
+    post:
+      tags: [Policies]
+      summary: Reveal the full policy number; recent re-authentication, rate limited, audited, no-store
+      responses:
+        '200': { description: Full number, content: { application/json: { schema: { type: object, required: [number], properties: { number: { type: string } } } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /insurance/policies/{policyId}/nominees/{nomineeId}/reveal:
+    parameters:
+      - $ref: '#/components/parameters/PolicyId'
+      - { in: path, name: nomineeId, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [Policies]
+      summary: Reveal a nominee's full identifier; owner, proposer or a grantee with the nominees area
+      responses:
+        '200': { description: Full identifier, content: { application/json: { schema: { type: object, required: [identifier], properties: { identifier: { type: string } } } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /insurance/policies/{policyId}/renew:
+    parameters: [ { $ref: '#/components/parameters/PolicyId' } ]
+    post:
+      tags: [Policies]
+      summary: Record a renewal as a new term linked to this one; copies insured, nominees, continuity and bonus
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RenewalCreate' } } } }
+      responses:
+        '201': { description: New term, content: { application/json: { schema: { $ref: '#/components/schemas/Policy' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /insurance/renewals:
+    get:
+      tags: [Policies]
+      summary: Upcoming and overdue renewals and maturities
+      parameters:
+        - { in: query, name: within_days, schema: { type: integer, minimum: 1, default: 60 } }
+      responses:
+        '200': { description: Renewals, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/RenewalItem' } } } } }
+
+  /insurance/policies/{policyId}/premiums:
+    parameters: [ { $ref: '#/components/parameters/PolicyId' } ]
+    get:
+      tags: [Premiums]
+      summary: Premium dues with derived state (paid, due, in grace, may have lapsed), payments and changes
+      responses:
+        '200': { description: Dues, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PremiumDue' } } } } }
+    put:
+      tags: [Premiums]
+      summary: Replace the premium schedule for the term (regenerates unpaid dues)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PremiumScheduleInput' } } } }
+      responses:
+        '200': { description: Schedule, content: { application/json: { schema: { $ref: '#/components/schemas/PremiumScheduleView' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+  /insurance/premium-dues/{dueId}/proposals:
+    parameters: [ { $ref: '#/components/parameters/DueId' } ]
+    get:
+      tags: [Premiums]
+      summary: Candidate ledger entries for this due, with the reasons each was proposed
+      responses:
+        '200': { description: Candidates, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PaymentCandidate' } } } } }
+  /insurance/premium-dues/{dueId}/payments:
+    parameters: [ { $ref: '#/components/parameters/DueId' } ]
+    post:
+      tags: [Premiums]
+      summary: Match a posted entry to a due, recording the payer
+      description: >
+        Exactly one of entry_id or declared_outside_records (with receipt_document_id) is accepted (Q8).
+        A declared payment is shown as Declared, never as matched.
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PaymentCreate' } } } }
+      responses:
+        '201': { description: Matched, content: { application/json: { schema: { $ref: '#/components/schemas/PremiumDue' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /insurance/premium-dues/{dueId}:
+    parameters: [ { $ref: '#/components/parameters/DueId' } ]
+    patch:
+      tags: [Premiums]
+      summary: Mark a due skipped (premium holiday or paid-up policy) with a reason, or clear it; a skipped due raises no alerts
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [skipped_reason], additionalProperties: false, properties: { skipped_reason: { type: [string, 'null'] } } } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/PremiumDue' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+  /insurance/premium-payments/{paymentId}/void:
+    parameters: [ { $ref: '#/components/parameters/PaymentId' } ]
+    post:
+      tags: [Premiums]
+      summary: Void a wrong match (never deleted); the due returns to unpaid
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], additionalProperties: false, properties: { reason: { type: string } } } } } }
+      responses:
+        '200': { description: Voided, content: { application/json: { schema: { $ref: '#/components/schemas/PremiumDue' } } } }
+
+  /insurance/policies/{policyId}/events:
+    parameters: [ { $ref: '#/components/parameters/PolicyId' } ]
+    get:
+      tags: [Events]
+      summary: Policy events (append-only history)
+      responses:
+        '200': { description: Events, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PolicyEvent' } } } } }
+    post:
+      tags: [Events]
+      summary: Record lapse confirmation, revival, maturity, survival benefit, surrender, cancellation or free-look
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PolicyEventCreate' } } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/PolicyEvent' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /insurance/policies/{policyId}/values:
+    parameters: [ { $ref: '#/components/parameters/PolicyId' } ]
+    get:
+      tags: [Values]
+      summary: Stated values and the derived asset value, cost and difference
+      responses:
+        '200': { description: Values, content: { application/json: { schema: { $ref: '#/components/schemas/PolicyValueSummary' } } } }
+    post:
+      tags: [Values]
+      summary: Record an insurer-stated surrender or fund value (savings and unit-linked policies only)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PolicyValueCreate' } } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/PolicyValueSummary' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /insurance/claims:
+    get:
+      tags: [Claims]
+      summary: List claims visible to the caller
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: policy_id, schema: { type: string, format: uuid } }
+        - { in: query, name: status, schema: { $ref: '#/components/schemas/ClaimStatus' } }
+      responses:
+        '200': { description: Page of claims, content: { application/json: { schema: { $ref: '#/components/schemas/ClaimPage' } } } }
+    post:
+      tags: [Claims]
+      summary: Log a claim; a reimbursement claim creates a receivable from the insurer
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ClaimCreate' } } } }
+      responses:
+        '201': { description: Logged, content: { application/json: { schema: { $ref: '#/components/schemas/Claim' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /insurance/claims/{claimId}:
+    parameters: [ { $ref: '#/components/parameters/ClaimId' } ]
+    get:
+      tags: [Claims]
+      summary: Claim with events, links, receivable and remaining sum insured for the policy year
+      responses:
+        '200': { description: Claim, content: { application/json: { schema: { $ref: '#/components/schemas/Claim' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /insurance/claims/{claimId}/events:
+    parameters: [ { $ref: '#/components/parameters/ClaimId' } ]
+    post:
+      tags: [Claims]
+      summary: Record a status change; a settlement matches the bank credit, clears the receivable and writes back any deduction
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ClaimEventCreate' } } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/Claim' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /insurance/claims/{claimId}/expenses:
+    parameters: [ { $ref: '#/components/parameters/ClaimId' } ]
+    post:
+      tags: [Claims]
+      summary: Link a posted expense to the claim
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [entry_id, amount], additionalProperties: false, properties: { entry_id: { type: string, format: uuid }, amount: { $ref: '#/components/schemas/Money' } } } } } }
+      responses:
+        '201': { description: Linked, content: { application/json: { schema: { $ref: '#/components/schemas/Claim' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /insurance/coverage:
+    get:
+      tags: [Coverage]
+      summary: Coverage per person and per asset, with the difference against the owner's targets (facts only)
+      parameters:
+        - { in: query, name: as_of, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Coverage, content: { application/json: { schema: { $ref: '#/components/schemas/Coverage' } } } }
+  /insurance/coverage/rules:
+    get:
+      tags: [Coverage]
+      summary: Rule-of-thumb starting targets on offer (editable settings); none applies until adopted
+      responses:
+        '200': { description: Rules, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CoverageRule' } } } } }
+    put:
+      tags: [Coverage]
+      summary: Edit the rule-of-thumb settings (owner)
+      requestBody: { required: true, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CoverageRule' } } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CoverageRule' } } } } }
+  /insurance/coverage/targets:
+    get:
+      tags: [Coverage]
+      summary: The owner's targets
+      responses:
+        '200': { description: Targets, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CoverageTarget' } } } } }
+    post:
+      tags: [Coverage]
+      summary: Set a target, or adopt a rule of thumb with the chosen parameter within its range
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CoverageTargetCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/CoverageTarget' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /insurance/coverage/targets/{targetId}/retire:
+    parameters: [ { in: path, name: targetId, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      tags: [Coverage]
+      summary: Retire a target (never deleted)
+      responses:
+        '200': { description: Retired, content: { application/json: { schema: { $ref: '#/components/schemas/CoverageTarget' } } } }
+
+  /insurance/grants:
+    get:
+      tags: [Access]
+      summary: Grants the owner has issued, with areas, access, expiry and status
+      responses:
+        '200': { description: Grants, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Grant' } } } } }
+    post:
+      tags: [Access]
+      summary: Grant a person access to specific policies and areas (owner only)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/GrantCreate' } } } }
+      responses:
+        '201': { description: Granted, content: { application/json: { schema: { $ref: '#/components/schemas/Grant' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /insurance/grants/{grantId}:
+    parameters: [ { in: path, name: grantId, required: true, schema: { type: string, format: uuid } } ]
+    patch:
+      tags: [Access]
+      summary: Change areas, access or expiry
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/GrantUpdate' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Grant' } } } }
+  /insurance/grants/{grantId}/revoke:
+    parameters: [ { in: path, name: grantId, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      tags: [Access]
+      summary: Revoke at any time; effective immediately
+      responses:
+        '200': { description: Revoked, content: { application/json: { schema: { $ref: '#/components/schemas/Grant' } } } }
+  /insurance/my-access:
+    get:
+      tags: [Access]
+      summary: What the caller may see and change, by policy and area (for the UI)
+      responses:
+        '200': { description: Access, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/MyAccess' } } } } }
+
+  /insurance/suggestions:
+    post:
+      tags: [Suggestions]
+      summary: Read a vault document into a suggestion; nothing is saved to a policy
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [document_id, document_kind], additionalProperties: false, properties: { document_id: { type: string, format: uuid }, document_kind: { $ref: '#/components/schemas/SuggestionKind' } } } } } }
+      responses:
+        '201': { description: Suggestion, content: { application/json: { schema: { $ref: '#/components/schemas/Suggestion' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+    get:
+      tags: [Suggestions]
+      summary: Pending suggestions
+      responses:
+        '200': { description: Suggestions, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Suggestion' } } } } }
+  /insurance/suggestions/{suggestionId}/confirm:
+    parameters: [ { in: path, name: suggestionId, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      tags: [Suggestions]
+      summary: Confirm (with any edits) to create or update the policy through the manual-entry rules
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SuggestionConfirm' } } } }
+      responses:
+        '200': { description: Saved policy, content: { application/json: { schema: { $ref: '#/components/schemas/Policy' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /insurance/suggestions/{suggestionId}/dismiss:
+    parameters: [ { in: path, name: suggestionId, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      tags: [Suggestions]
+      summary: Dismiss a suggestion
+      responses:
+        '200': { description: Dismissed, content: { application/json: { schema: { $ref: '#/components/schemas/Suggestion' } } } }
+
+  /insurance/tax/premiums:
+    get:
+      tags: [Tax]
+      summary: Matched premiums for a financial year, per person, with hints; F14 owns the computation
+      parameters:
+        - { in: query, name: financial_year, required: true, description: 'Example 2026-27', schema: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' } }
+        - { in: query, name: person_id, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Premiums, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TaxPremium' } } } } }
+  /insurance/checkups:
+    post:
+      tags: [Tax]
+      summary: Record a preventive health check-up
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CheckupCreate' } } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/Checkup' } } } }
+
+  /insurance/settings:
+    get:
+      tags: [Settings]
+      summary: Insurance settings
+      responses:
+        '200': { description: Settings, content: { application/json: { schema: { $ref: '#/components/schemas/InsuranceSettings' } } } }
+    patch:
+      tags: [Settings]
+      summary: Change settings (owner)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/InsuranceSettings' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/InsuranceSettings' } } } }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: sessionid }
+
+  parameters:
+    IdempotencyKey: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/IdempotencyKey' }
+    Cursor: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/Cursor' }
+    PolicyId: { in: path, name: policyId, required: true, schema: { type: string, format: uuid } }
+    DueId: { in: path, name: dueId, required: true, schema: { type: string, format: uuid } }
+    PaymentId: { in: path, name: paymentId, required: true, schema: { type: string, format: uuid } }
+    ClaimId: { in: path, name: claimId, required: true, schema: { type: string, format: uuid } }
+
+  responses:
+    Problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/responses/Problem' }
+
+  schemas:
+    Money: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+    FactStatus: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/FactStatus' }
+    DecimalString: { type: string, pattern: '^-?[0-9]+(\.[0-9]+)?$' }
+
+    PolicyType:
+      type: string
+      enum: [term_life, endowment, money_back, ulip, health_individual, health_floater, health_top_up, health_super_top_up, group_health, group_life, personal_accident, critical_illness, motor, home, gadget, travel]
+    PolicyStatus:
+      description: Derived on read (R3); never stored except through owner-confirmed events
+      type: string
+      enum: [active, in_grace, may_have_lapsed, lapsed, expired, matured, surrendered, cancelled]
+    ProviderKind: { type: string, enum: [self_paid, employer, complimentary] }
+    WaitingKind: { type: string, enum: [initial, pre_existing, specific_illness, maternity, other] }
+    Area: { type: string, enum: [details, premiums, claims, documents, nominees] }
+
+    MaskedNumber:
+      type: object
+      required: [last4]
+      properties: { last4: { type: string, minLength: 4, maxLength: 4 } }
+
+    InsuredInput:
+      type: object
+      required: [person_id, role]
+      additionalProperties: false
+      properties:
+        person_id: { type: string, format: uuid }
+        role: { type: string, enum: [life_insured, insured_member, owner_of_asset] }
+        continuity_date: { type: [string, 'null'], format: date }
+    NomineeInput:
+      type: object
+      required: [display_name, relationship, share_percent]
+      additionalProperties: false
+      properties:
+        person_id: { type: [string, 'null'], format: uuid }
+        display_name: { type: string }
+        relationship: { type: string }
+        share_percent: { $ref: '#/components/schemas/DecimalString' }
+        identifier: { type: string, description: 'Accepted on create or update; never returned' }
+    RiderInput:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        sum_assured: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        premium: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+    SubLimitInput:
+      type: object
+      required: [label]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        amount: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        percent: { oneOf: [{ $ref: '#/components/schemas/DecimalString' }, { type: 'null' }] }
+    WaitingPeriodInput:
+      type: object
+      required: [kind, duration_value, duration_unit]
+      additionalProperties: false
+      properties:
+        person_id: { type: [string, 'null'], format: uuid }
+        kind: { $ref: '#/components/schemas/WaitingKind' }
+        label: { type: [string, 'null'] }
+        duration_value: { type: integer, minimum: 1 }
+        duration_unit: { type: string, enum: [days, months, years] }
+
+    PolicyCreate:
+      type: object
+      required: [policy_type, provider_kind, insurer_name, proposer_person_id, original_start_date, insured]
+      additionalProperties: false
+      properties:
+        predecessor_id: { type: [string, 'null'], format: uuid }
+        policy_type: { $ref: '#/components/schemas/PolicyType' }
+        provider_kind: { $ref: '#/components/schemas/ProviderKind' }
+        condition_text: { type: [string, 'null'] }
+        insurer_name: { type: string }
+        plan_name: { type: [string, 'null'] }
+        policy_number: { type: [string, 'null'], description: 'Accepted on create or update; never returned' }
+        proposer_person_id: { type: string, format: uuid }
+        original_start_date: { type: string, format: date }
+        term_start_date: { type: [string, 'null'], format: date }
+        term_end_date: { type: [string, 'null'], format: date }
+        renewal_date: { type: [string, 'null'], format: date }
+        policy_term_years: { type: [integer, 'null'] }
+        premium_paying_term_years: { type: [integer, 'null'] }
+        sum_assured: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        deductible: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        co_pay_percent: { oneOf: [{ $ref: '#/components/schemas/DecimalString' }, { type: 'null' }] }
+        room_rent_limit_text: { type: [string, 'null'] }
+        no_claim_bonus_percent: { oneOf: [{ $ref: '#/components/schemas/DecimalString' }, { type: 'null' }] }
+        no_claim_bonus_amount: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        exclusions_text: { type: [string, 'null'] }
+        grace_period_days: { type: [integer, 'null'], minimum: 0 }
+        illustrated_maturity: { oneOf: [{ type: object, required: [amount, date], properties: { amount: { $ref: '#/components/schemas/Money' }, date: { type: string, format: date } } }, { type: 'null' }] }
+        insured: { type: array, minItems: 1, items: { $ref: '#/components/schemas/InsuredInput' } }
+        nominees: { type: array, items: { $ref: '#/components/schemas/NomineeInput' }, description: 'Shares must sum to 100 when any are given' }
+        riders: { type: array, items: { $ref: '#/components/schemas/RiderInput' } }
+        sub_limits: { type: array, items: { $ref: '#/components/schemas/SubLimitInput' } }
+        waiting_periods: { type: array, items: { $ref: '#/components/schemas/WaitingPeriodInput' } }
+        asset_links: { type: array, items: { type: object, required: [asset_id], properties: { asset_id: { type: string, format: uuid }, asset_label: { type: [string, 'null'] } } } }
+        document_ids: { type: array, items: { type: string, format: uuid } }
+        premium: { $ref: '#/components/schemas/PremiumScheduleInput' }
+        notes: { type: [string, 'null'] }
+    PolicyUpdate:
+      type: object
+      additionalProperties: false
+      description: Any PolicyCreate field except predecessor_id and policy_type
+      properties:
+        insurer_name: { type: string }
+        plan_name: { type: [string, 'null'] }
+        policy_number: { type: string }
+        term_start_date: { type: [string, 'null'], format: date }
+        term_end_date: { type: [string, 'null'], format: date }
+        sum_assured: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        grace_period_days: { type: [integer, 'null'] }
+        exclusions_text: { type: [string, 'null'] }
+        notes: { type: [string, 'null'] }
+        insured: { type: array, items: { $ref: '#/components/schemas/InsuredInput' } }
+        nominees: { type: array, items: { $ref: '#/components/schemas/NomineeInput' } }
+        waiting_periods: { type: array, items: { $ref: '#/components/schemas/WaitingPeriodInput' } }
+    RenewalCreate:
+      type: object
+      required: [term_start_date, term_end_date, premium]
+      additionalProperties: false
+      properties:
+        policy_number: { type: [string, 'null'], description: 'Only when the insurer changed it' }
+        term_start_date: { type: string, format: date }
+        term_end_date: { type: string, format: date }
+        sum_assured: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        premium: { $ref: '#/components/schemas/PremiumScheduleInput' }
+        no_claim_bonus_percent: { oneOf: [{ $ref: '#/components/schemas/DecimalString' }, { type: 'null' }] }
+        premium_change_reason: { type: [string, 'null'], description: 'Age band, claim, revision or free text' }
+
+    WaitingPeriod:
+      type: object
+      required: [kind, duration_value, duration_unit, start_date, end_date, running]
+      properties:
+        id: { type: string, format: uuid }
+        person_id: { type: [string, 'null'], format: uuid }
+        kind: { $ref: '#/components/schemas/WaitingKind' }
+        label: { type: [string, 'null'] }
+        duration_value: { type: integer }
+        duration_unit: { type: string }
+        start_date: { type: string, format: date, description: 'Continuity date if set, else the original start date' }
+        end_date: { type: string, format: date, description: Computed }
+        running: { type: boolean }
+    Nominee:
+      type: object
+      required: [id, display_name, relationship, share_percent]
+      properties:
+        id: { type: string, format: uuid }
+        display_name: { type: string }
+        relationship: { type: string }
+        share_percent: { $ref: '#/components/schemas/DecimalString' }
+        identifier: { $ref: '#/components/schemas/MaskedNumber' }
+    Insured:
+      type: object
+      required: [person_id, role]
+      properties:
+        person_id: { type: string, format: uuid }
+        display_name: { type: string }
+        role: { type: string }
+        continuity_date: { type: [string, 'null'], format: date }
+    RemainingCover:
+      type: object
+      required: [sum_insured, claimed_in_term, remaining]
+      properties:
+        sum_insured: { $ref: '#/components/schemas/Money' }
+        includes_bonus: { type: boolean }
+        claimed_in_term: { $ref: '#/components/schemas/Money' }
+        remaining: { $ref: '#/components/schemas/Money' }
+    Policy:
+      type: object
+      required: [id, policy_type, treatment, provider_kind, insurer_name, status, number]
+      properties:
+        id: { type: string, format: uuid }
+        predecessor_id: { type: [string, 'null'], format: uuid }
+        policy_type: { $ref: '#/components/schemas/PolicyType' }
+        treatment: { type: string, enum: [protection, savings] }
+        provider_kind: { $ref: '#/components/schemas/ProviderKind' }
+        condition_text: { type: [string, 'null'] }
+        insurer_name: { type: string }
+        plan_name: { type: [string, 'null'] }
+        number: { $ref: '#/components/schemas/MaskedNumber' }
+        status: { $ref: '#/components/schemas/PolicyStatus' }
+        status_note: { type: [string, 'null'], description: 'For example "in grace period until 14-Jan" or "may have lapsed — confirm with the insurer"' }
+        fact_status: { $ref: '#/components/schemas/FactStatus' }
+        proposer_person_id: { type: string, format: uuid }
+        original_start_date: { type: string, format: date }
+        term_start_date: { type: [string, 'null'], format: date }
+        term_end_date: { type: [string, 'null'], format: date }
+        renewal_date: { type: [string, 'null'], format: date }
+        sum_assured: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }], description: 'Null means Unknown' }
+        applies_above: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }], description: 'Deductible for top-ups' }
+        co_pay_percent: { oneOf: [{ $ref: '#/components/schemas/DecimalString' }, { type: 'null' }] }
+        room_rent_limit_text: { type: [string, 'null'] }
+        exclusions_text: { type: [string, 'null'] }
+        grace_period_days: { type: [integer, 'null'] }
+        insured: { type: array, items: { $ref: '#/components/schemas/Insured' } }
+        nominees: { type: array, items: { $ref: '#/components/schemas/Nominee' }, description: 'Omitted when the caller lacks the nominees area' }
+        riders: { type: array, items: { $ref: '#/components/schemas/RiderInput' } }
+        sub_limits: { type: array, items: { $ref: '#/components/schemas/SubLimitInput' } }
+        waiting_periods: { type: array, items: { $ref: '#/components/schemas/WaitingPeriod' } }
+        asset_links: { type: array, items: { type: object, properties: { asset_id: { type: string, format: uuid }, asset_label: { type: [string, 'null'] } } } }
+        remaining_cover: { oneOf: [{ $ref: '#/components/schemas/RemainingCover' }, { type: 'null' }] }
+        next_due: { oneOf: [{ $ref: '#/components/schemas/PremiumDue' }, { type: 'null' }] }
+        asset_value: { oneOf: [{ $ref: '#/components/schemas/PolicyValueSummary' }, { type: 'null' }] }
+        document_ids: { type: array, items: { type: string, format: uuid } }
+        areas: { type: array, items: { $ref: '#/components/schemas/Area' }, description: 'Areas the caller can see' }
+        can_write: { type: boolean }
+    PolicyPage:
+      type: object
+      required: [items, totals_by_type]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Policy' } }
+        next_cursor: { type: [string, 'null'] }
+        totals_by_type:
+          type: array
+          items:
+            type: object
+            required: [policy_type, cover, unknown_count]
+            properties:
+              policy_type: { $ref: '#/components/schemas/PolicyType' }
+              cover: { $ref: '#/components/schemas/Money' }
+              unknown_count: { type: integer, description: 'Policies excluded because sum insured or dates are unknown' }
+    RenewalItem:
+      type: object
+      required: [policy_id, kind, date]
+      properties:
+        policy_id: { type: string, format: uuid }
+        kind: { type: string, enum: [renewal, maturity, expired_without_renewal] }
+        date: { type: string, format: date }
+        days: { type: integer }
+
+    PremiumScheduleInput:
+      type: object
+      required: [amount, frequency, first_due_date]
+      additionalProperties: false
+      properties:
+        amount: { $ref: '#/components/schemas/Money' }
+        frequency: { type: string, enum: [single, monthly, quarterly, half_yearly, yearly] }
+        first_due_date: { type: string, format: date }
+        default_payer_person_id: { type: [string, 'null'], format: uuid }
+        payee_hint: { type: [string, 'null'] }
+        change_reason: { type: [string, 'null'] }
+    PremiumScheduleView:
+      allOf:
+        - $ref: '#/components/schemas/PremiumScheduleInput'
+        - type: object
+          properties:
+            dues: { type: array, items: { $ref: '#/components/schemas/PremiumDue' } }
+    PremiumPayment:
+      type: object
+      required: [id, amount, payer_person_id, matched_by]
+      properties:
+        id: { type: string, format: uuid }
+        entry_id: { type: [string, 'null'], format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        payer_person_id: { type: string, format: uuid }
+        matched_by: { type: string, enum: [auto, owner] }
+        declared_outside_records: { type: boolean }
+        voided: { type: boolean }
+    PremiumDue:
+      type: object
+      required: [id, policy_id, due_date, amount, state]
+      properties:
+        id: { type: string, format: uuid }
+        policy_id: { type: string, format: uuid }
+        period_label: { type: string }
+        due_date: { type: string, format: date }
+        grace_end_date: { type: [string, 'null'], format: date }
+        amount: { $ref: '#/components/schemas/Money' }
+        state: { type: string, enum: [upcoming, due, in_grace, may_have_lapsed, paid, declared_paid, skipped] }
+        payments: { type: array, items: { $ref: '#/components/schemas/PremiumPayment' } }
+        previous_amount: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        change_reason: { type: [string, 'null'] }
+        skipped_reason: { type: [string, 'null'] }
+    PaymentCandidate:
+      type: object
+      required: [entry_id, amount, date, reasons]
+      properties:
+        entry_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        date: { type: string, format: date }
+        payer_person_id: { type: [string, 'null'], format: uuid }
+        reasons: { type: array, items: { type: string } }
+    PaymentCreate:
+      type: object
+      additionalProperties: false
+      required: [payer_person_id]
+      properties:
+        entry_id: { type: [string, 'null'], format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        payer_person_id: { type: string, format: uuid }
+        declared_outside_records: { type: boolean, default: false }
+        receipt_document_id: { type: [string, 'null'], format: uuid }
+
+    PolicyEventKind:
+      type: string
+      enum: [lapse_confirmed, revived, matured, surrendered, cancelled, free_look_cancelled, survival_benefit, partial_withdrawal]
+    PolicyEventCreate:
+      type: object
+      required: [kind, occurred_on]
+      additionalProperties: false
+      properties:
+        kind: { $ref: '#/components/schemas/PolicyEventKind' }
+        occurred_on: { type: string, format: date }
+        amount: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        entry_id: { type: [string, 'null'], format: uuid, description: 'The receiving or paying posted entry' }
+        notice_document_id: { type: [string, 'null'], format: uuid }
+        notes: { type: [string, 'null'] }
+    PolicyEvent:
+      allOf:
+        - $ref: '#/components/schemas/PolicyEventCreate'
+        - type: object
+          required: [id, policy_id]
+          properties:
+            id: { type: string, format: uuid }
+            policy_id: { type: string, format: uuid }
+            difference_from_stated_value: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }], description: 'Proceeds minus the last stated value (US3)' }
+            gain_or_charge: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }], description: 'Proceeds minus ledger cost (Q3)' }
+
+    PolicyValueCreate:
+      type: object
+      required: [value_kind, amount, as_of_date, source]
+      additionalProperties: false
+      properties:
+        value_kind: { type: string, enum: [surrender, fund] }
+        amount: { $ref: '#/components/schemas/Money' }
+        as_of_date: { type: string, format: date }
+        source: { type: string, enum: [annual_statement, notice, owner_entry] }
+        document_id: { type: [string, 'null'], format: uuid }
+    PolicyValueSummary:
+      type: object
+      required: [state]
+      properties:
+        state: { type: string, enum: [known, stale, unknown] }
+        stated_value: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        as_of_date: { type: [string, 'null'], format: date }
+        source: { type: [string, 'null'] }
+        cost: { $ref: '#/components/schemas/Money' }
+        difference: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        history: { type: array, items: { $ref: '#/components/schemas/PolicyValueCreate' } }
+        insurer_illustration: { oneOf: [{ type: object, properties: { amount: { $ref: '#/components/schemas/Money' }, date: { type: string, format: date }, label: { type: string, const: "insurer's illustration" } } }, { type: 'null' }] }
+
+    ClaimStatus: { type: string, enum: [filed, queried, approved, settled, rejected, closed] }
+    ClaimCreate:
+      type: object
+      required: [policy_id, event_date, claim_kind, claimed_amount]
+      additionalProperties: false
+      properties:
+        policy_id: { type: string, format: uuid }
+        person_id: { type: [string, 'null'], format: uuid }
+        asset_id: { type: [string, 'null'], format: uuid }
+        event_date: { type: string, format: date }
+        claim_kind: { type: string, enum: [cashless, reimbursement] }
+        provider_name: { type: [string, 'null'] }
+        claimed_amount: { $ref: '#/components/schemas/Money' }
+        insurer_paid_amount: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }], description: 'Cashless claims; reduces remaining cover, never enters the ledger' }
+        claim_reference: { type: [string, 'null'] }
+        expense_entry_ids: { type: array, items: { type: string, format: uuid } }
+        document_ids: { type: array, items: { type: string, format: uuid } }
+    ClaimEventCreate:
+      type: object
+      required: [kind, occurred_on]
+      additionalProperties: false
+      properties:
+        kind: { type: string, enum: [queried, approved, settled, rejected, closed] }
+        occurred_on: { type: string, format: date }
+        amount: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        deduction_amount: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        deduction_reason: { type: [string, 'null'] }
+        settlement_entry_id: { type: [string, 'null'], format: uuid, description: 'Required to settle a reimbursement claim' }
+        document_id: { type: [string, 'null'], format: uuid }
+    Claim:
+      type: object
+      required: [id, policy_id, claim_kind, claimed_amount, status]
+      properties:
+        id: { type: string, format: uuid }
+        policy_id: { type: string, format: uuid }
+        person_id: { type: [string, 'null'], format: uuid }
+        asset_id: { type: [string, 'null'], format: uuid }
+        event_date: { type: string, format: date }
+        claim_kind: { type: string }
+        claim_reference: { $ref: '#/components/schemas/MaskedNumber' }
+        claimed_amount: { $ref: '#/components/schemas/Money' }
+        settled_amount: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        disallowed_amount: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }], description: Remains out-of-pocket spending }
+        receivable_outstanding: { $ref: '#/components/schemas/Money' }
+        status: { $ref: '#/components/schemas/ClaimStatus' }
+        remaining_cover: { oneOf: [{ $ref: '#/components/schemas/RemainingCover' }, { type: 'null' }] }
+        events: { type: array, items: { type: object, properties: { kind: { $ref: '#/components/schemas/ClaimStatus' }, occurred_on: { type: string, format: date }, amount: { $ref: '#/components/schemas/Money' } } } }
+        expense_entry_ids: { type: array, items: { type: string, format: uuid } }
+    ClaimPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Claim' } }
+        next_cursor: { type: [string, 'null'] }
+
+    CoverLine:
+      type: object
+      required: [policy_id, policy_type, condition]
+      properties:
+        policy_id: { type: string, format: uuid }
+        policy_type: { $ref: '#/components/schemas/PolicyType' }
+        amount: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        applies_above: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        shared_with: { type: array, items: { type: string, format: uuid } }
+        condition: { type: string, description: 'For example "depends on employment" or "valid while card active"' }
+        ends_on: { type: [string, 'null'], format: date }
+    TargetComparison:
+      type: object
+      required: [label, basis_text]
+      properties:
+        target_id: { type: string, format: uuid }
+        label: { type: string, description: 'Your target, or common rule of thumb, adopted by you' }
+        basis_text: { type: string }
+        target: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        cover: { $ref: '#/components/schemas/Money' }
+        difference: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        unknown_inputs: { type: array, items: { type: string } }
+    PersonCoverage:
+      type: object
+      required: [person_id]
+      properties:
+        person_id: { type: string, format: uuid }
+        life: { type: array, items: { $ref: '#/components/schemas/CoverLine' } }
+        health_base: { type: array, items: { $ref: '#/components/schemas/CoverLine' } }
+        health_top_up: { type: array, items: { $ref: '#/components/schemas/CoverLine' } }
+        health_employer: { type: array, items: { $ref: '#/components/schemas/CoverLine' } }
+        personal_accident: { type: array, items: { $ref: '#/components/schemas/CoverLine' } }
+        critical_illness: { type: array, items: { $ref: '#/components/schemas/CoverLine' } }
+        has_recorded_health_cover: { type: boolean }
+        comparisons: { type: array, items: { $ref: '#/components/schemas/TargetComparison' } }
+    AssetCoverage:
+      type: object
+      required: [asset_id, insured]
+      properties:
+        asset_id: { type: string, format: uuid }
+        label: { type: string }
+        insured: { type: boolean }
+        until: { type: [string, 'null'], format: date }
+        uninsured_since: { type: [string, 'null'], format: date }
+        fact: { type: [string, 'null'], description: 'For example that motor insurance is legally required' }
+        policy_ids: { type: array, items: { type: string, format: uuid } }
+    Coverage:
+      type: object
+      required: [people, assets, excluded_policies, rules_offered]
+      properties:
+        as_of: { type: string, format: date }
+        people: { type: array, items: { $ref: '#/components/schemas/PersonCoverage' } }
+        family_comparisons: { type: array, items: { $ref: '#/components/schemas/TargetComparison' } }
+        assets: { type: array, items: { $ref: '#/components/schemas/AssetCoverage' } }
+        excluded_policies: { type: array, items: { type: object, properties: { policy_id: { type: string, format: uuid }, reason: { type: string } } } }
+        rules_offered: { type: boolean, description: 'True when no targets are set and rule-of-thumb starting points are offered' }
+    CoverageRule:
+      type: object
+      required: [id, cover_type, label, basis, min_value, max_value, active]
+      properties:
+        id: { type: string, format: uuid }
+        cover_type: { type: string, enum: [life, health, critical_illness, personal_accident] }
+        label: { type: string }
+        basis: { type: string, enum: [income_multiple, income_multiple_plus_loans, fixed_amount_per_family, fixed_amount_per_person] }
+        min_value: { $ref: '#/components/schemas/DecimalString' }
+        max_value: { $ref: '#/components/schemas/DecimalString' }
+        active: { type: boolean }
+    CoverageTargetCreate:
+      type: object
+      required: [cover_type, scope, basis, parameter]
+      additionalProperties: false
+      properties:
+        cover_type: { type: string, enum: [life, health, critical_illness, personal_accident] }
+        scope: { type: string, enum: [person, family] }
+        person_id: { type: [string, 'null'], format: uuid }
+        basis: { type: string, enum: [fixed_amount, income_multiple, income_multiple_plus_loans, fixed_amount_per_family, fixed_amount_per_person] }
+        parameter: { $ref: '#/components/schemas/DecimalString' }
+        rule_id: { type: [string, 'null'], format: uuid, description: 'Set when adopting a rule of thumb; parameter must lie within its range' }
+    CoverageTarget:
+      allOf:
+        - $ref: '#/components/schemas/CoverageTargetCreate'
+        - type: object
+          required: [id, source, adopted_at]
+          properties:
+            id: { type: string, format: uuid }
+            source: { type: string, enum: [owner, rule_of_thumb] }
+            rule_label: { type: [string, 'null'] }
+            adopted_at: { type: string, format: date-time }
+            retired_at: { type: [string, 'null'], format: date-time }
+
+    GrantAreaInput:
+      type: object
+      required: [policy_id, area, access]
+      additionalProperties: false
+      properties:
+        policy_id: { type: string, format: uuid }
+        area: { $ref: '#/components/schemas/Area' }
+        access: { type: string, enum: [read, read_write] }
+    GrantCreate:
+      type: object
+      required: [grantee_person_id, areas]
+      additionalProperties: false
+      properties:
+        grantee_person_id: { type: string, format: uuid }
+        areas: { type: array, minItems: 1, items: { $ref: '#/components/schemas/GrantAreaInput' } }
+        expires_at: { type: [string, 'null'], format: date-time }
+    GrantUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        areas: { type: array, items: { $ref: '#/components/schemas/GrantAreaInput' } }
+        expires_at: { type: [string, 'null'], format: date-time }
+    Grant:
+      type: object
+      required: [id, grantee_person_id, areas, status]
+      properties:
+        id: { type: string, format: uuid }
+        grantee_person_id: { type: string, format: uuid }
+        areas: { type: array, items: { $ref: '#/components/schemas/GrantAreaInput' } }
+        expires_at: { type: [string, 'null'], format: date-time }
+        status: { type: string, enum: [active, expired, revoked] }
+        granted_by: { type: string, format: uuid }
+    MyAccess:
+      type: object
+      required: [policy_id, areas, can_write]
+      properties:
+        policy_id: { type: string, format: uuid }
+        areas: { type: array, items: { $ref: '#/components/schemas/Area' } }
+        can_write: { type: boolean }
+        via: { type: string, enum: [owner, proposer, payer, insured, grant] }
+
+    SuggestionKind: { type: string, enum: [policy_schedule, premium_notice, renewal_notice, yearly_statement] }
+    Suggestion:
+      type: object
+      required: [id, document_id, document_kind, status, fields]
+      properties:
+        id: { type: string, format: uuid }
+        document_id: { type: string, format: uuid }
+        document_kind: { $ref: '#/components/schemas/SuggestionKind' }
+        reader: { type: string }
+        matched_policy_id: { type: [string, 'null'], format: uuid }
+        status: { type: string, enum: [pending, confirmed, dismissed] }
+        fields: { type: object, additionalProperties: true, description: 'Suggested values; numbers masked to last 4' }
+    SuggestionConfirm:
+      type: object
+      required: [policy]
+      additionalProperties: false
+      properties:
+        policy: { $ref: '#/components/schemas/PolicyCreate' }
+        update_premium_schedule: { type: boolean, default: false }
+
+    TaxPremium:
+      type: object
+      required: [payment_id, policy_type, amount, paid_on, payer_person_id, insured]
+      properties:
+        payment_id: { type: string, format: uuid }
+        policy_id: { type: string, format: uuid }
+        policy_type: { $ref: '#/components/schemas/PolicyType' }
+        amount: { $ref: '#/components/schemas/Money' }
+        paid_on: { type: string, format: date }
+        payer_person_id: { type: string, format: uuid }
+        insured:
+          type: array
+          items:
+            type: object
+            properties:
+              person_id: { type: string, format: uuid }
+              relationship: { type: string }
+              age_on_fy_start: { type: integer }
+        premium_to_sum_assured_ratio: { oneOf: [{ $ref: '#/components/schemas/DecimalString' }, { type: 'null' }], description: 'Savings plans only; lets F14 apply its limits' }
+        section_hint: { type: [string, 'null'], enum: ['80C', '80D_self_family', '80D_parents', '80D_senior', '80D_preventive', null], description: Non-binding; F14 decides }
+    CheckupCreate:
+      type: object
+      required: [person_id, checkup_date, amount, payer_person_id]
+      additionalProperties: false
+      properties:
+        person_id: { type: string, format: uuid }
+        policy_id: { type: [string, 'null'], format: uuid }
+        checkup_date: { type: string, format: date }
+        amount: { $ref: '#/components/schemas/Money' }
+        payer_person_id: { type: string, format: uuid }
+        entry_id: { type: [string, 'null'], format: uuid }
+    Checkup: { $ref: '#/components/schemas/CheckupCreate' }
+
+    InsuranceSettings:
+      type: object
+      properties:
+        renewal_reminder_days: { type: array, items: { type: integer, minimum: 0 } }
+        urgent_days_before_grace_end: { type: integer, minimum: 0 }
+        stale_value_months: { type: integer, minimum: 1 }
+        match_tolerance_amount: { $ref: '#/components/schemas/Money' }
+        match_window_days: { type: integer, minimum: 0 }
+        share_coverage_view_with_members: { type: boolean }
+        default_grace_days_by_type: { type: object, additionalProperties: { type: integer, minimum: 0 } }
