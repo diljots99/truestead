@@ -143,7 +143,7 @@ estimates its own time, and no run may exceed its stated timeout without being i
     cannot read, list, search or change any asset, claim, valuation or suggestion; serial and
     registration numbers never appear in responses, logs or audit entries beyond the last four.
 20. **Accessibility and design**: Playwright runs axe in light and dark mode on `/assets`,
-    `/assets/[id]`, `/assets/suggestions`, `/warranties` and `/settings/assets`: zero violations;
+    `/assets/new`, `/assets/[id]`, `/assets/suggestions`, `/warranties` and `/settings/assets`: zero violations;
     status is icon plus word; money formatted ₹1,23,450.00; unknown shows "Unknown" with a reason; the
     design-token lint passes.
 21. **Speed (SC-004)**: with 200 seeded assets, searching for an item and opening its Cover tab and

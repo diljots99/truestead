@@ -146,7 +146,7 @@ open questions in plan.md.
 - **Decision**: Assets does not send notifications. It publishes a pull interface
   `assets.application.reminders.upcoming(from, to)` returning dated items (kind, asset, due date,
   lead days, amount if known, renewable flag) for warranty ends, AMC renewals and vehicle expiries,
-  and an `AssetReminderDue`-shaped read model. F10 creates its reminders and AMC-renewal obligations
+  (items shaped as `ReminderItem` in the contract). F10 creates its reminders and AMC-renewal obligations
   from this feed (dependency points F10 → assets, like the vault's `expiry.upcoming`). Lead times:
   warranty 30 days, AMC renewal 15, vehicle expiries 15, household-adjustable, with a per-item
   override. Until F10 exists the register shows a "Due soon" list in-app (always available, Principle

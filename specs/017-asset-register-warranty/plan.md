@@ -76,7 +76,7 @@ background recomputation is needed.
 - Serial and registration numbers are encrypted at rest and masked in all responses and logs.
 - 100% coverage gate. OWASP ASVS Level 2.
 
-**Scale/Scope**: One household; tens to a few hundred assets; five frontend routes (register,
+**Scale/Scope**: One household; tens to a few hundred assets; six frontend routes (register, new,
 detail, suggestions, coverage, settings).
 
 **Dependencies on other features** (all by public interface):
@@ -104,7 +104,7 @@ provisional choice the design makes.
 | FR-002 reclassification, partial | R3, R17; `AssetPurchaseLink`, `/purchase-candidates`, `/assets/{id}/purchases` |
 | FR-004 loan or EMI link | R6; `AssetFunding` |
 | FR-006 suggestions | R8; `AssetSuggestion`, `/asset-suggestions`, `AssetSettings` |
-| FR-007–FR-010 covers, status, reminders, claims | R9, R10; `AssetCover`, `AmcVisit`, `AssetClaim`, `/coverage`, `/asset-reminders` |
+| FR-007–FR-010 covers, status, reminders, claims (FR-009: F15 provides the dated feed; F10 creates the reminders and AMC obligations, proved with a stub consumer, T043) | R9, R10; `AssetCover`, `AmcVisit`, `AssetClaim`, `/coverage`, `/asset-reminders` |
 | FR-011–FR-015 valuation | R11; `AssetValuation`, `/assets/{id}/valuations`, `/asset-values` |
 | FR-012a assistant research | R12; `AssetValuationProposal`, `/research-brief`, `/valuation-proposals` |
 | FR-016, FR-017 vehicles, property | R15; `VehicleDetails`, `PropertyDetails`, `AssetExpiry` |
@@ -271,6 +271,8 @@ confirm.
   disposal dates are kept; no tax logic is in scope here.
 - **OQ10 Currency.** Assets are INR only in this plan. Confirm foreign-currency purchases are
   capitalised at their INR posting value (F02 already carries INR values).
+- **OQ12 Gold jewellery detection.** There is no jewellery category, so the redirect (T024a) triggers on an explicit owner choice or a shared keyword list. Confirm that is acceptable, and whether F06 (investments) offers a hand-off link.
+- **OQ13 Durable categories.** T037a adds missing starter-tree nodes (Electronics, Appliances, Furniture, Vehicles) if absent; confirm F04 (categorisation) keeps those names.
 - **OQ11 Vehicle sale before a valuation exists.** If carried value is unknown at disposal, the gain
   is shown as unknown (not zero). Confirm that is acceptable for reports.
 
