@@ -111,6 +111,17 @@ paths:
         '200': { description: Closed, content: { application/json: { schema: { $ref: '#/components/schemas/Loan' } } } }
         '409': { description: 'outstanding_not_zero, with the remaining amount', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
 
+  /loans/{loanId}/reopen:
+    parameters: [ { $ref: '#/components/parameters/LoanId' } ]
+    post:
+      tags: [Loans]
+      summary: Reopen a closed loan with a reason (audited)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string } } } } } }
+      responses:
+        '200': { description: Reopened, content: { application/json: { schema: { $ref: '#/components/schemas/Loan' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
   /loans/{loanId}/terms:
     parameters: [ { $ref: '#/components/parameters/LoanId' } ]
     get:
@@ -328,6 +339,19 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PledgeCreate' } } } }
       responses:
         '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/Pledge' } } } }
+
+  /loans/{loanId}/pledges/{pledgeId}/release:
+    parameters:
+      - $ref: '#/components/parameters/LoanId'
+      - { in: path, name: pledgeId, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [GoldLoans]
+      summary: Release pledged gold (for example after the loan is repaid); F06 then treats it as free
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: false, content: { application/json: { schema: { type: object, properties: { released_on: { type: string, format: date } } } } } }
+      responses:
+        '200': { description: Released, content: { application/json: { schema: { $ref: '#/components/schemas/Pledge' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
 
   /loans/{loanId}/ltv:
     parameters: [ { $ref: '#/components/parameters/LoanId' } ]

@@ -77,7 +77,7 @@ None new. Institutions come from F02. The InCred reader definition is F03 reader
 **Derived, never stored**: outstanding principal and its status, accrued interest, sanctioned-undisbursed,
 available limit, next due date, remaining tenure, LTV.
 
-**Audit**: create, change terms, close, reopen.
+**Audit**: create, change terms, close, reopen (a closed loan is reopened with a reason; refinanced loans are reopened only by unlinking the refinance).
 
 ### LoanTermVersion (append-only)
 
@@ -106,7 +106,7 @@ available limit, next due date, remaining tenure, LTV.
 | loan_id | UUID | |
 | disbursal_date | date | |
 | amount | NUMERIC(19,4) | `> 0`; currency = loan currency |
-| recipient_kind | enum `own_account`, `party`, `refinance`, `lender_charges_deducted` | |
+| recipient_kind | enum `own_account`, `party`, `refinance` | `refinance` is created only by `record_refinance`, never by `POST /disbursals` (research R16, R20) |
 | recipient_financial_account_id | UUID null | for `own_account` |
 | recipient_person_id | UUID null | for `party` (seller, builder, dealer) |
 | closes_loan_id | UUID null | for `refinance` |
@@ -132,6 +132,7 @@ foreclosure, drawdown repayment or private-loan repayment).
 | split_status | enum `derived`, `verified` | `verified` only when confirmed by an SOA row (or lender-figure entry confirmed by SOA) |
 | payer_person_id | UUID null | null = the repaying account's owner |
 | payer_untracked | bool | payer is not an owned account (research R4) |
+| supersedes_id | UUID null | the repayment row this one replaces (verification or correction); unique, so a row is superseded at most once |
 | expected_entry_id | UUID null | the F01 expected entry fulfilled |
 | occurrence_date | date null | the original due date (differs from `paid_on` after a bounce) |
 | soa_row_id | UUID null | |
@@ -139,8 +140,9 @@ foreclosure, drawdown repayment or private-loan repayment).
 
 The ledger lines of `entry_id` are the single source of truth for amounts; the three amounts here are the
 allocation recorded for display and reconciliation and are checked to equal the ledger lines
-(integration test, invariant). **Append-only** except `split_status` and the soa link, which change only
-through the correction operation as a new row (`supersedes_id` on a replaced row).
+(integration test, invariant). **Append-only, with no exception.** Verifying a split (an SOA confirms it) and
+correcting a split each insert a new row whose `supersedes_id` points at the row it replaces; the
+current split of a payment is the row that no other row supersedes.
 
 **Audit**: record, correct (reclassify), verify.
 

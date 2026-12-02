@@ -231,8 +231,11 @@ Recorded rather than guessed. Each has the interim default the plan uses; none b
 | Q9 | Are lender repayment schedules needed from PDF (needs the F03 `repayment_schedule` kind), or is spreadsheet and manual entry enough for v1? | Spreadsheet and manual only | Owner |
 | Q10 | How do credit-line lenders bill interest (monthly on a fixed day, or per drawdown)? | Record interest as charged; no model of the billing cycle | Owner |
 | Q11 | Do business-day shifts of EMI dates matter (holiday rolls to next working day)? | No shift; the matching window (default 3 days) absorbs it | Owner |
-| Q12 | For a joint loan, are EMIs expected from one named account or either borrower's? | One repaying account per loan; payer recorded per repayment | Owner |
+| Q12 | For a joint loan, which account is expected to pay the EMI? | The loan's repaying account is only the default for the expected EMI; any borrower's account may pay, and the payer is recorded per repayment (spec edge case) | Owner confirms the default account |
+| Q14 | Do other parallel features (005, 006, 008) also add `category_template_v3` or `SYS-*` system accounts? | F05 asks for v3 and `SYS-LOAN-PURCHASE-PENDING`; T008 and T009 first check sibling plans and agree one owner or a distinct name | Owner, with the sibling plans |
 | Q13 | Write-off of a private loan that will not be repaid: expense, gift, or kept as a receivable? | Owner reclassifies by hand; no automatic write-off | Owner |
+
+Q14 is listed before Q13 only because it was added during analysis fixes; order is not significant.
 
 Also noted: the F01 extensions (`reclassify_split`, templates) and the F02 type change must be agreed
 with whoever implements F01 US2 and F02 first, because they land in modules F05 does not own.

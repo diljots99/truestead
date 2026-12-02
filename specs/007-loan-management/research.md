@@ -442,7 +442,7 @@ is collected in plan.md under "Open questions".
 - **Decision**: Contract first in [contracts/openapi.yaml](contracts/openapi.yaml). Resources: `loans`,
   nested `terms`, `disbursals`, `repayments`, `charges`, `expected-emis`, `soas`, `pledges`,
   `commitment`, `links`, `interest-certificates`, `schedule`, `projection`; top-level `loans/totals`,
-  `calculators/part-payment`, `calculators/foreclosure`, `soa-matches`. Creating POSTs take
+  `calculators/part-payment`, `calculators/foreclosure`, the SOA match endpoints under `soas/{id}/matches/*`, `pledges/{id}/release` and `reopen`. Creating POSTs take
   `Idempotency-Key`; the two calculator POSTs do not (they create nothing). No delete endpoints for
   loans, repayments, charges, terms or SOAs (close, correct by reclassification, supersede). No field
   accepts or returns a password, PIN, CVV or OTP. Money is `{amount, currency}`; rates and

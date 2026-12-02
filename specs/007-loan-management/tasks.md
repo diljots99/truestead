@@ -55,7 +55,7 @@ The F01/F02 web-application layout from plan.md:
 **Purpose**: the `loans` module skeleton, boundary contracts, fixtures and CI wiring.
 
 - [ ] T001 Create the `backend/pfm/loans/{domain,application,infrastructure,api}/` package skeleton and register the app in `backend/pfm/settings/base.py` and `backend/pfm/urls.py`
-- [ ] T002 Extend the import-linter contracts in `backend/importlinter.ini` so `pfm.loans` may import only `ledger.application`, `accounts.application`, `documents.application`, `identity.application`, `audit.application` and `common`, and so no module imports `pfm.loans` internals (R1)
+- [ ] T002 Extend the import-linter contracts in `.importlinter` (repository root) so `pfm.loans` may import only `ledger.application`, `accounts.application`, `documents.application`, `identity.application`, `audit.application` and `common`, and so no module imports `pfm.loans` internals (R1)
 - [ ] T003 [P] Create the anonymised fixture folder `tests/fixtures/anonymised/f05/` with a README listing the planned fixtures (InCred SOA, a second-lender SOA, lender schedule spreadsheet, gold-rate series, interest certificate) and the numeric vectors from quickstart.md
 - [ ] T004 [P] Add the F05 variables (names only) to `.env.example` if any are needed, and a `seed_dev_loans` management command stub in `backend/pfm/loans/infrastructure/management/commands/seed_dev_loans.py`
 - [ ] T005 [P] Add the `loans` module to the CI coverage and mypy configuration in `backend/pyproject.toml`, keeping the 100% line and branch gate
@@ -70,11 +70,11 @@ The F01/F02 web-application layout from plan.md:
 
 - [ ] T006 [P] Write failing unit and property tests for the loan posting templates (disbursal to account, to party, refinance, loan payment with charges and tax, receivable advance and repayment, capitalised interest) in `backend/tests/unit/ledger/test_loan_templates.py` and `backend/tests/property/ledger/test_loan_templates_balance.py`
 - [ ] T007 Add the loan posting templates named in data-model.md "Posting templates (additions)" to `backend/pfm/ledger/domain/templates.py`; each is one named template and balances (R4, R16)
-- [ ] T008 [P] Add the system account `SYS-LOAN-PURCHASE-PENDING` in `backend/pfm/ledger/domain/system_accounts.py` with its migration in `backend/pfm/ledger/infrastructure/migrations/`
-- [ ] T009 [P] Create `category_template_v3.json` in `backend/pfm/ledger/infrastructure/reference/` adding "Loan interest", "Loan charges" (processing fee, bounce, penal interest, prepayment, foreclosure, late fee), "Tax on loan charges" and "Interest from private loans", with the version migration (R21)
+- [ ] T008 [P] Add the system account `SYS-LOAN-PURCHASE-PENDING` in `backend/pfm/ledger/domain/system_accounts.py` with its migration in `backend/pfm/ledger/infrastructure/migrations/`; before adding it, check the other features' plans for a competing system-account change (plan Q14)
+- [ ] T009 [P] Create `category_template_v3.json` in `backend/pfm/ledger/infrastructure/reference/` adding "Loan interest", "Loan charges" (processing fee, bounce, penal interest, prepayment, foreclosure, late fee), "Tax on loan charges" and "Interest from private loans", with the version migration (R21); before creating it, confirm no other feature's plan already claims `category_template_v3` and agree one owner or a distinct name (plan Q14)
 - [ ] T010 [P] Write failing integration tests for `reclassify_split` (N target lines, atomic, linked to the original, Derived, locked-period earliest-open-month, payer-untracked variant) in `backend/tests/integration/ledger/test_reclassify_split.py`
 - [ ] T011 Implement `reclassify_split` in `backend/pfm/ledger/application/reclassify.py` and expose it in the ledger public interface (R4)
-- [ ] T012 [P] Add the F02 account types `loan` (liability) and `loan_receivable` (asset) to the type enum and validation in `backend/pfm/accounts/domain/` and `backend/pfm/accounts/infrastructure/` with a backward-compatible migration, and update `specs/002-account-management/contracts/openapi.yaml` `FinancialAccountType` (R2, plan Q1)
+- [ ] T012 [P] Add the F02 account types `loan` (liability) and `loan_receivable` (asset) to the type enum and validation in `backend/pfm/accounts/domain/` and `backend/pfm/accounts/infrastructure/` with a backward-compatible migration, and update `specs/002-account-management/contracts/openapi.yaml` `FinancialAccountType` (R2). This edits a file owned by F02, so it needs the F02 owner's agreement first (plan Q1)
 
 ### Domain core (plain Python, test-first)
 
@@ -87,14 +87,15 @@ The F01/F02 web-application layout from plan.md:
 
 ### Core tables, security, API plumbing
 
-- [ ] T019 Create the core models and migration for `Loan`, `LoanTermVersion`, `Disbursal`, `Repayment`, `LoanCharge`, `LoanSettings` in `backend/pfm/loans/infrastructure/models.py` and `migrations/0001_initial.py`, with `tenant_id`, RLS, append-only triggers and the checks listed in data-model.md "Database invariants"; cite `data-model.md Loan.kind`, `Loan.repayment_pattern`, `Loan.lifecycle`, `LoanTermVersion.change_kind`, `Disbursal.recipient_kind`, `Repayment.split_status`, `LoanCharge.kind`
+- [ ] T019 Create the core models and migration for `Loan`, `LoanTermVersion`, `Disbursal`, `Repayment`, `LoanCharge`, `LoanSettings`, `LenderScheduleRow` and `InterestCertificate` (needed by US3, US5 and the tax phase, so they live here) in `backend/pfm/loans/infrastructure/models.py` and `migrations/0001_initial.py`, with `tenant_id`, RLS, append-only triggers and the checks listed in data-model.md "Database invariants"; cite `data-model.md Loan.kind`, `Loan.repayment_pattern`, `Loan.lifecycle`, `LoanTermVersion.change_kind`, `Disbursal.recipient_kind`, `Repayment.split_status`, `Repayment.supersedes_id`, `LoanCharge.kind`, `LoanCharge.repayment_id`, `Disbursal.soa_row_id`, `Loan.maturity_date`, `Loan.bullet_amount`, `LenderScheduleRow.superseded_by_id`, `InterestCertificate.difference_interest`, `InterestCertificate.flagged`; `Repayment` is append-only, so verifying or correcting a split inserts a superseding row
 - [ ] T020 [P] Write failing integration tests for RLS, append-only triggers and fail-closed tenant scoping on the F05 tables in `backend/tests/integration/loans/test_rls_triggers.py`
 - [ ] T021 [P] Implement loan-number encryption, `last4`, blind index and the audited re-auth reveal using the F02 key service in `backend/pfm/loans/application/numbers.py`; cite `data-model.md Loan.loan_number_ciphertext`, `Loan.loan_number_last4`, `Loan.loan_number_blind` (R12)
 - [ ] T022 [P] Add loan audit vocabulary (create, change terms, close, reopen, record, correct, verify, import, reconcile, break, link, unlink) in `backend/pfm/loans/application/audit.py`
 - [ ] T023 [P] Add the common DRF plumbing (serializers for Money and OptionalMoney, problem-details mapping, Idempotency-Key handling reuse) in `backend/pfm/loans/api/common.py`
-- [ ] T024 [P] Implement `LoanSettings` read and update in `backend/pfm/loans/application/settings.py` and `backend/pfm/loans/api/settings_views.py` for `/loan-settings`; cite `data-model.md LoanSettings.soa_match_window_days`, `LoanSettings.rate_change_tolerance_pp`, `LoanSettings.ltv_warning_default_percent`
+- [ ] T024 [P] Implement `LoanSettings` read and update in `backend/pfm/loans/application/settings.py` and `backend/pfm/loans/api/settings_views.py` for `/loan-settings`; cite `data-model.md LoanSettings.soa_match_window_days`, `LoanSettings.rate_change_tolerance_pp`, `LoanSettings.ltv_warning_default_percent`, `LoanSettings.default_interest_method`, `LoanSettings.default_emi_rounding`, `LoanSettings.reminder_lead_days_instalment`, `LoanSettings.reminder_lead_days_target`
 - [ ] T025 Define the application ports in `backend/pfm/loans/application/ports.py` (`GoldValuation`, `CardEmiSource`, `ReaderKinds`, `AlertPublisher`) with null adapters in `backend/pfm/loans/infrastructure/adapters.py` (R17, R23, R10)
 - [ ] T026 [P] Generate the OpenAPI schema with drf-spectacular and wire the contract-diff test against `specs/007-loan-management/contracts/openapi.yaml` in `backend/tests/contract/test_loans_contract.py`
+- [ ] T128 Define the domain-event payload shapes (`LoanOverdue`, `LoanAlertRaised`, interest-due and commitment reminders) in `backend/pfm/loans/application/events.py` with a test in `backend/tests/unit/loans/test_event_payloads.py`: payloads carry loan id, kind and date only, no loan number and no amount unless the household has opted in (Principle X; F10 delivers)
 
 **Checkpoint**: foundation ready, user stories can start.
 
@@ -118,7 +119,7 @@ The F01/F02 web-application layout from plan.md:
 - [ ] T031 [US1] Implement the derived-figures read model (outstanding with status and as-of, accrued interest, sanctioned-undisbursed, next due, remaining tenure, available limit) in `backend/pfm/loans/application/read_models.py` using `domain/status.py` (R3)
 - [ ] T032 [US1] Implement the loans list and totals service (basis responsibility or legal, unknown count, card EMI merge via `CardEmiSource`) in `backend/pfm/loans/application/loan_list.py` (R23, R24)
 - [ ] T033 [US1] Implement own-account disbursal recording (`Disbursal` with `loan_disbursal_to_account`, partly disbursed loans) in `backend/pfm/loans/application/disbursals.py`; cite `data-model.md Disbursal.amount`, `Disbursal.disbursal_date`, `Disbursal.recipient_kind`
-- [ ] T034 [US1] Implement `PATCH /loans/{id}`, `reveal-number` and the loan lifecycle `close` (refused unless balance is exactly zero) in `backend/pfm/loans/application/lifecycle.py`; cite `data-model.md Loan.lifecycle` and `Loan.closed_on`
+- [ ] T034 [US1] Implement `PATCH /loans/{id}`, `reveal-number` and the loan lifecycle `close` (refused unless balance is exactly zero) and `reopen` (with a reason, audited) in `backend/pfm/loans/application/lifecycle.py`; cite `data-model.md Loan.lifecycle` and `Loan.closed_on`
 - [ ] T035 [US1] Implement DRF serializers and views for `/loans`, `/loans/{id}`, `/loans/totals`, `/loans/{id}/reveal-number`, `/loans/{id}/close`, `/loans/{id}/disbursals` in `backend/pfm/loans/api/loans.py` and `backend/pfm/loans/api/urls.py`
 - [ ] T036 [P] [US1] Build the loans list page with totals bar, status badges and "Held in someone else's name" in `frontend/src/app/loans/page.tsx` and `frontend/src/components/loans/LoanCard.tsx` (inventory components only)
 - [ ] T037 [P] [US1] Build the three-step add-loan form in `frontend/src/app/loans/new/page.tsx` (what and who, terms, opening outstanding; plain-language copy; "Unknown" never ₹0.00)
@@ -149,10 +150,11 @@ The F01/F02 web-application layout from plan.md:
 - [ ] T046 [US2] Implement `record_repayment` (match existing bank entry or post new; schedule-derived split marked Derived, lender figure accepted as given; payer and untracked-payer variant) in `backend/pfm/loans/application/repayments.py`; cite `data-model.md Repayment.kind`, `Repayment.paid_on`, `Repayment.occurrence_date`, `Repayment.payer_person_id`, `Repayment.payer_untracked`, `Repayment.expected_entry_id`
 - [ ] T047 [US2] Implement `correct_split` via `reclassify_split` with a superseding repayment row in `backend/pfm/loans/application/repayments.py`; cite `data-model.md Repayment.split_status`
 - [ ] T048 [US2] Implement charges recording (processing fee, bounce, penal, late fee, tax on charge) and the loan cost summary in `backend/pfm/loans/application/charges.py`; cite `data-model.md LoanCharge.kind`, `LoanCharge.amount`, `LoanCharge.tax_amount` (R21)
-- [ ] T049 [US2] Implement the expected-EMI status view (upcoming, paid, bounced, overdue) in `backend/pfm/loans/application/expected_emis.py` and publish `LoanOverdue` events through `AlertPublisher` (F10 consumer) (R4)
+- [ ] T049 [US2] Implement the expected-EMI status view (upcoming, paid, bounced, overdue) in `backend/pfm/loans/application/expected_emis.py` and publish `LoanOverdue` events through `AlertPublisher` (F10 consumer), with payloads shaped by T128 (R4)
 - [ ] T050 [US2] Implement DRF views for `/loans/{id}/repayments`, `/repayments/{id}/correct-split`, `/expected-emis`, `/charges` in `backend/pfm/loans/api/repayments.py`
 - [ ] T051 [P] [US2] Build the Payments tab (repayments with split, status badges with text and icon, record payment dialog, charges) in `frontend/src/components/loans/PaymentsTab.tsx` and `frontend/src/app/loans/[id]/payments/page.tsx`
 - [ ] T052 [P] [US2] Write Vitest and Playwright tests for recording an EMI and viewing status in `frontend/tests/loans/payments.test.tsx` and `frontend/tests/e2e/loans-emi.spec.ts`
+- [ ] T123 [P] [US2] Write failing tests and implement pre-EMI interest (interest only on the disbursed amount, recorded as interest expense with no principal reduction, repayment kind `interest_only`) in `backend/tests/integration/loans/test_pre_emi.py` and `backend/pfm/loans/application/repayments.py`
 
 **Checkpoint**: US1 and US2 together deliver the core principal-is-not-expense rule.
 
@@ -174,12 +176,12 @@ The F01/F02 web-application layout from plan.md:
 
 ### Implementation for User Story 3
 
-- [ ] T058 [US3] Create the models and migration for `LoanSoa`, `LoanSoaRow`, `SoaMatch`, `LenderScheduleRow`, `InterestCertificate` with the period exclusion constraint (`btree_gist`) and append-only triggers in `backend/pfm/loans/infrastructure/models_soa.py` and `migrations/0002_soa.py`; cite `data-model.md LoanSoa.state`, `LoanSoa.gate_result`, `LoanSoa.period_start`, `LoanSoa.period_end`, `LoanSoaRow.row_kind`, `SoaMatch.state`
+- [ ] T058 [US3] Create the models and migration for `LoanSoa`, `LoanSoaRow`, `SoaMatch` with the period exclusion constraint (`btree_gist`) and append-only triggers in `backend/pfm/loans/infrastructure/models_soa.py` and `migrations/0002_soa.py`; cite `data-model.md LoanSoa.state`, `LoanSoa.gate_result`, `LoanSoa.period_start`, `LoanSoa.period_end`, `LoanSoaRow.row_kind`, `SoaMatch.state`, `SoaMatch.reasons`, `LoanSoa.platform_closing_at_import`
 - [ ] T059 [US3] Implement the SOA gate and matcher in `backend/pfm/loans/domain/soa.py` (pure Python) with the likely-causes logic (R11)
 - [ ] T060 [US3] Implement the `loan_soa` document kind adapter for the F03 reader registry (register in `apps.py`, gate, apply, review item on failure) in `backend/pfm/loans/application/soa_kind.py`, with the null fallback when F03 is absent (R10, plan Q5)
 - [ ] T061 [US3] Implement the built-in InCred SOA reader definition as F03 reader data in `backend/pfm/loans/infrastructure/readers/incred_soa_v1.json` and register it, with anonymised fixtures in `tests/fixtures/anonymised/f05/`
-- [ ] T062 [US3] Implement SOA import for spreadsheet mapping and manual summary (original to the F09 vault first, then gate, then `LoanSoa` and rows) in `backend/pfm/loans/application/soa_import.py`
-- [ ] T063 [US3] Implement match proposal, confirmation (apply corrections with `reclassify_split`, mark splits Verified, bulk confirm), row resolution ("how was this paid?") and reconciled state in `backend/pfm/loans/application/soa_reconcile.py`; cite `data-model.md SoaMatch.difference_kind`, `SoaMatch.resolution_entry_id`, `Repayment.soa_row_id`
+- [ ] T062 [US3] Implement SOA import for spreadsheet mapping and manual summary (original to the F09 vault first, then gate, then `LoanSoa` and rows); a statement covering several loans is split by the loan-number blind index into one `LoanSoa` per loan, each reconciled separately in `backend/pfm/loans/application/soa_import.py`
+- [ ] T063 [US3] Implement match proposal, confirmation (apply corrections with `reclassify_split`, mark splits Verified by inserting a superseding `Repayment` row, never updating one, bulk confirm), row resolution ("how was this paid?") and reconciled state in `backend/pfm/loans/application/soa_reconcile.py`; cite `data-model.md SoaMatch.difference_kind`, `SoaMatch.resolution_entry_id`, `Repayment.soa_row_id`
 - [ ] T064 [US3] Implement break detection by subscribing to the `EntriesPosted` event in `backend/pfm/loans/application/soa_breaks.py` and a nightly re-verification task in `backend/pfm/loans/infrastructure/tasks.py` (R11)
 - [ ] T065 [US3] Register the loan link target in the F09 link-target registry so SOAs, schedules, sanction letters and certificates link to loans, in `backend/pfm/loans/apps.py`
 - [ ] T066 [US3] Implement DRF views for `/loans/{id}/soas`, `/soas/{id}`, `matches/propose`, `matches/confirm`, `rows/{id}/resolve` in `backend/pfm/loans/api/soas.py`
@@ -269,8 +271,8 @@ The F01/F02 web-application layout from plan.md:
 
 ### Implementation for User Story 7
 
-- [ ] T095 [US7] Create the models and migration for `Pledge`, `PledgeHistory`, `LoanAlertState`, `PrivateLoanTerms` in `backend/pfm/loans/infrastructure/models_special.py` and `migrations/0003_special.py`; cite `data-model.md Pledge.weight_grams`, `Pledge.purity`, `Pledge.state`, `LoanAlertState.kind`, `LoanAlertState.armed`, `PrivateLoanTerms.commitment_kind`, `PrivateLoanTerms.interest_kind`, `PrivateLoanTerms.interest_due`
-- [ ] T096 [US7] Implement pledges, release and renewal, and the public `pledges.list_active()` read DTO for F06, in `backend/pfm/loans/application/pledges.py` (R17)
+- [ ] T095 [US7] Create the models and migration for `Pledge`, `PledgeHistory`, `LoanAlertState`, `PrivateLoanTerms` in `backend/pfm/loans/infrastructure/models_special.py` and `migrations/0003_special.py`; cite `data-model.md Pledge.pledge_ref`, `Pledge.receipt_document_id`, `Pledge.weight_grams`, `Pledge.purity`, `Pledge.state`, `LoanAlertState.kind`, `LoanAlertState.armed`, `PrivateLoanTerms.commitment_kind`, `PrivateLoanTerms.interest_kind`, `PrivateLoanTerms.interest_due`
+- [ ] T096 [US7] Implement pledges, `POST /loans/{id}/pledges/{pledgeId}/release` (sets `Pledge.state` released and `released_on`) and renewal, and the public `pledges.list_active()` read DTO for F06, in `backend/pfm/loans/application/pledges.py` (R17)
 - [ ] T097 [US7] Implement LTV and trigger-rate computation in `backend/pfm/loans/domain/ltv.py` and the `/loans/{id}/ltv` service using the `GoldValuation` port in `backend/pfm/loans/application/ltv.py`; cite `data-model.md Loan.ltv_max_percent` and `Loan.ltv_warning_percent`
 - [ ] T098 [US7] Implement gold-rate alert evaluation (handler for `GoldRatePublished`, daily Celery fallback, `LoanAlertRaised` events, hysteresis) in `backend/pfm/loans/infrastructure/tasks.py` and `backend/pfm/loans/application/alerts.py`
 - [ ] T099 [US7] Implement credit-line fields (limit, available limit, drawdown over-limit warning) in `backend/pfm/loans/application/credit_lines.py`; cite `data-model.md Loan.credit_limit` and `Loan.limit_valid_to` (R18)
@@ -278,6 +280,8 @@ The F01/F02 web-application layout from plan.md:
 - [ ] T101 [US7] Implement commitment guidance, interest-due and the F01 amount-varies recurring item for periodic interest in `backend/pfm/loans/domain/guidance.py` and `backend/pfm/loans/application/guidance.py`; publish reminders as events for F10
 - [ ] T102 [US7] Implement DRF views for `/loans/{id}/pledges`, `/ltv`, `/private-terms`, `/commitment-guidance`, `/interest-due` in `backend/pfm/loans/api/special.py`
 - [ ] T103 [P] [US7] Build `LtvPanel`, the Commitment panel and the credit-line limit display in `frontend/src/components/loans/LtvPanel.tsx` and `frontend/src/components/loans/CommitmentPanel.tsx` with tests in `frontend/tests/loans/special.test.tsx`
+- [ ] T121 [US7] Implement the interest-only and bullet repayment pattern (interest payments leave principal unchanged, maturity date and bullet amount, no EMI recurring item) in `backend/pfm/loans/application/bullet_loans.py`; cite `data-model.md Loan.repayment_pattern`, `Loan.maturity_date` and `Loan.bullet_amount` (FR-022)
+- [ ] T122 [P] [US7] Write tests for it (scenario: interest paid monthly, outstanding unchanged, bullet at maturity; also covers US7 scenario 2) in `backend/tests/integration/loans/test_bullet_loans.py`
 
 ---
 
@@ -315,23 +319,26 @@ The F01/F02 web-application layout from plan.md:
 ## Phase 12: Polish & Cross-Cutting Concerns
 
 - [ ] T114 [P] Run the full cross-tenant and cross-member isolation sweep over every F05 endpoint and fix gaps in `backend/tests/isolation/test_loans_all_endpoints.py` (SC-009)
-- [ ] T115 [P] Add the contract test that no schema field is named password, PIN, CVV or OTP and no full loan number is serialised outside `reveal-number` in `backend/tests/contract/test_loans_no_secrets.py`
+- [ ] T115 [P] Add the contract test that no schema field is named password, PIN, CVV or OTP and no full loan number is serialised outside `reveal-number`, and that no route exists to pay, prepay or foreclose a loan (FR-028), in `backend/tests/contract/test_loans_no_secrets.py`
 - [ ] T116 [P] Add log and audit masking tests for loan numbers in `backend/tests/integration/loans/test_masking.py`
 - [ ] T117 [P] Run the Playwright axe scan in light and dark mode over all `/loans` pages and fix violations, and the token lint for raw colour and spacing in `frontend/tests/e2e/loans-a11y.spec.ts`
 - [ ] T118 Run `quickstart.md` scenarios 1–24 end to end on the anonymised fixtures, record measured timings against the performance budgets, and record the estimate against the actual run time in the PR (constitution, Bounded run time)
 - [ ] T119 [P] Confirm 100% line and branch coverage for `pfm.loans` and the extended ledger and accounts code, listing any `pragma: no cover` with its justification in the PR
 - [ ] T120 [P] Update `docs/` references (feature catalogue status, architecture module list) if the plan's module list changed, and resolve or restate the plan's open questions Q1–Q13 with the owner's answers in `specs/007-loan-management/plan.md`
+- [ ] T124 [P] Add performance tests with measured budgets: loans list under 1 s, calculators under 500 ms, SOA reconciliation proposals under 2 s, in `backend/tests/performance/test_loans_budgets.py`
+- [ ] T125 [P] Add a Playwright timed flow for SC-007 (import and reconcile one annual SOA that passes the gate in under 5 minutes of owner time) in `frontend/tests/e2e/loans-soa-timing.spec.ts`
+- [ ] T126 [P] Add audit assertions for every F05 change operation (terms, rate, split correction, reconciliation, refinancing link, closure, reopen; FR-029) in `backend/tests/integration/loans/test_audit_records.py`
 
 ---
 
 ## Dependencies & Execution Order
 
-- **Phase 1** then **Phase 2** (blocking). Within Phase 2: T006→T007; T010→T011; T013, T014→T015; T016→T017; T019 before T020 and everything storing loan data; T025 before US3, US7.
+- **Phase 1** then **Phase 2** (blocking). Within Phase 2: T128 after T025; T006→T007; T010→T011; T013, T014→T015; T016→T017; T019 before T020 and everything storing loan data; T025 before US3, US7.
 - **US1 (Phase 3)** needs Phase 2 and is the MVP.
 - **US2 (Phase 4)** needs US1.
 - **US3 (Phase 5)** needs US2 (repayments to match); F03 reader work is optional until F03 exists.
 - **US4 (Phase 6)** needs US1 and US2; its flag wires into US3.
-- **US5 (Phase 7)** needs US1 and US4 (term versions); can start after US2 with fixed terms.
+- **US5 (Phase 7)** needs US1 and US4 (term versions); can start after US2 with fixed terms. The lender-schedule model is created in Phase 2 (T019), so US5 does not depend on US3.
 - **US6 (Phase 8)** needs the amortisation engine (Phase 2) and US1; independent of US3 to US5.
 - **US7 (Phase 9)** needs US1 and US2; gold alerts need the F06 adapter only for real rates.
 - **US8 (Phase 10)** needs US1, US2 and the F02 closing rule; renewal needs US7 pledges.
