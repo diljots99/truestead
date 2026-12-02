@@ -58,10 +58,9 @@ external-recipient notification port) change modules owned by F01 and F10. They 
 completeness; when F01 or F10 implement the same capability, do not duplicate it: reuse theirs and keep
 only the F22 template and category content. Coordinate through the owning feature's plan before editing.
 
-**Clarify before building**: OQ-1 (utility rate, T105), OQ-3 (late-fee recognition, T080), OQ-5 (notification
-content, T147, T154, T185), OQ-12 (proof reading, T153) and OQ-14 (co-owner entries in the P&L, T041) in
-`plan.md` should be answered with `/speckit-clarify` before those tasks start. T179 records the
-resolutions afterwards.
+**Open questions**: the owner accepted every plan default on 2 Dec 2026 (OQ-1 to OQ-15; OQ-14 as an interim
+rule that can be revisited), so no task is blocked on a clarification. The defaults are recorded in
+`plan.md` and implemented in T041, T080, T105, T139 and T153.
 
 ---
 
@@ -152,7 +151,7 @@ costs; they see only that and their added cost is Inferred.
 - [ ] T038 [US1] Implement property application services (enable, update, change use, person in charge, tenant contact, occupancy computed from tenancies) in `backend/pfm/properties/application/properties.py`
 - [ ] T039 [US1] Implement unit services in `backend/pfm/properties/application/units.py` Include `PATCH /units/{id}`.
 - [ ] T040 [US1] Implement owner endpoints for properties, shares, units in `backend/pfm/properties/api/properties.py`
-- [ ] T041 [US1] Implement pending co-owner entries (create as Inferred, owner confirm or reject, post through templates only on confirm) in `backend/pfm/properties/application/pending_entries.py` and `backend/pfm/properties/api/pending.py` Until OQ-14 is decided, pending entries are shown on the Access tab only, not in the P&L.
+- [ ] T041 [US1] Implement pending co-owner entries (create as Inferred, owner confirm or reject, post through templates only on confirm) in `backend/pfm/properties/application/pending_entries.py` and `backend/pfm/properties/api/pending.py` Per the accepted interim default (OQ-14), pending entries are labelled Inferred, shown on the Access tab and in the co-owner's own view, and are not in the P&L; keep this rule behind one function so the final rule can change without a data migration.
 - [ ] T180 [US1] Apply the F01 per-member visibility (FR-021, F01 FR-040a–c): the owner sees all properties; other household members see only properties they hold or are responsible for, in every owner endpoint query, in `backend/pfm/properties/application/visibility.py`
 - [ ] T042 [US1] Implement co-owner portal endpoints `/shared/{propertyId}/costs` (read and write), `/tickets`, `/documents` in `backend/pfm/properties/api/portal/shared.py`
 - [ ] T043 [P] [US1] Property list and property page shell (tabs, occupancy, arrears total) in `frontend/src/app/properties/page.tsx` and `frontend/src/app/properties/[id]/page.tsx`
@@ -215,7 +214,7 @@ and handle advance rent, waivers and late fees.
 - [ ] T066 [P] [US3] Hypothesis tests for `allocate_payment` (oldest first, never exceeds the payment, surplus becomes advance) in `backend/tests/property/properties/test_allocation.py`
 - [ ] T067 [P] [US3] Hypothesis tests that ageing buckets partition the overdue amount in `backend/tests/property/properties/test_ageing.py`
 - [ ] T068 [P] [US3] Unit tests for late-fee computation (fixed, per day, percent, cap, grace, effective date, no rule means none) in `backend/tests/unit/properties/test_late_fee.py`
-- [ ] T069 [P] [US3] Integration tests for matching: auto-match only for a sole candidate; reversal restores state; match is atomic in `backend/tests/integration/properties/test_matching.py`
+- [ ] T069 [P] [US3] Integration tests for matching: auto-match only for a sole candidate; reversal restores state; match is atomic in `backend/tests/integration/properties/test_matching.py` Include: one credit that could belong to several tenancies is never auto-matched, only manually (OQ-7).
 - [ ] T070 [P] [US3] Contract tests for `/arrears`, `/rent-matches*`, `/rent-dues/{id}/adjustments`, `/tenancies/{id}/late-fee-rule` in `backend/tests/contract/test_rent_contract.py`
 - [ ] T071 [P] [US3] Acceptance test SC-001 on seeded cases in `backend/tests/acceptance/properties/test_sc001_rent_status.py`
 
@@ -424,7 +423,7 @@ marks paid.
 - [ ] T156 [US10] Implement tenant portal endpoints (`/tenancy`, `/dues`, `/bills`, `/bills/{id}`, `/payment-methods`, `/proofs`, `/receipts`, `/documents`, `/deposit`) in `backend/pfm/properties/api/portal/tenant.py`
 - [ ] T157 [US10] Implement owner bill and proof endpoints in `backend/pfm/properties/api/bills.py` and `backend/pfm/properties/api/proofs.py`
 - [ ] T158 [US10] Implement the read-only state after move-out and its closing after settlement in `backend/pfm/properties/application/tenant_access_lifecycle.py`
-- [ ] T159 [US10] Manager grant flow: scoped actions with audited identity in `backend/pfm/properties/application/manager_actions.py`
+- [ ] T159 [US10] Manager grant flow: scoped actions with audited identity in `backend/pfm/properties/application/manager_actions.py` A manager who is a household member keeps their member login and the same grant checks; an outside manager is a guest principal (OQ-6).
 - [ ] T184 [US10] Implement tenant channel preferences (in-app always on; email verified at enrolment; WhatsApp and SMS off until enabled and verified, per alert type; a failed channel never blocks others) with tests in `backend/pfm/properties/application/channel_preferences.py`, `backend/pfm/properties/api/portal/preferences.py` and `backend/tests/integration/properties/test_channel_preferences.py` (data-model.md TenantChannelPreference.channel, TenantChannelPreference.alert_type, TenantChannelPreference.verified_at; Principle X)
 - [ ] T185 [US10] Implement the per-tenancy notification schedule and `include_amounts` (versioned, audited, owner endpoints `/tenancies/{id}/notification-settings`) in `backend/pfm/properties/application/notification_settings.py` and `backend/pfm/properties/api/tenancies.py` (data-model.md TenancyNotificationSetting.schedule, TenancyNotificationSetting.include_amounts)
 - [ ] T160 [P] [US10] Build `PaymentMethodCard` (bank, UPI ID, QR image with copy, bill number) in `frontend/src/components/properties/PaymentMethodCard.tsx`
@@ -469,7 +468,7 @@ per legal share; F11 gets the schedule with escalations and end dates.
 - [ ] T176 [P] Run the DESIGN_RULES.md pre-ship checklist and the token lint on all F22 screens; record results in `specs/019-property-management/checklists/ui.md`
 - [ ] T177 Run the quickstart scenarios 1–26 and record actual times against the estimates in `specs/019-property-management/quickstart.md`
 - [ ] T178 [P] Update `docs/architecture.md` with the `properties` module and the guest portal
-- [ ] T179 Resolve open questions OQ-1 to OQ-13 recorded in plan.md with the owner and update the plan, spec and tasks accordingly
+- [ ] T179 Record the accepted open-question decisions (owner decision 2 Dec 2026: all plan defaults accepted; OQ-14 is an interim rule that can be revisited) in `specs/019-property-management/plan.md` and keep the defaults visible in the code comments and tests that implement them (T041, T080, T105, T139, T153)
 
 ---
 

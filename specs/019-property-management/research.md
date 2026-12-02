@@ -8,7 +8,7 @@ tooling, tenancy, audit, idempotency, re-authentication, fact status, dates and 
 not repeated here.
 
 **Naming**: the spec directory is `019-property-management`; the feature is F22 in the catalogue and the
-code lives in a new `pfm.properties` module. Open questions are in the plan (OQ-1 … OQ-13).
+code lives in a new `pfm.properties` module. Open questions OQ-1 to OQ-15 are in the plan; the owner accepted every default on 2 Dec 2026 (OQ-14 as an interim rule).
 
 ## R1. Module placement and the F15 property record
 
@@ -205,6 +205,7 @@ code lives in a new `pfm.properties` module. Open questions are in the plan (OQ-
   `/api/v1/portal/*`, whose views use a `GuestAuthentication` class and a `PortalPermission` that
   requires an active, unexpired `property_grant`. A household member appointed property manager keeps
   their member login (OQ-6). Revocation and expiry invalidate sessions on the next request.
+  **Co-owner pending entries (OQ-14, interim default accepted 2 Dec 2026):** they are labelled Inferred, shown on the Access tab and in the co-owner's own view, and are not in the P&L; one function decides this so the final rule can change without a migration.
 - **Rationale**: FR-021–FR-023 require outsiders to be confined to their grant. Keeping them out of
   `Membership` means no existing endpoint can leak data to them.
 - **Alternatives considered**: giving tenants a restricted `Membership` role (every existing query
