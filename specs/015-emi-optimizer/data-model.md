@@ -15,6 +15,10 @@ Upstream figures live in their owning modules. The only copies are (a) the immut
 saved analysis, labelled as what was used at that time, and (b) the interim owner-entered tax input,
 which has one home here until F14 takes it over.
 
+**Currency**: every money value in snapshots, requests and results is INR; documents carry
+`"currency": "INR"` once at the top level and the API serialises money as F01's `Money` object
+(`amount` decimal string plus ISO 4217 `currency`). Rates and ratios are plain decimal strings.
+
 **References to other modules** (`loan_id`, `person_id`, `account_id`, `reminder_id`) are UUID columns
 with **no database foreign key**; they are validated through the ports when written.
 
@@ -53,7 +57,7 @@ returns F14's. Numbers in the file are source-cited in the file's `source` field
 | note | text | optional, ≤ 500 chars |
 
 Unique `(tenant_id, person_id, assessment_year)`. Used only while the `TaxContext` port has no F14
-adapter; when F14 exists the row is ignored and flagged "superseded by Tax planner". Audit: create and
+adapter; when F14 exists the stored row is ignored and flagged "superseded by Tax planner", and `PUT /optimizer/tax-inputs` answers 409 (the contract states the same). Audit: create and
 change.
 
 ### OptimizerSettings (`optimizer_settings`)
@@ -114,7 +118,7 @@ Audit: delete and restore.
 | mode | enum `lump_sum`, `monthly_extra` | |
 | objective_ranking | text[5] | copied from the request for display |
 | monthly_extra | NUMERIC(19,4) null | for monthly mode |
-| remind | bool | owner turned on F10 reminders for monthly extras |
+| remind | bool | F10 reminders for planned monthly extras; default true when the plan has a monthly extra (FR-010b: extras MUST appear as reminders), the owner may switch off; false and ignored when there is no monthly extra |
 | note | text | optional, ≤ 1000 chars |
 | closed_at | timestamptz null | |
 

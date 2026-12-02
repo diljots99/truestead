@@ -6,7 +6,7 @@ info:
     Contract-first definition of the F13 endpoints (Principle VIII). The drf-spectacular schema MUST
     match this file together with the F01 contract; CI diffs them. Shared components (Problem, Cursor,
     Idempotency-Key, Money) come from the F01 contract by reference.
-    Conventions: money and rates are decimal strings (rates are fractions, "0.085000" = 8.5%); dates
+    Conventions: money is the F01 `Money` object (decimal string amount plus ISO 4217 currency, INR here); rates and ratios are decimal strings (fractions, "0.085000" = 8.5%); dates
     are ISO 8601; list endpoints use cursor pagination; errors use application/problem+json.
     Guidance only (Principle VI, FR-016): nothing here initiates or links to a payment, and no
     endpoint changes another module's records. Every Result carries a `disclaimer` and `assumptions`.
@@ -33,7 +33,7 @@ paths:
       summary: Safe prepayment capacity (FR-001, FR-002)
       parameters:
         - { in: query, name: source_account_ids, schema: { type: array, items: { type: string, format: uuid } }, style: form, explode: false }
-        - { in: query, name: amount, description: 'Optional principal to test; returns the breach if above capacity', schema: { $ref: '#/components/schemas/Decimal' } }
+        - { in: query, name: amount, description: 'Optional principal to test; returns the breach if above capacity', schema: { $ref: '#/components/schemas/Money' } }
       responses:
         '200': { description: Capacity, content: { application/json: { schema: { $ref: '#/components/schemas/CapacityResult' } } } }
         '422': { $ref: '#/components/responses/Problem' }
@@ -44,7 +44,7 @@ paths:
       summary: Every loan and card balance with its true cost (FR-003 to FR-006)
       parameters:
         - { in: query, name: include_legal_view, schema: { type: boolean, default: false } }
-        - { in: query, name: alternative_return, description: 'After-tax fraction override', schema: { $ref: '#/components/schemas/Decimal' } }
+        - { in: query, name: alternative_return, description: 'After-tax fraction override', schema: { $ref: '#/components/schemas/Money' } }
       responses:
         '200':
           description: Cost profiles
@@ -171,7 +171,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TaxInput' } } } }
       responses:
         '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/TaxInput' } } } }
-        '409': { description: Superseded by the Tax planner, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '409': { description: 'Superseded by the Tax planner (F14 owns these values; the stored row is ignored and flagged)', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
         '422': { $ref: '#/components/responses/Problem' }
 
 components:
@@ -187,7 +187,12 @@ components:
       content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
   schemas:
     Problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' }
-    Decimal: { type: string, pattern: '^-?[0-9]+(\.[0-9]+)?$', description: Decimal string; money in INR unless stated }
+    Money:
+      $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money'
+    Rate:
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+      description: Decimal string for a rate, ratio, weight, score or percentage-point difference (not money). Rates are fractions, "0.085000" = 8.5%.
     Objective: { type: string, enum: [interest_saved, emi_freed, loans_closed, debt_free_date, liquidity_kept] }
     Option: { type: string, enum: [reduce_tenure, reduce_emi, not_applicable] }
     Unknown:
@@ -205,25 +210,25 @@ components:
       type: object
       required: [available_now, accessible_with_notice, emergency_target, dues_30d, tier_capacity, capacity, limiting_reason, disclaimer]
       properties:
-        available_now: { $ref: '#/components/schemas/Decimal' }
-        accessible_with_notice: { $ref: '#/components/schemas/Decimal' }
+        available_now: { $ref: '#/components/schemas/Money' }
+        accessible_with_notice: { $ref: '#/components/schemas/Money' }
         notice_days: { type: integer, nullable: true }
-        emergency_target: { $ref: '#/components/schemas/Decimal' }
+        emergency_target: { $ref: '#/components/schemas/Money' }
         emergency_target_method: { type: string, enum: [goal, computed] }
         emergency_target_confirm_needed: { type: boolean }
-        dues_30d: { $ref: '#/components/schemas/Decimal' }
-        tier_capacity: { $ref: '#/components/schemas/Decimal' }
-        forecast_capacity: { oneOf: [ { $ref: '#/components/schemas/Decimal' }, { $ref: '#/components/schemas/Unknown' } ] }
-        capacity: { $ref: '#/components/schemas/Decimal' }
+        dues_30d: { $ref: '#/components/schemas/Money' }
+        tier_capacity: { $ref: '#/components/schemas/Money' }
+        forecast_capacity: { oneOf: [ { $ref: '#/components/schemas/Money' }, { $ref: '#/components/schemas/Unknown' } ] }
+        capacity: { $ref: '#/components/schemas/Money' }
         limiting_date: { type: string, format: date, nullable: true }
         limiting_reason: { type: string, enum: [tier, forecast, none] }
-        shortfall: { $ref: '#/components/schemas/Decimal' }
+        shortfall: { $ref: '#/components/schemas/Money' }
         breach:
           type: object
           nullable: true
           properties:
-            reserve_shortfall: { $ref: '#/components/schemas/Decimal' }
-            forecast_shortfall: { $ref: '#/components/schemas/Decimal' }
+            reserve_shortfall: { $ref: '#/components/schemas/Money' }
+            forecast_shortfall: { $ref: '#/components/schemas/Money' }
             first_breach_date: { type: string, format: date, nullable: true }
         disclaimer: { type: string }
 
@@ -231,7 +236,7 @@ components:
       type: object
       required: [value, source]
       properties:
-        value: { $ref: '#/components/schemas/Decimal' }
+        value: { $ref: '#/components/schemas/Rate' }
         source: { type: string, enum: [f08_default, owner_override] }
         label: { type: string, description: 'Assumption, not a forecast or a recommendation' }
 
@@ -243,16 +248,16 @@ components:
         kind: { type: string, enum: [loan, card_emi, card_revolving] }
         label: { type: string }
         legal_holder_note: { type: string, nullable: true }
-        responsibility_share: { $ref: '#/components/schemas/Decimal' }
-        outstanding_principal: { $ref: '#/components/schemas/Decimal' }
-        closing_amount: { $ref: '#/components/schemas/Decimal' }
-        nominal_rate: { $ref: '#/components/schemas/Decimal' }
-        effective_rate: { $ref: '#/components/schemas/Decimal' }
+        responsibility_share: { $ref: '#/components/schemas/Rate' }
+        outstanding_principal: { $ref: '#/components/schemas/Money' }
+        closing_amount: { $ref: '#/components/schemas/Money' }
+        nominal_rate: { $ref: '#/components/schemas/Rate' }
+        effective_rate: { $ref: '#/components/schemas/Rate' }
         tax_effect: { type: string, enum: [applied, not_applicable, unknown] }
         tax_note: { type: string, nullable: true }
         charge:
           type: object
-          properties: { rate: { $ref: '#/components/schemas/Decimal' }, gst_rate: { $ref: '#/components/schemas/Decimal' }, rate_on_amount: { $ref: '#/components/schemas/Decimal' } }
+          properties: { rate: { $ref: '#/components/schemas/Rate' }, gst_rate: { $ref: '#/components/schemas/Rate' }, rate_on_amount: { $ref: '#/components/schemas/Rate' } }
         restrictions: { type: object, additionalProperties: true }
         eligibility:
           type: object
@@ -261,8 +266,8 @@ components:
             status: { type: string, enum: [eligible, not_eligible] }
             reason: { type: string, nullable: true }
             eligible_from: { type: string, format: date, nullable: true }
-        net_saving_per_rupee: { $ref: '#/components/schemas/Decimal' }
-        alternative_difference_pp: { $ref: '#/components/schemas/Decimal' }
+        net_saving_per_rupee: { $ref: '#/components/schemas/Rate' }
+        alternative_difference_pp: { $ref: '#/components/schemas/Rate' }
         data_status: { type: string, enum: [current, stale, unknown] }
         last_reconciled_on: { type: string, format: date, nullable: true }
 
@@ -271,16 +276,16 @@ components:
       required: [mode]
       properties:
         mode: { type: string, enum: [lump_sum, monthly_extra] }
-        amount: { $ref: '#/components/schemas/Decimal' }
-        monthly_extra: { $ref: '#/components/schemas/Decimal' }
+        amount: { $ref: '#/components/schemas/Money' }
+        monthly_extra: { $ref: '#/components/schemas/Money' }
         source_account_ids: { type: array, items: { type: string, format: uuid } }
         owner_order: { type: array, items: { type: string, format: uuid } }
         allocation_override:
           type: array
-          items: { type: object, required: [loan_id, amount], properties: { loan_id: { type: string, format: uuid }, amount: { $ref: '#/components/schemas/Decimal' }, option: { $ref: '#/components/schemas/Option' } } }
+          items: { type: object, required: [loan_id, amount], properties: { loan_id: { type: string, format: uuid }, amount: { $ref: '#/components/schemas/Money' }, option: { $ref: '#/components/schemas/Option' } } }
         objective_ranking: { type: array, minItems: 5, maxItems: 5, items: { $ref: '#/components/schemas/Objective' } }
-        objective_weights: { type: object, additionalProperties: { $ref: '#/components/schemas/Decimal' } }
-        alternative_return: { $ref: '#/components/schemas/Decimal' }
+        objective_weights: { type: object, additionalProperties: { $ref: '#/components/schemas/Money' } }
+        alternative_return: { $ref: '#/components/schemas/Rate' }
         rollover: { type: boolean }
         include_legal_view: { type: boolean }
       additionalProperties: false
@@ -290,14 +295,14 @@ components:
       required: [loan_id, amount, option]
       properties:
         loan_id: { type: string, format: uuid }
-        amount: { $ref: '#/components/schemas/Decimal' }
-        charge: { $ref: '#/components/schemas/Decimal' }
+        amount: { $ref: '#/components/schemas/Money' }
+        charge: { $ref: '#/components/schemas/Money' }
         option: { $ref: '#/components/schemas/Option' }
         closes_loan: { type: boolean }
         new_payoff_date: { type: string, format: date }
-        new_emi: { $ref: '#/components/schemas/Decimal' }
-        interest_saved: { $ref: '#/components/schemas/Decimal' }
-        tax_effect: { $ref: '#/components/schemas/Decimal' }
+        new_emi: { $ref: '#/components/schemas/Money' }
+        interest_saved: { $ref: '#/components/schemas/Money' }
+        tax_effect: { $ref: '#/components/schemas/Money' }
 
     StrategyResult:
       type: object
@@ -306,21 +311,21 @@ components:
         id: { type: string }
         name: { type: string }
         allocations: { type: array, items: { $ref: '#/components/schemas/Allocation' } }
-        unallocated: { $ref: '#/components/schemas/Decimal' }
+        unallocated: { $ref: '#/components/schemas/Money' }
         totals:
           type: object
           properties:
-            interest_saved: { $ref: '#/components/schemas/Decimal' }
-            charges: { $ref: '#/components/schemas/Decimal' }
-            emi_freed_monthly: { $ref: '#/components/schemas/Decimal' }
+            interest_saved: { $ref: '#/components/schemas/Money' }
+            charges: { $ref: '#/components/schemas/Money' }
+            emi_freed_monthly: { $ref: '#/components/schemas/Money' }
             emi_freed_from: { type: string, format: date, nullable: true }
             loans_closed: { type: array, items: { type: object, properties: { loan_id: { type: string, format: uuid }, date: { type: string, format: date } } } }
             debt_free_date: { type: string, format: date, nullable: true }
-            liquidity_kept: { $ref: '#/components/schemas/Decimal' }
-        normalised: { type: object, additionalProperties: { $ref: '#/components/schemas/Decimal' } }
-        weighted_score: { $ref: '#/components/schemas/Decimal' }
-        disposable_income_change: { oneOf: [ { $ref: '#/components/schemas/Decimal' }, { $ref: '#/components/schemas/Unknown' } ] }
-        debt_component_change: { oneOf: [ { $ref: '#/components/schemas/Decimal' }, { $ref: '#/components/schemas/Unknown' } ] }
+            liquidity_kept: { $ref: '#/components/schemas/Money' }
+        normalised: { type: object, additionalProperties: { $ref: '#/components/schemas/Money' } }
+        weighted_score: { $ref: '#/components/schemas/Rate' }
+        disposable_income_change: { oneOf: [ { $ref: '#/components/schemas/Money' }, { $ref: '#/components/schemas/Unknown' } ] }
+        debt_component_change: { oneOf: [ { $ref: '#/components/schemas/Rate' }, { $ref: '#/components/schemas/Unknown' } ] }
         monthly_flags: { type: array, items: { type: object, properties: { month: { type: string, format: date }, status: { type: string, enum: [shortfall, not_checked] } } } }
 
     Result:
@@ -387,7 +392,7 @@ components:
         sequence: { type: integer }
         loan_id: { type: string, format: uuid }
         loan_kind: { type: string, enum: [loan, card_emi, card_revolving] }
-        planned_amount: { $ref: '#/components/schemas/Decimal' }
+        planned_amount: { $ref: '#/components/schemas/Money' }
         option: { $ref: '#/components/schemas/Option' }
         planned_month: { type: string, format: date, nullable: true }
         progress:
@@ -396,7 +401,7 @@ components:
           description: Derived from prepayments recorded in F05; never stored
           properties:
             status: { type: string, enum: [not_started, partly_done, done, different] }
-            recorded_amount: { $ref: '#/components/schemas/Decimal' }
+            recorded_amount: { $ref: '#/components/schemas/Money' }
     PlanCreate:
       type: object
       required: [name, analysis_id, items]
@@ -404,8 +409,8 @@ components:
         name: { type: string, maxLength: 120 }
         analysis_id: { type: string, format: uuid }
         items: { type: array, minItems: 1, items: { $ref: '#/components/schemas/PlanItem' } }
-        monthly_extra: { $ref: '#/components/schemas/Decimal' }
-        remind: { type: boolean, default: false }
+        monthly_extra: { $ref: '#/components/schemas/Money' }
+        remind: { type: boolean, default: true, description: 'F10 reminders for planned monthly extras; on by default for monthly-extra plans, owner can switch off (FR-010b)' }
         note: { type: string, maxLength: 1000 }
     PlanUpdate:
       type: object
@@ -435,9 +440,9 @@ components:
       type: object
       properties:
         objective_ranking: { type: array, minItems: 5, maxItems: 5, items: { $ref: '#/components/schemas/Objective' } }
-        objective_weights: { type: object, nullable: true, additionalProperties: { $ref: '#/components/schemas/Decimal' } }
+        objective_weights: { type: object, nullable: true, additionalProperties: { $ref: '#/components/schemas/Money' } }
         default_source_account_ids: { type: array, nullable: true, items: { type: string, format: uuid } }
-        default_alternative_return: { oneOf: [ { $ref: '#/components/schemas/Decimal' }, { type: 'null' } ] }
+        default_alternative_return: { oneOf: [ { $ref: '#/components/schemas/Rate' }, { type: 'null' } ] }
         rollover_assumed: { type: boolean }
     TaxInput:
       type: object
@@ -446,6 +451,6 @@ components:
         person_id: { type: string, format: uuid }
         assessment_year: { type: string, example: '2027-28' }
         regime: { type: string, enum: [old, new] }
-        marginal_rate: { oneOf: [ { $ref: '#/components/schemas/Decimal' }, { type: 'null' } ] }
-        remaining_80c: { oneOf: [ { $ref: '#/components/schemas/Decimal' }, { type: 'null' } ] }
+        marginal_rate: { oneOf: [ { $ref: '#/components/schemas/Rate' }, { type: 'null' } ] }
+        remaining_80c: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
         source: { type: string, enum: [f14, owner_entered], readOnly: true }

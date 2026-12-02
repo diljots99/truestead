@@ -200,8 +200,9 @@ lives in a new `pfm.optimizer` module.
   extras. **Progress is derived on read** by matching F05's recorded prepayments (via `LoanBook`) to
   items by loan and date window; no progress is stored. Each item is `not_started`, `partly_done`,
   `done` or `different` (paid to another loan or not matching). Planned monthly extras create F10
-  reminders **only when the owner turns that on**; a reminder is never a payment, and cancelling the
-  plan cancels the reminders. The plan keeps its originating analysis id, so the owner can see the
+  reminders **by default (the owner can switch them off)**, because FR-010b says planned monthly
+  extras MUST appear as reminders and saving the plan is the explicit owner action; a reminder is
+  never a payment, and cancelling the plan cancels the reminders. The plan keeps its originating analysis id, so the owner can see the
   original numbers and a recomputation.
 - **Rationale**: FR-010b; Principle I (progress is computed from real records, never stored as a
   second copy). Derived progress cannot drift from F05.
@@ -235,7 +236,7 @@ lives in a new `pfm.optimizer` module.
 - **Decision**: Every result carries `disclaimer` ("Guidance based on the figures and assumptions
   listed. Make any prepayment with your lender; Truestead does not move money.") and `assumptions[]`.
   The module has no write port to loans, cards, ledger or accounts; its only outward write is the
-  owner-confirmed F10 reminder. A contract test asserts that no schema contains payment-like
+  F10 reminder created when the owner saves a plan with a monthly extra. A contract test asserts that no schema contains payment-like
   properties (`pay_url`, `payment_link`, `initiate_*`), and a boundary test asserts there is no import
   of a write interface of another module.
 - **Rationale**: FR-016, Principle VI, Money & Ledger "no money movement".
@@ -280,7 +281,7 @@ lives in a new `pfm.optimizer` module.
 
 ## R17. Open questions
 
-These are recorded in the plan's "Open questions" table (Q1–Q12) with the default used. The ones
+These are recorded in the plan's "Open questions" table (Q1–Q13) with the default used. The ones
 that change numbers shown to the owner and so most deserve an early decision are Q2 (charges in
 capacity), Q3 (avalanche order), Q4 (cess) and Q9 (liquidity-kept definition). Q1 and Q11 are cross-plan
 dependencies to settle with the F05 and F14 plans.
