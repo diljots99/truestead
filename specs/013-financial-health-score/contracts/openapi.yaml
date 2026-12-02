@@ -1,0 +1,485 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Financial Health Score (F013)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the health-score endpoints (Principle VIII). The implementation's
+    drf-spectacular schema MUST match this file together with the F01 contract; CI diffs them.
+    Shared components (Money, Problem, Cursor, Idempotency-Key, FactStatus) come from the F01
+    contract by reference and are not redefined.
+    Conventions: money is {amount: decimal string, currency: ISO 4217}; ratios, scores, weights and
+    percentages are decimal strings (a ratio of 0.25 means 25%); dates are ISO 8601; list endpoints
+    use cursor pagination; settings writes require an Idempotency-Key and If-Match; errors use
+    application/problem+json (RFC 9457).
+    Guidance: every score response carries `guidance_label` (FR-017). No endpoint writes a financial
+    record, and no field suggests an action, product or payment (FR-015, Principle VI).
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Score
+  - name: History
+  - name: Settings
+
+paths:
+  /health-score:
+    get:
+      tags: [Score]
+      summary: Score for a scope, basis and date, with all components (FR-001–FR-009, FR-016)
+      description: |
+        Defaults: household scope (owner) or the caller's own scope (member), responsibility basis,
+        today (labelled month-to-date inside an unfinished month). A member requesting another scope
+        gets 403.
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/MemberId'
+        - $ref: '#/components/parameters/Basis'
+        - $ref: '#/components/parameters/AsOf'
+      responses:
+        '200': { description: Score, content: { application/json: { schema: { $ref: '#/components/schemas/HealthScore' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /health-score/summary:
+    get:
+      tags: [Score]
+      summary: Compact score for the dashboard tile and the assistant (read-only)
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/MemberId'
+        - $ref: '#/components/parameters/Basis'
+        - $ref: '#/components/parameters/AsOf'
+      responses:
+        '200': { description: Summary, content: { application/json: { schema: { $ref: '#/components/schemas/HealthScoreSummary' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /health-score/components/{componentKey}:
+    parameters: [ { $ref: '#/components/parameters/ComponentKey' } ]
+    get:
+      tags: [Score]
+      summary: One component with inputs, band curve and gap statement (FR-006, FR-015)
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/MemberId'
+        - $ref: '#/components/parameters/Basis'
+        - $ref: '#/components/parameters/AsOf'
+      responses:
+        '200': { description: Component detail, content: { application/json: { schema: { $ref: '#/components/schemas/ComponentDetail' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /health-score/history:
+    get:
+      tags: [History]
+      summary: Month-end scores and component scores over time (FR-012, FR-014)
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/MemberId'
+        - $ref: '#/components/parameters/Basis'
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: from, description: 'First month-end; default 12 months back', schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+        - in: query
+          name: settings_view
+          description: |
+            `at_time` shows each month with the settings version in force at that month-end;
+            `current` recomputes each month from its stored inputs with the current version.
+            The response states which view was used.
+          schema: { type: string, enum: [at_time, current], default: at_time }
+      responses:
+        '200': { description: Page of month-end points, content: { application/json: { schema: { $ref: '#/components/schemas/HistoryPage' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /health-score/history/{month}:
+    parameters:
+      - { in: path, name: month, required: true, description: 'Month-end date', schema: { type: string, format: date } }
+    get:
+      tags: [History]
+      summary: One past month recomputed, flagged if its facts changed (FR-014)
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/MemberId'
+        - $ref: '#/components/parameters/Basis'
+      responses:
+        '200': { description: Recomputation result, content: { application/json: { schema: { $ref: '#/components/schemas/Recomputation' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /health-score/history/{month}/explanation:
+    parameters:
+      - { in: path, name: month, required: true, description: 'Month-end date to explain, against the month before', schema: { type: string, format: date } }
+    get:
+      tags: [History]
+      summary: Why the score moved, split by component, summing exactly (FR-013)
+      parameters:
+        - $ref: '#/components/parameters/Scope'
+        - $ref: '#/components/parameters/MemberId'
+        - $ref: '#/components/parameters/Basis'
+        - { in: query, name: settings_view, schema: { type: string, enum: [at_time, current], default: at_time } }
+      responses:
+        '200': { description: Explanation, content: { application/json: { schema: { $ref: '#/components/schemas/ChangeExplanation' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /health-score/settings:
+    get:
+      tags: [Settings]
+      summary: Weights and bands in force (readable by every member)
+      responses:
+        '200': { description: Current version, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
+    put:
+      tags: [Settings]
+      summary: Save new weights and bands as a new version (owner only; FR-010)
+      description: |
+        Weights must total exactly 100; otherwise 422 with the difference. Bands must satisfy the
+        rules in the data model. The previous version is kept. Audited.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - { in: header, name: If-Match, required: true, description: 'Current version number', schema: { type: string } }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SettingsUpdate' } } } }
+      responses:
+        '200': { description: New version, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '412': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /health-score/settings/reset:
+    post:
+      tags: [Settings]
+      summary: Restore default weights and bands as a new version (owner only; FR-010)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200': { description: New version holding the defaults, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /health-score/settings/versions:
+    get:
+      tags: [Settings]
+      summary: Settings versions, newest first (change history)
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page of versions, content: { application/json: { schema: { $ref: '#/components/schemas/SettingsVersionPage' } } } }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: sessionid }
+
+  parameters:
+    IdempotencyKey: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/IdempotencyKey' }
+    Cursor: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/Cursor' }
+    ComponentKey: { in: path, name: componentKey, required: true, schema: { $ref: '#/components/schemas/ComponentKey' } }
+    Scope: { in: query, name: scope, description: 'household (owner only) or member', schema: { type: string, enum: [household, member], default: household } }
+    MemberId: { in: query, name: member_id, description: 'Required when scope=member', schema: { type: string, format: uuid } }
+    AsOf: { in: query, name: as_of, description: 'Defaults to household today', schema: { type: string, format: date } }
+    Basis:
+      in: query
+      name: basis
+      description: Basis for "my" figures, as on the dashboard
+      schema: { type: string, enum: [responsibility, legal], default: responsibility }
+
+  responses:
+    Problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/responses/Problem' }
+
+  schemas:
+    Money: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+    FactStatus: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/FactStatus' }
+
+    Decimal: { type: string, pattern: '^-?[0-9]+(\.[0-9]+)?$' }
+
+    ComponentKey:
+      type: string
+      enum: [savings, debt, liquidity, investments, credit_utilisation, insurance_cover, credit_score, goal_progress]
+
+    ScoreStatus:
+      type: string
+      description: complete = all weight known; partial = at least 50% known; none = under 50% known (no score)
+      enum: [complete, partial, none]
+
+    ComponentStatus:
+      type: string
+      description: known; unknown (never scored as zero); not_weighted (weight 0, excluded)
+      enum: [known, unknown, not_weighted]
+
+    UnknownReason:
+      type: string
+      enum:
+        - no_income
+        - no_assets
+        - no_investment_valuations
+        - loan_emi_unknown
+        - no_targets_set
+        - no_credit_report
+        - no_active_goals
+        - provider_not_available
+
+    GuidanceLabel:
+      type: string
+      description: Fixed text stating the score is guidance computed from recorded data, not advice (FR-017)
+      examples: ['Guidance computed from your recorded data. It is not financial advice.']
+
+    ScopeInfo:
+      type: object
+      additionalProperties: false
+      required: [kind, basis]
+      properties:
+        kind: { type: string, enum: [household, member] }
+        member_id: { type: [string, 'null'], format: uuid }
+        basis: { type: string, enum: [responsibility, legal] }
+
+    SettingsRef:
+      type: object
+      additionalProperties: false
+      required: [version_no, effective_from, weights]
+      description: Weights and version used for this score (FR-011); full bands are in ComponentDetail and /settings
+      properties:
+        version_no: { type: integer }
+        effective_from: { type: string, format: date-time }
+        weights:
+          type: object
+          description: Weight percent per component key
+          additionalProperties: { $ref: '#/components/schemas/Decimal' }
+
+    ComponentInput:
+      type: object
+      additionalProperties: false
+      required: [key, label, unit, fact_status]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        value: { type: [string, 'null'], description: 'Decimal string; amount in INR when unit is inr; null if unknown' }
+        unit: { type: string, enum: [inr, ratio, months, points, count] }
+        fact_status: { $ref: '#/components/schemas/FactStatus' }
+        source_module: { type: string }
+        drill_down: { type: [string, 'null'], description: 'Link to the dashboard or ledger view behind the figure' }
+        as_of: { type: [string, 'null'], format: date }
+        held_by_other: { type: boolean }
+
+    ComponentResult:
+      type: object
+      additionalProperties: false
+      required: [key, status, weight_pct, is_stale]
+      properties:
+        key: { $ref: '#/components/schemas/ComponentKey' }
+        title: { type: string, description: 'Plain-language name, for example "Money you can reach quickly"' }
+        status: { $ref: '#/components/schemas/ComponentStatus' }
+        unknown_reason: { oneOf: [ { $ref: '#/components/schemas/UnknownReason' }, { type: 'null' } ] }
+        unknown_message: { type: [string, 'null'] }
+        metric: { type: [string, 'null'], description: 'Decimal string; ratio (0.25 = 25%), months or points' }
+        metric_unit: { type: string, enum: [ratio, months, points, count] }
+        score: { type: [string, 'null'], description: 'Component score 0–100; null when unknown' }
+        weight_pct: { $ref: '#/components/schemas/Decimal' }
+        effective_weight_pct: { type: [string, 'null'] }
+        contribution: { type: [string, 'null'] }
+        is_stale: { type: boolean }
+        stale_accounts:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [account_id, name]
+            properties:
+              account_id: { type: string, format: uuid }
+              name: { type: string }
+              last_reconciled: { type: [string, 'null'], format: date }
+        window: { type: [object, 'null'], additionalProperties: false, properties: { start: { type: string, format: date }, end: { type: string, format: date } } }
+        notes: { type: array, items: { type: string } }
+        gap: { oneOf: [ { $ref: '#/components/schemas/Gap' }, { type: 'null' } ] }
+
+    Gap:
+      type: object
+      additionalProperties: false
+      description: Arithmetic change in one input to reach the next band; never a recommendation (FR-015)
+      required: [next_threshold, next_score, statement]
+      properties:
+        next_threshold: { $ref: '#/components/schemas/Decimal' }
+        next_score: { $ref: '#/components/schemas/Decimal' }
+        input_key: { type: string }
+        change: { type: [string, 'null'], description: 'Required change in the input (decimal string, INR when money)' }
+        change_unit: { type: string, enum: [inr, ratio, months, points, count] }
+        statement: { type: string, description: 'Fixed-template factual sentence' }
+
+    HealthScore:
+      type: object
+      additionalProperties: false
+      required: [as_of, scope, status, known_weight_pct, settings, components, guidance_label]
+      properties:
+        as_of: { type: string, format: date }
+        is_month_to_date: { type: boolean }
+        scope: { $ref: '#/components/schemas/ScopeInfo' }
+        status: { $ref: '#/components/schemas/ScoreStatus' }
+        score: { type: [string, 'null'], description: 'Unrounded 0–100; null when status is none' }
+        score_display: { type: [integer, 'null'], minimum: 0, maximum: 100 }
+        known_weight_pct: { $ref: '#/components/schemas/Decimal' }
+        completeness_label: { type: [string, 'null'], examples: ['Partial — 75% of weight known'] }
+        weakest_component: { oneOf: [ { $ref: '#/components/schemas/ComponentKey' }, { type: 'null' } ] }
+        facts_changed: { type: boolean, description: 'True when a recomputation differs from the stored snapshot (FR-014)' }
+        settings: { $ref: '#/components/schemas/SettingsRef' }
+        components: { type: array, items: { $ref: '#/components/schemas/ComponentResult' } }
+        guidance_label: { $ref: '#/components/schemas/GuidanceLabel' }
+
+    HealthScoreSummary:
+      type: object
+      additionalProperties: false
+      required: [as_of, status, guidance_label]
+      properties:
+        as_of: { type: string, format: date }
+        status: { $ref: '#/components/schemas/ScoreStatus' }
+        score_display: { type: [integer, 'null'] }
+        known_weight_pct: { $ref: '#/components/schemas/Decimal' }
+        change_since_last_month: { type: [integer, 'null'] }
+        weakest_component: { oneOf: [ { $ref: '#/components/schemas/ComponentKey' }, { type: 'null' } ] }
+        guidance_label: { $ref: '#/components/schemas/GuidanceLabel' }
+
+    BandPoint:
+      type: object
+      additionalProperties: false
+      required: [threshold, score]
+      properties:
+        threshold: { $ref: '#/components/schemas/Decimal' }
+        score: { $ref: '#/components/schemas/Decimal' }
+
+    ComponentDetail:
+      type: object
+      additionalProperties: false
+      required: [result, bands, inputs]
+      properties:
+        result: { $ref: '#/components/schemas/ComponentResult' }
+        bands: { type: array, items: { $ref: '#/components/schemas/BandPoint' } }
+        inputs: { type: array, items: { $ref: '#/components/schemas/ComponentInput' } }
+        settings: { $ref: '#/components/schemas/SettingsRef' }
+
+    HistoryPoint:
+      type: object
+      additionalProperties: false
+      required: [month_end, status, settings_version_no, components]
+      properties:
+        month_end: { type: string, format: date }
+        status: { $ref: '#/components/schemas/ScoreStatus' }
+        score_display: { type: [integer, 'null'] }
+        known_weight_pct: { $ref: '#/components/schemas/Decimal' }
+        settings_version_no: { type: integer }
+        facts_changed: { type: boolean }
+        components:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, status]
+            properties:
+              key: { $ref: '#/components/schemas/ComponentKey' }
+              status: { $ref: '#/components/schemas/ComponentStatus' }
+              score: { type: [string, 'null'] }
+              contribution: { type: [string, 'null'] }
+
+    HistoryPage:
+      type: object
+      additionalProperties: false
+      required: [settings_view, items]
+      properties:
+        settings_view: { type: string, enum: [at_time, current], description: 'Which view the page shows (FR-014)' }
+        items: { type: array, items: { $ref: '#/components/schemas/HistoryPoint' } }
+        next_cursor: { type: [string, 'null'] }
+
+    Recomputation:
+      type: object
+      additionalProperties: false
+      required: [score, matches_stored, facts_changed]
+      properties:
+        score: { $ref: '#/components/schemas/HealthScore' }
+        matches_stored: { type: boolean }
+        facts_changed: { type: boolean }
+        changed_inputs:
+          type: array
+          description: Inputs whose values differ from the stored snapshot
+          items:
+            type: object
+            additionalProperties: false
+            required: [component_key, input_key, label, before, after]
+            properties:
+              component_key: { $ref: '#/components/schemas/ComponentKey' }
+              input_key: { type: string }
+              label: { type: string }
+              before: { type: [string, 'null'] }
+              after: { type: [string, 'null'] }
+
+    ChangeExplanation:
+      type: object
+      additionalProperties: false
+      required: [month_end, previous_month_end, change, parts, settings_view]
+      properties:
+        month_end: { type: string, format: date }
+        previous_month_end: { type: string, format: date }
+        settings_view: { type: string, enum: [at_time, current] }
+        change: { type: [integer, 'null'], description: 'Difference of displayed scores; null if either month has no score' }
+        parts:
+          type: array
+          description: Whole-number parts that sum exactly to `change`
+          items:
+            type: object
+            additionalProperties: false
+            required: [component_key, delta]
+            properties:
+              component_key: { $ref: '#/components/schemas/ComponentKey' }
+              delta: { type: integer }
+              reason: { type: [string, 'null'], description: 'Plain sentence, for example "available money fell ₹1,20,000"' }
+              input_changes:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [label, before, after, unit]
+                  properties:
+                    label: { type: string }
+                    before: { type: [string, 'null'] }
+                    after: { type: [string, 'null'] }
+                    unit: { type: string, enum: [inr, ratio, months, points, count] }
+        settings_changed:
+          type: boolean
+          description: True when weights or bands changed between the two months (at_time view)
+        note: { type: [string, 'null'] }
+
+    BandSetting:
+      type: object
+      additionalProperties: false
+      required: [component_key, points]
+      properties:
+        component_key: { $ref: '#/components/schemas/ComponentKey' }
+        points: { type: array, minItems: 2, items: { $ref: '#/components/schemas/BandPoint' } }
+
+    Settings:
+      type: object
+      additionalProperties: false
+      required: [version_no, effective_from, origin, weights, bands]
+      properties:
+        version_no: { type: integer }
+        effective_from: { type: string, format: date-time }
+        origin: { type: string, enum: [defaults, edited, reset_to_defaults] }
+        note: { type: [string, 'null'] }
+        weights:
+          type: object
+          additionalProperties: { $ref: '#/components/schemas/Decimal' }
+        bands: { type: array, items: { $ref: '#/components/schemas/BandSetting' } }
+
+    SettingsUpdate:
+      type: object
+      additionalProperties: false
+      required: [weights]
+      properties:
+        weights:
+          type: object
+          description: Weight percent for all eight component keys; must total 100
+          additionalProperties: { $ref: '#/components/schemas/Decimal' }
+        bands: { type: array, description: 'Only the components being changed; others carry over', items: { $ref: '#/components/schemas/BandSetting' } }
+        note: { type: [string, 'null'], maxLength: 500 }
+
+    SettingsVersionPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Settings' } }
+        next_cursor: { type: [string, 'null'] }
