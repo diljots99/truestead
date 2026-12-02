@@ -8,7 +8,7 @@ the ones it **offers** (so F05, F07, F14 and others read F06 without touching it
 described in words, not code. Where the other feature has no plan yet, F06 defines a port and tests
 with a fake.
 
-## 1. Needed from F03 Ingestion (`ingestion.application`) — open question O-01
+## 1. Needed from F03 Ingestion (`ingestion.application`) — decided: F03 provides it (owner decision 2 Dec 2026, O-01)
 
 | Need | Behaviour |
 |---|---|

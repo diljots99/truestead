@@ -85,7 +85,7 @@ month at peak (SIPs and broker trades), 10 years of history.
   validation moved to `pfm.common.shares` (R10). F06 also adds ledger system accounts, templates and
   category nodes (R2).
 - **F03 (spec only, no plan yet)**: the statement-kind extension point and pluggable gate
-  ([contracts/ingestion-port.md](contracts/ingestion-port.md)). **Blocking for US1, US3, US6 imports.**
+  ([contracts/ingestion-port.md](contracts/ingestion-port.md)). **Required for US1, US3, US6 imports** (decided: F03 provides it, O-01).
   Manual entry (FR-008) and valuation do not depend on it, so US2 and US4 can be built first on manual
   data.
 - **F09 Document vault (003)**: originals, saved CAS passwords, invoice links.
@@ -95,7 +95,7 @@ month at peak (SIPs and broker trades), 10 years of history.
 - **F14 Tax (016)**: reads realised-gain lots and the foreign-asset statement; F06 defines the DTOs.
 
 Decisions are in research.md (R1–R20). Items that could not be settled from the spec are listed under
-**Open questions** below, not guessed.
+**Open questions** below (all resolved by the owner on 2 Dec 2026).
 
 ## Constitution Check
 
@@ -221,28 +221,30 @@ pledge status), SIPs, Discrepancies, Unmatched cash legs.
 - Voice: unknown values read "Value unknown: no published price" and totals read "excludes 2 items";
   no word of advice appears in drift ("5 points above target", never "sell").
 
-## Open questions
+## Open questions: all resolved
 
-Recorded for the owner or the spec rather than guessed. Each has a proposed default the plan assumes
-so work can proceed.
+Every question below was put to the owner. **Owner decision 2 Dec 2026: accept plan default** for O-01 to O-15: the plan's
+stated approach stands. The "Resolution" column is that approach. Follow-up work in other features is tracked as
+tasks in [tasks.md](tasks.md) (Phase 12, cross-feature follow-ups). Source verification in the price-source
+spikes is engineering work, not an open decision.
 
-| # | Question | Where it bites | Plan's default |
-|---|---|---|---|
-| O-01 | Does F03's plan expose a `register_statement_kind` extension point with a pluggable verification gate? F03 has a spec but no plan yet. | R11 | F06 assumes it; the exact interface is in [contracts/ingestion-port.md](contracts/ingestion-port.md) and must be matched by F03's plan. US1, US3 and US6 imports are blocked until it exists; manual entry is not. |
-| O-02 | Which publisher and file feed the gold and silver rates per gram (the spec says "recognised bullion association")? Does it publish a stable machine-readable file, and its licence? | R6, R12 | IBJA rates, verified in the first spike. If no stable file exists, fall back to owner-entered rates labelled "owner-entered (source named by owner)", status Inferred, until a feed is chosen. |
-| O-03 | Back-fill of historical prices for an instrument that becomes held later (CAS imported late; past-date valuation, US4 period start values). Official bulk history exists for AMFI and exchanges; not confirmed for NPS, bullion, crypto, foreign stocks. | R6, R7, R8 | Back-fill where a bulk source exists; elsewhere the price is missing, so the period return is Unknown, per the spec. Statement-stated values on CAS lines supply some dates. |
-| O-04 | Price source for crypto and foreign stocks and ETFs without revealing holdings (FR-017). Most public APIs are per-symbol. | R6, R12, R13 | Use a bulk "all tickers" endpoint of a recognised exchange for crypto. For foreign stocks no bulk free feed is confirmed: until the owner chooses a source, foreign prices are owner-entered with a labelled source (Inferred). Option to evaluate: request a fixed large universe (decoy set) so the request does not identify holdings. |
-| O-05 | FX conventions: (a) the order of the price/currency split (this plan: price effect at purchase-date rate, currency effect on the ending value); (b) rate source: F02's ECB rates cover about 30 currencies and not RBI or SBI reference rates that tax rules use. | R13 | Plan's order and ECB rates; currencies outside the ECB set take an owner-entered, labelled rate. Owner to confirm the order. |
-| O-06 | What exactly does foreign-asset reporting (F14) need beyond opening/closing value, cost, proceeds and peak value? | R13, FR-013b | F06 exposes those and flags holdings; F14's spec decides the rest. |
-| O-07 | Purchases funded from accounts the household does not track, and events before the ledger start date. | R3 | Owner picks "funded from an untracked source" (posts to opening-balance equity before the ledger start, `SYS-UNTRACKED-FUNDING` after) or waits for the bank line. Confirm this is acceptable accounting. |
-| O-08 | PPF has no standard electronic statement across banks. How are PPF transactions ingested? | R11, R20 | Manual entry plus bank passbook export through F03 where the bank offers one; PPF balance is checked against the owner-entered statement balance with its date. |
-| O-09 | F10 (Obligations) has no plan yet; SIP "missed" status depends on it. | R15 | `ObligationsPort` with a no-op adapter; F06 computes a visible SIP-missed note itself until F10 lands. |
-| O-10 | The F06 spec lacks the design-system line "allocation charts use the validated palette (max 5 series) with a table view" that `specs/022-design-system/plan.md` expects. | R16 | Plan follows the design-system plan (four largest classes plus "Other classes"); add the line to spec.md when it is next edited. |
-| O-11 | Cost method: spec assumes FIFO for all instruments, but some tax treatments use average cost (for example units in certain funds, or crypto under other conventions). | R5 | FIFO only. F14 may need an alternative allocation; lots and transactions carry everything required to replay another method later. |
-| O-12 | Demergers, spin-offs and cost apportionment ratios are not in the spec (it lists split, bonus, merger, rights). | R5 | Out of scope; the owner enters a demerger manually as sale-like transfers if needed. Needs a spec decision. |
-| O-13 | Do realised gains count as income in budgets, savings rate and cash-flow reports (US3 says "recorded as income")? | R2 | Posted to a separate `Investment gains` income group that reports can include or exclude; default: shown separately and not counted in savings rate. Confirm with F04/F07/F17 specs and the owner. |
-| O-14 | Exchange data licence and terms for end-of-day files, and the BSE-only securities path. | R6 | Verified in the spike; if an exchange file is unusable, exchange prices are owner-entered until another source is chosen. |
-| O-15 | Source and upkeep of the Indian market-holiday calendar used for the stale rule (FR-014). | R7 | Exchange holiday list, loaded each year by `load_business_calendar`; weekends otherwise; the freshness line shows the calendar's last update. |
+| # | Question | Where it bites | Resolution | Status |
+|---|---|---|---|---|
+| O-01 | Does F03's plan expose a `register_statement_kind` extension point with a pluggable verification gate? F03 has a spec but no plan yet. | R11 | F03 provides it; the exact interface is in [contracts/ingestion-port.md](contracts/ingestion-port.md), and F03's plan is amended to match (task in Phase 12). US1, US3 and US6 imports are built against that interface; manual entry does not depend on it. | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| O-02 | Which publisher and file feed the gold and silver rates per gram (the spec says "recognised bullion association")? Does it publish a stable machine-readable file, and its licence? | R6, R12 | IBJA rates, verified in the first spike. If no stable file exists, fall back to owner-entered rates labelled "owner-entered (source named by owner)", status Inferred, until a feed is chosen. | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| O-03 | Back-fill of historical prices for an instrument that becomes held later (CAS imported late; past-date valuation, US4 period start values). Official bulk history exists for AMFI and exchanges; not confirmed for NPS, bullion, crypto, foreign stocks. | R6, R7, R8 | Back-fill where a bulk source exists; elsewhere the price is missing, so the period return is Unknown, per the spec. Statement-stated values on CAS lines supply some dates. | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| O-04 | Price source for crypto and foreign stocks and ETFs without revealing holdings (FR-017). Most public APIs are per-symbol. | R6, R12, R13 | Use a bulk "all tickers" endpoint of a recognised exchange for crypto. For foreign stocks no bulk free feed is confirmed: until the owner chooses a source, foreign prices are owner-entered with a labelled source (Inferred). Option to evaluate: request a fixed large universe (decoy set) so the request does not identify holdings. | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| O-05 | FX conventions: (a) the order of the price/currency split (this plan: price effect at purchase-date rate, currency effect on the ending value); (b) rate source: F02's ECB rates cover about 30 currencies and not RBI or SBI reference rates that tax rules use. | R13 | Plan's order and ECB rates; currencies outside the ECB set take an owner-entered, labelled rate. | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| O-06 | What exactly does foreign-asset reporting (F14) need beyond opening/closing value, cost, proceeds and peak value? | R13, FR-013b | F06 exposes those and flags holdings; F14's spec decides the rest and consumes the read model (task in Phase 12). | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| O-07 | Purchases funded from accounts the household does not track, and events before the ledger start date. | R3 | The owner picks "funded from an untracked source" (posts to opening-balance equity before the ledger start, `SYS-UNTRACKED-FUNDING` after) or waits for the bank line. | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| O-08 | PPF has no standard electronic statement across banks. How are PPF transactions ingested? | R11, R20 | Manual entry plus bank passbook export through F03 where the bank offers one; PPF balance is checked against the owner-entered statement balance with its date. | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| O-09 | F10 (Obligations) has no plan yet; SIP "missed" status depends on it. | R15 | `ObligationsPort` with a no-op adapter; F06 computes a visible SIP-missed note itself until F10 lands. | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| O-10 | The F06 spec lacks the design-system line "allocation charts use the validated palette (max 5 series) with a table view" that `specs/022-design-system/plan.md` expects. | R16 | Plan follows the design-system plan (four largest classes plus "Other classes"); the line is added to spec.md as FR-025a. | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| O-11 | Cost method: spec assumes FIFO for all instruments, but some tax treatments use average cost (for example units in certain funds, or crypto under other conventions). | R5 | FIFO only. F14 may need an alternative allocation; lots and transactions carry everything required to replay another method later. | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| O-12 | Demergers, spin-offs and cost apportionment ratios are not in the spec (it lists split, bonus, merger, rights). | R5 | Out of scope; the owner enters a demerger manually as sale-like transfers if needed. The spec records this as out of scope. | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| O-13 | Do realised gains count as income in budgets, savings rate and cash-flow reports (US3 says "recorded as income")? | R2 | Posted to a separate `Investment gains` income group that reports can include or exclude; default: shown separately and not counted in savings rate. F04, F07 and F17 specs are amended to follow it (tasks in Phase 12). | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| O-14 | Exchange data licence and terms for end-of-day files, and the BSE-only securities path. | R6 | Verified in the spike; if an exchange file is unusable, exchange prices are owner-entered until another source is chosen. | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| O-15 | Source and upkeep of the Indian market-holiday calendar used for the stale rule (FR-014). | R7 | Exchange holiday list, loaded each year by `load_business_calendar`; weekends otherwise; the freshness line shows the calendar's last update. | Resolved. Owner decision 2 Dec 2026: accept plan default. |
 
 ## Post-Design Constitution Re-check
 
