@@ -18,6 +18,8 @@ branch. In every phase, write the test tasks first and confirm they fail before 
 **Organization**: Tasks are grouped by user story (US1-US7 from spec.md). Story priorities: US1-US3
 are P1, US4-US5 are P2, US6-US7 are P3.
 
+**Task IDs** are stable labels, not strict execution order: tasks T109-T117 were added after review and sit in the phase where they run, so read each phase top to bottom and follow the Dependencies section.
+
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: can run in parallel (different files, no dependency on an unfinished task).
@@ -37,6 +39,8 @@ are P1, US4-US5 are P2, US6-US7 are P3.
 |---|---|---|
 | Posting templates, `EntryLink`, `EntryReference`, `lines_for_account`, `balance_as_of`, child liability account creation | F01 (`specs/001-ledger-core/tasks.md`) and F02 | Phase 2 |
 | F02 `AccountRegistered` event, `set_additional_viewers`, `CloseBlocker` call, matched-transfer read | F02 amendments (see contracts/module-ports.md); open questions OQ-1, OQ-5 | Phase 2, US7 |
+| F02 events for a transfer being linked or unlinked (bill status refresh, T047) | F02 amendment (contracts/module-ports.md) | US2 |
+| F03 parsers for slice, OneCard and SBI Card that emit `CardSummary` (FR-004) | F03 tasks (tracked by T115) | US1 |
 | F03 calling `check_summary` and `record_statement` | F03 plan (OQ-3); until then the acceptance harness calls them directly | US1 |
 | Answers to OQ-1 to OQ-4 in plan.md | Owner | before Phase 2 (OQ-1) and US3 (OQ-2, OQ-4) |
 
@@ -58,6 +62,8 @@ are P1, US4-US5 are P2, US6-US7 are P3.
 
 **Warning**: No user story work can begin until this phase is complete.
 
+- [ ] T109 Decision gate: record the owner's answer (or confirm the working assumption) for OQ-1 (limit ownership) in `specs/006-credit-cards/plan.md` Open Questions; do not start T012 until done
+
 ### Tests first
 
 - [ ] T006 [P] Integration test: RLS and append-only triggers on every new table in `backend/tests/integration/cards/test_rls_append_only.py`
@@ -69,7 +75,7 @@ are P1, US4-US5 are P2, US6-US7 are P3.
 - [ ] T009 Add `CloseBlocker` port (register, `blocking_reasons`) in `backend/pfm/common/close_blockers.py`
 - [ ] T010 [P] Add `emi_conversion` and `emi_instalment` posting templates in `backend/pfm/ledger/domain/templates.py` (research R4)
 - [ ] T011 [P] Add ledger application function to create a child liability account in `backend/pfm/ledger/application/accounts_port.py`
-- [ ] T012 Create models and migration for `CardProfile` (`data-model.md CardProfile.account_id`, `CardProfile.point_value`, `CardProfile.emi_ledger_account_id`, `CardProfile.predecessor_profile_id`), `CardLimitVersion` (`data-model.md CardLimitVersion.effective_from`, `CardLimitVersion.limit_amount`, `CardLimitVersion.source`) and `CardSettings` (`data-model.md CardSettings.utilisation_threshold`, `CardSettings.default_gst_rate`) with RLS, foreign keys in SQL and append-only triggers in `backend/pfm/cards/infrastructure/models.py` and `backend/pfm/cards/infrastructure/migrations/0001_profile_limits.py`
+- [ ] T012 Create models and migration for `CardProfile` (`data-model.md CardProfile.account_id`, `CardProfile.variant`, `CardProfile.point_value`, `CardProfile.emi_ledger_account_id`, `CardProfile.predecessor_profile_id`), `CardLimitVersion` (`data-model.md CardLimitVersion.effective_from`, `CardLimitVersion.limit_amount`, `CardLimitVersion.source`, `CardLimitVersion.document_id`) and `CardSettings` (`data-model.md CardSettings.utilisation_threshold`, `CardSettings.default_gst_rate`) with RLS, foreign keys in SQL and append-only triggers in `backend/pfm/cards/infrastructure/models.py` and `backend/pfm/cards/infrastructure/migrations/0001_profile_limits.py`
 - [ ] T013 Implement `AccountRegistered` handler creating the profile and first limit version in `backend/pfm/cards/application/registration.py`
 - [ ] T014 Implement limit history (`GET`/`POST /cards/{id}/limits`, effective-dated, unknown allowed) in `backend/pfm/cards/application/limits.py`, `backend/pfm/cards/api/limits.py`
 - [ ] T015 [P] Implement card settings (`/card-settings`) in `backend/pfm/cards/application/settings.py`, `backend/pfm/cards/api/settings.py`
@@ -101,9 +107,10 @@ summary fields equal to the statement, the identity balances, and the bills appe
 ### Implementation
 
 - [ ] T025 [P] [US1] Create anonymised golden statements (three issuers) and their expected summaries in `tests/fixtures/anonymised/f19/`
-- [ ] T026 [US1] Models and migration for `CardStatement` (`data-model.md CardStatement.statement_date`, `CardStatement.due_date`, `CardStatement.total_due`, `CardStatement.minimum_due`, `CardStatement.source`, `CardStatement.document_id`, `CardStatement.identity_result`, `CardStatement.superseded_by_id`, `CardStatement.fact_status`), with the identity check constraint and the one-column supersede trigger, and `SummaryMismatch` (`data-model.md SummaryMismatch.kind`) in `backend/pfm/cards/infrastructure/migrations/0002_statements.py`
+- [ ] T026 [US1] Models and migration for `CardStatement` (`data-model.md CardStatement.statement_date`, `CardStatement.period_start`, `CardStatement.period_end`, `CardStatement.due_date`, `CardStatement.opening_balance`, `CardStatement.purchases`, `CardStatement.emis_billed`, `CardStatement.interest`, `CardStatement.fees`, `CardStatement.taxes`, `CardStatement.payments_credits`, `CardStatement.new_emi_conversions`, `CardStatement.total_due`, `CardStatement.minimum_due`, `CardStatement.source`, `CardStatement.document_id`, `CardStatement.source_ref`, `CardStatement.f02_statement_id`, `CardStatement.identity_result`, `CardStatement.superseded_by_id`, `CardStatement.fact_status`), with the identity check constraint, the `due_date >= statement_date` check and the one-column supersede trigger, and `SummaryMismatch` (`data-model.md SummaryMismatch.kind`, `SummaryMismatch.summary_amount`, `SummaryMismatch.lines_amount`, `SummaryMismatch.resolved_by_id`) in `backend/pfm/cards/infrastructure/migrations/0002_statements.py`
 - [ ] T027 [US1] Implement `check_identity`, `compare_lines` and DTOs in `backend/pfm/cards/domain/summary.py`
 - [ ] T028 [US1] Implement `check_summary` and `record_statement` ports (gate, store, compare, flags, supersede, audit) in `backend/pfm/cards/application/statements.py` (contracts/module-ports.md)
+- [ ] T117 [US1] Wire add-on holder attribution into `record_statement` so statements carry the add-on holder from the first import (`data-model.md CardLineHolder.add_on_id`, `CardLineHolder.source`) in `backend/pfm/cards/application/statements.py`
 - [ ] T029 [US1] Implement manual bill entry (`POST /cards/{id}/statements`, source owner, status derived, no lines posted) in `backend/pfm/cards/application/manual_bill.py`
 - [ ] T030 [US1] Implement statement list and detail endpoints in `backend/pfm/cards/api/statements.py`
 - [ ] T031 [US1] Implement the bill read model (statement fields only at this stage, status `due`) and `GET /card-dues`, `GET /cards/{id}/bills` in `backend/pfm/cards/application/bills.py`, `backend/pfm/cards/api/bills.py`
@@ -134,7 +141,7 @@ summary fields equal to the statement, the identity balances, and the bills appe
 
 - [ ] T041 [US2] Implement `apply_payments`, status and `on_time` rules in `backend/pfm/cards/domain/bill_status.py` (research R5)
 - [ ] T042 [P] [US2] Implement `estimate_interest` and `actual_vs_estimate` with `ROUND_HALF_UP` in `backend/pfm/cards/domain/interest.py` (research R7)
-- [ ] T043 [US2] Models and migration for `CardOutsidePayment` (`data-model.md CardOutsidePayment.entry_id`, `CardOutsidePayment.treatment`, `CardOutsidePayment.confirmed`) in `backend/pfm/cards/infrastructure/migrations/0003_outside_payments.py`
+- [ ] T043 [US2] Models and migration for `CardOutsidePayment` (`data-model.md CardOutsidePayment.entry_id`, `CardOutsidePayment.payer_person_id`, `CardOutsidePayment.payer_name`, `CardOutsidePayment.treatment`, `CardOutsidePayment.confirmed`) in `backend/pfm/cards/infrastructure/migrations/0003_outside_payments.py`
 - [ ] T044 [US2] Implement the payments reader over `accounts.application` and `ledger.application` (matched vs unconfirmed, credits received) in `backend/pfm/cards/infrastructure/payments_reader.py`
 - [ ] T045 [US2] Extend the bill service with status, applications, warnings, estimate and flags in `backend/pfm/cards/application/bills.py`
 - [ ] T046 [US2] Implement outside payments (`POST /cards/{id}/outside-payments`, treatment gift/loan/other per OQ-6) in `backend/pfm/cards/application/outside_payments.py`, `backend/pfm/cards/api/bills.py`
@@ -150,6 +157,8 @@ summary fields equal to the statement, the identity balances, and the bills appe
 
 **Independent Test**: quickstart scenarios 10-12 and 17. Depends on OQ-2 and OQ-4 being answered.
 
+- [ ] T110 [US3] Decision gate: record the answers (or confirm assumptions) for OQ-2 (EMI conversion presentation) and OQ-4 (`emis_billed` contents) in `specs/006-credit-cards/plan.md`; do not start T057 until done
+
 ### Tests first
 
 - [ ] T050 [P] [US3] Unit tests for the reducing-balance schedule (12 months, 15%, Rs 60,000.00; last instalment absorbs residue) in `backend/tests/unit/cards/test_emi_schedule.py`
@@ -162,7 +171,7 @@ summary fields equal to the statement, the identity balances, and the bills appe
 ### Implementation
 
 - [ ] T056 [P] [US3] Add EMI statement fixtures (conversion, three instalments, pre-closure, no-cost EMI) in `tests/fixtures/anonymised/f19/`
-- [ ] T057 [US3] Models and migration for `EmiPlan` (`data-model.md EmiPlan.principal`, `EmiPlan.annual_rate`, `EmiPlan.tenure_months`, `EmiPlan.instalment_amount`, `EmiPlan.processing_fee`, `EmiPlan.start_date`, `EmiPlan.origin`, `EmiPlan.conversion_posted`, `EmiPlan.state`, `EmiPlan.fact_status`), `EmiInstalment` (`data-model.md EmiInstalment.sequence`, `EmiInstalment.principal_part`, `EmiInstalment.interest_part`, `EmiInstalment.tax_part`, `EmiInstalment.issuer_remaining_principal`) and `EmiPrincipalMismatch` in `backend/pfm/cards/infrastructure/migrations/0004_emi.py`
+- [ ] T057 [US3] Models and migration for `EmiPlan` (`data-model.md EmiPlan.source_entry_id`, `EmiPlan.principal`, `EmiPlan.annual_rate`, `EmiPlan.tenure_months`, `EmiPlan.instalment_amount`, `EmiPlan.processing_fee`, `EmiPlan.start_date`, `EmiPlan.origin`, `EmiPlan.conversion_posted`, `EmiPlan.state`, `EmiPlan.fact_status`), `EmiInstalment` (`data-model.md EmiInstalment.sequence`, `EmiInstalment.principal_part`, `EmiInstalment.interest_part`, `EmiInstalment.tax_part`, `EmiInstalment.issuer_remaining_principal`, `EmiInstalment.principal_entry_id`, `EmiInstalment.interest_entry_id`) and `EmiPrincipalMismatch` (`data-model.md EmiPrincipalMismatch.computed_remaining`, `EmiPrincipalMismatch.issuer_remaining`) in `backend/pfm/cards/infrastructure/migrations/0004_emi.py`
 - [ ] T058 [US3] Implement the schedule and remaining-principal rules in `backend/pfm/cards/domain/emi.py` (research R12)
 - [ ] T059 [US3] Implement EMI plan service: create, create from statement, add instalment, flag mismatch, pre-close, complete, state transitions in `backend/pfm/cards/application/emi.py`
 - [ ] T060 [US3] Create the per-card EMI ledger account on first plan and post `emi_conversion` / `emi_instalment` in `backend/pfm/cards/application/emi_posting.py` (research R4)
@@ -178,11 +187,11 @@ summary fields equal to the statement, the identity balances, and the bills appe
 
 ## Phase 6: User Story 4 - Utilisation (Priority: P2)
 
-**Independent Test**: quickstart scenario 13.
+**Independent Test**: quickstart scenario 13. Cards with EMI principal use the owed split (T065) from US3; cards without EMI plans need US1 only.
 
 - [ ] T068 [P] [US4] Unit tests for utilisation, overall, unknown-limit exclusion, and limit-by-date in `backend/tests/unit/cards/test_utilisation.py`
 - [ ] T069 [P] [US4] Property test: unknown iff limit unknown; never 0% for unknown in `backend/tests/property/cards/test_utilisation.py`
-- [ ] T070 [US4] Implement utilisation domain functions (`ROUND_HALF_UP` for display only) in `backend/pfm/cards/domain/utilisation.py` (research R10)
+- [ ] T070 [US4] Implement utilisation domain functions (`ROUND_HALF_UP` for display only; highlight uses `data-model.md CardSettings.utilisation_threshold`) in `backend/pfm/cards/domain/utilisation.py` (research R10)
 - [ ] T071 [US4] Implement `/card-utilisation` and `/cards/{id}/utilisation-trend` in `backend/pfm/cards/application/utilisation.py`, `backend/pfm/cards/api/utilisation.py`
 - [ ] T072 [P] [US4] Frontend `UtilisationBar` with all states and component tests in `frontend/src/components/cards/UtilisationBar.tsx`, `frontend/tests/cards/UtilisationBar.test.tsx`
 - [ ] T073 [P] [US4] Frontend card list utilisation and trend in `frontend/src/app/cards/page.tsx`
@@ -213,9 +222,10 @@ summary fields equal to the statement, the identity balances, and the bills appe
 **Independent Test**: quickstart scenario 15.
 
 - [ ] T086 [P] [US6] Unit and property tests for the points chain and continuity in `backend/tests/unit/cards/test_points.py`, `backend/tests/property/cards/test_points.py`
-- [ ] T087 [US6] Model and migration for `CardStatementPoints` (`data-model.md CardStatementPoints.closing`, `CardStatementPoints.chain_ok`, `CardStatementPoints.continues_previous`, `CardStatementPoints.expiring_on`) in `backend/pfm/cards/infrastructure/migrations/0006_points.py`
+- [ ] T087 [US6] Model and migration for `CardStatementPoints` (`data-model.md CardStatementPoints.opening`, `CardStatementPoints.earned`, `CardStatementPoints.redeemed`, `CardStatementPoints.expired`, `CardStatementPoints.closing`, `CardStatementPoints.expiring_soon_points`, `CardStatementPoints.chain_ok`, `CardStatementPoints.continues_previous`, `CardStatementPoints.expiring_on`) in `backend/pfm/cards/infrastructure/migrations/0006_points.py`
 - [ ] T088 [US6] Implement points chain domain and storing in `record_statement` in `backend/pfm/cards/domain/points.py`, `backend/pfm/cards/application/statements.py`
 - [ ] T089 [US6] Implement `GET /cards/{id}/rewards` (balance, expiring within 60 days, flags) and optional point value in the cost comparison (FR-023a, labelled estimate) in `backend/pfm/cards/application/rewards.py`, `backend/pfm/cards/api/rewards.py`
+- [ ] T111 [US6] Acceptance test for quickstart scenario 15 in `backend/tests/acceptance/cards/test_us6_points.py`
 - [ ] T090 [P] [US6] Frontend `PointsChain` in `frontend/src/components/cards/PointsChain.tsx`
 - [ ] T091 [P] [US6] Contract and isolation tests in `backend/tests/contract/test_cards_rewards.py`, `backend/tests/isolation/test_cards_rewards.py`
 
@@ -227,7 +237,7 @@ summary fields equal to the statement, the identity balances, and the bills appe
 
 - [ ] T092 [P] [US7] Unit tests for next expected dates (day clamped to month end) and cycle proposal in `backend/tests/unit/cards/test_cycle.py`
 - [ ] T093 [P] [US7] Isolation and permission tests: add-on sees the whole card, edits only own lines, audited in `backend/tests/isolation/test_cards_addons.py`
-- [ ] T094 [US7] Models and migration for `CardCycleVersion` (`data-model.md CardCycleVersion.statement_day`, `CardCycleVersion.due_days`, `CardCycleVersion.monthly_rate`, `CardCycleVersion.gst_rate`, `CardCycleVersion.status`), `AddOnCard` (`data-model.md AddOnCard.last4`, `AddOnCard.holder_person_id`), `CardLineHolder` and `CardDispute` (`data-model.md CardDispute.state`, `CardDispute.reversal_entry_id`) in `backend/pfm/cards/infrastructure/migrations/0007_cycle_addons_disputes.py`
+- [ ] T094 [US7] Models and migration for `CardCycleVersion` (`data-model.md CardCycleVersion.statement_day`, `CardCycleVersion.due_days`, `CardCycleVersion.monthly_rate`, `CardCycleVersion.gst_rate`, `CardCycleVersion.status`), `AddOnCard` (`data-model.md AddOnCard.last4`, `AddOnCard.holder_person_id`, `AddOnCard.active`, `AddOnCard.closed_on`), `CardLineHolder` (`data-model.md CardLineHolder.entry_id`, `CardLineHolder.add_on_id`, `CardLineHolder.person_id`, `CardLineHolder.source`) and `CardDispute` (`data-model.md CardDispute.entry_id`, `CardDispute.state`, `CardDispute.reversal_entry_id`, `CardDispute.note`) in `backend/pfm/cards/infrastructure/migrations/0007_cycle_addons_disputes.py`
 - [ ] T095 [US7] Implement cycle domain (expected dates, proposal from two or more statements) and `GET`/`POST /cards/{id}/cycle` in `backend/pfm/cards/domain/cycle.py`, `backend/pfm/cards/application/cycle.py`, `backend/pfm/cards/api/cycle.py`
 - [ ] T096 [US7] Implement add-on cards, holder attribution and spends-by-holder / payments-by-payer in `backend/pfm/cards/application/add_ons.py`, `backend/pfm/cards/api/add_ons.py`
 - [ ] T097 [US7] Call the F02 `set_additional_viewers` port when an add-on is created or closed in `backend/pfm/cards/application/add_ons.py`
@@ -244,8 +254,13 @@ summary fields equal to the statement, the identity balances, and the bills appe
 - [ ] T103 [P] Security test: no card number, CVV or PIN field in any schema, response, export or log fixture (SC-008) in `backend/tests/integration/cards/test_no_card_secrets.py`
 - [ ] T104 [P] Performance tests for the dues list, card page and cost report against the plan targets in `backend/tests/performance/test_cards.py`
 - [ ] T105 [P] Playwright flows with axe, light and dark, for card page and dues in `frontend/tests/e2e/cards.spec.ts`
-- [ ] T106 [P] Nightly Celery task to refresh derived statuses and emit status events in `backend/pfm/cards/infrastructure/tasks.py`
+- [ ] T106 [P] Nightly Celery task that re-evaluates bills as of today and emits `CardBillStatusChanged` events when a derived status changed (nothing is stored) in `backend/pfm/cards/infrastructure/tasks.py`
 - [ ] T107 Module-boundary check, drift check of the OpenAPI schema against `contracts/openapi.yaml`, and the 100% coverage gate in CI
+- [ ] T112 [P] Contract test that the OpenAPI schema has no payment-initiating operation (FR-029) and integration test that point balances never enter balances, net worth or income (FR-023) in `backend/tests/contract/test_cards_no_payment.py`, `backend/tests/integration/cards/test_points_not_money.py`
+- [ ] T113 [P] Integration test that every bill-status change, plan change, limit change, dispute mark and manual bill entry writes an audit record (FR-030) in `backend/tests/integration/cards/test_audit_records.py`
+- [ ] T114 Read holders and responsibility of the card through `accounts.application` and show them on the card page (FR-025) in `backend/pfm/cards/application/holders.py`, `backend/pfm/cards/api/cards.py`
+- [ ] T115 Track the F03 handoff: confirm the slice, OneCard and SBI Card parsers in F03's tasks emit `CardSummary` and call `check_summary` and `record_statement` (FR-004); add the reference to `specs/004-statement-ingestion/tasks.md` when it exists
+- [ ] T116 [P] Follow `DESIGN_RULES.md` for every frontend task above; register `UtilisationBar` in the design-system inventory in `design-system/components.md` with its states (Principle XII)
 - [ ] T108 Run every scenario in `quickstart.md` and record the results; confirm OQ-1 to OQ-4 are answered
 
 ---
@@ -254,7 +269,7 @@ summary fields equal to the statement, the identity balances, and the bills appe
 
 - Phase 1 then Phase 2 block everything.
 - US1 (Phase 3) blocks US2, US3, US5, US6 (they extend `record_statement` and bills).
-- US2 and US3 are independent after US1; US4 needs US3's owed split (T065) and US2's billed amount.
+- US4's EMI-principal cases need T065 from US3. US2 and US3 are independent after US1; US4 needs US3's owed split (T065) and US2's billed amount.
 - US5 needs US1 only; US6 needs US1 only; US7 needs Phase 2 and, for the add-on viewer, F02 changes.
 - Polish after the stories you ship.
 

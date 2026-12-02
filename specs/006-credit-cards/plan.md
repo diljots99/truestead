@@ -35,6 +35,8 @@ The approach (see [research.md](research.md)):
 - The API contract comes first, in [contracts/openapi.yaml](contracts/openapi.yaml). The
   cross-module interfaces are in [contracts/module-ports.md](contracts/module-ports.md).
 
+**Feature numbers**: this plan uses the F-numbers of the spec: F03 ingestion (`specs/004-statement-ingestion`), F04 categorisation (`specs/005-categorisation-budgets`), F05 loans (`specs/007-loan-management`), F10 bills (`specs/008-bills-obligations`), F11 forecast (`specs/012-cash-flow-forecast`).
+
 ## Technical Context
 
 **Language/Version**: Python 3.13 (backend); TypeScript 5 `strict` on Node 22 LTS (frontend). Same as
@@ -191,6 +193,7 @@ backend/tests/
 
 frontend/src/
 ├── app/cards/                       # list with dues and utilisation, [id], [id]/statements/[statementId], emi, costs
+├── app/cards/[id]/bills/[statementId]/page.tsx   # one bill with payments and estimate
 ├── app/dues/page.tsx                # upcoming card dues (all cards)
 └── components/cards/                # UtilisationBar, BillStatusBadge, EmiPlanCard, CardCostTable, PointsChain
 

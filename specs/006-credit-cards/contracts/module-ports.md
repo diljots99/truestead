@@ -48,6 +48,7 @@ billed. F02 refuses to close the card while any reason is returned and shows the
 |---|---|---|
 | F02 | Publish `AccountRegistered(account_id, type, limit, ...)` synchronous event | Create `CardProfile` and the first limit version (OQ-1) |
 | F02 | `set_additional_viewers(account_id, person_ids, reason)` on `accounts.application`, stored as party source `add_on_viewer` | Whole-card visibility for add-on holders (OQ-5) |
+| F02 | Publish `TransferLinked` and `TransferUnlinked` synchronous events (account ids, entry ids) | Re-evaluate bill status and publish `CardBillStatusChanged` |
 | F02 | Call every registered `CloseBlocker` before closing | EMI closing rule |
 | F02 | Read functions: holders and responsibility for a card, matched-transfer status of a payment line | Bill status uses matched payments only |
 | F01 | New templates `emi_conversion` and `emi_instalment`; public function to create a child liability account | EMI accounting (R4) |

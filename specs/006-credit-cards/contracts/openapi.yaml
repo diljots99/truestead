@@ -455,8 +455,8 @@ components:
         account_id: { type: string, format: uuid }
         nickname: { type: string }
         last4: { type: string, pattern: '^[0-9]{4}$' }
-        network: { type: string, nullable: true }
-        variant: { type: string, nullable: true }
+        network: { type: [string, 'null'] }
+        variant: { type: [string, 'null'] }
         point_value: { $ref: '#/components/schemas/Money' }
         limit: { $ref: '#/components/schemas/LimitVersion' }
         cycle: { $ref: '#/components/schemas/CycleVersion' }
@@ -464,7 +464,7 @@ components:
         next_expected: { $ref: '#/components/schemas/ExpectedDates' }
         owed: { $ref: '#/components/schemas/OwedSplit' }
         utilisation: { $ref: '#/components/schemas/Utilisation' }
-        points_balance: { type: integer, format: int64, nullable: true }
+        points_balance: { type: [integer, 'null'], format: int64 }
         active_emi_plans: { type: integer }
         flags: { type: array, items: { $ref: '#/components/schemas/Flag' } }
     CardPage:
@@ -472,12 +472,12 @@ components:
       required: [items]
       properties:
         items: { type: array, items: { $ref: '#/components/schemas/Card' } }
-        next_cursor: { type: string, nullable: true }
+        next_cursor: { type: [string, 'null'] }
     CardUpdate:
       type: object
       additionalProperties: false
       properties:
-        variant: { type: string, nullable: true, maxLength: 80 }
+        variant: { type: [string, 'null'], maxLength: 80 }
         point_value: { $ref: '#/components/schemas/Decimal' }
 
     LimitVersion:
@@ -542,8 +542,8 @@ components:
       properties:
         id: { type: string, format: uuid }
         statement_date: { type: string, format: date }
-        period_start: { type: string, format: date, nullable: true }
-        period_end: { type: string, format: date, nullable: true }
+        period_start: { type: [string, 'null'], format: date }
+        period_end: { type: [string, 'null'], format: date }
         due_date: { type: string, format: date }
         opening_balance: { $ref: '#/components/schemas/Money' }
         purchases: { $ref: '#/components/schemas/Money' }
@@ -556,7 +556,7 @@ components:
         total_due: { $ref: '#/components/schemas/Money' }
         minimum_due: { $ref: '#/components/schemas/Money' }
         source: { type: string, enum: [document, owner] }
-        document_id: { type: string, format: uuid, nullable: true }
+        document_id: { type: [string, 'null'], format: uuid }
         identity_result: { type: string, enum: [balanced, not_checked] }
         fact_status: { $ref: '#/components/schemas/FactStatus' }
     StatementDetail:
@@ -571,7 +571,7 @@ components:
       required: [items]
       properties:
         items: { type: array, items: { $ref: '#/components/schemas/Statement' } }
-        next_cursor: { type: string, nullable: true }
+        next_cursor: { type: [string, 'null'] }
     ManualBillCreate:
       type: object
       additionalProperties: false
@@ -591,7 +591,7 @@ components:
         date: { type: string, format: date }
         applied: { $ref: '#/components/schemas/Money' }
         source: { type: string, enum: [own_transfer, outside_payer] }
-        payer_name: { type: string, nullable: true }
+        payer_name: { type: [string, 'null'] }
     InterestEstimate:
       type: object
       required: [amount, method, fact_status]
@@ -619,7 +619,7 @@ components:
         remaining: { $ref: '#/components/schemas/Money' }
         shortfall_to_minimum: { $ref: '#/components/schemas/Money' }
         status: { $ref: '#/components/schemas/BillStatus' }
-        on_time: { type: boolean, nullable: true }
+        on_time: { type: boolean }
         unconfirmed_amount: { $ref: '#/components/schemas/Money' }
         payments: { type: array, items: { $ref: '#/components/schemas/PaymentApplication' } }
         credits_received: { $ref: '#/components/schemas/Money' }
@@ -630,7 +630,7 @@ components:
       required: [items]
       properties:
         items: { type: array, items: { $ref: '#/components/schemas/Bill' } }
-        next_cursor: { type: string, nullable: true }
+        next_cursor: { type: [string, 'null'] }
     DueList:
       type: object
       required: [items, total_remaining]
@@ -673,16 +673,16 @@ components:
         id: { type: string, format: uuid }
         card_account_id: { type: string, format: uuid }
         source: { type: string, enum: [card], description: Read-only marker for the loan views }
-        source_entry_id: { type: string, format: uuid, nullable: true }
+        source_entry_id: { type: [string, 'null'], format: uuid }
         principal: { $ref: '#/components/schemas/Money' }
         annual_rate: { $ref: '#/components/schemas/Decimal' }
-        tenure_months: { type: integer, nullable: true }
+        tenure_months: { type: [integer, 'null'] }
         instalment_amount: { $ref: '#/components/schemas/Money' }
         processing_fee: { $ref: '#/components/schemas/Money' }
         start_date: { type: string, format: date }
         state: { $ref: '#/components/schemas/EmiState' }
         instalments_billed: { type: integer }
-        instalments_remaining: { type: integer, nullable: true }
+        instalments_remaining: { type: [integer, 'null'] }
         remaining_principal: { $ref: '#/components/schemas/Money' }
         remaining_principal_status: { $ref: '#/components/schemas/FactStatus' }
         net_cost: { $ref: '#/components/schemas/Money' }
@@ -719,7 +719,7 @@ components:
       required: [items]
       properties:
         items: { type: array, items: { $ref: '#/components/schemas/EmiPlan' } }
-        next_cursor: { type: string, nullable: true }
+        next_cursor: { type: [string, 'null'] }
 
     UtilisationSummary:
       type: object
@@ -764,7 +764,7 @@ components:
         total_benefit: { $ref: '#/components/schemas/Money' }
         net_cost: { $ref: '#/components/schemas/Money' }
         estimated_points_value: { $ref: '#/components/schemas/Money' }
-        points_balance: { type: integer, format: int64, nullable: true }
+        points_balance: { type: [integer, 'null'], format: int64 }
     CostComparison:
       type: object
       required: [period_from, period_to, cards, grand_total_cost]
@@ -783,33 +783,33 @@ components:
         amount: { $ref: '#/components/schemas/Money' }
         charge_type: { $ref: '#/components/schemas/ChargeType' }
         confidence: { type: string, enum: [high, medium, low, owner] }
-        rule_id: { type: string, nullable: true }
+        rule_id: { type: [string, 'null'] }
     ClassifiedLinePage:
       type: object
       required: [items]
       properties:
         items: { type: array, items: { $ref: '#/components/schemas/ClassifiedLine' } }
-        next_cursor: { type: string, nullable: true }
+        next_cursor: { type: [string, 'null'] }
 
     PointsRecord:
       type: object
       properties:
         statement_id: { type: string, format: uuid }
         statement_date: { type: string, format: date }
-        opening: { type: integer, format: int64, nullable: true }
-        earned: { type: integer, format: int64, nullable: true }
-        redeemed: { type: integer, format: int64, nullable: true }
-        expired: { type: integer, format: int64, nullable: true }
-        closing: { type: integer, format: int64, nullable: true }
-        expiring_soon_points: { type: integer, format: int64, nullable: true }
-        expiring_on: { type: string, format: date, nullable: true }
+        opening: { type: [integer, 'null'], format: int64 }
+        earned: { type: [integer, 'null'], format: int64 }
+        redeemed: { type: [integer, 'null'], format: int64 }
+        expired: { type: [integer, 'null'], format: int64 }
+        closing: { type: [integer, 'null'], format: int64 }
+        expiring_soon_points: { type: [integer, 'null'], format: int64 }
+        expiring_on: { type: [string, 'null'], format: date }
         chain_ok: { type: boolean }
-        continues_previous: { type: boolean, nullable: true }
+        continues_previous: { type: boolean }
     RewardsView:
       type: object
       required: [records]
       properties:
-        balance: { type: integer, format: int64, nullable: true }
+        balance: { type: [integer, 'null'], format: int64 }
         expiring_within_60_days: { type: integer, format: int64 }
         records: { type: array, items: { $ref: '#/components/schemas/PointsRecord' } }
 
@@ -862,15 +862,15 @@ components:
         id: { type: string, format: uuid }
         entry_id: { type: string, format: uuid }
         state: { $ref: '#/components/schemas/DisputeState' }
-        reversal_entry_id: { type: string, format: uuid, nullable: true }
+        reversal_entry_id: { type: [string, 'null'], format: uuid }
         amount: { $ref: '#/components/schemas/Money' }
-        note: { type: string, nullable: true }
+        note: { type: [string, 'null'] }
     DisputePage:
       type: object
       required: [items]
       properties:
         items: { type: array, items: { $ref: '#/components/schemas/Dispute' } }
-        next_cursor: { type: string, nullable: true }
+        next_cursor: { type: [string, 'null'] }
 
     CardSettings:
       type: object
