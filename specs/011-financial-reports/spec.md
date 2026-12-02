@@ -13,6 +13,9 @@
 statements"), R-060 (responsibility and legal views), B-004 (INR reporting; Indian financial year).
 Constitution Principles I and II (primary), V, VIII, X, XI.
 
+**Numbering note**: feature numbers in this spec are catalogue numbers (F01–F22). The plan and tasks use
+the `specs/NNN` directory numbers; `plan.md` has the mapping table.
+
 **Depends on**: F01 Ledger core (accounts, trial balance, locked periods), F02 Accounts, F04
 Categorisation, F05 Loans, F06 Investments, F19 Credit cards, F07 Net worth dashboard (the same
 computed figures).

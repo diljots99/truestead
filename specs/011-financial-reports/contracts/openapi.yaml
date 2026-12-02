@@ -1,0 +1,697 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Financial Reports (F11)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F11 endpoints (Principle VIII). The implementation's
+    drf-spectacular schema MUST match this file together with the F01 contract; CI diffs them.
+    Shared components (Money, Problem, Cursor, Idempotency-Key, FactStatus) come from the F01
+    contract by reference and are not redefined here; the few used locally are listed for tooling.
+    Conventions: money is {amount: decimal string, currency: ISO 4217}; dates are ISO 8601; list
+    endpoints use cursor pagination; every POST that creates a record requires an Idempotency-Key
+    header; errors use application/problem+json (RFC 9457).
+    Security: exports need recent re-authentication (401 code `reauth_required`). Guests use only
+    /guest/*; the public share endpoints need no session and reveal nothing for unknown, expired or
+    revoked tokens (404 for all three). No endpoint accepts or returns a full account number.
+    The F01 endpoints /reports/trial-balance and /reports/category-totals are unchanged.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Reports
+  - name: Saved reports
+  - name: Exports
+  - name: Guests
+  - name: Share links
+  - name: Guest portal
+  - name: Public share
+  - name: Guest invitations
+
+paths:
+  /report-periods:
+    get:
+      tags: [Reports]
+      summary: Resolve a period choice to concrete dates (Indian financial year aware)
+      parameters:
+        - { in: query, name: kind, required: true, schema: { $ref: '#/components/schemas/PeriodKind' } }
+        - { in: query, name: year, required: true, description: 'Calendar year, or the year the financial year starts (2025 = FY 2025-26)', schema: { type: integer } }
+        - { in: query, name: index, description: 'Month 1-12 or quarter 1-4', schema: { type: integer } }
+      responses:
+        '200': { description: Resolved period, content: { application/json: { schema: { $ref: '#/components/schemas/Period' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /reports/generate:
+    post:
+      tags: [Reports]
+      summary: Compute a report on demand (not stored). Reconciliation checks and the stamp are always included.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ReportParams' } } } }
+      responses:
+        '200': { description: Computed report, content: { application/json: { schema: { $ref: '#/components/schemas/Report' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /reports/drill-down:
+    post:
+      tags: [Reports]
+      summary: List the entries or valuations behind one report line (FR-010)
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DrillDescriptor' } } } }
+      responses:
+        '200': { description: Page of source items, content: { application/json: { schema: { $ref: '#/components/schemas/DrillPage' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /positions/net-worth:
+    get:
+      tags: [Reports]
+      summary: Net worth at a date; the same function the dashboard (F07) uses (FR-019)
+      parameters:
+        - { in: query, name: as_of, required: true, schema: { type: string, format: date } }
+        - { in: query, name: view, schema: { $ref: '#/components/schemas/View' } }
+        - { in: query, name: basis, schema: { $ref: '#/components/schemas/Basis' } }
+        - { in: query, name: person_id, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Net worth, content: { application/json: { schema: { $ref: '#/components/schemas/NetWorthPosition' } } } }
+
+  /saved-reports:
+    get:
+      tags: [Saved reports]
+      summary: List saved reports
+      parameters:
+        - { $ref: '#/components/parameters/Cursor' }
+        - { in: query, name: type, schema: { $ref: '#/components/schemas/ReportType' } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/SavedReportPage' } } } }
+    post:
+      tags: [Saved reports]
+      summary: Compute and save a report with a name
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SaveReportRequest' } } } }
+      responses:
+        '201': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/SavedReport' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /saved-reports/{reportId}:
+    get:
+      tags: [Saved reports]
+      summary: Get a saved report exactly as saved
+      parameters: [ { $ref: '#/components/parameters/ReportId' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SavedReport' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Saved reports]
+      summary: Rename
+      parameters: [ { $ref: '#/components/parameters/ReportId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string, minLength: 1, maxLength: 120 } } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SavedReport' } } } }
+    delete:
+      tags: [Saved reports]
+      summary: Remove from the saved list (exports made from it are kept)
+      parameters: [ { $ref: '#/components/parameters/ReportId' } ]
+      responses:
+        '204': { description: Removed }
+
+  /saved-reports/{reportId}/regenerate:
+    post:
+      tags: [Saved reports]
+      summary: Recompute with the same parameters and compare with the saved copy (FR-013, FR-014)
+      parameters: [ { $ref: '#/components/parameters/ReportId' } ]
+      responses:
+        '200': { description: Regeneration and differences, content: { application/json: { schema: { $ref: '#/components/schemas/Regeneration' } } } }
+
+  /report-exports:
+    get:
+      tags: [Exports]
+      summary: List exports
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/ExportPage' } } } }
+    post:
+      tags: [Exports]
+      summary: Export a report or annual pack to XLSX or PDF (requires recent re-authentication, FR-016)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ExportRequest' } } } }
+      responses:
+        '202': { description: 'Accepted; poll the export', content: { application/json: { schema: { $ref: '#/components/schemas/Export' } } } }
+        '401': { description: Re-authentication required (older than the 5-minute window), content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /report-exports/{exportId}:
+    get:
+      tags: [Exports]
+      summary: Export status (queued, running, succeeded, failed)
+      parameters: [ { $ref: '#/components/parameters/ExportId' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Export' } } } }
+
+  /report-exports/{exportId}/content:
+    get:
+      tags: [Exports]
+      summary: Download the stored file (audited; Cache-Control no-store)
+      parameters: [ { $ref: '#/components/parameters/ExportId' } ]
+      responses:
+        '200':
+          description: File bytes
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+            application/pdf: { schema: { type: string, format: binary } }
+        '409': { description: Export has not succeeded, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /guest-grants:
+    get:
+      tags: [Guests]
+      summary: List chartered-accountant guests and their grants (owner only)
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/GuestGrantPage' } } } }
+    post:
+      tags: [Guests]
+      summary: Invite a guest with a scope and an expiry (owner only; re-authentication required)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/GuestGrantCreate' } } } }
+      responses:
+        '201': { description: Invited, content: { application/json: { schema: { $ref: '#/components/schemas/GuestGrant' } } } }
+        '401': { description: Re-authentication required, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /guest-grants/{grantId}:
+    patch:
+      tags: [Guests]
+      summary: Change packs, periods or expiry
+      parameters: [ { $ref: '#/components/parameters/GrantId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/GuestGrantUpdate' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/GuestGrant' } } } }
+
+  /guest-grants/{grantId}/revoke:
+    post:
+      tags: [Guests]
+      summary: Revoke at once; live guest sessions end
+      parameters: [ { $ref: '#/components/parameters/GrantId' } ]
+      responses:
+        '200': { description: Revoked, content: { application/json: { schema: { $ref: '#/components/schemas/GuestGrant' } } } }
+
+  /guest-grants/{grantId}/access-log:
+    get:
+      tags: [Guests]
+      summary: Every guest sign-in, view and download (FR-016a)
+      parameters:
+        - { $ref: '#/components/parameters/GrantId' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/AccessEventPage' } } } }
+
+  /share-links:
+    get:
+      tags: [Share links]
+      summary: List share links with state and download counts
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/ShareLinkPage' } } } }
+    post:
+      tags: [Share links]
+      summary: Create a password-protected, expiring link to one stored export (re-authentication required)
+      description: The URL is returned once, in this response only.
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ShareLinkCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/ShareLinkCreated' } } } }
+        '401': { description: Re-authentication required, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /share-links/{linkId}/revoke:
+    post:
+      tags: [Share links]
+      summary: Revoke at once
+      parameters: [ { $ref: '#/components/parameters/LinkId' } ]
+      responses:
+        '200': { description: Revoked, content: { application/json: { schema: { $ref: '#/components/schemas/ShareLink' } } } }
+
+  /share-links/{linkId}/access-log:
+    get:
+      tags: [Share links]
+      summary: Every access attempt to a link
+      parameters:
+        - { $ref: '#/components/parameters/LinkId' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/AccessEventPage' } } } }
+
+  /guest/packs:
+    get:
+      tags: [Guest portal]
+      summary: Stored packs the signed-in guest may see (guest role only)
+      responses:
+        '200': { description: Packs within the grant, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/GuestPack' } } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /guest/packs/{exportId}/content:
+    get:
+      tags: [Guest portal]
+      summary: Download a granted pack (audited; refused after expiry or revocation)
+      parameters: [ { $ref: '#/components/parameters/ExportId' } ]
+      responses:
+        '200':
+          description: File bytes
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+            application/pdf: { schema: { type: string, format: binary } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /public/guest-invitations/{token}:
+    get:
+      tags: [Guest invitations]
+      summary: Check an invitation (no session); identical 404 for unknown, used or expired
+      security: []
+      parameters: [ { $ref: '#/components/parameters/Token' } ]
+      responses:
+        '200': { description: Invitation details, content: { application/json: { schema: { $ref: '#/components/schemas/GuestInvitation' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /public/guest-invitations/{token}/accept:
+    post:
+      tags: [Guest invitations]
+      summary: Accept an invitation; the guest then enrols passkey or TOTP and signs in through the F01 authentication endpoints
+      security: []
+      parameters: [ { $ref: '#/components/parameters/Token' } ]
+      responses:
+        '204': { description: Accepted }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /public/share-links/{token}/unlock:
+    post:
+      tags: [Public share]
+      summary: Exchange the link password for a single-use download ticket (no session)
+      security: []
+      parameters: [ { $ref: '#/components/parameters/Token' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [password], properties: { password: { type: string, writeOnly: true } } } } } }
+      responses:
+        '200': { description: 'Ticket valid for 5 minutes', content: { application/json: { schema: { $ref: '#/components/schemas/DownloadTicket' } } } }
+        '401': { description: Wrong password, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '404': { description: 'Unknown, expired, revoked or exhausted (identical response)', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '429': { description: 'Too many attempts or locked', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /public/share-links/{token}/content:
+    get:
+      tags: [Public share]
+      summary: Download the fixed copy with a valid ticket (counts one download)
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Token' }
+        - { in: header, name: X-Download-Ticket, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: File bytes (Content-Disposition attachment; Cache-Control no-store; X-Robots-Tag noindex)
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+            application/pdf: { schema: { type: string, format: binary } }
+        '404': { description: 'Unknown, expired, revoked, exhausted or bad ticket', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: sessionid }
+
+  parameters:
+    IdempotencyKey: { in: header, name: Idempotency-Key, required: true, schema: { type: string, minLength: 16, maxLength: 128 } }
+    Cursor: { in: query, name: cursor, schema: { type: string } }
+    ReportId: { in: path, name: reportId, required: true, schema: { type: string, format: uuid } }
+    ExportId: { in: path, name: exportId, required: true, schema: { type: string, format: uuid } }
+    GrantId: { in: path, name: grantId, required: true, schema: { type: string, format: uuid } }
+    LinkId: { in: path, name: linkId, required: true, schema: { type: string, format: uuid } }
+    Token: { in: path, name: token, required: true, schema: { type: string, minLength: 43, maxLength: 64 } }
+
+  responses:
+    Problem:
+      description: Problem details
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+
+  schemas:
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: string, pattern: '^-?[0-9]{1,15}(\.[0-9]{1,4})?$' }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+    FactStatus: { type: string, enum: [Verified, Derived, Inferred, Unknown] }
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code: { type: string, examples: [reauth_required, not_in_scope, grant_expired, link_unavailable, share_limit_exceeded, export_failed] }
+        errors: { type: array, items: { type: object, properties: { field: { type: string }, message: { type: string } } } }
+
+    ReportType: { type: string, enum: [income_expense, balance_sheet, cash_flow, trial_balance, schedule, annual_pack] }
+    ScheduleKind: { type: string, enum: [accounts, loans, cards, investments, receivables_payables, category_detail] }
+    PeriodKind: { type: string, enum: [month, quarter, fy_quarter, fy, calendar_year, custom] }
+    View: { type: string, enum: [responsibility, legal] }
+    Basis: { type: string, enum: [market, cost] }
+    Comparison: { type: string, enum: [none, previous_period, same_period_last_year, monthly] }
+    Period:
+      type: object
+      required: [kind, start, end]
+      properties:
+        kind: { $ref: '#/components/schemas/PeriodKind' }
+        label: { type: string, examples: ['FY 2025-26', 'Q3 FY 2026-27'] }
+        start: { type: string, format: date }
+        end: { type: string, format: date }
+    Scope:
+      type: object
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [household, member] }
+        person_id: { type: [string, 'null'], format: uuid }
+    ReportParams:
+      type: object
+      required: [type, period]
+      properties:
+        type: { $ref: '#/components/schemas/ReportType' }
+        schedule_kind: { $ref: '#/components/schemas/ScheduleKind' }
+        period: { $ref: '#/components/schemas/Period' }
+        comparison: { $ref: '#/components/schemas/Comparison' }
+        basis: { $ref: '#/components/schemas/Basis' }
+        view: { $ref: '#/components/schemas/View' }
+        scope: { $ref: '#/components/schemas/Scope' }
+        include_zero_balances: { type: boolean, default: false }
+
+    Stamp:
+      type: object
+      required: [generated_at, data_state, basis, view, scope, period]
+      properties:
+        generated_at: { type: string, format: date-time }
+        data_state: { type: string, enum: [final, provisional] }
+        to_date: { type: boolean }
+        incomplete: { type: boolean }
+        basis: { $ref: '#/components/schemas/Basis' }
+        view: { $ref: '#/components/schemas/View' }
+        scope: { $ref: '#/components/schemas/Scope' }
+        period: { $ref: '#/components/schemas/Period' }
+        valuation_dates: { type: object, additionalProperties: { type: string, format: date } }
+        result_hash: { type: string, pattern: '^[0-9a-f]{64}$' }
+    Check:
+      type: object
+      required: [name, ok]
+      properties:
+        name: { type: string, enum: [net_worth_equation, net_worth_movement, cash_flow_ties, trial_balance_nets, schedule_ties, monthly_sums, locked_regeneration] }
+        expected: { $ref: '#/components/schemas/Money' }
+        actual: { $ref: '#/components/schemas/Money' }
+        difference: { $ref: '#/components/schemas/Money' }
+        ok: { type: boolean }
+    Note:
+      type: object
+      required: [code, severity, text]
+      properties:
+        code: { type: string, examples: [uncategorised, unknown_value, stale_price, started_mid_period, no_activity, to_date, port_unavailable] }
+        severity: { type: string, enum: [info, warning, error] }
+        text: { type: string }
+        line_keys: { type: array, items: { type: string } }
+    DrillDescriptor:
+      type: object
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [entries, valuations, accounts] }
+        account_ids: { type: array, items: { type: string, format: uuid } }
+        category_ids: { type: array, items: { type: string, format: uuid } }
+        tag_cutoff: { type: [string, 'null'], format: date-time }
+        start: { type: [string, 'null'], format: date }
+        end: { type: [string, 'null'], format: date }
+        as_of: { type: [string, 'null'], format: date }
+        view: { $ref: '#/components/schemas/View' }
+        scope: { $ref: '#/components/schemas/Scope' }
+    Column:
+      type: object
+      required: [key, label]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        start: { type: string, format: date }
+        end: { type: string, format: date }
+    Line:
+      type: object
+      required: [key, label, level, values, status]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        level: { type: integer, minimum: 0 }
+        values:
+          type: array
+          description: One per column; null with status Unknown means unknown, never zero
+          items: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        change:
+          oneOf:
+            - type: 'null'
+            - type: object
+              properties:
+                amount: { $ref: '#/components/schemas/Money' }
+                percent: { type: [string, 'null'], description: 'Decimal string; null when the base is zero' }
+        status: { $ref: '#/components/schemas/FactStatus' }
+        held_by_other: { type: boolean }
+        drill: { $ref: '#/components/schemas/DrillDescriptor' }
+    Section:
+      type: object
+      required: [key, label, lines]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        lines: { type: array, items: { $ref: '#/components/schemas/Line' } }
+        subtotal: { type: array, items: { $ref: '#/components/schemas/Money' } }
+    Statement:
+      type: object
+      required: [kind, title, columns, sections]
+      properties:
+        kind: { type: string }
+        title: { type: string }
+        columns: { type: array, items: { $ref: '#/components/schemas/Column' } }
+        sections: { type: array, items: { $ref: '#/components/schemas/Section' } }
+        totals:
+          type: object
+          additionalProperties: { type: array, items: { $ref: '#/components/schemas/Money' } }
+        notes: { type: array, items: { $ref: '#/components/schemas/Note' } }
+    Report:
+      type: object
+      required: [params, stamp, statements, checks]
+      properties:
+        params: { $ref: '#/components/schemas/ReportParams' }
+        stamp: { $ref: '#/components/schemas/Stamp' }
+        statements:
+          type: array
+          description: One statement, or every statement and schedule of an annual pack
+          items: { $ref: '#/components/schemas/Statement' }
+        checks: { type: array, items: { $ref: '#/components/schemas/Check' } }
+    DrillItem:
+      type: object
+      required: [kind, id, date, amount]
+      properties:
+        kind: { type: string, enum: [entry, valuation] }
+        id: { type: string, format: uuid }
+        date: { type: string, format: date }
+        description: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        category: { type: [string, 'null'] }
+        status: { $ref: '#/components/schemas/FactStatus' }
+    DrillPage:
+      type: object
+      properties:
+        next: { type: [string, 'null'] }
+        total: { $ref: '#/components/schemas/Money' }
+        results: { type: array, items: { $ref: '#/components/schemas/DrillItem' } }
+    NetWorthPosition:
+      type: object
+      required: [as_of, assets, liabilities, net_worth, view, basis]
+      properties:
+        as_of: { type: string, format: date }
+        assets: { $ref: '#/components/schemas/Money' }
+        liabilities: { $ref: '#/components/schemas/Money' }
+        net_worth: { $ref: '#/components/schemas/Money' }
+        view: { $ref: '#/components/schemas/View' }
+        basis: { $ref: '#/components/schemas/Basis' }
+        incomplete: { type: boolean }
+
+    SaveReportRequest:
+      type: object
+      required: [params, name]
+      properties:
+        params: { $ref: '#/components/schemas/ReportParams' }
+        name: { type: string, minLength: 1, maxLength: 120 }
+    SavedReport:
+      type: object
+      required: [id, name, report]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        saved_at: { type: string, format: date-time }
+        report: { $ref: '#/components/schemas/Report' }
+    SavedReportSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { $ref: '#/components/schemas/ReportType' }
+        period: { $ref: '#/components/schemas/Period' }
+        data_state: { type: string, enum: [final, provisional] }
+        saved_at: { type: string, format: date-time }
+    SavedReportPage:
+      type: object
+      properties:
+        next: { type: [string, 'null'] }
+        results: { type: array, items: { $ref: '#/components/schemas/SavedReportSummary' } }
+    LineDifference:
+      type: object
+      required: [statement, line_key, before, after]
+      properties:
+        statement: { type: string }
+        line_key: { type: string }
+        label: { type: string }
+        before: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        after: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        added_entry_ids: { type: array, items: { type: string, format: uuid } }
+        removed_entry_ids: { type: array, items: { type: string, format: uuid } }
+        retagged_entry_ids: { type: array, items: { type: string, format: uuid } }
+    Regeneration:
+      type: object
+      required: [outcome, report]
+      properties:
+        outcome: { type: string, enum: [identical, differences, integrity_alert] }
+        report: { $ref: '#/components/schemas/Report' }
+        differences: { type: array, items: { $ref: '#/components/schemas/LineDifference' } }
+
+    ExportRequest:
+      type: object
+      required: [format]
+      properties:
+        saved_report_id: { type: string, format: uuid }
+        params: { $ref: '#/components/schemas/ReportParams' }
+        format: { type: string, enum: [xlsx, pdf] }
+      description: Give either saved_report_id or params
+    Export:
+      type: object
+      required: [id, status, format]
+      properties:
+        id: { type: string, format: uuid }
+        format: { type: string, enum: [xlsx, pdf] }
+        status: { type: string, enum: [queued, running, succeeded, failed] }
+        report_type: { $ref: '#/components/schemas/ReportType' }
+        period: { $ref: '#/components/schemas/Period' }
+        document_id: { type: [string, 'null'], format: uuid }
+        failure_reason: { type: [string, 'null'] }
+        requested_at: { type: string, format: date-time }
+    ExportPage:
+      type: object
+      properties:
+        next: { type: [string, 'null'] }
+        results: { type: array, items: { $ref: '#/components/schemas/Export' } }
+
+    GrantPeriod:
+      type: object
+      required: [start, end]
+      properties:
+        start: { type: string, format: date }
+        end: { type: string, format: date }
+    GuestInvitation:
+      type: object
+      required: [household_name, expires_at]
+      properties:
+        household_name: { type: string }
+        expires_at: { type: string, format: date-time }
+    GuestGrantCreate:
+      type: object
+      required: [email, expires_at, periods, pack_kinds, export_ids]
+      properties:
+        periods: { type: array, minItems: 1, items: { $ref: '#/components/schemas/GrantPeriod' } }
+        pack_kinds: { type: array, minItems: 1, items: { $ref: '#/components/schemas/ReportType' } }
+        email: { type: string, format: email }
+        expires_at: { type: string, format: date-time }
+        export_ids: { type: array, minItems: 1, items: { type: string, format: uuid } }
+    GuestGrantUpdate:
+      type: object
+      properties:
+        periods: { type: array, items: { $ref: '#/components/schemas/GrantPeriod' } }
+        pack_kinds: { type: array, items: { $ref: '#/components/schemas/ReportType' } }
+        expires_at: { type: string, format: date-time }
+        export_ids: { type: array, items: { type: string, format: uuid } }
+    GuestGrant:
+      type: object
+      required: [id, email_masked, status, expires_at]
+      properties:
+        id: { type: string, format: uuid }
+        email_masked: { type: string }
+        status: { type: string, enum: [invited, active, revoked, expired] }
+        expires_at: { type: string, format: date-time }
+        periods: { type: array, items: { $ref: '#/components/schemas/GrantPeriod' } }
+        pack_kinds: { type: array, items: { $ref: '#/components/schemas/ReportType' } }
+        export_ids: { type: array, items: { type: string, format: uuid } }
+        last_access_at: { type: [string, 'null'], format: date-time }
+    GuestGrantPage:
+      type: object
+      properties:
+        next: { type: [string, 'null'] }
+        results: { type: array, items: { $ref: '#/components/schemas/GuestGrant' } }
+    GuestPack:
+      type: object
+      properties:
+        export_id: { type: string, format: uuid }
+        report_type: { $ref: '#/components/schemas/ReportType' }
+        period: { $ref: '#/components/schemas/Period' }
+        format: { type: string, enum: [xlsx, pdf] }
+        generated_at: { type: string, format: date-time }
+        data_state: { type: string, enum: [final, provisional] }
+
+    ShareLinkCreate:
+      type: object
+      required: [export_id, password]
+      properties:
+        export_id: { type: string, format: uuid }
+        password: { type: string, minLength: 12, writeOnly: true }
+        expires_in_days: { type: integer, minimum: 1, maximum: 30, default: 7 }
+        max_downloads: { type: [integer, 'null'], minimum: 1 }
+    ShareLink:
+      type: object
+      required: [id, state, expires_at, download_count]
+      properties:
+        id: { type: string, format: uuid }
+        export_id: { type: string, format: uuid }
+        state: { type: string, enum: [active, expired, exhausted, revoked, removed] }
+        expires_at: { type: string, format: date-time }
+        max_downloads: { type: [integer, 'null'] }
+        download_count: { type: integer }
+    ShareLinkCreated:
+      allOf:
+        - $ref: '#/components/schemas/ShareLink'
+        - type: object
+          required: [url]
+          properties:
+            url: { type: string, format: uri, description: Shown once; contains only the random token }
+    ShareLinkPage:
+      type: object
+      properties:
+        next: { type: [string, 'null'] }
+        results: { type: array, items: { $ref: '#/components/schemas/ShareLink' } }
+    DownloadTicket:
+      type: object
+      required: [ticket, expires_at]
+      properties:
+        ticket: { type: string }
+        expires_at: { type: string, format: date-time }
+        file_kind: { type: string, enum: [xlsx, pdf] }
+        report_name: { type: string }
+    AccessEvent:
+      type: object
+      required: [at, action, outcome]
+      properties:
+        at: { type: string, format: date-time }
+        action: { type: string }
+        outcome: { type: string }
+        user_agent: { type: string }
+        ip_prefix: { type: string, description: 'Truncated, never the full address' }
+    AccessEventPage:
+      type: object
+      properties:
+        next: { type: [string, 'null'] }
+        results: { type: array, items: { $ref: '#/components/schemas/AccessEvent' } }
