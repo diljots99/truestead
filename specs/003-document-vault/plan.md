@@ -304,3 +304,11 @@ Result: **Pass**, with the single recorded complexity item below.
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
 | Keyed-hash ("blind") search tokens with a custom multi-script tokeniser, instead of plain PostgreSQL full-text search | PostgreSQL has no Hindi, Punjabi, Urdu or Pashto configuration and its parser handles combining marks by database locale; and a plaintext vector would leave identifiers (PAN, account numbers) readable in a dump, against Principle X | The `simple` configuration and `pg_trgm` are locale-dependent for these scripts and store readable words. A separate search engine adds a stateful service to secure and back up. The cost accepted: whole-word matching only, with documented remedies if SC-004 shows a gap (R13) |
+
+## Update from F03 (statement ingestion, 2 Dec 2026)
+
+F03 asked for three F09 additions, now built: `documents.application.layout.layout(document)` (words with
+page boxes from the text layer or OCR lines, sheet rows, e-mail text), `passwords.try_unlock(document,
+audit, issuer_hint, doc_type)` (saved-password lookup by the sender or file name), and an `overlay` prop
+on the `DocumentViewer` component. Document sources `email` and `ingestion` are used for collected and
+uploaded statements. See `specs/004-statement-ingestion/plan.md`.

@@ -7,11 +7,20 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 app = Celery("truestead")
 app.config_from_object("django.conf:settings", namespace="CELERY")
 app.autodiscover_tasks(
-    ["pfm.ledger.infrastructure", "pfm.accounts.infrastructure", "pfm.documents.infrastructure"]
+    [
+        "pfm.ledger.infrastructure",
+        "pfm.accounts.infrastructure",
+        "pfm.documents.infrastructure",
+        "pfm.ingestion.infrastructure",
+    ]
 )
 
 app.conf.task_routes = {"documents.extract_text": {"queue": "extraction"}}
 app.conf.beat_schedule = {
+    "ingestion-collect-mail": {
+        "task": "ingestion.collect_mail",
+        "schedule": int(os.environ.get("MAIL_COLLECTION_INTERVAL_MINUTES") or 15) * 60,
+    },
     "accounts-verify-reconciled-statements": {
         "task": "accounts.verify_reconciled_statements",
         "schedule": 24 * 60 * 60,

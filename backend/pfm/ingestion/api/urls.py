@@ -1,0 +1,53 @@
+from django.urls import path
+
+from pfm.ingestion.api import assistant_views as a
+from pfm.ingestion.api import views as v
+
+urlpatterns = [
+    path("imports", v.ImportListView.as_view(), name="imports"),
+    path("imports/review-queue", v.ReviewQueueView.as_view(), name="imports-review-queue"),
+    path("imports/posted-today", v.PostedTodayView.as_view(), name="imports-posted-today"),
+    path("imports/overview", v.OverviewView.as_view(), name="imports-overview"),
+    path("imports/<uuid:import_id>", v.ImportDetailView.as_view(), name="import"),
+    path("imports/<uuid:import_id>/lines", v.ImportLinesView.as_view(), name="import-lines"),
+    path(
+        "imports/<uuid:import_id>/lines/<uuid:line_id>",
+        v.LineCorrectionView.as_view(),
+        name="import-line",
+    ),
+    path("imports/<uuid:import_id>/statement", v.StatementCorrectionView.as_view()),
+    path("imports/<uuid:import_id>/account", v.AccountChoiceView.as_view()),
+    path("imports/<uuid:import_id>/opening", v.OpeningDecisionView.as_view()),
+    path("imports/<uuid:import_id>/mapping", v.MappingView.as_view()),
+    path("imports/<uuid:import_id>/replace-document", v.ReplaceDocumentView.as_view()),
+    path("imports/<uuid:import_id>/rerun", v.RerunView.as_view()),
+    path("imports/<uuid:import_id>/unlock", v.UnlockView.as_view()),
+    path("imports/<uuid:import_id>/confirm/<str:reason>", v.ConfirmView.as_view()),
+    path("imports/<uuid:import_id>/matches", v.MatchesView.as_view()),
+    path("imports/<uuid:import_id>/matches/bulk", v.MatchesBulkView.as_view()),
+    path("imports/<uuid:import_id>/post", v.PostView.as_view()),
+    path("imports/<uuid:import_id>/undo", v.UndoView.as_view()),
+    path(
+        "financial-accounts/<uuid:account_id>/import-settings",
+        v.ImportSettingsView.as_view(),
+    ),
+    path("reader-schema", a.SchemaView.as_view()),
+    path("assistant/grants", a.GrantsView.as_view()),
+    path("assistant/grants/<uuid:grant_id>", a.GrantView.as_view()),
+    path("assistant/grants/<uuid:grant_id>/activity", a.GrantActivityView.as_view()),
+    path("assistant/review-statements", a.ReviewStatementsView.as_view()),
+    path("assistant/review-statements/<uuid:import_id>/text", a.StatementTextView.as_view()),
+    path("assistant/readers", a.ReadersView.as_view()),
+    path("assistant/readers/validate", a.ValidateView.as_view()),
+    path("assistant/readers/submit", a.SubmitView.as_view()),
+    path("assistant/readers/<uuid:reader_id>", a.ReaderView.as_view()),
+    path("assistant/imports/<uuid:import_id>/rerun", a.RerunView.as_view()),
+    path("mailboxes", v.MailboxListView.as_view()),
+    path("mailboxes/<uuid:mailbox_id>", v.MailboxView.as_view()),
+    path("mailboxes/<uuid:mailbox_id>/collect", v.MailboxCollectView.as_view()),
+    path("alerts/discrepancies", v.DiscrepancyListView.as_view()),
+    path("alerts/discrepancies/<uuid:line_id>/resolve", v.DiscrepancyResolveView.as_view()),
+    path("readers", v.ReaderListView.as_view()),
+    path("readers/<uuid:reader_id>", v.ReaderDetailView.as_view()),
+    path("ai-reading", v.AiReadingView.as_view()),
+]

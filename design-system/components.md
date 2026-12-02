@@ -730,6 +730,32 @@ with the reason.
 - **Accessibility:** each page image has alt text "Page N of M of <document title>"; zoom is
   reachable by keyboard.
 
+### ReviewSplitView (F03)
+- **Purpose:** check what was read from a statement against the statement itself, and correct a value
+  with a reason. Needed because no inventory component shows a table of read lines beside the original
+  page with a highlighted box on it.
+- **Anatomy:** a lines table (number, date, narration with any UPI parts, amount with sign, status), a
+  correction form for the chosen line, and the `DocumentViewer` with an overlay box on the chosen line.
+- **Rules:**
+  - Composed from Table, Input, Button and `DocumentViewer`; it adds only the pairing and the overlay.
+  - The overlay is drawn with tokens (`border-action-primary`, `bg-selected`) and is `aria-hidden`: the
+    chosen row, not the box, carries the meaning.
+  - A correction always asks "Why is it being corrected?"; the amount is shown with its sign and "+" or
+    "-" words, never colour alone. A line where the balance first breaks is marked "Breaks here".
+  - Stacks on a phone: the lines first, the page below.
+- **States:**
+  - Default: lines listed, nothing chosen, the page at fit-width.
+  - Hover: row actions use their own hover.
+  - Focus-visible: ring on each row button and on the form fields.
+  - Active: the chosen row has `aria-pressed` and a selected background.
+  - Disabled: "Save correction" is disabled until there is an amount and a reason; no correction form on a
+    posted import.
+  - Loading: skeleton lines while the import is read.
+  - Error: the correction's problem in plain words under the form, with the previous value kept.
+  - Empty: "No lines were read from this file" with the review reason and its action.
+- **Accessibility:** the table has a caption and header cells; the chosen line is announced through
+  `aria-pressed`; keyboard users reach every line and the form without the pointer.
+
 ---
 
 ## AI-native patterns (only those the specs require)

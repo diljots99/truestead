@@ -296,3 +296,31 @@ Result: **Pass**, with the two recorded complexity items below.
 |-----------|------------|-------------------------------------|
 | A separate `assistant-mcp` process, an OAuth authorisation server and a reader-definition language, instead of ordinary per-bank parser code | The spec (FR-009a to FR-009f, clarification Q3) requires that new formats be created and fixed by the owner's own assistant through a standard tool interface, with readers that are deterministic, non-executable and household-scoped | A Python class per bank cannot be created by an assistant without running its code (forbidden by FR-009a). Building the eight built-ins on the same engine avoids a second parsing mechanism, so the language is paid for once |
 | A batched ledger posting path (only if the performance task requires it) | SC-009 requires 500 lines in under 1 minute; F01's per-entry cost is unmeasured for bulk | Calling the existing per-entry service is simpler and is used unless measurement shows it is too slow (R13). The batch path would be added to the ledger port, with the same posting rules and constraints |
+
+## Implementation notes (2 Dec 2026)
+
+Decisions made while building the essentials. Each follows the plan's stated default unless noted.
+
+- **Public interface for later features.** Features 005 to 021 were specified against F03 before this
+  plan existed, so `pfm.ingestion.application` exposes what they assumed: `kinds.register(kind)` and
+  `kinds.register_statement_kind(kind, reader_set, gate, posting_adapter)` (loans, investments, tax),
+  `facts.line_facts(entry_ids)` (categorisation), `card_summary.register(check_summary,
+  record_statement)` (credit cards, called in the posting transaction), `readings.read_document(
+  document_id, kind_key)` and `readings.register_builtin(definition)` (assets, insurance, property, tax,
+  credit; suggestions only), and `routes.register_mail_route(sender, handler)` (credit reports, bills).
+  The reader language gained `statement_type: document` with a `document_kind` and no transaction
+  table, so those modules can ship readers on the same engine (contract and schema updated).
+- **Owner decision 2 Dec 2026: accept plan default** for R13: entries are posted one by one through the
+  ledger's normal posting service inside a single transaction. No batched path was added; SC-009 is
+  measured in T066.
+- **Connector authorisation.** The fallback in `assistant-connector.md` is built: a revocable bearer
+  grant (scopes, redaction, expiry, hashed at rest, household id inside the token, audit channel
+  `assistant`, 60 calls a minute). The OAuth 2.1 authorisation server with dynamic client registration
+  and the per-caller token passthrough in the MCP adapter wait for the authorisation spike (T067).
+- **Mailbox consent.** Connection takes an app password (IMAP) or a read-only refresh token that is
+  already issued; the browser consent redirect for Gmail and Microsoft is part of T067.
+- **Built-in readers** are written for synthetic reference layouts. They are replaced by readers built
+  from the owner's anonymised statements before SC-001 is claimed (T040).
+- **Spreadsheets** with a running-balance column get their opening balance from the first line and
+  their closing balance from the last; sheets with none ask the owner to declare both.
+- **Alert readers** exist for one synthetic format; real alert formats need the owner's samples.

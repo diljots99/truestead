@@ -4997,6 +4997,1965 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List imports (FR-032) */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                    state?: components["schemas"]["ImportState"];
+                    account_id?: string;
+                    month?: string;
+                    kind?: "statement" | "alert";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of imports */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Upload a statement, one file per request (FR-001, FR-002)
+         * @description The original goes to the vault first (fingerprinted, scanned, de-duplicated). The same file
+         *     returns the existing import with `deduplicated: true` and nothing is read again. Reading then
+         *     runs in the background; poll the import. A batch is several requests.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                        /**
+                         * Format: uuid
+                         * @description Optional; skips account matching
+                         */
+                        account_id?: string;
+                        /** @description Helps open a protected file with a saved password */
+                        issuer_hint?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The same file was imported before */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportCreated"];
+                    };
+                };
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportCreated"];
+                    };
+                };
+                413: components["responses"]["Problem"];
+                415: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{importId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        /** One import with its statement, gate result, review reasons and progress */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    importId: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The import */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportDetail"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{importId}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        /** Extracted lines with locations, parsed UPI details and duplicate status (US1, US7) */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                    dup_status?: components["schemas"]["DupStatus"];
+                };
+                header?: never;
+                path: {
+                    importId: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of lines */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LinePage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{importId}/lines/{lineId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components["parameters"]["ImportId"];
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Correct an extracted value while the import is not posted; re-runs the gate (FR-013)
+         * @description Recorded with who, before, after and why. The original document never changes.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    importId: components["parameters"]["ImportId"];
+                    lineId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LineCorrection"];
+                };
+            };
+            responses: {
+                /** @description Corrected; the gate re-ran */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportDetail"];
+                    };
+                };
+                /** @description import_posted: undo it first */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/imports/{importId}/statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Correct a statement-level value (period, opening or closing balance) or declare balances for a sheet (US6) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    importId: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StatementCorrection"];
+                };
+            };
+            responses: {
+                /** @description Corrected; the gate re-ran */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportDetail"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/imports/{importId}/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Choose the account, or create it from the statement (US1 scenario 5) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    importId: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        account_id: string;
+                    } | {
+                        create: components["schemas"]["AccountFromStatement"];
+                    };
+                };
+            };
+            responses: {
+                /** @description Account set; reading resumed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportDetail"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{importId}/opening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide the opening balance or gap (FR-012) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    importId: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description `accept_gap` is recorded with the gap amount
+                         * @enum {string}
+                         */
+                        decision: "set_opening_from_statement" | "accept_gap";
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Decided */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportDetail"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{importId}/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        /** First rows of an unrecognised spreadsheet and any saved mapping that fits (US6 scenario 1, 3) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    importId: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Preview */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MappingPreview"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Save a column mapping as a reader and re-run the import (FR-008) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    importId: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ColumnMapping"];
+                };
+            };
+            responses: {
+                /** @description Saved; the import re-ran */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportDetail"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{importId}/replace-document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach the complete document; creates a replacement import (US2 scenario 3) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    importId: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Replacement import started */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportCreated"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{importId}/rerun": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Re-read with the current reader, for example after a fix or a password (US4 scenario 4) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    importId: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Re-reading */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportDetail"];
+                    };
+                };
+                /** @description import_posted: posted statements are not re-read */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{importId}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give the password for a protected statement; the import then reads again (FR-004) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    importId: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        password: string;
+                        /** @description Scope for the vault to remember it: issuer name and document type */
+                        remember?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Opened and read */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportDetail"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{importId}/confirm/{reason}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components["parameters"]["ImportId"];
+                reason: "opening_gap" | "lines_outside_period" | "scanned_uncertain" | "ai_read_review";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a review reason that only needs a look (owner only) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    importId: components["parameters"]["ImportId"];
+                    reason: "opening_gap" | "lines_outside_period" | "scanned_uncertain" | "ai_read_review";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Confirmed; the import was evaluated again */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportDetail"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{importId}/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        /** Proposed and decided matches between lines and existing entries (US3 scenario 4) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    importId: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Matches */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LineMatch"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{importId}/matches/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm or reject several proposals at once */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    importId: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        decisions: {
+                            /** Format: uuid */
+                            match_id: string;
+                            /** @enum {string} */
+                            decision: "confirm" | "reject";
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Decided */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{importId}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post a verified statement with one action; all or nothing (FR-019, FR-023) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    importId: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Posted */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportDetail"];
+                    };
+                };
+                /** @description not_ready: a review reason is open, or the gate has not passed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description locked_period or another posting rule */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{importId}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo a posted import by reversing every entry (FR-023) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    importId: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Undone */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportDetail"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/review-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every import that needs the owner, with the reason and the action needed (FR-031) */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Review items */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReviewPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/posted-today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Imports posted today, for review and undo (FR-023) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Imports */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportSummary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Per account for a month: posted, verified, in review (with reason), processing or missing (FR-032, US9) */
+        get: {
+            parameters: {
+                query: {
+                    month: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The overview */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MonthOverview"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financial-accounts/{accountId}/import-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        /** Auto-post setting for an account */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accountId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Settings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountImportSetting"];
+                    };
+                };
+            };
+        };
+        /** Switch an account between automatic posting and one-click posting (FR-023) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accountId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AccountImportSetting"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountImportSetting"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/readers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The household's readers and mappings, and the shared built-in readers in use */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Readers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReaderSummary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/readers/{readerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                readerId: string;
+            };
+            cookie?: never;
+        };
+        /** A reader with its versions and samples (FR-009f) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    readerId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The reader */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReaderDetail"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename or retire a reader */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    readerId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        /** @enum {string} */
+                        status?: "retired" | "active";
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReaderSummary"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/reader-schema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The JSON Schema every reader definition must satisfy (see reader-spec.schema.json) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description JSON Schema */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/schema+json": Record<string, never>;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mailboxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mailboxes the caller may see (their own; the owner sees all) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Mailboxes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Mailbox"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Start connecting a mailbox (FR-027)
+         * @description Gmail and Outlook return an `authorise_url` for the provider's own consent page (read-only
+         *     scope only). IMAP takes a host, port and an app-specific password, which is accepted only here,
+         *     write-only, stored encrypted and never returned. A main account password is never accepted.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MailboxCreate"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Mailbox"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mailboxes/oauth/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Provider redirect target; completes the connection and returns to the settings page */
+        get: {
+            parameters: {
+                query: {
+                    state: string;
+                    code?: string;
+                    error?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Redirect to /settings/mailboxes */
+                302: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mailboxes/{mailboxId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailboxId: components["parameters"]["MailboxId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disconnect; revokes access and erases the credential; collected documents stay (FR-029) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mailboxId: components["parameters"]["MailboxId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Disconnected */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Change the scope: senders, folders or labels, start date (FR-027) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mailboxId: components["parameters"]["MailboxId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MailboxScope"];
+                };
+            };
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Mailbox"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/mailboxes/{mailboxId}/collect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailboxId: components["parameters"]["MailboxId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Collect now */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    mailboxId: components["parameters"]["MailboxId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Collection queued */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/alerts/discrepancies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alert-based transactions a posted statement did not confirm (FR-029b, US5 scenario 9) */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Discrepancies */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DiscrepancyPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/alerts/discrepancies/{lineId}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve one: it was reversed or failed, it is on another account, or keep it */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    lineId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        resolution: "reversed_or_failed" | "other_account" | "keep";
+                        /**
+                         * Format: uuid
+                         * @description Required for other_account
+                         */
+                        account_id?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Resolved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The owner's assistant authorisations and their activity (FR-009c) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Grants */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssistantGrant"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/grants/{grantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grantId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke at once; saved readers keep working (US8 scenario 6) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    grantId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Revoked */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/grants/{grantId}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grantId: string;
+            };
+            cookie?: never;
+        };
+        /** Audited tool calls for a grant */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path: {
+                    grantId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Activity */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssistantActivity"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/review-statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Connector: statements in review that need a reader (scope statements:read_for_review) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Statements */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssistantStatement"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/review-statements/{importId}/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        /** Connector: the redacted layout text of one such statement (scope statements:read_for_review) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    importId: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Layout */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssistantLayout"];
+                    };
+                };
+                /** @description Not a statement in review awaiting a reader, or outside the grant */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/readers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Connector: household readers, their versions and samples (scope readers:read) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Readers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReaderSummary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/readers/{readerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                readerId: string;
+            };
+            cookie?: never;
+        };
+        /** Connector: one reader's current definition and its samples' summaries (scope readers:read) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    readerId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Reader */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReaderDetail"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/readers/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connector: dry-run a definition against sample statements; saves nothing (scope readers:validate) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReaderSubmission"];
+                };
+            };
+            responses: {
+                /** @description Per-sample results */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReaderValidation"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/readers/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connector: submit a new reader or a fix; saved only if every sample passes exactly (scope readers:submit) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReaderSubmission"];
+                };
+            };
+            responses: {
+                /** @description Saved as a new version */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReaderDetail"];
+                    };
+                };
+                /** @description Not saved: per-sample failures returned (reader_samples_failed) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReaderValidation"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/imports/{importId}/rerun": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connector: re-run a statement in review with the current reader (scope imports:rerun) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    importId: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Re-reading */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportSummary"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai-reading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Optional AI reading setting (off by default) and recent usage (FR-009g) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Setting */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AiReadingSetting"];
+                    };
+                };
+            };
+        };
+        /** Enable, change or disable; the key is write-only (owner only) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AiReadingUpdate"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AiReadingSetting"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Remove the key and turn AI reading off */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6150,6 +8109,486 @@ export interface components {
             failures?: number;
             reason?: string | null;
         } | null;
+        /** @enum {string} */
+        ImportState: "received" | "reading" | "needs_review" | "ready" | "posting" | "posted" | "duplicate" | "failed" | "undone";
+        /** @enum {string} */
+        ReviewReason: "password_needed" | "account_needed" | "account_ambiguous" | "format_unrecognised" | "reader_needs_fix" | "gate_failed" | "duplicates_to_decide" | "locked_period" | "scanned_uncertain" | "overlap_mismatch" | "opening_gap" | "opening_balance_needed" | "lines_outside_period" | "alert_account_unknown" | "ai_read_review";
+        /** @enum {string} */
+        DupStatus: "new" | "already_imported" | "proposed_match" | "matched_manual" | "matched_alert" | "ambiguous" | "outside_period";
+        ImportCreated: {
+            import: components["schemas"]["ImportSummary"];
+            deduplicated: boolean;
+        };
+        ImportSummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            document_id: string;
+            /** @enum {string} */
+            kind: "statement" | "alert";
+            /** @enum {string} */
+            source: "upload" | "email";
+            state: components["schemas"]["ImportState"];
+            stage: string;
+            progress: number;
+            /** Format: uuid */
+            account_id?: string | null;
+            institution_code?: string | null;
+            /** @description reader key and version, for example hdfc.bank_account.pdf@3 */
+            reader?: string | null;
+            /** Format: date */
+            period_start?: string | null;
+            /** Format: date */
+            period_end?: string | null;
+            line_count?: number | null;
+            review_reasons?: components["schemas"]["ReviewReason"][];
+            auto_posted?: boolean;
+            /** Format: date-time */
+            posted_at?: string | null;
+            /** Format: date-time */
+            created_at?: string;
+        };
+        ImportPage: components["schemas"]["PageInfo"] & {
+            results?: components["schemas"]["ImportSummary"][];
+        };
+        GateResult: {
+            /** @enum {string} */
+            status: "not_run" | "pass" | "fail";
+            /** @enum {string|null} */
+            check?: "chain" | "totals" | "card_totals" | null;
+            /** @description The first line where the balance breaks */
+            break_ordinal?: number | null;
+            expected?: components["schemas"]["Money"] | null;
+            found?: components["schemas"]["Money"] | null;
+            note?: string | null;
+        };
+        StatementFacts: {
+            /** @enum {string} */
+            statement_type?: "bank_account" | "credit_card";
+            /** Format: date */
+            period_start?: string | null;
+            /** Format: date */
+            period_end?: string | null;
+            /** @description Null means not read; it is shown as Unknown */
+            opening_balance?: components["schemas"]["Money"] | null;
+            closing_balance?: components["schemas"]["Money"] | null;
+            previous_balance?: components["schemas"]["Money"] | null;
+            total_amount_due?: components["schemas"]["Money"] | null;
+            /** @description The only account identifier ever returned */
+            account_last4?: string | null;
+            holder_name?: string | null;
+            opening_gap?: components["schemas"]["Money"] | null;
+            /** Format: date */
+            trimmed_start?: string | null;
+            /** Format: date */
+            trimmed_end?: string | null;
+            balances_declared_by_owner?: boolean;
+            ocr_used?: boolean;
+        };
+        ReviewItem: {
+            reason: components["schemas"]["ReviewReason"];
+            /** @description What the owner needs to see for this reason */
+            detail: {
+                [key: string]: unknown;
+            };
+            /** @description Plain-language action needed */
+            action: string;
+            /** Format: uuid */
+            import_id?: string;
+        };
+        ReviewPage: components["schemas"]["PageInfo"] & {
+            results?: components["schemas"]["ReviewItem"][];
+        };
+        ImportDetail: components["schemas"]["ImportSummary"] & {
+            statement?: components["schemas"]["StatementFacts"] | null;
+            gate: components["schemas"]["GateResult"];
+            review: components["schemas"]["ReviewItem"][];
+            /** @description Possible accounts when the match is missing or ambiguous (masked) */
+            candidate_accounts?: {
+                /** Format: uuid */
+                account_id?: string;
+                name?: string;
+                last4?: string | null;
+            }[];
+            summary?: {
+                new_lines?: number;
+                already_imported?: number;
+                matched?: number;
+                proposed?: number;
+            };
+            /**
+             * Format: uuid
+             * @description The F02 statement once posted
+             */
+            statement_id?: string | null;
+            error?: string | null;
+        };
+        /** @description Where a line sits in the original (FR-002, SC-008) */
+        Location: {
+            page?: number | null;
+            /** @description x0, y0, x1, y1 as fractions of the page */
+            bbox?: number[] | null;
+            sheet_row?: number | null;
+        };
+        /** @description Only fields present in the narration are set; none is guessed (FR-025) */
+        UpiDetails: {
+            payee?: string;
+            vpa?: string;
+            /** @description UPI reference number */
+            rrn?: string;
+            /** @enum {string} */
+            direction?: "debit" | "credit";
+            bank?: string;
+        };
+        ExtractedLine: {
+            /** Format: uuid */
+            id: string;
+            ordinal: number;
+            /** Format: date */
+            line_date?: string | null;
+            /** @description The original */
+            narration: string;
+            description?: string;
+            amount: components["schemas"]["Money"];
+            /** @enum {string} */
+            direction: "debit" | "credit";
+            running_balance?: components["schemas"]["Money"] | null;
+            reference?: string | null;
+            location?: components["schemas"]["Location"];
+            /** @enum {string} */
+            upi_status: "not_upi" | "parsed" | "unparsed";
+            upi?: components["schemas"]["UpiDetails"] | null;
+            dup_status: components["schemas"]["DupStatus"];
+            /**
+             * Format: uuid
+             * @description The posted or matched ledger entry
+             */
+            entry_id?: string | null;
+            corrected?: boolean;
+        };
+        LinePage: components["schemas"]["PageInfo"] & {
+            results?: components["schemas"]["ExtractedLine"][];
+        };
+        LineCorrection: {
+            reason: string;
+            /** Format: date */
+            line_date?: string;
+            amount?: components["schemas"]["Money"];
+            /** @enum {string} */
+            direction?: "debit" | "credit";
+            running_balance?: components["schemas"]["Money"];
+            description?: string;
+        };
+        StatementCorrection: {
+            reason: string;
+            /** Format: date */
+            period_start?: string;
+            /** Format: date */
+            period_end?: string;
+            opening_balance?: components["schemas"]["Money"];
+            closing_balance?: components["schemas"]["Money"];
+            previous_balance?: components["schemas"]["Money"];
+            total_amount_due?: components["schemas"]["Money"];
+        };
+        /** @description Pre-filled from the statement; the full number is taken from the original in memory and never accepted from the client here */
+        AccountFromStatement: {
+            name: string;
+            /** @enum {string} */
+            type?: "savings" | "current" | "salary" | "credit_card";
+        };
+        LineMatch: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            line_id: string;
+            /** Format: uuid */
+            entry_id: string;
+            /** @enum {string} */
+            kind: "manual" | "alert";
+            /** @enum {string} */
+            state: "proposed" | "confirmed" | "rejected" | "auto_confirmed";
+            reasons: string[];
+            entry_summary?: {
+                /** Format: date */
+                date?: string;
+                description?: string;
+                amount?: components["schemas"]["Money"];
+            };
+        };
+        MappingPreview: {
+            header_row?: string[];
+            rows?: string[][];
+            layout_signature?: string;
+            /** @description A saved mapping with the same layout signature for this account */
+            saved_mapping?: components["schemas"]["ColumnMapping"] | null;
+        };
+        ColumnMapping: {
+            name?: string;
+            /** @default 1 */
+            header_row: number;
+            columns: {
+                date?: string;
+                description?: string;
+                debit?: string;
+                credit?: string;
+                amount?: string;
+                balance?: string;
+                reference?: string;
+            };
+            /**
+             * @example DD/MM/YYYY
+             * @example DD-MMM-YYYY
+             */
+            date_format: string;
+            /** @enum {string} */
+            amount_style: "separate_debit_credit" | "signed_amount" | "amount_with_drcr";
+            declared_opening?: components["schemas"]["Money"];
+            declared_closing?: components["schemas"]["Money"];
+        };
+        ReaderSummary: {
+            /**
+             * Format: uuid
+             * @description Null for built-in readers
+             */
+            id?: string | null;
+            /** @enum {string} */
+            kind: "builtin" | "household" | "mapping";
+            key: string;
+            name: string;
+            institution_code?: string | null;
+            /** @enum {string} */
+            statement_type?: "bank_account" | "credit_card" | "alert";
+            /** @enum {string} */
+            status: "active" | "needs_fix" | "retired";
+            current_version?: number;
+        };
+        ReaderDetail: components["schemas"]["ReaderSummary"] & {
+            /** @description The current definition; see reader-spec.schema.json */
+            definition?: Record<string, never>;
+            versions?: {
+                version?: number;
+                submitted_by?: string;
+                samples_passed?: number;
+                /** Format: date-time */
+                created_at?: string;
+                note?: string;
+            }[];
+            samples?: {
+                /** Format: uuid */
+                import_id?: string;
+                /** @enum {string} */
+                role?: "original" | "failing" | "new_month";
+                /** Format: date */
+                period_start?: string | null;
+                /** Format: date */
+                period_end?: string | null;
+            }[];
+        };
+        ReaderSubmission: {
+            /**
+             * Format: uuid
+             * @description Null creates a new reader; set to submit a fix (a new version)
+             */
+            reader_id?: string | null;
+            name?: string;
+            /** @description Validated against reader-spec.schema.json */
+            definition: Record<string, never>;
+            /** @description The statements to test against; a fix is also held to every sample already on the reader */
+            sample_import_ids: string[];
+            note?: string;
+        };
+        ReaderValidation: {
+            saved: boolean;
+            schema_errors?: {
+                path?: string;
+                message?: string;
+            }[];
+            results: {
+                /** Format: uuid */
+                import_id: string;
+                passed: boolean;
+                /** @description Two reads gave identical output */
+                deterministic?: boolean;
+                gate?: components["schemas"]["GateResult"];
+                line_count?: number;
+                /** @description Plain-language reason */
+                first_failure?: string | null;
+            }[];
+        };
+        Mailbox: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            provider: "gmail" | "outlook" | "imap";
+            address: string;
+            /** @enum {string} */
+            status: "active" | "needs_reconnect" | "disconnected" | "error";
+            /** @enum {string} */
+            credential_kind?: "oauth_refresh" | "app_password";
+            scope?: components["schemas"]["MailboxScope"];
+            /** Format: date-time */
+            last_collected_at?: string | null;
+            last_error?: string | null;
+            /** @description Present while an OAuth connection is pending */
+            authorise_url?: string | null;
+            /** Format: uuid */
+            owner_person_id?: string;
+        };
+        MailboxScope: {
+            /** @description Exact sender addresses; nothing else is queried (R10) */
+            senders?: {
+                /** Format: email */
+                address: string;
+                institution_code?: string | null;
+                /** @enum {string} */
+                accepts: "statements" | "alerts" | "both";
+            }[];
+            folders?: string[];
+            /** Format: date */
+            start_date?: string;
+            /** @default false */
+            store_other_attachments: boolean;
+        };
+        MailboxCreate: {
+            /** @enum {string} */
+            provider: "gmail" | "outlook" | "imap";
+            /** Format: email */
+            address: string;
+            scope?: components["schemas"]["MailboxScope"];
+            /** @description Only for provider imap; TLS is required */
+            imap?: {
+                host: string;
+                port: number;
+                /** @description An app-specific password only; never the account password */
+                app_password: string;
+            };
+        };
+        DiscrepancyPage: components["schemas"]["PageInfo"] & {
+            results?: {
+                /** Format: uuid */
+                line_id?: string;
+                /** Format: uuid */
+                entry_id?: string;
+                /** Format: uuid */
+                account_id?: string;
+                /** Format: date */
+                line_date?: string;
+                amount?: components["schemas"]["Money"];
+                description?: string;
+                /** Format: uuid */
+                statement_import_id?: string;
+            }[];
+        };
+        AccountImportSetting: {
+            auto_post: boolean;
+            default_issuer_hint?: string | null;
+        };
+        MonthOverview: {
+            month: string;
+            totals?: {
+                posted?: number;
+                verified?: number;
+                in_review?: number;
+                missing?: number;
+                processing?: number;
+            };
+            accounts: {
+                /** Format: uuid */
+                account_id: string;
+                name: string;
+                /**
+                 * @description `verified` is read and balanced but not yet posted; `not_expected` is an account that has no statements
+                 * @enum {string}
+                 */
+                status: "posted" | "verified" | "in_review" | "processing" | "missing" | "not_expected";
+                last4?: string | null;
+                /** Format: uuid */
+                import_id?: string | null;
+                review_reasons?: components["schemas"]["ReviewReason"][];
+                /** @description The F02 coverage map for a missing month */
+                coverage_link?: string | null;
+            }[];
+        };
+        AssistantGrant: {
+            /** Format: uuid */
+            id: string;
+            client_name: string;
+            scopes: string[];
+            /** @enum {string} */
+            redaction?: "standard" | "strict";
+            /** Format: date-time */
+            granted_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            revoked_at?: string | null;
+            /** Format: date-time */
+            last_used_at?: string | null;
+        };
+        AssistantActivity: {
+            /** Format: date-time */
+            at?: string;
+            tool?: string;
+            /** Format: uuid */
+            import_id?: string | null;
+            outcome?: string;
+        };
+        AssistantStatement: {
+            /** Format: uuid */
+            import_id?: string;
+            institution_hint?: string | null;
+            statement_type?: string | null;
+            review_reason?: components["schemas"]["ReviewReason"];
+            page_count?: number | null;
+        };
+        /** @description Redacted words and lines with page positions; amounts, dates and narrations are kept */
+        AssistantLayout: {
+            /** Format: uuid */
+            import_id?: string;
+            redaction?: string;
+            pages?: {
+                page?: number;
+                lines?: {
+                    text?: string;
+                    words?: {
+                        text?: string;
+                        x0?: number;
+                        x1?: number;
+                    }[];
+                    y?: number;
+                }[];
+            }[];
+            sheets?: {
+                name?: string;
+                rows?: string[][];
+            }[];
+        };
+        AiReadingSetting: {
+            enabled: boolean;
+            /** @enum {string|null} */
+            provider?: "anthropic" | "openai_compatible" | null;
+            base_url?: string | null;
+            model?: string | null;
+            /** @description The key itself is never returned */
+            key_is_set?: boolean;
+            usage?: {
+                /** Format: date-time */
+                at?: string;
+                /** Format: uuid */
+                import_id?: string;
+                model?: string;
+                input_tokens?: number;
+                output_tokens?: number;
+            }[];
+        };
+        AiReadingUpdate: {
+            enabled: boolean;
+            /** @enum {string} */
+            provider?: "anthropic" | "openai_compatible";
+            base_url?: string;
+            model?: string;
+            api_key?: string;
+        };
     };
     responses: {
         /** @description Problem details */
@@ -6179,6 +8618,8 @@ export interface components {
         Basis: "responsibility" | "legal";
         DocumentId: string;
         LinkId: string;
+        ImportId: string;
+        MailboxId: string;
     };
     requestBodies: never;
     headers: never;

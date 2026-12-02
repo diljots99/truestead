@@ -198,6 +198,38 @@ paths:
         '202': { description: Re-reading, content: { application/json: { schema: { $ref: '#/components/schemas/ImportDetail' } } } }
         '409': { description: 'import_posted: posted statements are not re-read', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
 
+  /imports/{importId}/unlock:
+    parameters: [ { $ref: '#/components/parameters/ImportId' } ]
+    post:
+      tags: [Review]
+      summary: Give the password for a protected statement; the import then reads again (FR-004)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              additionalProperties: false
+              properties:
+                password: { type: string, writeOnly: true }
+                remember: { type: object, additionalProperties: true, description: 'Scope for the vault to remember it: issuer name and document type' }
+      responses:
+        '200': { description: Opened and read, content: { application/json: { schema: { $ref: '#/components/schemas/ImportDetail' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /imports/{importId}/confirm/{reason}:
+    parameters:
+      - $ref: '#/components/parameters/ImportId'
+      - { in: path, name: reason, required: true, schema: { type: string, enum: [opening_gap, lines_outside_period, scanned_uncertain, ai_read_review] } }
+    post:
+      tags: [Review]
+      summary: Confirm a review reason that only needs a look (owner only)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '200': { description: Confirmed; the import was evaluated again, content: { application/json: { schema: { $ref: '#/components/schemas/ImportDetail' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
   /imports/{importId}/matches:
     parameters: [ { $ref: '#/components/parameters/ImportId' } ]
     get:
@@ -403,6 +435,37 @@ paths:
       summary: The owner's assistant authorisations and their activity (FR-009c)
       responses:
         '200': { description: Grants, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AssistantGrant' } } } } }
+    post:
+      tags: [Assistant]
+      summary: Give an assistant scoped, redacted, expiring access (owner only). The token is shown once.
+      description: |
+        The bearer-token form of the connector authorisation (assistant-connector.md, "Fallback"). The
+        token is returned in this response only; it is stored as a hash and carries the household id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [client_name, scopes]
+              additionalProperties: false
+              properties:
+                client_name: { type: string, maxLength: 80 }
+                scopes: { type: array, minItems: 1, items: { type: string, enum: [readers:read, statements:read_for_review, readers:validate, readers:submit, imports:rerun] } }
+                redaction: { type: string, enum: [standard, strict], default: standard }
+                days: { type: integer, minimum: 1, maximum: 90, default: 30 }
+      responses:
+        '201':
+          description: The grant and its token (shown once)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/AssistantGrant'
+                  - type: object
+                    properties:
+                      token: { type: string, description: Shown once; never returned again }
+        '403': { $ref: '#/components/responses/Problem' }
   /assistant/grants/{grantId}:
     parameters: [ { in: path, name: grantId, required: true, schema: { type: string, format: uuid } } ]
     delete:
@@ -929,7 +992,7 @@ components:
       required: [month, accounts]
       properties:
         month: { type: string }
-        totals: { type: object, properties: { posted: { type: integer }, in_review: { type: integer }, missing: { type: integer }, processing: { type: integer } } }
+        totals: { type: object, properties: { posted: { type: integer }, verified: { type: integer }, in_review: { type: integer }, missing: { type: integer }, processing: { type: integer } } }
         accounts:
           type: array
           items:
@@ -938,7 +1001,8 @@ components:
             properties:
               account_id: { type: string, format: uuid }
               name: { type: string }
-              status: { type: string, enum: [posted, verified, in_review, processing, missing] }
+              status: { type: string, enum: [posted, verified, in_review, processing, missing, not_expected], description: '`verified` is read and balanced but not yet posted; `not_expected` is an account that has no statements' }
+              last4: { type: [string, 'null'] }
               import_id: { type: [string, 'null'], format: uuid }
               review_reasons: { type: array, items: { $ref: '#/components/schemas/ReviewReason' } }
               coverage_link: { type: [string, 'null'], description: The F02 coverage map for a missing month }

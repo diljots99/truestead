@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "dataset_version": "readers_v1",
+  "definition": {
+    "schema_version": 1,
+    "key": "hdfc.alert.email",
+    "name": "HDFC Bank alert",
+    "institution_code": "HDFC",
+    "statement_type": "alert",
+    "input": "email",
+    "detect": {
+      "min_score": 60,
+      "markers": [
+        {
+          "pattern": "has been (debited|credited) from account",
+          "weight": 60
+        }
+      ],
+      "sender_hints": [
+        "alerts@hdfcbank.test"
+      ]
+    },
+    "conventions": {
+      "date_formats": [
+        "DD-MM-YYYY"
+      ],
+      "amount": {
+        "thousands": ",",
+        "decimal": ".",
+        "negative": "minus"
+      }
+    },
+    "alert": {
+      "amount": {
+        "pattern": "Rs\\.(?P<value>[\\d,]+\\.\\d{2}) has been",
+        "type": "amount"
+      },
+      "direction": {
+        "pattern": "has been (?P<value>debited|credited)",
+        "type": "text"
+      },
+      "direction_map": {
+        "debited": "debit",
+        "credited": "credit"
+      },
+      "account_last4": {
+        "pattern": "account XX(?P<value>\\d{4})",
+        "type": "last4"
+      },
+      "date": {
+        "pattern": " on (?P<value>\\d{2}-\\d{2}-\\d{4}) ",
+        "type": "date"
+      },
+      "reference": {
+        "pattern": "UPI Ref No (?P<value>\\d{12})",
+        "type": "text"
+      },
+      "merchant": {
+        "pattern": "to VPA (?P<value>\\S+) \\(",
+        "type": "text"
+      }
+    }
+  }
+}

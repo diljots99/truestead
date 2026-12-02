@@ -18,12 +18,26 @@ type State =
 
 const WIDTHS = [600, 1000, 1500];
 
+export interface PageOverlay {
+  page: number;
+  /** x0, y0, x1, y1 as fractions of the page, origin top left (F03 review screen). */
+  bbox: [number, number, number, number];
+}
+
 /**
  * Reads a stored document page by page. Pages are images rendered on the server and fetched as
  * blobs with a short-lived token in a header (never in the URL); nothing is cached by the browser.
  * The original is always one click away through Download.
  */
-export function DocumentViewer({ documentId, title }: { documentId: string; title: string }) {
+export function DocumentViewer({
+  documentId,
+  title,
+  overlay = null,
+}: {
+  documentId: string;
+  title: string;
+  overlay?: PageOverlay | null;
+}) {
   const [state, setState] = useState<State>({ kind: "idle" });
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState(1);
@@ -31,6 +45,14 @@ export function DocumentViewer({ documentId, title }: { documentId: string; titl
   const [loadingPage, setLoadingPage] = useState(false);
   const [pageError, setPageError] = useState(false);
   const cache = useRef(new Map<string, string>());
+
+  useEffect(() => {
+    // Jump to the page of the highlighted line once the document is open.
+    if (state.kind === "ready" && overlay && overlay.page !== page) {
+      void show(overlay.page, state.token, state.pages, zoom);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [overlay?.page, state.kind]);
 
   useEffect(() => {
     const urls = cache.current;
@@ -187,13 +209,35 @@ export function DocumentViewer({ documentId, title }: { documentId: string; titl
         ) : loadingPage || !image ? (
           <div className="h-96 animate-pulse bg-bg-hover" />
         ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt={`Page ${page} of ${state.pages} of ${title}`} className="mx-auto h-auto max-w-full" />
+          <PageImage src={image} alt={`Page ${page} of ${state.pages} of ${title}`} overlay={overlay && overlay.page === page ? overlay : null} />
         )}
       </div>
       <p className="flex items-center gap-1 text-xs text-fg-muted">
         <ShieldAlert aria-hidden="true" className="size-3" /> Shown as a picture; the original is never changed.
       </p>
     </section>
+  );
+}
+
+/** The page picture; with a highlighted line it is wrapped so the box sits on the picture itself. */
+function PageImage({ src, alt, overlay }: { src: string; alt: string; overlay: PageOverlay | null }) {
+  /* eslint-disable-next-line @next/next/no-img-element */
+  const picture = <img src={src} alt={alt} className="mx-auto h-auto max-w-full" />;
+  if (!overlay) return picture;
+  return (
+    <div className="relative mx-auto w-fit max-w-full">
+      {picture}
+      <span
+        data-testid="line-overlay"
+        aria-hidden="true"
+        className="pointer-events-none absolute rounded-control border-2 border-action-primary bg-selected"
+        style={{
+          left: `${overlay.bbox[0] * 100}%`,
+          top: `${overlay.bbox[1] * 100}%`,
+          width: `${(overlay.bbox[2] - overlay.bbox[0]) * 100}%`,
+          height: `${(overlay.bbox[3] - overlay.bbox[1]) * 100}%`,
+        }}
+      />
+    </div>
   );
 }
