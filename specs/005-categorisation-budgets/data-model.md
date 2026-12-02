@@ -354,10 +354,13 @@ Links an alert to the entries behind it: (`tenant_id`, `alert_id`, `entry_id`), 
 
 ---
 
+Note on spec terms: the spec's **Categorisation record** is the F01 `CategoryTag` (category, rule id, confidence, version) together with `CategorisationAttempt` (candidates and outcome); no separate table is kept.
+
 ## Changes F05 needs in other modules (see plan)
 
 | Module | Addition | Why |
 |---|---|---|
+| ledger | `tag_line` and `assign` accept `rule_id`, `confidence` and the system actor for single-line rule tags | the engine's automatic tags (R4) |
 | ledger | publishes `CategoryTagged` | learning (R7), budget alerts (R16) |
 | ledger | `category_actuals(...)` and `entry_cash_flow(...)` application functions | budgets and UPI views (R13, R20) |
 | ledger | `link_past_occurrences(recurring_item, entry_ids)` | accepting a recurring proposal (R18) |

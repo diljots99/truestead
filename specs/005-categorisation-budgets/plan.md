@@ -100,6 +100,8 @@ below, each with the default this plan assumes.
 | FR-033, FR-034 UPI views | R20; `/upi/*` |
 | FR-035 access | R22; isolation tests |
 
+SC-009 scope: F05 owns the labelled uncategorised row in the F01 category totals and the budgets overview; later features that show spending totals reuse it.
+
 ## Constitution Check
 
 *GATE: Must pass before Phase 0 research. Re-checked after Phase 1 design (below).*
@@ -182,7 +184,8 @@ backend/pfm/
 │   │   ├── learning.py                  # CategoryTagged handler, proposals, apply to past
 │   │   ├── ai.py                        # grouping, suggester port, caps
 │   │   ├── facts.py                     # LineFactsProvider port
-│   │   └── access.py                    # owner and member rules
+│   │   ├── access.py                    # owner and member rules
+│   │   └── explain.py, settings.py      # per-line explanation read model; categorisation settings
 │   ├── infrastructure/
 │   │   ├── models.py, migrations/       # tables, RLS, append-only triggers
 │   │   ├── reference/starter_rules_v1.json
@@ -225,7 +228,7 @@ dependencies point one way (insights → categorisation → ledger and accounts;
 
 ## UI notes (Principle XII)
 
-Routes: `/triage`, `/rules`, `/rules/proposals`, `/budgets`, `/budgets/[id]`, `/insights` (tabs: Recurring,
+Routes: `/triage`, `/rules`, `/rules/proposals`, `/budgets`, `/budgets/[id]`, `/alerts`, `/insights` (tabs: Recurring,
 Unusual spending), `/upi`, `/settings/categorisation`. Read `DESIGN_RULES.md` and follow tokens only.
 
 New components (written reasons in research R24), each with all eight states:
@@ -241,7 +244,7 @@ carry "You chose". Uncategorised is its own labelled row in every total. Budgets
 
 ## Changes to other modules and docs (for `/speckit-tasks`)
 
-1. **F01 ledger**: publish `CategoryTagged` inside every tag insert; add `category_actuals` (per category and
+1. **F01 ledger**: let `tag_line` and `assign` carry a rule id and confidence and accept the system actor for single-line rule tags; publish `CategoryTagged` inside every tag insert; add `category_actuals` (expense and income categories, per category and
    funding account, current tags, refunds netted, reversals netted, uncategorised returned apart),
    `entry_cash_flow`, filters on `uncategorised_lines`, `link_past_occurrences` for recurring items and the
    category-deactivation in-use port; index (current tag, line date, account) for the aggregate.
@@ -276,6 +279,7 @@ Each is a spec gap or a dependency not yet decided. The plan states the default 
 | Q10 | What does "towards a goal" do before F08 exists, and what does F08 expose to raise an earmark? | A link shown only when F08 exists; otherwise a "remind me to invest" note (R15) | FR-025b |
 | Q11 | When is a recurring pattern "materially changed" for a dismissed proposal? | A different frequency, or a typical amount more than 25% from the dismissed one (R18) | FR-029 |
 | Q12 | Which starter rules ship, and who reviews the list? The spec names "common Indian merchants and billers" only. | About 150 rules across the families in R5, reviewed by the owner at task time | FR-003, SC-001 |
+| Q14 | The spec says a refund is categorised like the purchase it reverses, but not how a credit is recognised as a refund rather than income. | A credit from a payee with an earlier posted debit of at least that amount within 90 days gets that purchase's category as a medium-confidence suggestion only; never applied automatically | Spec edge case "Refunds" |
 | Q13 | SC-001 (85% automatic after three months) and SC-002 need real use to measure. What proves them before then? | A synthetic month with a seeded owner rule set measures the engine; the real figures are tracked after launch from the audit | SC-001, SC-002 |
 
 ## Post-Design Constitution Re-check

@@ -242,6 +242,12 @@ use 005. They are the same feature.
 - **Alternatives considered**: automatic reversal and re-posting on a match (changes the ledger without the
   owner, against Principle II and VI); not supporting split rules (contradicts FR-002).
 
+## R9a. Refund suggestions
+
+- **Decision**: A credit from a payee with an earlier posted debit of at least the credit's amount within 90 days gets the debit's category as a **medium-confidence suggestion**; it is never applied automatically (Q14). The spec says refunds take the purchase's category but not how a credit is recognised as a refund, so the plan suggests and does not decide.
+- **Rationale**: Principles IV and VI: a wrong automatic refund category would distort budgets.
+- **Alternatives considered**: automatic application on a payee and amount match (rejected: a salary-like credit could be mislabelled); no support (leaves the spec edge case unmet).
+
 ## R10. Optional AI suggestions with the owner's own key (FR-007a)
 
 - **Decision**: Off by default. The owner stores one provider key in settings; the key is encrypted with the
@@ -326,6 +332,7 @@ use 005. They are the same feature.
     category's actual always includes its descendants' actuals.
   - **Unbudgeted spending** (FR-022): the expense actuals of categories whose own and ancestor budgets are
     all absent, shown with a total, plus the uncategorised total as a separate labelled row.
+  - **Income targets** (FR-018): a budget of kind `income_target` uses the same query over income categories.
   - **Annual budgets** (FR-020): the actual is year-to-date from the period start to today (or period end
     when past); the monthly pattern is shown as a mini series.
   - The member view of a household budget is limited to the totals the owner shared; drill-down opens only
@@ -499,7 +506,7 @@ use 005. They are the same feature.
 
 ## R24. Frontend
 
-- **Decision**: New routes `/triage`, `/rules`, `/rules/proposals`, `/budgets`, `/budgets/[id]`, `/insights`
+- **Decision**: New routes `/triage`, `/rules`, `/rules/proposals`, `/budgets`, `/budgets/[id]`, `/alerts`, `/insights`
   (recurring and unusual-spending tabs), `/upi`, and `/settings/categorisation`. UI is composed from the
   design-system inventory (Table, Card, Badge, Combobox, Dialog, Drawer, Tabs, Alert, Toast, Switch,
   Empty State, Money, FactStatusBadge). Two **new components**, each with a written reason and every state
