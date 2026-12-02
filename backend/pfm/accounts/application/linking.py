@@ -14,18 +14,21 @@ from dataclasses import dataclass
 from django.db import transaction
 
 from pfm.accounts.application import candidates
+from pfm.accounts.application import events as account_events
 from pfm.accounts.application.candidates import Loaded
 from pfm.accounts.application.errors import OwnerOnly
+from pfm.accounts.infrastructure import repositories
 from pfm.accounts.infrastructure.models import (
     TransferMatch,
     TransferMatchEvent,
     TransferProposal,
 )
 from pfm.audit.application.services import AuditActor, record_audit
+from pfm.common import events
 from pfm.common.clock import get_clock
 from pfm.common.money import Money
 from pfm.common.problems import Conflict, NotVisible, Problem
-from pfm.identity.application.membership import Actor
+from pfm.identity.application.membership import Actor, current_tenant
 from pfm.ledger.application import accounts_port
 from pfm.ledger.application.posting import PostingContext
 
@@ -145,6 +148,13 @@ def link(
         created_by=audit.actor_id,
     )
     _event(match, "linked", audit)
+    events.publish(
+        account_events.TransferLinked(
+            current_tenant().id,
+            (outflow.account.id, inflow.account.id),
+            (outflow.candidate.entry_id, inflow.candidate.entry_id),
+        )
+    )
     if proposal is not None:
         proposal.state = TransferProposal.State.CONFIRMED
         proposal.decided_at = get_clock().now()
@@ -317,6 +327,17 @@ def unlink(actor: Actor, audit: AuditActor, match: TransferMatch, reason: str) -
         )
     match.state = TransferMatch.State.UNLINKED
     match.save()
+    entry_ids = (match.outflow_entry_id, match.inflow_entry_id)
+    touched = accounts_port.ledger_accounts_of_entries(
+        entry_ids, [a.ledger_account_id for a in repositories.accounts()]
+    )
+    events.publish(
+        account_events.TransferUnlinked(
+            current_tenant().id,
+            tuple(a.id for a in repositories.accounts_by_ledger_ids(touched.values()).values()),
+            entry_ids,
+        )
+    )
     _event(
         match,
         "unlinked",

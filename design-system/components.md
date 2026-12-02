@@ -639,6 +639,30 @@ with the reason.
 - **Accessibility:** the grid is a list with an accessible name; each cell reads as "Apr 2026,
   Missing"; linked cells are reached with Tab and opened with Enter.
 
+### UtilisationBar (F19)
+- **Purpose:** show how much of a credit card's limit is in use. New component (F19 research R15):
+  no inventory component shows a share of a limit against a household threshold. It is built from
+  tokens only; `BillStatusBadge`, `EmiPlanCard`, `CardCostTable` and `PointsChain` are compositions of
+  inventory components (Badge, Card, Table, Alert) and are not new components.
+- **Anatomy:** a bar (`role="progressbar"`, named "<card> utilisation") with the share in words under
+  it ("45.00% in use"). Over the household threshold (default 30%, a household setting) a warning icon
+  and the words "Over your 30% mark" are added: colour is never the only signal.
+- **Rules:** an unknown limit is shown as the word Unknown with the reason, never as 0% and never as
+  an empty bar; the bar stops at the end of its track when use is over the limit.
+
+| Interaction state | Treatment |
+|---|---|
+| Default | Bar in `series-1` with the share in words |
+| Over threshold | Bar in `warning-icon`, warning icon and "Over your N% mark" |
+| Unknown limit | Help icon and "Unknown: the limit of <card> isn't recorded, so it is left out of your overall figure." |
+| Loading | A bar-height placeholder with `role="status"` and the name "Loading <card> utilisation" |
+| Error | A sentence in `danger-fg`: "Couldn't load how much of <card> is in use. Try again in a moment." |
+| Hover, Focus-visible, Active, Disabled | n/a: it is information, not a control |
+| Empty | n/a: a card always has a state; no limit is the Unknown state |
+
+- **Accessibility:** `aria-valuenow` holds the capped percentage and `aria-valuetext` says "45.00
+  percent of the limit in use"; the over-threshold words are plain text, not tooltip-only.
+
 ### MaskedNumber
 - **Purpose:** show an account number as `••1234` and reveal the full number only after the person
   confirms it is them. New component (F02 research R16): no inventory component holds a secret or
