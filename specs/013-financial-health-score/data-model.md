@@ -180,7 +180,7 @@ a pure function of two stored snapshots and the settings versions.
 - Snapshot → many ComponentResult (8) → many ComponentInput.
 - Snapshot → one SettingsVersion. Different snapshots of one date and scope may use different
   versions (viewing history with current weights recomputes from stored inputs and is not stored).
-- `essential category` marking is **not** in this module (plan Q2): read through
+- `essential category` marking is **not** in this module (plan Q2, decided: owned by `005`): read through
   `EssentialSpendPort` from categorisation.
 
 ## Derived definitions (domain, one place)

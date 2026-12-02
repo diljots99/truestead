@@ -38,9 +38,15 @@ Only F02 (`002`) exists as code. F013 must be ordered after the net worth dashbo
 other provider (`005`, `006`, `007`, `009`, `014`, `018`, `020`) is reached through a port that is
 bound to a stub returning `Unknown(reason="provider_not_available")` until the provider ships (plan,
 "Dependencies"). Tasks below build against ports and fakes, so none of them waits on a provider except
-T075 and T076 (real-dashboard validation). Open questions Q2–Q15 in plan.md use their stated working
-defaults; Q2 (who builds the owner's essential-category marking, FR-003) is still open and must be
-settled in `005`'s plan: this feature only reads the marking.
+T075 and T076 (real-dashboard validation). Plan decisions Q1–Q13 and Q15 are resolved (owner decision 2 Dec 2026); Q14 (re-recording a changed
+past month) is still open, and the plan default (not offered) applies.
+
+**Cross-feature dependency (decided, Q2)**: the owner's marking of essential categories (FR-003) is
+built in categorisation (`005`), which must expose the marking and the 6-month essential-spend
+average through its public application interface. `005`'s spec and plan need an amendment saying so;
+that amendment belongs to `005`, not to this task list. Goals (`014`) reads the same definition. Until
+`005` ships, the `EssentialSpendPort` stub reports "no categories marked" and liquidity uses all
+expenses (T026, T075).
 
 ---
 
@@ -214,7 +220,7 @@ exactly to its change; a back-dated fact flags `facts_changed`.
 - [ ] T072 [P] Add a log-scrubbing test (no input amounts in logs or problem details) and a test that the module makes no outbound network calls (FR-018) in `backend/tests/integration/health/test_logging_and_egress.py`
 - [ ] T073 [P] Add performance tests for the plan's targets (current score under 1 s, 12-month history under 500 ms, settings save and recompute under 1 s) on the representative fixture, with the timeout estimated from a small first run, in `backend/tests/performance/health/test_health_performance.py`
 - [ ] T074 Run the SC-005 usability check (at least 5 participants name the weakest component and why within 30 seconds; 90% succeed) and record results in `specs/013-financial-health-score/validation-results.md`
-- [ ] T075 Run the full quickstart with the real net worth dashboard bound (after `010` ships), and bind each real provider adapter as its feature lands, in `backend/pfm/health/infrastructure/adapters/`
+- [ ] T075 Run the full quickstart with the real net worth dashboard bound (after `010` ships), and bind each real provider adapter as its feature lands (`EssentialSpendPort` to `005` first), in `backend/pfm/health/infrastructure/adapters/`
 - [ ] T076 [P] Expose the `health.application` summary for the dashboard tile (the tile itself is rendered by `010`) and confirm `010` consumes it, in `backend/pfm/health/application/summary.py`
 
 ---
