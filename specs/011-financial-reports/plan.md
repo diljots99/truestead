@@ -91,8 +91,9 @@ report, never zero). `/speckit-tasks` should order tasks accordingly.
 
 **Requirements this feature places on other features** (to be carried into their plans): F06 stores `published_at` with every price (FR-013, Q6); F14's tax summary pack becomes a grantable pack kind when it exists (FR-016a, Q3); F07 calls `reporting.application.positions` (FR-019, Q2); F02 exposes `classify()` and `responsibility_shares_as_of()`; F01 exposes `category_totals_as_of`, `flows_by_leg`, `equity_postings` and `lines_for_drill_down`.
 
-Open questions that change design are in "Open questions" below. None is left as NEEDS CLARIFICATION in
-the technical context; each decision in research.md names the question it assumes an answer to.
+The former open questions (Q1–Q10) were resolved by the owner on 2 Dec 2026 (accept the plan defaults); see
+"Decisions on the former open questions" below. None is left as NEEDS CLARIFICATION; each decision in
+research.md names the question it implements.
 
 ## Constitution Check
 
@@ -193,22 +194,30 @@ constitution's module list names it. Account classification stays with the modul
 (R2); reporting depends on them, never the reverse, except that F07 depends on `reporting.application.
 positions`.
 
-## Open questions (for the owner; recorded rather than guessed)
+## Decisions on the former open questions
 
-| # | Question | What this plan assumes meanwhile | Impact if different |
-|---|---|---|---|
-| Q1 | F01 makes period locking optional and off by default, but FR-012 and SC-002 depend on "final = all dates in locked periods". Should reports be "final" only when locking is on and the months are locked (assumed), or should there be another rule, for example "all accounts reconciled for the months" (F02)? | Final only when locked; with locking off every report is provisional and the difference view is the safeguard | Data-state rule in R7; SC-002 can only be tested with locking on |
-| Q2 | Who owns the net worth and net savings calculation that F07 and F11 must share (FR-019)? | `reporting.application.positions` owns it and F07 calls it (R12) | Moves the function to a shared module; F07's plan must agree |
-| Q3 | Guests: may only the owner invite and grant? Is the F14 tax summary pack (not yet specified in detail) listed to guests now, or added when F14 exists? How are guests invited (email link plus MFA enrolment)? | Owner only; the grant lists any stored pack, tax packs added when F14 ships; invitation by emailed single-use link | `identity` extension size; wording of guest screens |
-| Q4 | In the responsibility view, how are income and expense lines split between members? By the share of the account that carries the entry (assumed), or by an explicit per-entry share? | Account share version in force on the entry date | A per-entry share would need a ledger change and a new F01 field |
-| Q5 | Foreign-currency items: convert balance sheet items at the report-date rate and income and expenses at the transaction-date rate (assumed), and show revaluation in "other movements"? Which F02 rate source is authoritative for a date with no published rate? | F01/F02 INR amounts per line and ECB rates; most recent earlier rate; the report notes the rate dates | Presentation and the "other movements" content |
-| Q6 | Market value for items without a price feed (gold at a local rate, unlisted shares, deposits): value at last known price, accrued value or cost, and how stale before "unknown"? F06 must also store the publication time separately from the price date (FR-013). | Last known price with its date shown; stale (older than 7 days for listed instruments, 35 for NAV, owner-set for manual) goes to the notes and marks the report incomplete; F06 must record `published_at` | F06 data model; "incomplete" frequency |
-| Q7 | EPF, NPS and employer contributions: the F07 clarification counts them as income and savings and shows EPS separately. Should the income statement show the employer contribution as income (assumed, with an offsetting asset increase) and EPS as a separate non-balance line? | Same as F07 | Income statement lines; net savings figure must equal F07's |
-| Q8 | If a category is renamed, merged or moved, should a locked-period report show the category as it was (assumed, from the cut-off tree) or as it is now? | As of the cut-off, using the F01 category versions | May need category tree versioning in F01 |
-| Q9 | If the owner deletes a vault document that is an export, what happens to guest grants and share links pointing at it (assumed: link and grant entries show "file removed", access refused, audited)? Is there an export retention period? | As assumed; no automatic expiry of exports | Retention policy and the data-control feature |
-| Q10 | Cash flow: the spec lists three sections; the design also needs a visible fourth line for opening balances and equity adjustments, and card purchases appear in both day-to-day and borrowing lines (netting to zero cash). Acceptable? | Yes, with notes explaining each | Statement layout and test expectations |
+**Owner decision 2 Dec 2026: accept the plan default for every question, Q1–Q10.** Each row below is Resolved; the decision column is what is built.
 
-Task T006 in tasks.md records the owner's answers to Q1–Q6 before Phase 2 starts; the assumptions column is what is built until then.
+| # | Question | Decision | Impact | Status |
+|---|---|---|---|---|
+| Q1 | F01 makes period locking optional and off by default, but FR-012 and SC-002 depend on "final = all dates in locked periods". Should reports be "final" only when locking is on and the months are locked, or should there be another rule, for example "all accounts reconciled for the months" (F02)? | Final only when locked; with locking off every report is provisional and the difference view is the safeguard | Data-state rule in R7; SC-002 can only be tested with locking on | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q2 | Who owns the net worth and net savings calculation that F07 and F11 must share (FR-019)? | `reporting.application.positions` owns it and F07 calls it (R12) | Moves the function to a shared module; F07's plan must agree | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q3 | Guests: may only the owner invite and grant? Is the F14 tax summary pack (not yet specified in detail) listed to guests now, or added when F14 exists? How are guests invited (email link plus MFA enrolment)? | Owner only; the grant lists any stored pack, tax packs added when F14 ships; invitation by emailed single-use link | `identity` extension size; wording of guest screens | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q4 | In the responsibility view, how are income and expense lines split between members? By the share of the account that carries the entry, or by an explicit per-entry share? | Account share version in force on the entry date | A per-entry share would need a ledger change and a new F01 field | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q5 | Foreign-currency items: convert balance sheet items at the report-date rate and income and expenses at the transaction-date rate, and show revaluation in "other movements"? Which F02 rate source is authoritative for a date with no published rate? | F01/F02 INR amounts per line and ECB rates; most recent earlier rate; the report notes the rate dates | Presentation and the "other movements" content | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q6 | Market value for items without a price feed (gold at a local rate, unlisted shares, deposits): value at last known price, accrued value or cost, and how stale before "unknown"? F06 must also store the publication time separately from the price date (FR-013). | Last known price with its date shown; stale (older than 7 days for listed instruments, 35 for NAV, owner-set for manual) goes to the notes and marks the report incomplete; F06 must record `published_at` | F06 data model; "incomplete" frequency | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q7 | EPF, NPS and employer contributions: the F07 clarification counts them as income and savings and shows EPS separately. Should the income statement show the employer contribution as income (decided, with an offsetting asset increase) and EPS as a separate non-balance line? | Same as F07 | Income statement lines; net savings figure must equal F07's | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q8 | If a category is renamed, merged or moved, should a locked-period report show the category as it was (decided, from the cut-off tree) or as it is now? | As of the cut-off, using the F01 category versions | May need category tree versioning in F01 | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q9 | If the owner deletes a vault document that is an export, what happens to guest grants and share links pointing at it (decision: link and grant entries show "file removed", access refused, audited)? Is there an export retention period? | As decided; no automatic expiry of exports | Retention policy and the data-control feature | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q10 | Cash flow: the spec lists three sections; the design also needs a visible fourth line for opening balances and equity adjustments, and card purchases appear in both day-to-day and borrowing lines (netting to zero cash). Accepted. | Yes, with notes explaining each | Statement layout and test expectations | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+
+Amendments to other features that these decisions imply (carried as tasks in tasks.md, applied when those features are planned or implemented):
+
+- F01: version category tree changes (rename, merge, move) append-only and expose `category_tree_as_of(cutoff)` (Q8).
+- F06: record `published_at` with every price, separate from the price date (Q6).
+- F07: use `reporting.application.positions` for net worth and net savings (Q2) and count EPF/NPS contributions as in Q7.
+- F14: its tax summary pack becomes a grantable pack kind when it exists (Q3).
+- F02: foreign-currency rates keep the date used so reports can note them (Q5).
 
 Also noted, not blocking: the spec says "Depends on F19 Credit cards" etc. using catalogue numbers; this plan
 uses directory numbers. Scheduled monthly packs are out of scope per the spec's assumptions.

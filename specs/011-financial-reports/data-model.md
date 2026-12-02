@@ -40,7 +40,7 @@ needs a frozen result). Unsaved on-screen reports are computed on demand and not
 | params | jsonb | the `ReportParams` above; immutable |
 | generated_at | timestamptz | |
 | generated_by | UUID → user | |
-| data_state | enum `final`, `provisional` | final only if locking is on and every month touched is locked (research R7, open question Q1) |
+| data_state | enum `final`, `provisional` | final only if locking is on and every month touched is locked (research R7, decision Q1) |
 | to_date | bool | period includes days not yet ended |
 | incomplete | bool | notes list unknown values or stale prices |
 | valuation_dates | jsonb | per instrument class, the dates and price publication times used |
@@ -148,7 +148,7 @@ null, `ip_hash`, `user_agent`, `outcome`. Visible to the owner.
 | revoked_at / revoked_by | | |
 
 State is derived: `active` (not revoked, not expired, downloads left), `expired`, `exhausted`, `revoked`,
-`removed` (vault file deleted, open question Q9).
+`removed` (vault file deleted, decision Q9).
 
 **Audit**: create, revoke.
 
@@ -188,7 +188,7 @@ derived, independent of the code). See research R14.
 
 ## Retention
 
-Saved reports and exports are kept until the owner removes them (open question Q9). Access events are kept
+Saved reports and exports are kept until the owner removes them (decision Q9: no automatic expiry). Access events are kept
 as long as the audit log. Share-link and ticket rows are kept for audit after expiry; their tokens were never
 stored.
 

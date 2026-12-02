@@ -5,8 +5,8 @@
 Format: Decision / Rationale / Alternatives considered. F01's decisions (`specs/001-ledger-core/research.md`
 R1–R17) and F02's (`specs/002-account-management/research.md`) still apply: versions, tenancy and RLS,
 audit, idempotency, re-authentication, documents, fact status, money, dates and the frontend stack are
-not repeated. Items that need the owner's answer are in plan.md, "Open questions" (Q1–Q10); each
-decision below says which question it assumes an answer to, so it can be revisited cheaply.
+not repeated. The owner's decisions on Q1–Q10 (2 Dec 2026: accept plan defaults) are in plan.md,
+"Decisions on the former open questions"; each decision below names the question it implements.
 
 ## R1. Module placement and what the module may read
 
@@ -209,7 +209,7 @@ decision below says which question it assumes an answer to, so it can be revisit
 - **Rationale**: DRY and FR-019: two implementations would eventually disagree.
 - **Alternatives considered**: F07 owning the calculation and reporting calling it (F07 depends on more
   inputs than reports and is later in the build order, F17 depends on its "same computed figures"); the
-  owner decides placement (Q2).
+  owner decides placement (Q2, decided).
 
 ## R13. Performance
 
@@ -265,8 +265,10 @@ decision below says which question it assumes an answer to, so it can be revisit
   on every page. Frontend: Vitest component tests and a Playwright flow (generate → drill down →
   export with re-auth → share link). 100% line and branch coverage.
 
-## R17. Not decided here (see plan.md, Open questions)
+## R17. Questions resolved by the owner (2 Dec 2026: accept plan defaults)
 
-Foreign-currency presentation (Q5), what "market value" means for assets without a price feed (Q6),
-whether reports for unlocked months may be called "final" (Q1), the tax summary pack list for guests (Q3),
-treatment of EPF/NPS/EPS in the statements (Q7), and scheduled reports (out of scope per the spec).
+All of Q1–Q10 in plan.md are resolved with the plan default. Foreign-currency presentation (Q5), market
+value for assets without a price feed (Q6), "final" only for locked months (Q1), tax summary packs for
+guests added when F14 exists (Q3), EPF/NPS/EPS treatment as in F07 (Q7), category tree as of the cut-off
+(Q8), file-removed handling and no automatic export expiry (Q9) and the cash flow layout (Q4, Q10) are
+implemented as described in R3 to R11. Scheduled reports remain out of scope per the spec.
