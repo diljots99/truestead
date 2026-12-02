@@ -48,6 +48,18 @@ spending with a plain explanation, and gives UPI spend views.
   any time: roll over or never roll over (default plus per-category). At period end the system shows
   unspent amounts and suggests putting them towards goals or investing; the owner decides.
 
+### Session 2026-12-02
+
+- Q: Which defaults does the owner accept for the plan's open questions? → A: Accept the plan default for
+  each, which amends this spec as follows: a rule's split result is a suggestion the owner confirms and is
+  never applied automatically (FR-002); a rule the owner pins in an order beats specificity, and unpinned
+  rules follow specificity (FR-016); "expected" suppresses by type: new payee by payee, duplicate by payee
+  and amount within 5%, higher than usual by category and month, fee spike by fee kind (FR-032); a recurring
+  proposal that was dismissed returns only when the frequency differs or the typical amount is more than 25%
+  from the dismissed one (FR-029); the first AI provider is Anthropic; a refund is suggested the category of
+  an earlier purchase from the same payee (within 90 days, at least that amount) at medium confidence and
+  never applied automatically; members categorise one line at a time on their own accounts.
+
 ## Scope boundaries
 
 - **In scope**: automatic categorisation, rule learning, the triage queue, bulk categorisation,

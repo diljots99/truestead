@@ -5,9 +5,9 @@
 Each decision follows the format Decision / Rationale / Alternatives considered. F01's decisions
 (`specs/001-ledger-core/research.md`, R1–R17) and F02's (R1–R18) still apply. Versions, tooling,
 tenancy, audit, idempotency, re-authentication, fact status, dates and the frontend stack are not
-repeated here. Items the spec leaves unclear are **not guessed**: each is recorded as an open question
-(Q1–Q13) in [plan.md](plan.md#open-questions), with the default this research assumes until the owner
-answers.
+repeated here. Items the spec leaves unclear were **not guessed**: each was recorded as a question
+(Q1–Q14) in [plan.md](plan.md#open-questions). On 2 Dec 2026 the owner accepted the default for Q2–Q14,
+so those defaults are decisions; only Q1 stays open.
 
 The spec numbers its own feature "F04" in its text (catalogue numbering); the directory and this plan
 use 005. They are the same feature.
@@ -131,7 +131,7 @@ use 005. They are the same feature.
   catalogue (food delivery, quick commerce, groceries, fuel, electricity boards, telecom, OTT and software
   subscriptions, ride-hailing, travel, insurers, mutual-fund and broker debits, e-commerce, pharmacies,
   UPI P2P is deliberately **not** covered). The list is test data of the plan's own making and is
-  reviewed by the owner at task time.
+  reviewed by the owner when the starter-rules task is done (Q12).
 - **Rationale**: Reuses F01's reference-data pattern (shared, versioned, read-only). Referencing
   `template_ref` makes the starter set follow each household's own tree without per-tenant copies.
 - **Alternatives considered**: copying starter rules into each tenant (the owner could then edit them,
@@ -231,8 +231,8 @@ use 005. They are the same feature.
 ## R9. Rules that split a line
 
 - **Decision**: FR-002 lets a rule assign a "split by fixed amounts or percentages". A tag is one category
-  per line, and a posted entry cannot change, so a split cannot be a tag. Until the owner answers **Q2**,
-  the plan treats a split rule as a **suggestion only**: a line matching a split rule shows "Suggested split"
+  per line, and a posted entry cannot change, so a split cannot be a tag. By owner decision (Q2, 2 Dec 2026),
+  a split rule is a **suggestion only**: a line matching a split rule shows "Suggested split"
   with the parts; accepting opens the F01 split form pre-filled with the parts, and saving posts the F01
   correction (reversal and replacement). It is never applied automatically and never counts as
   categorised until saved. The rule editor accepts a split result (parts as amounts or percentages that sum
