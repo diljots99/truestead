@@ -13,7 +13,7 @@ description: "Task list for F13 EMI Optimizer"
 
 **Format**: `- [ ] [ID] [P?] [Story] Description with file path`. `[P]` = different files, no dependency on an incomplete task. Paths are relative to the repository root. Field citations read `data-model.md` `Entity.field`.
 
-**Open questions**: plan.md Q1–Q13 use the stated defaults. Revisit the affected tasks if the owner answers differently.
+**Decisions**: the owner accepted the plan default for every question Q1–Q13 on 2 Dec 2026 (plan.md, "Decisions on open questions"). No task is blocked on an owner answer.
 
 ## Phase 1: Setup
 
@@ -165,7 +165,10 @@ description: "Task list for F13 EMI Optimizer"
 - [ ] T087 [P] Boundary test in `backend/tests/integration/optimizer/test_ai_context_exclusion.py` that optimizer analyses and plans are excluded from any AI-assistant context unless the owner has opted in (FR-018, R15); record the same ask for F21 in `docs/architecture.md`
 - [ ] T088 [P] Update `docs/architecture.md` with the optimizer module and ports; note cross-plan asks (F05 simulator, F14 limits file, F11 low path and monthly surplus, F10 reminder port)
 - [ ] T089 Execute every scenario in `specs/015-emi-optimizer/quickstart.md` end to end and record estimated versus actual run times
-- [ ] T090 Revisit open questions Q1–Q13 in `specs/015-emi-optimizer/plan.md` with the owner and adjust defaults in `backend/pfm/optimizer/domain/` if answers differ
+- [ ] T090 Confirm in code review that each accepted default (plan.md Q1–Q13) is implemented as written: charge in cash needed (Q2), avalanche by net saving per ₹1 (Q3), no cess (Q4), per-person tax inputs (Q5), marginal tax on the whole alternative return (Q6), aggregate source accounts (Q7), 12-month revolving horizon (Q8), liquidity-kept definition (Q9), rank-order-centroid weights (Q10), F13-owned limits file (Q11), no auto re-planning (Q12), reminders on by default (Q13)
+- [ ] T091 Cross-feature amendment (in the owning feature's plan and tasks when that feature is planned): F05 `specs/007-loan-management` adds a pure, month-resolved multi-prepayment `simulate(loan_state, prepayments, option, as_of)` public function that its part-payment calculator also uses (Q1); delete the contract fake in `backend/tests/unit/optimizer/fakes.py` once it lands
+- [ ] T092 Cross-feature amendment: F14 `specs/016-tax-planner` takes over `reference/tax_limits_v1.json` and supplies regime, marginal rate (no cess unless the owner sets one), per-person values and remaining 80C through the `TaxContext` port; then delete `backend/pfm/optimizer/domain/reference/tax_limits_v1.json` and the interim `optimizer_tax_input` use (Q4, Q5, Q11)
+- [ ] T093 Cross-feature amendment: F11 `specs/012-cash-flow-forecast` exposes the 90-day low path per account with minimum balances and the 12-month monthly surplus; F10 `specs/008-bills-obligations` exposes reminder create/cancel and 30-day dues; F07 `specs/010-net-worth-dashboard` exposes tier amounts, notice days, penalties and the asset-type breakdown; F08 `specs/014-financial-goals` exposes the emergency target with its method and default growth rates; F19 `specs/006-credit-cards` exposes card EMI and revolving balances with charges (Q7, Q8, Q13)
 
 ## Dependencies and execution order
 

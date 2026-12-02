@@ -53,7 +53,7 @@ lives in a new `pfm.optimizer` module.
   two places to fix a bug); calling F05's HTTP API (module-internal call is simpler and keeps one
   deployable).
 - **Dependency**: F05's plan must expose a multi-prepayment, month-resolved form of its calculator
-  (open question Q1 in the plan). Until then the contract fake in `tests/` implements the same
+  (decision Q1 in the plan). Until then the contract fake in `tests/` implements the same
   documented function with a reference amortiser used **only in tests**.
 
 ## R4. Safe prepayment capacity
@@ -72,7 +72,7 @@ lives in a new `pfm.optimizer` module.
   95,000.00 = 2,00,310.00.
 - **Notice-tier money**: the amount is available only after its notice period and may carry a
   penalty (F07). The plan counts it in `A`, shows the notice days and penalty as a trade-off, and
-  (open question Q7) counts it in the forecast only from its notice date.
+  (decision Q7) counts it in the forecast only from its notice date.
 - **Charges**: capacity is compared with **cash needed** = principal prepaid + prepayment charge
   (Q2). The default amount is the largest principal whose cash needed is within capacity.
 - **Over-capacity amounts** (FR-002): analysed, with `breach = {reserve_shortfall, forecast_shortfall,
@@ -175,7 +175,7 @@ lives in a new `pfm.optimizer` module.
   `effective_rate − alternative_return` in percentage points (positive: prepaying saves more).
   Golden: 5.95 − 5.08 = +0.87; 6.50 alternative gives −0.55.
 - **Rationale**: FR-011, FR-012. The source label ("F08 default" or "owner override") is stored.
-- **Alternatives considered**: per-asset-type tax treatment (open question Q6; spec says marginal
+- **Alternatives considered**: per-asset-type tax treatment (decision Q6; spec says marginal
   rate); recommending an investment (out of scope).
 
 ## R10. Monthly-extra mode
@@ -279,12 +279,12 @@ lives in a new `pfm.optimizer` module.
 - **Alternatives considered**: drag-and-drop ranking (accessibility cost); a wizard (slower; SC-005
   wants the answer at once).
 
-## R17. Open questions
+## R17. Decisions on open questions
 
-These are recorded in the plan's "Open questions" table (Q1–Q13) with the default used. The ones
-that change numbers shown to the owner and so most deserve an early decision are Q2 (charges in
-capacity), Q3 (avalanche order), Q4 (cess) and Q9 (liquidity-kept definition). Q1 and Q11 are cross-plan
-dependencies to settle with the F05 and F14 plans.
+Q1–Q13 are recorded in the plan's decisions table. On 2 Dec 2026 the owner accepted the plan default for
+every one, so none is open. Accepted defaults that need work outside F13 (F05 simulator, F14 taking over the
+limits file, F11 low path and monthly surplus, F10 reminder port, F21 context exclusion) are listed as
+amendment tasks in tasks.md (T091–T093).
 
 ## R18. Testing strategy
 
