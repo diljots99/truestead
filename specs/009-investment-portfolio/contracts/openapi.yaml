@@ -1,0 +1,983 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Investment Portfolio (F06)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F06 endpoints (Principle VIII). The implementation's
+    drf-spectacular schema MUST match this file together with the F01 and F02 contracts; CI diffs them.
+    Shared components (Money, Problem, Cursor, Idempotency-Key, FactStatus, Page envelopes) come from the
+    F01 contract by reference and are not redefined.
+    Conventions: money is {amount: decimal string, currency: ISO 4217}; quantities, prices, rates and
+    percentages are decimal strings; dates are ISO 8601; list endpoints use cursor pagination; every
+    POST that creates a financial record requires an Idempotency-Key header; errors use
+    application/problem+json (RFC 9457).
+    Safety: no endpoint places an order, initiates a trade or transfer, or accepts a broker credential,
+    password, PIN or OTP (FR-029). Full folio, demat, PRAN, UAN, PPF and wallet identifiers are accepted on
+    create and returned only by reveal-identifier (FR-031). There is no DELETE for holdings,
+    transactions or matches: reverse, close and unlink instead.
+    Every value payload carries `source`, `as_of`, `status` and `stale`; cost and market value are
+    always separate fields (FR-012). Unknown is `null` with status `Unknown`, never "0".
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Portfolio
+  - name: Holdings
+  - name: Transactions
+  - name: Imports
+  - name: Prices
+  - name: Returns
+  - name: Allocation
+  - name: Retirement
+  - name: Metals
+  - name: SIPs
+  - name: Discrepancies
+  - name: CashLegs
+  - name: Reports
+
+paths:
+  /investments/portfolio:
+    get:
+      tags: [Portfolio]
+      summary: Totals for the portfolio (SC-007)
+      description: Total cost, total market value, unrealised gain, overall XIRR, unvalued count, includes deposits from F02 (FR-028).
+      parameters:
+        - $ref: '#/components/parameters/AsOf'
+        - $ref: '#/components/parameters/View'
+      responses:
+        '200': { description: Portfolio summary, content: { application/json: { schema: { $ref: '#/components/schemas/PortfolioSummary' } } } }
+
+  /investments/holdings:
+    get:
+      tags: [Holdings]
+      summary: List holdings with cost, value, gain and source
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/AsOf'
+        - $ref: '#/components/parameters/View'
+        - { in: query, name: kind, schema: { $ref: '#/components/schemas/HoldingKind' } }
+        - { in: query, name: state, schema: { type: string, enum: [active, closed] } }
+        - { in: query, name: valued, description: 'false lists only unvalued holdings', schema: { type: boolean } }
+      responses:
+        '200': { description: Page of holdings, content: { application/json: { schema: { $ref: '#/components/schemas/HoldingPage' } } } }
+    post:
+      tags: [Holdings]
+      summary: Create a holding manually (FR-008)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/HoldingCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Holding' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /investments/holdings/{holdingId}:
+    parameters: [ { $ref: '#/components/parameters/HoldingId' } ]
+    get:
+      tags: [Holdings]
+      summary: Holding detail with lots and valuation (US2 scenario 4)
+      parameters: [ { $ref: '#/components/parameters/AsOf' } ]
+      responses:
+        '200': { description: Holding detail, content: { application/json: { schema: { $ref: '#/components/schemas/HoldingDetail' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Holdings]
+      summary: Rename, set holders, foreign flag, hybrid split, or close
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/HoldingUpdate' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Holding' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /investments/holdings/{holdingId}/lots:
+    parameters: [ { $ref: '#/components/parameters/HoldingId' } ]
+    get:
+      tags: [Holdings]
+      summary: Lots (computed by replay) with remaining units and holding period
+      parameters: [ { $ref: '#/components/parameters/AsOf' } ]
+      responses:
+        '200': { description: Lots, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Lot' } } } } }
+
+  /investments/holdings/{holdingId}/valuation:
+    parameters: [ { $ref: '#/components/parameters/HoldingId' } ]
+    get:
+      tags: [Holdings]
+      summary: Market value as of a date with source, date, status, stale (FR-012, FR-018)
+      parameters: [ { $ref: '#/components/parameters/AsOf' } ]
+      responses:
+        '200': { description: Valuation, content: { application/json: { schema: { $ref: '#/components/schemas/Valuation' } } } }
+
+  /investments/holdings/{holdingId}/shares:
+    parameters: [ { $ref: '#/components/parameters/HoldingId' } ]
+    get:
+      tags: [Holdings]
+      summary: Current holder and responsibility shares and their version history
+      responses:
+        '200': { description: Shares, content: { application/json: { schema: { $ref: '#/components/schemas/ShareHistory' } } } }
+    post:
+      tags: [Holdings]
+      summary: Add a new effective-dated share version (append-only)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ShareVersionCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/ShareHistory' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /investments/holdings/{holdingId}/reveal-identifier:
+    parameters: [ { $ref: '#/components/parameters/HoldingId' } ]
+    post:
+      tags: [Holdings]
+      summary: Reveal the full folio, demat, PRAN, UAN, PPF or wallet identifier (re-auth, audited, rate-limited)
+      responses:
+        '200':
+          description: Identifier (Cache-Control no-store)
+          content: { application/json: { schema: { type: object, required: [identifier], properties: { identifier: { type: string } } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+
+  /investments/holdings/{holdingId}/stated-values:
+    parameters: [ { $ref: '#/components/parameters/HoldingId' } ]
+    post:
+      tags: [Holdings]
+      summary: Record a statement-stated, provider-stated or owner-estimate value (labelled; audited)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/StatedValueCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/StatedValue' } } } }
+
+  /investments/transactions:
+    get:
+      tags: [Transactions]
+      summary: List investment transactions
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: holding_id, schema: { type: string, format: uuid } }
+        - { in: query, name: type, schema: { $ref: '#/components/schemas/TransactionType' } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Page of transactions, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionPage' } } } }
+    post:
+      tags: [Transactions]
+      summary: Record a transaction manually (FR-002, FR-008); posts through the same gate as imports
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Transaction' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /investments/transactions/{transactionId}/reverse:
+    parameters: [ { $ref: '#/components/parameters/TransactionId' } ]
+    post:
+      tags: [Transactions]
+      summary: Reverse a transaction (never edit or delete)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string } } } } } }
+      responses:
+        '201': { description: Reversal created, content: { application/json: { schema: { $ref: '#/components/schemas/Transaction' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /investments/corporate-actions:
+    get:
+      tags: [Transactions]
+      summary: List corporate actions
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/CorporateActionPage' } } } }
+    post:
+      tags: [Transactions]
+      summary: Record a split, bonus, merger, name change or rights (FR-010); applies to every holding of the instrument
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CorporateActionCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/CorporateAction' } } } }
+
+  /investments/reallocations:
+    get:
+      tags: [Transactions]
+      summary: Re-allocation proposals after a back-dated import (R5)
+      responses:
+        '200': { description: Proposals, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ReallocationProposal' } } } } }
+  /investments/reallocations/{proposalId}/apply:
+    parameters: [ { in: path, name: proposalId, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      tags: [Transactions]
+      summary: Reverse and re-post affected realised-gain entries atomically (owner action)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '200': { description: Applied, content: { application/json: { schema: { $ref: '#/components/schemas/ReallocationProposal' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /investments/imports:
+    post:
+      tags: [Imports]
+      summary: Submit a vault document as an investment statement (CAS, EPF, NPS, broker)
+      description: The document is uploaded through the F09 vault; this call starts F06 reading. Nothing posts if the gate fails.
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/InvestmentImportCreate' } } } }
+      responses:
+        '202': { description: Accepted, content: { application/json: { schema: { $ref: '#/components/schemas/InvestmentImport' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+    get:
+      tags: [Imports]
+      summary: List investment imports with gate result
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/InvestmentImportPage' } } } }
+  /investments/imports/{importId}:
+    parameters: [ { in: path, name: importId, required: true, schema: { type: string, format: uuid } } ]
+    get:
+      tags: [Imports]
+      summary: Import status, gate checks per folio-scheme, new vs already-recorded transactions
+      responses:
+        '200': { description: Import, content: { application/json: { schema: { $ref: '#/components/schemas/InvestmentImport' } } } }
+  /investments/imports/{importId}/confirm:
+    parameters: [ { in: path, name: importId, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      tags: [Imports]
+      summary: Confirm new holdings and holders from a verified import and post (atomic)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ImportConfirm' } } } }
+      responses:
+        '200': { description: Posted, content: { application/json: { schema: { $ref: '#/components/schemas/InvestmentImport' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /investments/prices:
+    get:
+      tags: [Prices]
+      summary: Latest published price per held instrument, with source and date (read-only)
+      parameters: [ { $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/AsOf' } ]
+      responses:
+        '200': { description: Prices, content: { application/json: { schema: { $ref: '#/components/schemas/PricePage' } } } }
+  /investments/prices/status:
+    get:
+      tags: [Prices]
+      summary: Freshness of each price source (freshness line)
+      responses:
+        '200': { description: Status, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PriceSourceStatus' } } } } }
+
+  /investments/returns:
+    get:
+      tags: [Returns]
+      summary: XIRR, CAGR and absolute return for a scope and period, with cash flows used (FR-019..FR-021)
+      parameters:
+        - { in: query, name: scope, required: true, schema: { type: string, enum: [portfolio, asset_class, holding] } }
+        - { in: query, name: scope_id, description: 'asset class code or holding id', schema: { type: string } }
+        - { in: query, name: period, schema: { type: string, enum: [all, this_fy, 1y, 3y, 5y, custom], default: all } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+        - { in: query, name: basis, schema: { type: string, enum: [inr, native], default: inr } }
+        - $ref: '#/components/parameters/View'
+      responses:
+        '200': { description: Return, content: { application/json: { schema: { $ref: '#/components/schemas/ReturnResult' } } } }
+
+  /investments/allocation:
+    get:
+      tags: [Allocation]
+      summary: Allocation by asset class, with unvalued holdings listed separately (FR-025)
+      parameters: [ { $ref: '#/components/parameters/AsOf' }, { $ref: '#/components/parameters/View' } ]
+      responses:
+        '200': { description: Allocation, content: { application/json: { schema: { $ref: '#/components/schemas/Allocation' } } } }
+  /investments/allocation/target:
+    get:
+      tags: [Allocation]
+      summary: Current target and drift as information only (FR-026)
+      parameters: [ { $ref: '#/components/parameters/AsOf' } ]
+      responses:
+        '200': { description: Target and drift, content: { application/json: { schema: { $ref: '#/components/schemas/TargetDrift' } } } }
+    put:
+      tags: [Allocation]
+      summary: Set a target (new effective-dated version; audited)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TargetCreate' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/TargetDrift' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /investments/retirement:
+    get:
+      tags: [Retirement]
+      summary: EPF, PPF and NPS view (FR-024)
+      parameters: [ { $ref: '#/components/parameters/AsOf' }, { $ref: '#/components/parameters/View' } ]
+      responses:
+        '200': { description: Retirement summary, content: { application/json: { schema: { $ref: '#/components/schemas/RetirementSummary' } } } }
+
+  /investments/metal-items:
+    get:
+      tags: [Metals]
+      summary: Physical gold and silver items with value, cost and pledge status
+      parameters: [ { $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/AsOf' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/MetalItemPage' } } } }
+    post:
+      tags: [Metals]
+      summary: Record an item (FR-022)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MetalItemCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/MetalItem' } } } }
+  /investments/metal-items/{itemId}/pledge:
+    parameters: [ { in: path, name: itemId, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      tags: [Metals]
+      summary: Pledge an item under an F05 gold loan (also callable from F05 screens)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [loan_id, from_date], properties: { loan_id: { type: string, format: uuid }, from_date: { type: string, format: date } } } } } }
+      responses:
+        '201': { description: Pledged, content: { application/json: { schema: { $ref: '#/components/schemas/MetalItem' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+  /investments/metal-items/{itemId}/release:
+    parameters: [ { in: path, name: itemId, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      tags: [Metals]
+      summary: Close the pledge
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [to_date], properties: { to_date: { type: string, format: date } } } } } }
+      responses:
+        '200': { description: Released, content: { application/json: { schema: { $ref: '#/components/schemas/MetalItem' } } } }
+
+  /investments/sips:
+    get:
+      tags: [SIPs]
+      summary: SIPs with instalments made, missed and next due
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/SipPage' } } } }
+    post:
+      tags: [SIPs]
+      summary: Create a SIP plan
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SipCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Sip' } } } }
+  /investments/sips/{sipId}:
+    parameters: [ { in: path, name: sipId, required: true, schema: { type: string, format: uuid } } ]
+    patch:
+      tags: [SIPs]
+      summary: Confirm a detected SIP, pause, resume or end
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { status: { type: string, enum: [active, paused, ended] } } } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Sip' } } } }
+
+  /investments/discrepancies:
+    get:
+      tags: [Discrepancies]
+      summary: Quantity differences between statements and the platform (FR-007)
+      parameters: [ { $ref: '#/components/parameters/Cursor' }, { in: query, name: status, schema: { type: string, enum: [open, resolved] } } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/DiscrepancyPage' } } } }
+  /investments/discrepancies/{discrepancyId}/resolve:
+    parameters: [ { in: path, name: discrepancyId, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      tags: [Discrepancies]
+      summary: Resolve with a transaction, or record that the statement is wrong or dismiss, with a reason (never an automatic adjustment)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DiscrepancyResolve' } } } }
+      responses:
+        '200': { description: Resolved, content: { application/json: { schema: { $ref: '#/components/schemas/Discrepancy' } } } }
+
+  /investments/cash-legs:
+    get:
+      tags: [CashLegs]
+      summary: Investment cash legs awaiting a bank match, with proposals (R3)
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/CashLegPage' } } } }
+  /investments/cash-legs/{transactionId}/match:
+    parameters: [ { $ref: '#/components/parameters/TransactionId' } ]
+    post:
+      tags: [CashLegs]
+      summary: Link to a bank line (reclassifies it to in-transit), or mark funded from an untracked source
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CashLegMatch' } } } }
+      responses:
+        '200': { description: Matched, content: { application/json: { schema: { $ref: '#/components/schemas/Transaction' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+  /investments/cash-legs/{transactionId}/unmatch:
+    parameters: [ { $ref: '#/components/parameters/TransactionId' } ]
+    post:
+      tags: [CashLegs]
+      summary: Undo a match (new append-only row)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '200': { description: Unmatched, content: { application/json: { schema: { $ref: '#/components/schemas/Transaction' } } } }
+
+  /investments/reports/realised-gains:
+    get:
+      tags: [Reports]
+      summary: Realised gains by sale and lot with acquisition dates for a financial year (read for F14)
+      parameters:
+        - { in: query, name: fy, required: true, description: 'Start year of the FY, for example 2026 for FY 2026-27', schema: { type: integer } }
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/RealisedGainPage' } } } }
+  /investments/reports/foreign-assets:
+    get:
+      tags: [Reports]
+      summary: Foreign holdings for foreign-asset reporting (FR-013b; read for F14)
+      parameters: [ { in: query, name: calendar_year, required: true, schema: { type: integer } } ]
+      responses:
+        '200': { description: Statement, content: { application/json: { schema: { $ref: '#/components/schemas/ForeignAssetStatement' } } } }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: sessionid }
+
+  parameters:
+    Cursor: { in: query, name: cursor, schema: { type: string } }
+    IdempotencyKey: { in: header, name: Idempotency-Key, required: true, schema: { type: string, minLength: 8, maxLength: 128 } }
+    AsOf: { in: query, name: as_of, description: 'Value as of this date using prices published on or before it (FR-018). Default: today.', schema: { type: string, format: date } }
+    View: { in: query, name: view, description: 'responsibility (default) or legal ownership', schema: { type: string, enum: [responsibility, legal], default: responsibility } }
+    HoldingId: { in: path, name: holdingId, required: true, schema: { type: string, format: uuid } }
+    TransactionId: { in: path, name: transactionId, required: true, schema: { type: string, format: uuid } }
+
+  responses:
+    Problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/responses/Problem' }
+
+  schemas:
+    Money: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+    FactStatus: { type: string, enum: [Verified, Derived, Inferred, Unknown] }
+    Decimal: { type: string, pattern: '^-?[0-9]+(\.[0-9]+)?$', description: Exact decimal string }
+
+    HoldingKind:
+      type: string
+      enum: [mutual_fund, stock, etf, sgb, physical_metal, digital_metal, epf, ppf, nps, bond, reit_invit, crypto, foreign_stock_etf, p2p, post_office, unlisted_share, other_manual]
+    AssetClass:
+      type: string
+      enum: [equity, debt, hybrid, gold, silver, deposits, retirement, reit_invit, crypto, other]
+    TransactionType:
+      type: string
+      enum: [purchase, sip_instalment, redemption, sale, switch_out, switch_in, dividend_payout, dividend_reinvest, interest_credit, contribution_employee, contribution_employer, bonus, split, merger, rights, coupon, maturity, call, distribution_interest, distribution_dividend, distribution_capital_repayment, crypto_transfer_out, crypto_transfer_in, p2p_repayment, p2p_default, p2p_write_off, withdrawal, reversal]
+
+    ValueSource:
+      type: object
+      required: [kind, label, as_of]
+      properties:
+        kind: { type: string, enum: [official_price, statement, provider, owner_estimate, derived_rule, cost] }
+        label: { type: string, description: 'Plain words, for example "AMFI NAV of 27-Nov-2026"' }
+        as_of: { type: string, format: date }
+        document_id: { type: [string, 'null'], format: uuid }
+
+    Valuation:
+      type: object
+      required: [status, stale, source]
+      properties:
+        amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: 'null when Unknown' }
+        amount_inr: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        unit_price: { oneOf: [ { $ref: '#/components/schemas/Decimal' }, { type: 'null' } ] }
+        quantity: { $ref: '#/components/schemas/Decimal' }
+        status: { $ref: '#/components/schemas/FactStatus' }
+        stale: { type: boolean, description: 'price older than the stale threshold (default 5 working days)' }
+        source: { $ref: '#/components/schemas/ValueSource' }
+        unknown_reason: { type: [string, 'null'], description: 'for example "no published price", "purity not recorded"' }
+
+    CostBasis:
+      type: object
+      required: [status]
+      properties:
+        amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        amount_inr: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        status: { $ref: '#/components/schemas/FactStatus' }
+        as_of: { type: string, format: date }
+
+    Gain:
+      type: object
+      properties:
+        unrealised: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        price_effect_inr: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: foreign holdings only }
+        currency_effect_inr: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+
+    Holding:
+      type: object
+      required: [id, kind, display_name, state, currency, cost, valuation, asset_class]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/HoldingKind' }
+        display_name: { type: string }
+        identifier_last4: { type: [string, 'null'] }
+        identifier_kind: { type: [string, 'null'], enum: [folio, demat, pran, uan, ppf_account, wallet, exchange_account, null] }
+        tier: { type: [string, 'null'], enum: [tier1, tier2, null] }
+        currency: { type: string }
+        state: { type: string, enum: [active, closed] }
+        quantity: { $ref: '#/components/schemas/Decimal' }
+        asset_class: { $ref: '#/components/schemas/AssetClass' }
+        foreign_asset: { type: boolean }
+        pledged: { type: boolean }
+        pledge_loan_id: { type: [string, 'null'], format: uuid }
+        held_in_others_name: { type: boolean }
+        my_share_pct: { $ref: '#/components/schemas/Decimal' }
+        cost: { $ref: '#/components/schemas/CostBasis' }
+        valuation: { $ref: '#/components/schemas/Valuation' }
+        gain: { $ref: '#/components/schemas/Gain' }
+        open_discrepancy: { type: boolean }
+
+    HoldingPage:
+      type: object
+      required: [results]
+      properties:
+        results: { type: array, items: { $ref: '#/components/schemas/Holding' } }
+        next: { type: [string, 'null'] }
+        unvalued_count: { type: integer }
+
+    HoldingDetail:
+      allOf:
+        - $ref: '#/components/schemas/Holding'
+        - type: object
+          properties:
+            lots: { type: array, items: { $ref: '#/components/schemas/Lot' } }
+            sip: { oneOf: [ { $ref: '#/components/schemas/Sip' }, { type: 'null' } ] }
+            realised_gain_to_date: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+
+    HoldingCreate:
+      type: object
+      required: [kind, display_name, currency]
+      additionalProperties: false
+      properties:
+        kind: { $ref: '#/components/schemas/HoldingKind' }
+        display_name: { type: string }
+        instrument_id: { type: string, format: uuid }
+        custom_instrument: { type: object, description: terms per kind }
+        currency: { type: string }
+        identifier: { type: string, description: 'folio, demat, PRAN, UAN, PPF account or wallet; stored encrypted' }
+        identifier_kind: { type: string }
+        tier: { type: string, enum: [tier1, tier2] }
+        initial_shares: { $ref: '#/components/schemas/ShareVersionCreate' }
+
+    HoldingUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        display_name: { type: string }
+        foreign_asset: { type: boolean }
+        state: { type: string, enum: [closed] }
+        allocation_split: { type: array, items: { $ref: '#/components/schemas/ClassPercent' } }
+
+    ClassPercent:
+      type: object
+      required: [asset_class, percent]
+      properties:
+        asset_class: { $ref: '#/components/schemas/AssetClass' }
+        percent: { $ref: '#/components/schemas/Decimal' }
+
+    Lot:
+      type: object
+      required: [acquired_on, original_units, remaining_units, cost_per_unit]
+      properties:
+        acquired_on: { type: string, format: date }
+        origin_transaction_id: { type: string, format: uuid }
+        original_units: { $ref: '#/components/schemas/Decimal' }
+        remaining_units: { $ref: '#/components/schemas/Decimal' }
+        cost_per_unit: { $ref: '#/components/schemas/Decimal' }
+        remaining_cost: { $ref: '#/components/schemas/Money' }
+        holding_period_days: { type: integer }
+        is_bonus: { type: boolean }
+        adjustments: { type: array, items: { type: string }, description: 'for example "after 1:2 split on 03-Aug-2026"' }
+
+    ShareHistory:
+      type: object
+      properties:
+        current: { type: array, items: { $ref: '#/components/schemas/PersonShare' } }
+        versions: { type: array, items: { type: object, properties: { effective_from: { type: string, format: date }, shares: { type: array, items: { $ref: '#/components/schemas/PersonShare' } }, reason: { type: [string, 'null'] } } } }
+    PersonShare:
+      type: object
+      required: [person_id, legal_pct, responsibility_pct]
+      properties:
+        person_id: { type: string, format: uuid }
+        legal_pct: { $ref: '#/components/schemas/Decimal' }
+        responsibility_pct: { $ref: '#/components/schemas/Decimal' }
+    ShareVersionCreate:
+      type: object
+      required: [effective_from, shares]
+      additionalProperties: false
+      properties:
+        effective_from: { type: string, format: date }
+        shares: { type: array, items: { $ref: '#/components/schemas/PersonShare' } }
+        reason: { type: string }
+
+    StatedValue:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        as_of: { type: string, format: date }
+        amount: { $ref: '#/components/schemas/Money' }
+        source_kind: { type: string, enum: [statement, provider, owner_estimate] }
+        basis_note: { type: [string, 'null'] }
+        status: { $ref: '#/components/schemas/FactStatus' }
+    StatedValueCreate:
+      type: object
+      required: [as_of, amount, source_kind]
+      additionalProperties: false
+      properties:
+        as_of: { type: string, format: date }
+        amount: { $ref: '#/components/schemas/Money' }
+        source_kind: { type: string, enum: [statement, provider, owner_estimate] }
+        document_id: { type: string, format: uuid }
+        basis_note: { type: string, description: required for owner_estimate }
+
+    Charge:
+      type: object
+      required: [kind, amount]
+      properties:
+        kind: { type: string, enum: [brokerage, exchange_charge, stt, stamp_duty, gst, sebi_fee, exit_load, tds, other] }
+        amount: { $ref: '#/components/schemas/Money' }
+        treatment: { type: string, enum: [capitalised, reduces_proceeds, tax_paid_in_advance, expense] }
+
+    Transaction:
+      type: object
+      required: [id, holding_id, type, trade_date]
+      properties:
+        id: { type: string, format: uuid }
+        holding_id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/TransactionType' }
+        trade_date: { type: string, format: date }
+        quantity: { oneOf: [ { $ref: '#/components/schemas/Decimal' }, { type: 'null' } ] }
+        price: { oneOf: [ { $ref: '#/components/schemas/Decimal' }, { type: 'null' } ] }
+        gross_amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        net_amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        charges: { type: array, items: { $ref: '#/components/schemas/Charge' } }
+        realised_gain: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        journal_entry_id: { type: [string, 'null'], format: uuid }
+        cash_leg_status: { type: string, enum: [pending_match, matched, funded_untracked, not_applicable] }
+        counterpart_entry_id: { type: [string, 'null'], format: uuid }
+        source_document_id: { type: [string, 'null'], format: uuid }
+        source_page: { type: [integer, 'null'] }
+        source_row: { type: [integer, 'null'] }
+        status: { $ref: '#/components/schemas/FactStatus' }
+        reversed: { type: boolean }
+    TransactionPage:
+      type: object
+      properties: { results: { type: array, items: { $ref: '#/components/schemas/Transaction' } }, next: { type: [string, 'null'] } }
+    TransactionCreate:
+      type: object
+      required: [holding_id, type, trade_date]
+      additionalProperties: false
+      properties:
+        holding_id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/TransactionType' }
+        trade_date: { type: string, format: date }
+        quantity: { $ref: '#/components/schemas/Decimal' }
+        price: { $ref: '#/components/schemas/Decimal' }
+        gross_amount: { $ref: '#/components/schemas/Money' }
+        charges: { type: array, items: { $ref: '#/components/schemas/Charge' } }
+        principal_amount: { $ref: '#/components/schemas/Money' }
+        interest_amount: { $ref: '#/components/schemas/Money' }
+        ratio_num: { type: integer }
+        ratio_den: { type: integer }
+        counter_holding_id: { type: string, format: uuid, description: for switches and crypto transfers }
+        ledger_treatment: { type: string, enum: [ledger_started, opening_balance] }
+        document_id: { type: string, format: uuid }
+
+    CorporateAction:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        instrument_id: { type: string, format: uuid }
+        kind: { type: string, enum: [split, bonus, merger, name_change, rights] }
+        effective_date: { type: string, format: date }
+        ratio_num: { type: integer }
+        ratio_den: { type: integer }
+        new_instrument_id: { type: [string, 'null'], format: uuid }
+        affected_holdings: { type: integer }
+    CorporateActionCreate:
+      type: object
+      required: [instrument_id, kind, effective_date]
+      additionalProperties: false
+      properties:
+        instrument_id: { type: string, format: uuid }
+        kind: { type: string, enum: [split, bonus, merger, name_change, rights] }
+        effective_date: { type: string, format: date }
+        ratio_num: { type: integer }
+        ratio_den: { type: integer }
+        new_instrument_id: { type: string, format: uuid }
+        source_note: { type: string }
+    CorporateActionPage:
+      type: object
+      properties: { results: { type: array, items: { $ref: '#/components/schemas/CorporateAction' } }, next: { type: [string, 'null'] } }
+
+    ReallocationProposal:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        holding_id: { type: string, format: uuid }
+        trigger_transaction_id: { type: string, format: uuid }
+        affected_sales: { type: array, items: { type: object, properties: { transaction_id: { type: string, format: uuid }, old_gain: { $ref: '#/components/schemas/Money' }, new_gain: { $ref: '#/components/schemas/Money' } } } }
+        blocked_by_locked_period: { type: boolean }
+        status: { type: string, enum: [proposed, applied, blocked] }
+
+    InvestmentImportCreate:
+      type: object
+      required: [document_id, kind]
+      additionalProperties: false
+      properties:
+        document_id: { type: string, format: uuid }
+        kind: { type: string, enum: [cas_mf, cas_demat, epf_passbook, nps_statement, broker_tradebook, broker_holdings, other] }
+        reader_id: { type: string }
+    InvestmentImport:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string }
+        status: { type: string, enum: [reading, verified, in_review, posted, failed] }
+        reader: { type: string }
+        reader_version: { type: string }
+        gate: { type: array, items: { $ref: '#/components/schemas/GateCheck' } }
+        new_transactions: { type: integer }
+        already_recorded: { type: integer }
+        new_holdings: { type: array, items: { type: object, properties: { display_name: { type: string }, identifier_last4: { type: string }, stated_holders: { type: array, items: { type: string } } } } }
+        discrepancies: { type: integer }
+    GateCheck:
+      type: object
+      properties:
+        holding_label: { type: string }
+        opening: { $ref: '#/components/schemas/Decimal' }
+        added: { $ref: '#/components/schemas/Decimal' }
+        removed: { $ref: '#/components/schemas/Decimal' }
+        closing_stated: { $ref: '#/components/schemas/Decimal' }
+        closing_computed: { $ref: '#/components/schemas/Decimal' }
+        passed: { type: boolean }
+    InvestmentImportPage:
+      type: object
+      properties: { results: { type: array, items: { $ref: '#/components/schemas/InvestmentImport' } }, next: { type: [string, 'null'] } }
+    ImportConfirm:
+      type: object
+      additionalProperties: false
+      properties:
+        holders: { type: array, items: { type: object, properties: { holding_label: { type: string }, shares: { $ref: '#/components/schemas/ShareVersionCreate' } } } }
+
+    PricePage:
+      type: object
+      properties:
+        results: { type: array, items: { type: object, properties: { instrument_id: { type: string, format: uuid }, name: { type: string }, price: { $ref: '#/components/schemas/Decimal' }, currency: { type: string }, price_date: { type: string, format: date }, source: { type: string }, stale: { type: boolean } } } }
+        next: { type: [string, 'null'] }
+    PriceSourceStatus:
+      type: object
+      properties:
+        source: { type: string }
+        latest_price_date: { type: [string, 'null'], format: date }
+        last_fetch_at: { type: [string, 'null'], format: date-time }
+        stale: { type: boolean }
+        quarantined_count: { type: integer }
+
+    CashFlow:
+      type: object
+      required: [date, amount, kind]
+      properties:
+        date: { type: string, format: date }
+        amount: { $ref: '#/components/schemas/Money' }
+        kind: { type: string, enum: [outflow, inflow, start_value, end_value] }
+        transaction_id: { type: [string, 'null'], format: uuid }
+    ReturnResult:
+      type: object
+      required: [scope, period, label]
+      properties:
+        scope: { type: string }
+        period: { type: object, properties: { from: { type: string, format: date }, to: { type: string, format: date }, days: { type: integer } } }
+        xirr_pct: { oneOf: [ { $ref: '#/components/schemas/Decimal' }, { type: 'null' } ] }
+        cagr_pct: { oneOf: [ { $ref: '#/components/schemas/Decimal' }, { type: 'null' } ] }
+        absolute_return_pct: { oneOf: [ { $ref: '#/components/schemas/Decimal' }, { type: 'null' } ] }
+        start_value: { oneOf: [ { $ref: '#/components/schemas/Valuation' }, { type: 'null' } ] }
+        end_value: { oneOf: [ { $ref: '#/components/schemas/Valuation' }, { type: 'null' } ] }
+        cash_flows: { type: array, items: { $ref: '#/components/schemas/CashFlow' } }
+        unknown_reason: { type: [string, 'null'] }
+        excluded_holdings: { type: array, items: { type: string }, description: 'unvalued holdings left out of aggregates' }
+        label: { type: string, description: 'Always: computed from recorded facts and published prices' }
+
+    ClassTotal:
+      type: object
+      properties:
+        asset_class: { $ref: '#/components/schemas/AssetClass' }
+        value: { $ref: '#/components/schemas/Money' }
+        percent: { $ref: '#/components/schemas/Decimal' }
+    Allocation:
+      type: object
+      properties:
+        as_of: { type: string, format: date }
+        view: { type: string }
+        total_value: { $ref: '#/components/schemas/Money' }
+        classes: { type: array, items: { $ref: '#/components/schemas/ClassTotal' } }
+        unvalued: { type: array, items: { type: object, properties: { holding_id: { type: string, format: uuid }, display_name: { type: string }, reason: { type: string } } } }
+    TargetCreate:
+      type: object
+      required: [effective_from, targets]
+      additionalProperties: false
+      properties:
+        effective_from: { type: string, format: date }
+        targets: { type: array, items: { $ref: '#/components/schemas/ClassPercent' } }
+    TargetDrift:
+      type: object
+      properties:
+        effective_from: { type: [string, 'null'], format: date }
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              asset_class: { $ref: '#/components/schemas/AssetClass' }
+              target_pct: { $ref: '#/components/schemas/Decimal' }
+              actual_pct: { $ref: '#/components/schemas/Decimal' }
+              drift_points: { $ref: '#/components/schemas/Decimal' }
+              drift_amount: { $ref: '#/components/schemas/Money' }
+        note: { type: string, description: 'Information only; no buy or sell recommendation' }
+
+    RetirementLine:
+      type: object
+      properties:
+        scheme: { type: string, enum: [epf, ppf, nps] }
+        tier: { type: [string, 'null'] }
+        holding_id: { type: string, format: uuid }
+        balance: { $ref: '#/components/schemas/Valuation' }
+        contributions_this_fy: { type: object, properties: { employee: { $ref: '#/components/schemas/Money' }, employer: { $ref: '#/components/schemas/Money' }, self: { $ref: '#/components/schemas/Money' } } }
+        interest_this_fy: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        maturity_or_vesting_date: { type: [string, 'null'], format: date }
+        projection: { oneOf: [ { type: object, properties: { amount: { $ref: '#/components/schemas/Money' }, assumptions: { type: string } } }, { type: 'null' } ], description: 'labelled projection only; never added to the balance' }
+    RetirementSummary:
+      type: object
+      properties:
+        lines: { type: array, items: { $ref: '#/components/schemas/RetirementLine' } }
+        total: { $ref: '#/components/schemas/Money' }
+
+    MetalItem:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        holding_id: { type: string, format: uuid }
+        metal: { type: string, enum: [gold, silver] }
+        description: { type: string }
+        weight_grams: { $ref: '#/components/schemas/Decimal' }
+        purity: { type: string }
+        cost: { $ref: '#/components/schemas/CostBasis' }
+        making_charges: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        valuation: { $ref: '#/components/schemas/Valuation' }
+        pledged: { type: boolean }
+        pledge_loan_id: { type: [string, 'null'], format: uuid }
+        available_freely: { type: boolean }
+    MetalItemPage:
+      type: object
+      properties: { results: { type: array, items: { $ref: '#/components/schemas/MetalItem' } }, next: { type: [string, 'null'] } }
+    MetalItemCreate:
+      type: object
+      required: [metal, description, weight_grams, purity]
+      additionalProperties: false
+      properties:
+        metal: { type: string, enum: [gold, silver] }
+        description: { type: string }
+        weight_grams: { $ref: '#/components/schemas/Decimal' }
+        purity: { type: string }
+        purchase_date: { type: string, format: date }
+        cost: { $ref: '#/components/schemas/Money' }
+        making_charges: { $ref: '#/components/schemas/Money' }
+        invoice_document_id: { type: string, format: uuid }
+        location_note: { type: string }
+        initial_shares: { $ref: '#/components/schemas/ShareVersionCreate' }
+
+    Sip:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        holding_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        day_of_month: { type: integer }
+        start_date: { type: string, format: date }
+        status: { type: string, enum: [detected, active, paused, ended] }
+        instalments_made: { type: integer }
+        missed: { type: array, items: { type: string, format: date } }
+        next_due: { type: [string, 'null'], format: date }
+        obligation_id: { type: [string, 'null'], format: uuid }
+    SipPage:
+      type: object
+      properties: { results: { type: array, items: { $ref: '#/components/schemas/Sip' } }, next: { type: [string, 'null'] } }
+    SipCreate:
+      type: object
+      required: [holding_id, amount, day_of_month, start_date]
+      additionalProperties: false
+      properties:
+        holding_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        day_of_month: { type: integer, minimum: 1, maximum: 31 }
+        start_date: { type: string, format: date }
+        paying_account_id: { type: string, format: uuid }
+
+    Discrepancy:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        holding_id: { type: string, format: uuid }
+        as_of: { type: string, format: date }
+        statement_quantity: { $ref: '#/components/schemas/Decimal' }
+        platform_quantity: { $ref: '#/components/schemas/Decimal' }
+        status: { type: string, enum: [open, resolved_by_transaction, statement_wrong, dismissed_with_reason] }
+    DiscrepancyPage:
+      type: object
+      properties: { results: { type: array, items: { $ref: '#/components/schemas/Discrepancy' } }, next: { type: [string, 'null'] } }
+    DiscrepancyResolve:
+      type: object
+      required: [resolution]
+      additionalProperties: false
+      properties:
+        resolution: { type: string, enum: [transaction_added, statement_wrong, dismissed] }
+        transaction_id: { type: string, format: uuid }
+        reason: { type: string, description: required unless a transaction was added }
+
+    CashLeg:
+      type: object
+      properties:
+        transaction: { $ref: '#/components/schemas/Transaction' }
+        age_days: { type: integer }
+        proposals: { type: array, items: { type: object, properties: { entry_id: { type: string, format: uuid }, account_label: { type: string }, amount: { $ref: '#/components/schemas/Money' }, date: { type: string, format: date }, reasons: { type: array, items: { type: string } } } } }
+    CashLegPage:
+      type: object
+      properties: { results: { type: array, items: { $ref: '#/components/schemas/CashLeg' } }, next: { type: [string, 'null'] } }
+    CashLegMatch:
+      type: object
+      required: [action]
+      additionalProperties: false
+      properties:
+        action: { type: string, enum: [link_entry, funded_untracked] }
+        entry_id: { type: string, format: uuid }
+
+    RealisedGain:
+      type: object
+      properties:
+        sale_transaction_id: { type: string, format: uuid }
+        holding_id: { type: string, format: uuid }
+        sale_date: { type: string, format: date }
+        acquisition_date: { type: string, format: date }
+        units: { $ref: '#/components/schemas/Decimal' }
+        cost: { $ref: '#/components/schemas/Money' }
+        proceeds: { $ref: '#/components/schemas/Money' }
+        gain: { $ref: '#/components/schemas/Money' }
+        holding_period_days: { type: integer }
+        asset_class: { $ref: '#/components/schemas/AssetClass' }
+    RealisedGainPage:
+      type: object
+      properties: { results: { type: array, items: { $ref: '#/components/schemas/RealisedGain' } }, next: { type: [string, 'null'] } }
+
+    ForeignAssetStatement:
+      type: object
+      properties:
+        calendar_year: { type: integer }
+        holdings:
+          type: array
+          items:
+            type: object
+            properties:
+              holding_id: { type: string, format: uuid }
+              display_name: { type: string }
+              currency: { type: string }
+              opening_value_inr: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+              closing_value_inr: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+              peak_value_inr: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: 'null where daily prices are missing' }
+              acquisition_cost_inr: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+              sale_proceeds_inr: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+
+    PortfolioSummary:
+      type: object
+      properties:
+        as_of: { type: string, format: date }
+        view: { type: string }
+        total_cost: { $ref: '#/components/schemas/Money' }
+        total_market_value: { $ref: '#/components/schemas/Money' }
+        total_unrealised_gain: { $ref: '#/components/schemas/Money' }
+        unvalued_count: { type: integer, description: 'excluded from value totals; stated beside them' }
+        stale_count: { type: integer }
+        xirr_all_time: { $ref: '#/components/schemas/ReturnResult' }
+        allocation: { $ref: '#/components/schemas/Allocation' }
+        includes_deposits: { type: boolean }
