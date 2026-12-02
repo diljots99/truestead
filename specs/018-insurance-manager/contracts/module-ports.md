@@ -4,7 +4,9 @@ Contracts between `pfm.insurance` and other modules (Principle VII). Ports in th
 in `insurance.application.ports` and implemented by adapters in `insurance.infrastructure`; the other
 module owns the real function. The second table is what F16 offers. Types are DTOs (frozen dataclasses);
 no model or ORM object crosses a port. Ports marked **proposed** depend on a feature that has no plan yet
-(plan.md Q1, Q10, Q11) and are confirmed when that plan is written.
+(plan.md Q1, Q10, Q11, resolved by owner decision 2 Dec 2026: accept plan default). The proposed shape is
+binding for F16; those features' plans must provide it, and only the adapter changes if their interface
+differs in detail.
 
 ## Ports F16 uses
 
@@ -26,7 +28,7 @@ no model or ORM object crosses a port. Ports marked **proposed** depend on a fea
 | `DocumentsPort` | documents (F09) | `link(document_id, owner_ref)`, `get_metadata(document_id)` | vault documents on policies, claims, events |
 | `AssetsPort` **proposed** | F15 (017) | `list_assets(viewer) → list[AssetRef]`, `get_asset(id) → AssetRef` | id, label, type (motor, home, gadget), holder person |
 | `ReaderPort` **proposed** | F03 (004) | `read(document_id, kind) → ReaderResult(fields, reader, confidence)` | follows F03 FR-009a–g; returns suggestions only |
-| `LoansPort` | F05 (007) | `outstanding_for_owner(as_of) → Money or Unknown` | rule-of-thumb loans input |
+| `LoansPort` | F05 (007) | `outstanding_for_owner(as_of) → Money or Unknown` | rule-of-thumb loans input; sum of loans the owner is responsible for per F05's responsibility shares (Q4) |
 | `IncomePort` | F07 (010) | `annual_income(person_or_household, as_of) → Money or Unknown` | F07's definition of annual income |
 | `PeoplePort` | identity | `get_person`, `list_people`, `is_owner(user)`, `relationship(person_a, person_b)`, `age_on(person, date)` | |
 | `Audit` | audit | `record(action, subject, before, after)` | same transaction |
