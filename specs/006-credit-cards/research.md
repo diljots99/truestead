@@ -2,7 +2,7 @@
 
 **Feature**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md)
 
-Each decision: what was chosen, why, what else was considered. Open questions (OQ-n) are in
+Each decision: what was chosen, why, what else was considered. Decisions OQ-n (accepted by the owner 2 Dec 2026) are in
 [plan.md](plan.md).
 
 ## R1. Module placement and scope
@@ -57,7 +57,7 @@ Each decision: what was chosen, why, what else was considered. Open questions (O
     edited.
   - Status: `Verified` when from a document and the identity holds; `Derived` when owner-entered.
 - **Why**: Constitution III gate and FR-002; supersede keeps history (Principle II immutability).
-- **Open**: OQ-4 (what "EMIs billed" contains per issuer; fixed per parser against its golden file).
+- **Decided (OQ-4, accepted 2 Dec 2026)**: (what "EMIs billed" contains per issuer; fixed per parser against its golden file).
 - **Alternatives**: Computing the summary from posted lines only (rejected: the gate needs the
   issuer's printed figures to prove the lines). Rejecting any mismatch by blocking posting (rejected:
   FR-003 says flag; only the identity blocks).
@@ -139,7 +139,7 @@ Each decision: what was chosen, why, what else was considered. Open questions (O
   next statement is recorded, `actual_vs_estimate` returns actual interest, estimate and difference.
   No rate recorded: warning only.
 - **Why**: FR-007a. Simple, explainable, reproducible (Principle VI).
-- **Open**: OQ-7 (GST default and per-issuer methods).
+- **Decided (OQ-7, accepted 2 Dec 2026)**: (GST default and per-issuer methods).
 - **Alternatives**: Daily-balance simulation (rejected: needs transaction-level rules the issuers do
   not publish consistently; would look more exact than it is).
 
@@ -156,7 +156,7 @@ Each decision: what was chosen, why, what else was considered. Open questions (O
   figure returns the entry ids it was built from (drill-down).
 - **Why**: FR-020/021, SC-006. Classification is separate from F04's category, which answers a
   different question (budgeting vs card cost).
-- **Open**: OQ-8 (rule seed from Phase A data).
+- **Decided (OQ-8, accepted 2 Dec 2026)**: (rule seed from Phase A data).
 - **Alternatives**: Reusing F04 categories alone (rejected: forex markup or late fee vs interest
   need exact types that categories do not guarantee). A stored cost total (rejected: Principle I).
 

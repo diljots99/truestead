@@ -69,5 +69,4 @@ npx playwright test cards
 - 100% line and branch coverage for `pfm.cards`, import-linter contracts pass, schemathesis passes
   against [contracts/openapi.yaml](contracts/openapi.yaml), and Playwright with axe passes in light
   and dark mode.
-- The open questions in [plan.md](plan.md) that block tasks (OQ-1, OQ-2, OQ-3, OQ-4) are answered or
-  their working assumptions confirmed by the owner.
+- The F02 amendments (T109) and the F03 handoff (T115) are in place.
