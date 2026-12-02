@@ -22,6 +22,7 @@ from pfm.audit.application.services import AuditActor, record_audit
 from pfm.common.clock import get_clock
 from pfm.common.money import Money
 from pfm.common.problems import Conflict, NotVisible, Problem
+from pfm.documents.application import links as document_links
 from pfm.documents.application import services as documents
 from pfm.identity.application.membership import Actor
 
@@ -201,6 +202,8 @@ def attach_document(
     before = statement.document_id
     statement.document_id = stored.document.id
     statement.save()
+    # the vault's link is the evidence that the statement's figures came from this file
+    document_links.link(audit, stored.document.id, "statement", statement.id, is_evidence=True)
     record_audit(
         audit,
         "attach_document",

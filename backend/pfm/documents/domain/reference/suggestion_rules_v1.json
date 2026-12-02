@@ -1,0 +1,27 @@
+{
+  "rules_version": "suggestion_rules_v1",
+  "types": {
+    "bank_statement": ["bank statement", "account statement", "statement of account", "बैंक विवरण", "ਬੈਂਕ ਸਟੇਟਮੈਂਟ", "بینک اسٹیٹمنٹ", "بانک بیان"],
+    "card_statement": ["credit card statement", "card statement", "क्रेडिट कार्ड", "ਕ੍ਰੈਡਿਟ ਕਾਰਡ", "کریڈٹ کارڈ"],
+    "receipt": ["receipt", "रसीद", "ਰਸੀਦ", "رسید"],
+    "invoice": ["invoice", "tax invoice", "बीजक", "ਬਿੱਲ", "بل"],
+    "loan_agreement": ["loan agreement", "ऋण अनुबंध", "ਕਰਜ਼ਾ ਸਮਝੌਤਾ", "قرض معاہدہ"],
+    "sanction_letter": ["sanction letter", "sanction"],
+    "loan_statement": ["loan statement", "loan account statement"],
+    "insurance_policy": ["insurance policy", "policy schedule", "policy number", "बीमा पॉलिसी", "ਬੀਮਾ ਪਾਲਿਸੀ", "بیمہ پالیسی"],
+    "premium_receipt": ["premium receipt", "premium paid"],
+    "tax_document": ["income tax", "form 16", "itr", "tax return"],
+    "warranty_card": ["warranty", "गारंटी", "ਗਾਰੰਟੀ", "ضمانت"],
+    "bureau_report": ["credit report", "cibil", "experian", "equifax"],
+    "property_paper": ["sale deed", "property", "registry"],
+    "identity_document": ["passport", "aadhaar", "driving licence", "driving license", "voter id", "identity card", "पहचान पत्र", "ਪਛਾਣ ਪੱਤਰ", "شناختی کارڈ"],
+    "medical_record": ["prescription", "discharge summary", "medical report", "diagnosis"],
+    "vehicle_paper": ["registration certificate", "vehicle", "rc book"],
+    "employment_paper": ["offer letter", "salary slip", "payslip", "appointment letter"],
+    "legal_document": ["affidavit", "power of attorney", "legal notice"],
+    "certificate": ["certificate", "प्रमाण पत्र", "ਸਰਟੀਫਿਕੇਟ", "سرٹیفکیٹ"]
+  },
+  "date_triggers": ["statement date", "date of issue", "issued on", "invoice date", "dated", "date:", "दिनांक", "ਮਿਤੀ", "تاریخ"],
+  "expiry_triggers": ["valid until", "valid upto", "valid up to", "expiry date", "expires on", "date of expiry", "policy end"],
+  "issuers": ["HDFC Bank", "ICICI Bank", "State Bank of India", "Axis Bank", "Kotak Mahindra Bank", "Punjab National Bank", "Bank of Baroda", "Canara Bank", "IDFC First Bank", "Yes Bank", "LIC", "Star Health", "Bajaj Finserv", "Airtel", "Jio"]
+}

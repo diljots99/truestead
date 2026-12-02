@@ -30,8 +30,12 @@ def contract(feature: str = "001-ledger-core") -> dict[str, Any]:
 
 
 def contract_operations() -> set[tuple[str, str]]:
-    """Every operation promised by the F01 and F02 contracts together (T005)."""
-    return operations(contract("001-ledger-core")) | operations(contract("002-account-management"))
+    """Every operation promised by the F01, F02 and F09 contracts together."""
+    return (
+        operations(contract("001-ledger-core"))
+        | operations(contract("002-account-management"))
+        | operations(contract("003-document-vault"))
+    )
 
 
 def operations(spec: dict[str, Any]) -> set[tuple[str, str]]:

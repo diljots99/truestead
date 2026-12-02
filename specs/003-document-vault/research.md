@@ -223,6 +223,16 @@ code lives in the existing `pfm.documents` module.
   without per-integration authorisation); EasyOCR or PaddleOCR (heavier, GPU-oriented, patchier
   Gurmukhi/Pashto models); PyMuPDF (licence); `pdfminer.six` (slow, no rendering for OCR).
 
+### R8 measured results
+
+**Status 2026-12-02: not yet measured.** The `documents_ocr_benchmark` command and the Tesseract
+adapter are built and unit-tested with a fake process, but the machine that built them had no
+Tesseract and no libraqm (which Pillow needs to draw Hindi, Punjabi, Urdu and Pashto), so no
+per-language accuracy figure exists. Run `python manage.py documents_ocr_benchmark` in the worker
+image before relying on SC-004 for image-only documents. Text-layer PDFs, spreadsheets, Word, email
+and text files do not use OCR and are fully tested. The mutation-testing run (T134) has not been run
+either: `mutmut` was not executed.
+
 ## R9. Viewing: server-rendered pages, nothing executed in the browser
 
 - **Decision**: The viewer shows **page images rendered on the server**:

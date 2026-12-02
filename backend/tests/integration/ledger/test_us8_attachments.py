@@ -177,7 +177,7 @@ def test_unsupported_and_oversized_files_are_refused(
     owner_client: APIClient, accounts: dict[str, Any], settings: Any
 ) -> None:
     entry = expense(owner_client, accounts)
-    bad = attach(owner_client, entry["id"], b"MZ not a document", "invoice.pdf")
+    bad = attach(owner_client, entry["id"], b"MZ\x90\x00 not a document", "invoice.pdf")
     assert bad.status_code == 415
     assert bad.json()["code"] == "unsupported_media_type"
     settings.DOCUMENT_MAX_BYTES = 10

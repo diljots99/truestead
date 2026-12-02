@@ -2,7 +2,7 @@
 
 :root {
   color-scheme: light;
-  --ts-font-sans: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Gurmukhi", system-ui, sans-serif;
+  --ts-font-sans: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Devanagari", "Noto Sans Gurmukhi", "Noto Naskh Arabic", "Noto Nastaliq Urdu", system-ui, sans-serif;
   --ts-font-serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
   --ts-font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --ts-color-bg-canvas: #F7F6F3;
@@ -423,13 +423,13 @@
 /* Text styles */
 .ts-text-display { font-family: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif; font-size: 2.25rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.2px; }
 .ts-text-heading-1 { font-family: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif; font-size: 1.875rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.2px; }
-.ts-text-heading-2 { font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Gurmukhi", system-ui, sans-serif; font-size: 1.5rem; font-weight: 600; line-height: 1.333; letter-spacing: 0; }
-.ts-text-heading-3 { font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Gurmukhi", system-ui, sans-serif; font-size: 1.25rem; font-weight: 600; line-height: 1.333; letter-spacing: 0; }
-.ts-text-body-lg { font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Gurmukhi", system-ui, sans-serif; font-size: 1.125rem; font-weight: 400; line-height: 1.5; letter-spacing: 0; }
-.ts-text-body { font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Gurmukhi", system-ui, sans-serif; font-size: 1rem; font-weight: 400; line-height: 1.5; letter-spacing: 0; }
-.ts-text-body-sm { font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Gurmukhi", system-ui, sans-serif; font-size: 0.875rem; font-weight: 400; line-height: 1.5; letter-spacing: 0; }
-.ts-text-label { font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Gurmukhi", system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1.5; letter-spacing: 0; }
-.ts-text-caption { font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Gurmukhi", system-ui, sans-serif; font-size: 0.75rem; font-weight: 400; line-height: 1.333; letter-spacing: 0.2px; }
-.ts-text-figure-hero { font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Gurmukhi", system-ui, sans-serif; font-size: 2.25rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.2px; }
-.ts-text-figure { font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Gurmukhi", system-ui, sans-serif; font-size: 1rem; font-weight: 500; line-height: 1.5; letter-spacing: 0; }
+.ts-text-heading-2 { font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Devanagari", "Noto Sans Gurmukhi", "Noto Naskh Arabic", "Noto Nastaliq Urdu", system-ui, sans-serif; font-size: 1.5rem; font-weight: 600; line-height: 1.333; letter-spacing: 0; }
+.ts-text-heading-3 { font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Devanagari", "Noto Sans Gurmukhi", "Noto Naskh Arabic", "Noto Nastaliq Urdu", system-ui, sans-serif; font-size: 1.25rem; font-weight: 600; line-height: 1.333; letter-spacing: 0; }
+.ts-text-body-lg { font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Devanagari", "Noto Sans Gurmukhi", "Noto Naskh Arabic", "Noto Nastaliq Urdu", system-ui, sans-serif; font-size: 1.125rem; font-weight: 400; line-height: 1.5; letter-spacing: 0; }
+.ts-text-body { font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Devanagari", "Noto Sans Gurmukhi", "Noto Naskh Arabic", "Noto Nastaliq Urdu", system-ui, sans-serif; font-size: 1rem; font-weight: 400; line-height: 1.5; letter-spacing: 0; }
+.ts-text-body-sm { font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Devanagari", "Noto Sans Gurmukhi", "Noto Naskh Arabic", "Noto Nastaliq Urdu", system-ui, sans-serif; font-size: 0.875rem; font-weight: 400; line-height: 1.5; letter-spacing: 0; }
+.ts-text-label { font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Devanagari", "Noto Sans Gurmukhi", "Noto Naskh Arabic", "Noto Nastaliq Urdu", system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1.5; letter-spacing: 0; }
+.ts-text-caption { font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Devanagari", "Noto Sans Gurmukhi", "Noto Naskh Arabic", "Noto Nastaliq Urdu", system-ui, sans-serif; font-size: 0.75rem; font-weight: 400; line-height: 1.333; letter-spacing: 0.2px; }
+.ts-text-figure-hero { font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Devanagari", "Noto Sans Gurmukhi", "Noto Naskh Arabic", "Noto Nastaliq Urdu", system-ui, sans-serif; font-size: 2.25rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.2px; }
+.ts-text-figure { font-family: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Devanagari", "Noto Sans Gurmukhi", "Noto Naskh Arabic", "Noto Nastaliq Urdu", system-ui, sans-serif; font-size: 1rem; font-weight: 500; line-height: 1.5; letter-spacing: 0; }
 .ts-text-code { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.875rem; font-weight: 400; line-height: 1.5; letter-spacing: 0; }

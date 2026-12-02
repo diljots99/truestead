@@ -63,7 +63,7 @@ pfm/<module>/
 | `common` | `Money`, decimal context, clock, tenancy context, idempotency, problem details | F01 |
 | `identity` | Households (tenants), members, people, sign-in with MFA | F01 |
 | `audit` | Append-only, hash-chained audit records and chain verification | F01 |
-| `documents` | Encrypted, de-duplicated file storage | F01, grows in F09 |
+| `documents` | The document vault: encrypted, de-duplicated, scanned file storage; links to records; multi-language search; viewing, bin, export and backup | F01, grown in F09 |
 | `ledger` | Accounts, journal entries, templates, categories, recurring items, periods | F01 |
 | `accounts`, `ingestion`, `budgets`, `cards`, `loans`, `investments`, … | One module per later feature | F02 onward |
 
@@ -173,3 +173,24 @@ justified in writing.
 Docker Compose runs PostgreSQL, Redis, MinIO, the API, the worker and the web app. Truestead is designed
 for self-hosting by a single household first and is multi-tenant ready, but sign-up and billing are
 out of scope.
+
+## Document vault (F09)
+
+- **Boundary:** `pfm.documents` imports only `pfm.common`, `pfm.audit.application` and
+  `pfm.identity.application` (import-linter enforces it). Other modules call
+  `pfm.documents.application` only.
+- **Link-target registry:** the vault never knows other modules' tables. A module that owns
+  records a document can prove registers a `LinkTarget` (`exists`, `labels`, `visible_to`) in its
+  `apps.py`: the ledger registers `journal_entry`, `ledger_account` and `person`; accounts
+  registers `financial_account` and `statement`. Every document-to-record relationship lives in
+  the one `document_link` table, with an optional page or row.
+- **Storing a file:** size limit, type by content, SHA-256 first, duplicate check, ClamAV scan
+  (fail closed), envelope encryption, then one transaction for the row and its audit record.
+  A database trigger makes stored content immutable.
+- **Search:** text comes from the PDF text layer or local Tesseract OCR; a pure-Python tokeniser
+  folds five scripts; each word becomes a keyed hash before it reaches PostgreSQL, and the text
+  itself is stored sealed. Matching is whole-word.
+- **Backup design:** a daily `age`-encrypted `pg_dump` plus a copy of new (already encrypted)
+  objects to a second location, 90-day retention driven by purge tombstones, and a quarterly
+  restore test. The server holds only the `age` public key. See
+  [operations/document-vault-backup.md](operations/document-vault-backup.md).

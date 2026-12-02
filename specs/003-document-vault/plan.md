@@ -271,6 +271,13 @@ one way (ledger, accounts and later modules → documents).
    `docs/architecture.md` for the vault's boundaries.
 7. **import-linter**: add the contracts named in the Principle VII row above.
 
+### Dated follow-ups (not done in this feature)
+
+- **2026-12-02 follow-up, next release:** remove the F01 download alias
+  `GET /documents/{id}/content` (kept as an alias of `/download`).
+- **2026-12-02 follow-up, next release:** drop the read-only `entry_attachment` table once the
+  vault links have been in use for one release (migration `ledger 0013` copied the rows).
+
 ## Post-Design Constitution Re-check
 
 The Phase 1 artifacts were checked again against Principles I–XII:

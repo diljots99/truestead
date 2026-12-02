@@ -274,11 +274,15 @@ def test_attaching_the_statement_file_dedupes_and_is_refused_once_reconciled(
 
     first = attach()
     assert first.status_code == 201 and first.json()["document_id"]
+    from pfm.documents.infrastructure.models import DocumentLink
+
+    vault_link = DocumentLink.objects.get(target_type="statement", target_id=sid)
+    assert vault_link.is_evidence and str(vault_link.document_id) == first.json()["document_id"]
     again = attach(name="copy.pdf")
     assert (
         again.json()["document_id"] == first.json()["document_id"]
     )  # the same bytes: one document
-    assert attach(b"MZ not a pdf", "bad.pdf").status_code == 415
+    assert attach(b"MZ\x90\x00 not a pdf", "bad.pdf").status_code == 415
     marks = [ln["journal_line_id"] for ln in lines(owner_client, sid) if ln["in_period"]]
     mark(owner_client, sid, marks)
     post(owner_client, f"/statements/{sid}/reconcile")

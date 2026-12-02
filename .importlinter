@@ -88,3 +88,33 @@ source_modules =
 forbidden_modules =
     pfm.accounts
 allow_indirect_imports = True
+
+[importlinter:contract:documents-is-a-base-module]
+name = Documents imports only common, audit.application and identity.application (F09)
+type = forbidden
+source_modules =
+    pfm.documents
+forbidden_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.identity.domain
+    pfm.identity.infrastructure
+    pfm.identity.api
+    pfm.audit.domain
+    pfm.audit.infrastructure
+    pfm.audit.api
+allow_indirect_imports = True
+
+[importlinter:contract:documents-internals-private]
+name = No other module imports documents internals (use documents.application) (F09)
+type = forbidden
+source_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.identity
+    pfm.audit
+forbidden_modules =
+    pfm.documents.domain
+    pfm.documents.infrastructure
+    pfm.documents.api
+allow_indirect_imports = True

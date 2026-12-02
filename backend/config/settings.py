@@ -182,8 +182,34 @@ S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", "http://localhost:9000")
 S3_BUCKET = env("S3_BUCKET", "truestead-documents")
 S3_ACCESS_KEY_ID = env("S3_ACCESS_KEY_ID", "")
 S3_SECRET_ACCESS_KEY = env("S3_SECRET_ACCESS_KEY", "")
-DOCUMENT_MAX_BYTES = 25 * 1024 * 1024
+DOCUMENT_MAX_BYTES = int(env("DOCUMENT_MAX_BYTES", "") or 50 * 1024 * 1024)  # 50 MB (FR-001)
+# F09 document vault (research R5, R7, R11, R14, R15, R17).
+DOCUMENT_SEARCH_KEY = env("DOCUMENT_SEARCH_KEY", "")
+CLAMD_HOST = env("CLAMD_HOST", "")
+CLAMD_PORT = int(env("CLAMD_PORT", "") or 3310)
+CLAMD_TIMEOUT_SECONDS = 30
+UNLOCK_GRANT_TTL_SECONDS = 30 * 60
+VIEW_TOKEN_TTL_SECONDS = 15 * 60
+EXPORT_TOKEN_TTL_SECONDS = 10 * 60
+BIN_RETENTION_DAYS = 30
+BACKUP_RETENTION_DAYS = 90
+BACKUP_S3_ENDPOINT_URL = env("BACKUP_S3_ENDPOINT_URL", "")
+BACKUP_S3_BUCKET = env("BACKUP_S3_BUCKET", "")
+BACKUP_S3_ACCESS_KEY_ID = env("BACKUP_S3_ACCESS_KEY_ID", "")
+BACKUP_S3_SECRET_ACCESS_KEY = env("BACKUP_S3_SECRET_ACCESS_KEY", "")
+BACKUP_AGE_RECIPIENT = env("BACKUP_AGE_RECIPIENT", "")
 
 # Accounts (F02): how many times a person may reveal a full account number per hour (research R4).
 REVEAL_RATE_LIMIT_PER_HOUR = int(env("REVEAL_RATE_LIMIT_PER_HOUR", "5"))
 ACCOUNT_NUMBER_KEY_VERSION = int(env("ACCOUNT_NUMBER_KEY_VERSION", "1"))
+
+# Short-lived server-side state (unlock grants, wrong-password counters). Redis in production
+# (CACHE_URL=redis://...), process memory on a laptop.
+_cache_url = env("CACHE_URL", "")
+CACHES = {
+    "default": (
+        {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": _cache_url}
+        if _cache_url
+        else {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+    )
+}
