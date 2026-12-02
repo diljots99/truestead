@@ -24,8 +24,8 @@ always-on in-app channel, which is built in Phase 2, so US4 does not wait for US
 - **[P]**: can run in parallel (different files, no dependency on an unfinished task).
 - **[Story]**: the user story the task belongs to (US1–US8).
 - Field constraints are cited as `data-model.md Entity.field`. The data model is the source of truth.
-- Open questions OQ-1…OQ-14 are in plan.md. Tasks implement the stated default; a changed answer
-  changes only the task named in brackets.
+- Open questions OQ-1…OQ-14 are all resolved (owner decision 2 Dec 2026: accept plan default); see
+  plan.md. The decisions are built into the tasks that name them.
 
 ## Path Conventions
 
@@ -44,7 +44,7 @@ always-on in-app channel, which is built in Phase 2, so US4 does not wait for US
 | Journal entries, `EntriesPosted` and reversal events, recurring items, `AccountVisibility`, audit, idempotency, tenancy | F01 (`specs/001-ledger-core/`) | Phase 2 |
 | `AccountBalances.balance_as_of`, financial accounts, per-tenant field encryption | F02 (`specs/002-account-management/`) | Phase 2, US7 |
 | Vault link-target registry, document links, expiry dates | `specs/003-document-vault/` | US2 |
-| Ingestion reader framework and review queue (`BillRead`) | `specs/004-statement-ingestion/` (spec only so far) | US2 (T043 stays a port stub until built) |
+| Ingestion reader framework and review queue (`BillRead`) | `specs/004-statement-ingestion/` (spec only so far) | US2 (T054 stays a port stub until built) |
 | Recurring-payment proposals | `specs/005-categorisation-budgets/` (spec only) | US8 (port stub until built) |
 | `ObligationFeed` implementers for card bills and EMIs | `specs/006-credit-cards/`, `specs/007-loan-management/` (spec only) | US1, US3 (port defined here, fakes in tests) |
 
@@ -117,7 +117,7 @@ always-on in-app channel, which is built in Phase 2, so US4 does not wait for US
 - [ ] T035 [US1] API views, serializers and routes for `/upcoming` and `/upcoming/calendar` in `backend/pfm/obligations/api/upcoming.py`
 - [ ] T036 [US1] Above-mandate-limit advisory flag in the summary (data only; mandates arrive in US7) in `backend/pfm/obligations/application/upcoming.py`
 - [ ] T037 [P] [US1] Upcoming page with horizon, filters, totals and "excludes unknown amounts" note in `frontend/src/app/upcoming/page.tsx`
-- [ ] T038 [P] [US1] Calendar page as a composition of Card and Badge in `frontend/src/app/upcoming/calendar/page.tsx` (OQ-10)
+- [ ] T038 [P] [US1] Calendar page as a composition of Card and Badge in `frontend/src/app/upcoming/calendar/page.tsx` (OQ-10 decided: composition, no new component)
 - [ ] T039 [US1] Playwright flow with axe scan: open Upcoming, filter, open calendar day, open detail in `frontend/tests/e2e/upcoming.spec.ts` (SC-001 timing assertion)
 
 **Checkpoint**: US1 demonstrable.
@@ -338,6 +338,8 @@ always-on in-app channel, which is built in Phase 2, so US4 does not wait for US
 - [ ] T151 [P] Reminder lag test asserting 99% of scheduled reminders on healthy channels are dispatched within 15 minutes using the Clock port in `backend/tests/integration/notifications/test_dispatch_lag.py` (SC-003)
 - [ ] T152 [P] Schema test that fails if any path or operation in the OpenAPI schema can initiate a payment or money movement in `backend/tests/contract/test_no_payment_endpoints.py` (FR-029)
 - [ ] T153 [P] Bill reading exactness test over all reference fixtures (two or more billers): 100% exact amount and due date in `backend/tests/integration/obligations/test_reference_bills.py` (SC-008a)
+- [ ] T154 Owner-notified-once rule for an obligation whose responsible person has no login: create the one-off in-app notice to the owner and the overdue alert path in `backend/pfm/obligations/application/reminders.py`, with a unit test in `backend/tests/unit/obligations/test_unreachable_member.py` (OQ-7 decided)
+- [ ] T155 [P] Record the amendments other features must make, as notes in `docs/roadmap.md` (no edits to other feature directories): loans (007) and cards (006) implement `ObligationFeed`; categorisation (005) implements `RecurringProposalFeed` and publishes `budget` and `unusual_spending` alerts via `publish_alert`; ingestion (004) emits `BillRead` and publishes `import_result` alerts; the future connector feature adopts `PendingChange` (OQ-8, OQ-13)
 
 ---
 
@@ -363,4 +365,4 @@ Phase 1 → Phase 2 ─┬─ US1
 
 - **MVP**: Phases 1–6 (US1–US4): see everything due, track obligations, paid only by match, in-app reminders.
 - Increment 2: US5 (real channels) and US6 (reliability). Increment 3: US7 and US8. Then Polish.
-- Open questions OQ-1…OQ-14 should be answered before Phase 5 (OQ-2), Phase 7 (OQ-3, OQ-14) and Phase 9 (OQ-5, OQ-11); OQ-1 and OQ-4 are resolved (see plan.md).
+- No open questions remain; OQ-1…OQ-14 are resolved (plan.md).
