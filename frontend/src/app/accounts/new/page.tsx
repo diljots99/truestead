@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { AccountForm } from "@/components/accounts/AccountForm";
+import { NewAccountPanel } from "@/components/accounts/NewAccountPanel";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
+import { moneyAccounts } from "@/lib/accounts";
 import { householdToday } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Add an account" };
 
 async function NewAccount() {
   const api = await serverApi();
-  const [institutions, people] = await Promise.all([
+  const [institutions, people, accounts] = await Promise.all([
     api.GET("/institutions"),
     api.GET("/people", { params: { query: { active: true } } }),
+    api.GET("/financial-accounts"),
   ]);
   if (!institutions.data || !people.data) {
     return (
@@ -25,7 +27,8 @@ async function NewAccount() {
   const list = people.data.results ?? [];
   const owner = list.find((p) => p.relationship === "self" || p.is_platform_user);
   return (
-    <AccountForm
+    <NewAccountPanel
+      linkable={moneyAccounts(accounts.data?.results ?? [])}
       institutions={institutions.data
         .filter((i) => i.code)
         .map((i) => ({ code: i.code as string, name: i.name }))}

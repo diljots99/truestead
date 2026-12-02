@@ -32,3 +32,12 @@ export function natureWords(nature: string | null | undefined): string {
 export function typeLabel(type: string | undefined): string {
   return (type && TYPE_LABEL[type]) || "Account";
 }
+
+const MONEY_TYPES = ["savings", "current", "salary", "cash_wallet", "prepaid_wallet"];
+
+/** Accounts a deposit can be funded from and paid back to: open accounts that hold money. */
+export function moneyAccounts(rows: { id: string; nickname: string; type: string; state: string }[]) {
+  return rows
+    .filter((a) => MONEY_TYPES.includes(a.type) && a.state !== "closed")
+    .map((a) => ({ id: a.id, name: a.nickname }));
+}

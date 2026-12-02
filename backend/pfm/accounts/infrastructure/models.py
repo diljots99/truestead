@@ -459,3 +459,76 @@ class TransferMatchEvent(TenantOwnedModel):
 
     class Meta:
         db_table = "transfer_match_event"
+
+
+class DepositTerms(TenantOwnedModel):
+    """The terms of a fixed or recurring deposit. The projection is computed, never stored."""
+
+    class Kind(models.TextChoices):
+        FD = "fd"
+        RD = "rd"
+
+    class Compounding(models.TextChoices):
+        QUARTERLY = "quarterly"
+        MONTHLY = "monthly"
+        HALF_YEARLY = "half_yearly"
+        YEARLY = "yearly"
+        SIMPLE = "simple"
+
+    class Payout(models.TextChoices):
+        CUMULATIVE = "cumulative"
+        MONTHLY = "monthly"
+        QUARTERLY = "quarterly"
+        HALF_YEARLY = "half_yearly"
+        YEARLY = "yearly"
+        ON_MATURITY = "on_maturity"
+
+    class AutoRenew(models.TextChoices):
+        NONE = "none"
+        PRINCIPAL = "principal"
+        PRINCIPAL_AND_INTEREST = "principal_and_interest"
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    account = models.OneToOneField(FinancialAccount, on_delete=models.PROTECT, related_name="terms")
+    kind = models.CharField(max_length=2, choices=Kind.choices)
+    principal = models.DecimalField(max_digits=19, decimal_places=4, null=True, blank=True)
+    instalment = models.DecimalField(max_digits=19, decimal_places=4, null=True, blank=True)
+    instalment_frequency = models.CharField(max_length=7, null=True, blank=True)
+    rate_pct = models.DecimalField(max_digits=7, decimal_places=4)
+    compounding = models.CharField(
+        max_length=12, choices=Compounding.choices, default=Compounding.QUARTERLY
+    )
+    payout = models.CharField(max_length=12, choices=Payout.choices, default=Payout.CUMULATIVE)
+    start_date = models.DateField()
+    tenure_months = models.IntegerField(null=True, blank=True)
+    tenure_days = models.IntegerField(null=True, blank=True)
+    maturity_date = models.DateField()
+    linked_account = models.ForeignKey(
+        FinancialAccount, on_delete=models.PROTECT, related_name="funds_deposits"
+    )
+    auto_renew = models.CharField(max_length=24, choices=AutoRenew.choices, default=AutoRenew.NONE)
+    predecessor = models.ForeignKey(
+        FinancialAccount, null=True, blank=True, on_delete=models.PROTECT, related_name="renewals"
+    )
+    recurring_item_id = models.UUIDField(null=True, blank=True)  # foreign key in the migration
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.CharField(max_length=64)
+
+    class Meta:
+        db_table = "deposit_terms"
+        constraints = [
+            models.CheckConstraint(condition=Q(rate_pct__gt=0), name="deposit_rate_positive"),
+            models.CheckConstraint(
+                condition=Q(maturity_date__gt=models.F("start_date")), name="deposit_maturity_after"
+            ),
+            models.CheckConstraint(
+                condition=(Q(kind="fd") & Q(principal__gt=0) & Q(instalment__isnull=True))
+                | (
+                    Q(kind="rd")
+                    & Q(instalment__gt=0)
+                    & Q(principal__isnull=True)
+                    & Q(payout="cumulative")
+                ),
+                name="deposit_kind_fields",
+            ),
+        ]

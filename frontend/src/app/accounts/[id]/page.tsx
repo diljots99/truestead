@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { DepositDetail } from "@/components/accounts/DepositTerms";
 import { CoverageMap } from "@/components/accounts/CoverageMap";
 import { HoldingsEditor } from "@/components/accounts/HoldingsEditor";
 import { MaskedNumber } from "@/components/accounts/MaskedNumber";
@@ -10,7 +11,7 @@ import { OpeningBalanceForm } from "@/components/ledger/OpeningBalanceForm";
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { natureWords, typeLabel } from "@/lib/accounts";
+import { moneyAccounts, natureWords, typeLabel } from "@/lib/accounts";
 import { serverApi } from "@/lib/bff";
 import { displayDate, householdToday } from "@/lib/dates";
 
@@ -43,6 +44,13 @@ async function AccountView({ params }: { params: Promise<{ id: string }> }) {
   }
   const a = account.data;
   const entries = await api.GET("/entries", { params: { query: { account_id: a.ledger_account_id, to: today } } });
+  const isDeposit = a.type === "fixed_deposit" || a.type === "recurring_deposit";
+  const [deposit, all] = isDeposit
+    ? await Promise.all([
+        api.GET("/deposits/{accountId}", { params: { path: { accountId: id } } }),
+        api.GET("/financial-accounts"),
+      ])
+    : [null, null];
   const history = versions.data ?? [];
   const current = a.current_holders;
   const peopleList = (people.data?.results ?? []).map((p) => ({ id: p.id, display_name: p.display_name }));
@@ -73,6 +81,14 @@ async function AccountView({ params }: { params: Promise<{ id: string }> }) {
         )}
         {a.held_by_others ? <p className="text-sm text-fg-secondary">Held in someone else&apos;s name.</p> : null}
       </section>
+      {deposit?.data ? (
+        <DepositDetail
+          deposit={deposit.data}
+          linkable={moneyAccounts(all?.data?.results ?? [])}
+          today={today}
+          canEdit={Boolean(people.data)}
+        />
+      ) : null}
       <section aria-labelledby="number-heading" className="space-y-2">
         <h2 id="number-heading" className="text-lg font-semibold">
           Account number

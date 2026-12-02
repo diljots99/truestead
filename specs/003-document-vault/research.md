@@ -32,8 +32,8 @@ code lives in the existing `pfm.documents` module.
     `wrapped_data_key`) and gains `lifecycle` (`active`, `in_bin`, `purged`, `quarantined`),
     `source`, `page_count`, `is_locked`, and monitoring columns. Mutable details live in a 1:1
     `document_detail` table (R12).
-  - **A database trigger rejects any `UPDATE` of the content columns** and any `DELETE` of a row that
-    is not `purged` or `quarantined` (FR-004). Replacing content is impossible for every user and
+  - **A database trigger rejects any `UPDATE` of the content columns** and **any `DELETE`** of any row
+    (FR-004). Dismissing a quarantine record is the transition `quarantined` → `purged`, never a delete. Replacing content is impossible for every user and
     process, including future code.
   - The F01 unique constraint `(tenant_id, sha256)` becomes a **partial unique index** on
     `(tenant_id, sha256) WHERE lifecycle = 'active'`. A file in the bin and the same file uploaded
@@ -232,7 +232,8 @@ code lives in the existing `pfm.documents` module.
   - `POST /documents/{id}/open` is the audited access: it checks visibility, requires
     re-authentication for a sensitive document (R11), writes the `view` audit record and returns a
     signed **view token** valid 15 minutes and bound to the user and document. Page requests
-    (`GET /documents/{id}/pages/{n}`) carry the token and are not individually audited (one record
+    (`GET /documents/{id}/pages/{n}`) carry the token in an `X-View-Token` header (never in the URL, so it
+    cannot reach access logs, history or Referer headers; the viewer fetches each page as a blob) and are not individually audited (one record
     per open, FR-025), which keeps a 120-page read from creating 120 audit rows.
   - Page responses are `Cache-Control: private, no-store`.
   - Spreadsheets, DOCX, EML, CSV and TXT have no in-app renderer: the detail page shows their
