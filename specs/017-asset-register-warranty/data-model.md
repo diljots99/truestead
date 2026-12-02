@@ -6,7 +6,7 @@ Conventions are those of F01 and F02 ([F01](../001-ledger-core/data-model.md),
 [F02](../002-account-management/data-model.md)):
 
 - UUID v7 ids; `tenant_id UUID NOT NULL` and an RLS policy on every tenant table.
-- Money is `NUMERIC(19,4)` plus `currency CHAR(3)` (INR in this feature; see OQ10). Rates are
+- Money is `NUMERIC(19,4)` plus `currency CHAR(3)` (INR only; OQ10 resolved). Rates are
   `NUMERIC(7,4)` percent a year.
 - `created_at`, `created_by` on every table. Tables marked **append-only** reject `UPDATE` and
   `DELETE` by trigger.
@@ -330,7 +330,7 @@ registration stays possible). **Audit**: accept, dismiss.
 ## Ledger module additions (`pfm.ledger`)
 
 New system accounts: `SYS-ASSETS` (asset, parent of per-asset accounts), `SYS-ASSETS-PENDING`
-("Assets awaiting registration", asset; R6, Provisional) and `SYS-ASSET-DISPOSAL` ("Asset
+("Assets awaiting registration", asset; R6) and `SYS-ASSET-DISPOSAL` ("Asset
 disposals", equity, labelled "not income or spending"). No new entry kind and no schema change: the
 postings use `reclassification`, `opening_balance`, `adjustment` and `reversal`.
 

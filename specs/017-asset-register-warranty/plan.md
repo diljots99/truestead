@@ -24,7 +24,7 @@ expiry dates), and moves asset purchases out of spending. The approach (see
   accepted-assistant valuations, else a computed depreciation estimate, else "unknown" (R2, R11).
 - **Cost components** decompose cost and must sum to the posted links (R4); opening assets use the F01
   opening-balance entry (R5); loan-funded purchases go through a system "assets awaiting
-  registration" account (R6, provisional); card EMIs are links only.
+  registration" account (R6); card EMIs are links only.
 - **Holders and responsibility** follow F02's share rules through `pfm.common.allocation` (R7).
 - **Suggestions** are a pure rule over posted lines (threshold, durable categories, shared merchant
   list), evaluated on `EntriesPosted` and by a nightly sweep; dismissal is permanent per line (R8).
@@ -85,15 +85,14 @@ detail, suggestions, coverage, settings).
 - F02 (implemented): share rules in `pfm.common.allocation`, field encryption helper, people.
 - F09 (planned in `003`): link-target registry. Assets registers targets after it exists; until then
   the F01 attachment functions are used behind the same port.
-- F04 categorisation (`005`, spec only): category tree and merchant identity (OQ4).
-- F03 ingestion (`004`, spec only): `AssetDocumentReader` implementation (OQ8).
+- F04 categorisation (`005`, spec only): category tree and merchant identity (OQ4, resolved).
+- F03 ingestion (`004`, spec only): `AssetDocumentReader` implementation (OQ8, resolved).
 - F05 loans (`007`), F19 cards (`006`), F10 obligations (`008`), F16 insurance (`018`), F18 assistant
   (`021`), F07 net worth (`010`), F22 property (`019`): later consumers or producers; each integration
   is a port or feed defined here, with stubs in tests, so F15 can be built and verified before them.
 
-No item is left as NEEDS CLARIFICATION; decisions are in research.md (R1–R20). Questions that need
-the owner or another feature's plan are recorded under **Open questions** below, each with the
-provisional choice the design makes.
+No item is left as NEEDS CLARIFICATION; decisions are in research.md (R1–R20). The one question still needing the owner (OQ1) and the resolved ones are recorded under **Open
+questions** below.
 
 ## Requirements coverage
 
@@ -226,7 +225,7 @@ way (assets → their public interfaces).
 2. **F02 / common**: confirm the share allocator and field-encryption helper are in `pfm.common`; move
    them there if not.
 3. **F09 vault**: `assets` registers three link targets; the link locator carries a role.
-4. **F05 loans** (when planned): disbursal to a seller posts to `SYS-ASSETS-PENDING` (OQ2).
+4. **F05 loans** (when planned): disbursal to a seller posts to `SYS-ASSETS-PENDING` (OQ2, resolved).
 5. **F19 cards** (when planned): expose the EMI plan id for linking.
 6. **F10 obligations** (when planned): consume `/asset-reminders` (and `reminders.upcoming`) to create
    reminders and AMC renewal obligations.
@@ -241,40 +240,40 @@ way (assets → their public interfaces).
 
 ## Open questions
 
-Each has a provisional design so planning is not blocked; the owner or the named feature should
-confirm.
+On 2 Dec 2026 the owner accepted the plan default for OQ2–OQ13. OQ1 was left unanswered and stays open.
+
+### Open
 
 - **OQ1 Gain basis on disposal.** US7 expects a ₹40,000 gain against book value (₹2,80,000), but the
-  ledger carries cost (₹8,00,000). Provisional: show both, "result against cost" (ledger fact) and
-  "gain or loss against carried value" (estimate-labelled), and put the cost-based result in
-  `SYS-ASSET-DISPOSAL`. Alternative: post every accepted valuation to a revaluation reserve so the
-  ledger carries value (R2). Confirm which figure reports should treat as "the" gain.
-- **OQ2 Loan disbursed to a seller.** F05 only says the disbursal is "recorded as the purchase of the
-  asset (for F15)". Provisional: F05 debits `SYS-ASSETS-PENDING`; registration reclassifies from it.
-  Needs agreement in F05's plan.
-- **OQ3 Depreciation granularity.** The spec example fits whole completed years. Provisional: step on
-  each purchase anniversary. Confirm whether a smoother daily or monthly curve is wanted (harder to
-  verify by hand).
-- **OQ4 Merchant and category identity.** F04 owns merchants and the category tree. Provisional:
-  durable categories by starter-tree `template_ref`, merchants by normalised description text.
-  Confirm F04's interface when it is planned.
-- **OQ5 F10 intake.** Provisional: F10 pulls `/asset-reminders`. Confirm F10 does not instead expect
-  producers to push obligations.
-- **OQ6 Category "other".** No default depreciation rate, so value is unknown until a valuation or a
-  household rate exists. Confirm that is acceptable.
-- **OQ7 Assistant connector.** The brief and proposal endpoints assume F18 gives the assistant a
-  distinct, read-mostly principal with per-integration authorisation. Confirm against F18's plan, and
-  whether registration state code may be shared (used-vehicle guides need a state).
-- **OQ8 Document reader port.** F03 has no plan yet; `AssetDocumentReader` is provisional. Confirm
-  its signature and where reader output suggestions are stored.
-- **OQ9 Tax.** Holding period and gain on sale may matter to F14 (capital gains). Purchase and
-  disposal dates are kept; no tax logic is in scope here.
-- **OQ10 Currency.** Assets are INR only in this plan. Confirm foreign-currency purchases are
-  capitalised at their INR posting value (F02 already carries INR values).
-- **OQ12 Gold jewellery detection.** There is no jewellery category, so the redirect (T024a) triggers on an explicit owner choice or a shared keyword list. Confirm that is acceptable, and whether F06 (investments) offers a hand-off link.
-- **OQ13 Durable categories.** T037a adds missing starter-tree nodes (Electronics, Appliances, Furniture, Vehicles) if absent; confirm F04 (categorisation) keeps those names.
-- **OQ11 Vehicle sale before a valuation exists.** If carried value is unknown at disposal, the gain
-  is shown as unknown (not zero). Confirm that is acceptable for reports.
+  ledger carries cost (₹8,00,000). Current design (not yet decided): show both, "result against cost"
+  (ledger fact) and "gain or loss against carried value" (estimate-labelled), and put the cost-based
+  result in `SYS-ASSET-DISPOSAL`. Alternative: post every accepted valuation to a revaluation reserve
+  so the ledger carries value (R2). Which figure reports treat as "the" gain is unanswered; tasks
+  T060, T068 and T072 assert both figures until it is.
+
+### Resolved (Owner decision 2 Dec 2026: accept plan default.)
+
+- **OQ2 Loan disbursed to a seller.** F05 debits `SYS-ASSETS-PENDING`; registration reclassifies from
+  it. Task T082 records the amendment for F05's plan.
+- **OQ3 Depreciation granularity.** Step on each completed purchase anniversary (whole years).
+- **OQ4 Merchant and category identity.** Durable categories by starter-tree `template_ref`; merchants
+  by normalised description text until F04 exposes merchant identity (task T083 notes the hand-over).
+- **OQ5 F10 intake.** F10 pulls `/asset-reminders`; no push from assets.
+- **OQ6 Category "other".** No default rate; value is unknown until a valuation or a household rate
+  exists.
+- **OQ7 Assistant connector.** F18 gives the assistant a distinct, read-mostly principal with
+  per-integration authorisation; the registration state code may be shared in the research brief.
+  Task T084 records this for F18's plan.
+- **OQ8 Document reader port.** `AssetDocumentReader` as defined in R13; reader suggestions are not
+  stored by assets. Task T084 records the port for F03's plan.
+- **OQ9 Tax.** Purchase and disposal dates are kept; no tax logic is in scope.
+- **OQ10 Currency.** INR only; foreign-currency purchases are capitalised at their INR posting value.
+- **OQ11 Vehicle sale before a valuation exists.** Carried value unknown means the gain is shown as
+  unknown, not zero.
+- **OQ12 Gold jewellery detection.** The redirect (T024a) triggers on an explicit owner choice or the
+  shared keyword list; an F06 hand-off link is added when F06 offers one.
+- **OQ13 Durable categories.** T037a adds missing starter-tree nodes (Electronics, Appliances,
+  Furniture, Vehicles) if absent; F04 keeps those names.
 
 ## Post-Design Constitution Re-check
 
