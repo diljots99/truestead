@@ -163,7 +163,7 @@ refused; the override is used while the computed figure stays visible.
 - [ ] T055 [US2] Implement the emergency-fund service: create with `GoalEmergencyFund`, change `months_multiple` (1–36), set or clear `override_target` (data-model.md GoalEmergencyFund.months_multiple, GoalEmergencyFund.override_target), one per scope (OQ-5), every change audited (T018, FR-020) in `backend/pfm/goals/application/services/emergency_fund.py`
 - [ ] T056 [US2] Implement the Celery beat task `snapshot_emergency_funds` (first day of month, household time zone, idempotent) in `backend/pfm/goals/infrastructure/tasks.py`
 - [ ] T057 [US2] Implement DRF views for `/goals/{goalId}/emergency-fund` GET and PATCH and `/goals/{goalId}/emergency-fund/snapshots` in `backend/pfm/goals/api/emergency_fund.py`
-- [ ] T058 [P] [US2] Wire real adapters for `LiquidityTierPort`, `EssentialSpendingPort` and `EmiPort` (needs upstream F07, F12, loans and cards) in `backend/pfm/goals/infrastructure/adapters/`
+- [ ] T058 [P] [US2] Wire real adapters for `LiquidityTierPort`, `EssentialSpendingPort` and `EmiPort` (real providers needed: F07, F12, loans and cards) in `backend/pfm/goals/infrastructure/adapters/`
 - [ ] T059 [P] [US2] Build `EmergencyFundMethod` (method in words, inputs, override, comparison) and the snapshot history table in `frontend/src/components/goals/EmergencyFundMethod.tsx` and the goal detail page
 - [ ] T060 [US2] Playwright e2e for quickstart scenario 6 with axe in `frontend/tests/e2e/goals-emergency.spec.ts`
 
@@ -182,7 +182,7 @@ behind with completion in month 16; the emergency fund completes in month 23.
 ### Tests for User Story 3 (write first)
 
 - [ ] T061 [P] [US3] Hypothesis properties for the simulation (at the completion month total ≥ target and one month earlier below it; required contribution reaches the target; no-growth never earlier than with-growth for non-negative rates) in `backend/tests/property/goals/test_projection.py`
-- [ ] T062 [P] [US3] Unit tests for the spec worked examples (month 16, month 23, ₹40,000 required), status thresholds (OQ-3), not projectable, beyond 50 years, not reached, overdue, planned contribution, FD maturity growth, unknown rate in `backend/tests/unit/goals/test_projection.py`
+- [ ] T062 [P] [US3] Unit tests for the spec worked examples (month 16, month 23, ₹40,000 required), status thresholds (FR-012 as decided in OQ-3), not projectable, beyond 50 years, not reached, overdue, planned contribution, FD maturity growth, unknown rate in `backend/tests/unit/goals/test_projection.py`
 - [ ] T063 [P] [US3] Unit tests for the contribution average (last 6 completed months, minimum 2, negative months kept, link month excluded) in `backend/tests/unit/goals/test_contribution_average.py`
 - [ ] T064 [P] [US3] Contract and isolation tests for `/goals/{goalId}/projection`, `/goals/{goalId}/return-overrides` and the `label: estimate` plus non-empty `assumptions` requirement in `backend/tests/contract/test_goals_us3.py` and `backend/tests/isolation/test_goals_us3.py`
 - [ ] T065 [P] [US3] Acceptance test for quickstart scenario 7 in `backend/tests/acceptance/goals/test_us3_projection.py`
@@ -292,12 +292,13 @@ average savings and disposable income, as facts.
 - [ ] T107 [P] Add a boundary test that `pfm.goals` has no ledger write path and imports no other module's models (FR-021) in `backend/tests/unit/goals/test_boundaries.py`
 - [ ] T108 [P] Verify all goals and emergency-fund copy against `docs/brand/brand-guidelines.md` and complete the DESIGN_RULES.md pre-ship checklist (light/dark, density, 375/1280 px, zoom, reduced motion) in `frontend/tests/e2e/goals-a11y.spec.ts`
 - [ ] T109 Confirm 100% line and branch coverage for `backend/pfm/goals/` and the frontend goals code; justify any `pragma: no cover` inline
-- [ ] T110 Re-run the plan's post-design Constitution check against the implementation and update `plan.md` open questions with the owner's answers
+- [ ] T110 Re-run the plan's post-design Constitution check against the implementation and confirm the implementation matches the owner-accepted decisions recorded in `plan.md` "Resolved Questions"
 - [ ] T111 Re-run the real-adapter scenarios once F06, F07, F11, F12 and EMI adapters exist; remove the Unavailable fakes from production wiring in `backend/pfm/goals/infrastructure/adapters/__init__.py`
 - [ ] T112 [P] Integration test that every state change writes exactly one audit record (create, edit, share, reprioritise, link, unlink, automatic end, earmark create/increase/decrease/release, emergency-fund change, rate-assumption change, achievement, spent, abandon; FR-020) in `backend/tests/integration/goals/test_audit.py`
 - [ ] T113 [P] Performance and latency tests: overview under 1 s with 30 goals, and a deposit-driven achievement notice within 60 s of posting (plan Performance Goals) in `backend/tests/performance/test_goals_overview_and_achievement.py`
 - [ ] T114 Run the SC-005 usability measurement (at least 5 participants create a goal with a linked account and an earmark; 90% succeed first time within 2 minutes) and record the result in `specs/014-financial-goals/quickstart.md`
 - [ ] T115 [P] Add a lint rule and a unit test that fail on any `float` in `backend/pfm/goals/` money, rate or projection code (Principle II, IX) in `backend/tests/unit/goals/test_no_float.py`
+- [ ] T116 Raise the accepted port shapes (OQ-15, research R2) as amendments for the upstream features, recording each in that feature's own plan work, not edited here: holding values, cost, asset type, scheme rate and `HoldingSold` (009); liquidity tiers and average monthly savings (010); disposable income (012); essential-spending average with the all-categories flag (013); monthly EMI total including card EMIs (007, 006); channel hooks for goal notices (008, OQ-12); `AccountClosed` event and holds-or-bears share (002)
 
 ---
 
