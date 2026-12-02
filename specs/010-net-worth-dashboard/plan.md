@@ -45,7 +45,7 @@ F01 and F02.
 - Backend: Django 5.2 LTS, DRF 3.16, drf-spectacular, Celery 5 and Redis 7 (only the nightly cleanup
   of view marks). No new backend dependency.
 - Frontend: Next.js 16, React 19, openapi-typescript and openapi-fetch, decimal.js, the Truestead
-  design system. A chart library is needed; the choice is open question Q6 (it must accept design
+  design system. A chart library is needed; the choice is made by spike task T096 (Q6, resolved; it must accept design
   tokens and be testable at 100% coverage).
 
 **Storage**: PostgreSQL 17, `NUMERIC` money, row-level security on both new tables. No new extension.
@@ -82,7 +82,7 @@ readable within 10 s of opening (SC-001).
   they do, their kinds show as "not yet tracked", which is the correct behaviour, so F07 is
   implementable and testable with only F01 and F02.
 - F11 forecast (012) is optional (the tile says "not yet available" until it registers).
-- Salary slips and EPF/NPS statements (owner module unresolved, Q2).
+- Salary slips and EPF/NPS statements (no owning module yet; the port is the accepted design, Q2).
 
 No item is left as NEEDS CLARIFICATION. Unclear points are recorded as open questions below.
 
@@ -105,7 +105,7 @@ No item is left as NEEDS CLARIFICATION. Unclear points are recorded as open ques
 | XI. Multi-tenancy ready | `tenant_id NOT NULL` and RLS on both tables; the staleness threshold is a per-tenant setting; contributors are called with the tenant. Isolation tests for every endpoint. | Pass |
 | XII. UI and brand consistency | Home screen follows `design-system/patterns.md` template 1, composed from inventory components (Card, Table, Tabs, Badge, Alert, Select, Popover, Skeleton, Empty State, Money, FactStatusBadge, Freshness line). Three new components with reasons and all states (below). Charts have a table view, validated palette, no dual axis. Voice: unknowns shown as unknown; projections labelled "Estimate". | Pass |
 | Money & Ledger Rules | `NUMERIC` and `Decimal` only; no new rounding boundary except the savings rate (4 places, `ROUND_HALF_UP`, one function). | Pass |
-| Technology stack | Mandated stack only; the chart library is subject to Q6. | Pass (pending Q6) |
+| Technology stack | Mandated stack only; the chart library is chosen by spike T096 (Q6). | Pass |
 
 **Gate result**: Pass. Complexity Tracking is empty.
 
@@ -212,19 +212,19 @@ Result: **Pass**, no new deviations.
 
 ## Open Questions
 
-Recorded rather than guessed. None blocks `/speckit-tasks`; each has a stated default.
+Recorded rather than guessed. Q2–Q9 were resolved by the owner on 2 Dec 2026 (accept the plan default). **Q1 is still open**: the owner has not answered it. It does not block tasks; the default below is used until it is answered, and it affects only member views of income, expenses and savings.
 
 | # | Question | Default used in this plan | Affects |
 |---|---|---|---|
-| Q1 | How are income and expense attributed to members in the responsibility view: by the account that carried the cash, by category, or by a per-entry override? Needs an owner decision. | By the cash-side account's shares on the entry date, resolved in `networth` through `AccountShareResolver`, not in the ledger (R10) | Member views of income, expenses and savings only; household totals unchanged |
-| Q2 | Which module parses salary slips and records EPF/NPS contributions: F03 (ingestion), F06 (investments) or the documents module? | A `PayrollContributionSource` port; contributions are Unknown until a source registers (R11) | FR-014a, savings rate |
-| Q3 | How does the spec's "estimated" status map to F01's four statuses (Verified, Derived, Inferred, Unknown)? | An `estimated` flag on the item beside the F01 status (R6) | Status split display |
-| Q4 | Should the explanation's "other changes" show a non-zero "not explained" amount, or should a month with one be flagged as needing review? | Show it, itemised, with a note (R13) | User Story 6 |
-| Q5 | Is the 30-day dues window and the 35-day staleness threshold fixed or a per-household setting? | Dues window fixed at 30 days (spec); staleness a per-tenant setting, default 35 (R7) | Liquidity, freshness |
-| Q6 | Which chart library, given the 100% frontend coverage gate and token-only styling? | Undecided; spike task T096 runs before any chart task and records the choice in research R19; the owner may overrule | Frontend only |
-| Q7 | Do the catalogue numbers in the spec (F19, F05, F06, F10, F04) map to directories 006, 007, 009, 008, 005 as the roadmap shows? | Yes (this plan assumes the roadmap) | Dependency wording |
-| Q8 | Are Unknown items excluded from "available after dues" tiers the same way as from net worth (listed, not zero)? | Yes | Liquidity |
-| Q9 | Should "locked" include a loan-pledged item other than gold (for example a fixed deposit under lien)? | Only pledged gold, as the spec says; a `pledged` flag exists on every item for later use | Liquidity |
+| Q1 | How are income and expense attributed to members in the responsibility view: by the account that carried the cash, by category, or by a per-entry override? **Open (unanswered).** | By the cash-side account's shares on the entry date, resolved in `networth` through `AccountShareResolver`, not in the ledger (R10) | Member views of income, expenses and savings only; household totals unchanged |
+| Q2 | Which module parses salary slips and records EPF/NPS contributions: F03 (ingestion), F06 (investments) or the documents module? | **Resolved.** Owner decision 2 Dec 2026: accept plan default. A `PayrollContributionSource` port; contributions are Unknown until a source registers (R11) | FR-014a, savings rate |
+| Q3 | How does the spec's "estimated" status map to F01's four statuses (Verified, Derived, Inferred, Unknown)? | **Resolved.** Owner decision 2 Dec 2026: accept plan default. An `estimated` flag on the item beside the F01 status (R6) | Status split display |
+| Q4 | Should the explanation's "other changes" show a non-zero "not explained" amount, or should a month with one be flagged as needing review? | **Resolved.** Owner decision 2 Dec 2026: accept plan default. Show it, itemised, with a note (R13) | User Story 6 |
+| Q5 | Is the 30-day dues window and the 35-day staleness threshold fixed or a per-household setting? | **Resolved.** Owner decision 2 Dec 2026: accept plan default. Dues window fixed at 30 days (spec); staleness a per-tenant setting, default 35 (R7) | Liquidity, freshness |
+| Q6 | Which chart library, given the 100% frontend coverage gate and token-only styling? | **Resolved.** Owner decision 2 Dec 2026: accept plan default. Library chosen by spike task T096, which runs before any chart task and records the choice in research R19 | Frontend only |
+| Q7 | Do the catalogue numbers in the spec (F19, F05, F06, F10, F04) map to directories 006, 007, 009, 008, 005 as the roadmap shows? | **Resolved.** Owner decision 2 Dec 2026: accept plan default. Yes (this plan assumes the roadmap) | Dependency wording |
+| Q8 | Are Unknown items excluded from "available after dues" tiers the same way as from net worth (listed, not zero)? | **Resolved.** Owner decision 2 Dec 2026: accept plan default. Yes | Liquidity |
+| Q9 | Should "locked" include a loan-pledged item other than gold (for example a fixed deposit under lien)? | **Resolved.** Owner decision 2 Dec 2026: accept plan default. Only pledged gold, as the spec says; a `pledged` flag exists on every item for later use | Liquidity |
 
 ## Complexity Tracking
 
