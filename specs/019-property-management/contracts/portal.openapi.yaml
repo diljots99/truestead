@@ -1,0 +1,305 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Property Management (F22), guest portal API
+  version: 1.0.0
+  description: |
+    Guest API for tenants and co-owners (and guest property managers' own pages). Contract-first
+    (Principle VIII); drf-spectacular output must match this file; CI diffs it.
+    Authentication: a guest session (emailed enrolment link, then passkey or TOTP), a separate cookie from
+    member sessions. Guests have no household membership, so no other API accepts them.
+    Authorisation: every request is checked against an active, unexpired property grant at object level
+    (research R10, R11). The default is deny. Tenant endpoints derive the tenancy from the grant, never
+    from a client-supplied id alone. Serializers contain nothing beyond the grant: no other units or
+    tenants, no household accounts, no P&L for tenants.
+    Safety: no endpoint initiates or collects a payment. Payment methods are display only. Uploads accept
+    images and PDF up to 10 MB. Every view and change writes an audit record with the guest's identity.
+    Shared components come from the F01 contract.
+servers:
+  - url: /api/v1/portal
+security:
+  - guestSession: []
+
+tags:
+  - { name: Session }
+  - { name: Tenant }
+  - { name: CoOwner }
+
+paths:
+  /enrol:
+    post:
+      tags: [Session]
+      summary: Redeem an invitation link and set up a passkey or TOTP
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [token], properties: { token: { type: string } } } } } }
+      responses:
+        '200': { description: Enrolment step result, content: { application/json: { schema: { type: object, properties: { next: { type: string, enum: [passkey, totp, done] } } } } } }
+        '410': { description: 'Invitation expired or revoked', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /me:
+    get:
+      tags: [Session]
+      summary: Who am I and what am I granted
+      responses:
+        '200': { description: Grants, content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
+
+  /tenancy:
+    get:
+      tags: [Tenant]
+      summary: The tenant's own tenancy summary (FR-023)
+      responses:
+        '200': { description: Tenancy, content: { application/json: { schema: { $ref: '#/components/schemas/TenantView' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /tenancy/dues:
+    get:
+      tags: [Tenant]
+      summary: What the tenant owes now, by bill and line
+      responses:
+        '200': { description: Dues, content: { application/json: { schema: { $ref: '#/components/schemas/Dues' } } } }
+
+  /tenancy/bills:
+    get:
+      tags: [Tenant]
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Bills, content: { application/json: { schema: { $ref: '#/components/schemas/BillPage' } } } }
+
+  /tenancy/bills/{billId}:
+    get:
+      tags: [Tenant]
+      summary: One bill with every line, its computation and source (utility readings, rate, units)
+      parameters: [ { $ref: '#/components/parameters/BillId' } ]
+      responses:
+        '200': { description: Bill, content: { application/json: { schema: { $ref: '#/components/schemas/Bill' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /tenancy/bills/{billId}/payment-methods:
+    get:
+      tags: [Tenant]
+      summary: Where to pay (FR-028)
+      description: |
+        Returns only methods the owner set up, each with the bill amount and bill number to quote.
+        With none set up, `methods` is empty and `contact_message` carries the contact the person in
+        charge chose to show. Display only; nothing here pays anything.
+      parameters: [ { $ref: '#/components/parameters/BillId' } ]
+      responses:
+        '200': { description: Methods, content: { application/json: { schema: { $ref: '#/components/schemas/PaymentMethods' } } } }
+
+  /tenancy/bills/{billId}/proofs:
+    get:
+      tags: [Tenant]
+      parameters: [ { $ref: '#/components/parameters/BillId' } ]
+      responses:
+        '200': { description: The tenant's proofs and their status, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Proof' } } } } }
+    post:
+      tags: [Tenant]
+      summary: Upload a payment screenshot or receipt (FR-026)
+      description: A proof is a hint for matching. It never marks the bill paid. A duplicate returns 409 `duplicate_proof`.
+      parameters:
+        - $ref: '#/components/parameters/BillId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, amount, paid_on]
+              properties:
+                file: { type: string, format: binary }
+                amount: { $ref: '#/components/schemas/Money' }
+                paid_on: { type: string, format: date }
+                reference: { type: string, description: UPI or bank reference }
+      responses:
+        '201': { description: Received, content: { application/json: { schema: { $ref: '#/components/schemas/Proof' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /tenancy/receipts:
+    get:
+      tags: [Tenant]
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: Receipts for paid bills, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Receipt' } }, next_cursor: { type: [string, 'null'] } } } } } }
+
+  /tenancy/documents/{documentId}:
+    get:
+      tags: [Tenant]
+      summary: Download the agreement, a bill PDF or a receipt that belongs to this tenancy
+      parameters: [ { in: path, name: documentId, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: File, content: { application/pdf: {}, image/*: {} } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /tenancy/notification-preferences:
+    get:
+      tags: [Tenant]
+      summary: My channels per alert type (in-app always on; others off until enabled and verified)
+      responses:
+        '200': { description: Preferences, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ChannelPreference' } } } } }
+    put:
+      tags: [Tenant]
+      summary: Enable or disable a channel for an alert type
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ChannelPreference' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/ChannelPreference' } } } }
+        '422': { description: 'Channel not verified (code channel_not_verified)', content: { application/problem+json: { schema: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' } } } }
+
+  /tenancy/deposit:
+    get:
+      tags: [Tenant]
+      summary: Deposit held and, after move-out, the settlement
+      responses:
+        '200': { description: Deposit, content: { application/json: { schema: { type: object, properties: { held: { $ref: '#/components/schemas/Money' }, settlement: { type: [object, 'null'] } } } } } }
+
+  /shared/{propertyId}/pnl:
+    get:
+      tags: [CoOwner]
+      summary: P&L for the invited co-owner's own share (requires area `pnl`)
+      parameters: [ { $ref: '#/components/parameters/PropertyId' } ]
+      responses:
+        '200': { description: P&L for the co-owner's share, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /shared/{propertyId}/rent:
+    get:
+      tags: [CoOwner]
+      summary: Rent and arrears (requires area `rent`)
+      parameters: [ { $ref: '#/components/parameters/PropertyId' } ]
+      responses:
+        '200': { description: Rent view, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+
+  /shared/{propertyId}/costs:
+    get:
+      tags: [CoOwner]
+      summary: Property costs (requires area `costs`)
+      parameters: [ { $ref: '#/components/parameters/PropertyId' } ]
+      responses:
+        '200': { description: Costs, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+    post:
+      tags: [CoOwner]
+      summary: Add a cost the co-owner paid, with its invoice (requires area `costs` at write level)
+      description: Creates a pending entry marked Inferred; it posts nothing to household accounts until the owner confirms (FR-022).
+      parameters:
+        - $ref: '#/components/parameters/PropertyId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [description, amount, paid_on]
+              properties:
+                description: { type: string }
+                amount: { $ref: '#/components/schemas/Money' }
+                paid_on: { type: string, format: date }
+                invoice: { type: string, format: binary }
+      responses:
+        '202': { description: Pending owner confirmation, content: { application/json: { schema: { type: object, properties: { id: { type: string, format: uuid }, fact_status: { $ref: '#/components/schemas/FactStatus' } } } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /shared/{propertyId}/tickets:
+    get:
+      tags: [CoOwner]
+      summary: Tickets (requires area `tickets`)
+      parameters: [ { $ref: '#/components/parameters/PropertyId' } ]
+      responses:
+        '200': { description: Tickets, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+
+  /shared/{propertyId}/documents:
+    get:
+      tags: [CoOwner]
+      summary: Documents shared in area `documents`
+      parameters: [ { $ref: '#/components/parameters/PropertyId' } ]
+      responses:
+        '200': { description: Documents, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+
+components:
+  securitySchemes:
+    guestSession: { type: apiKey, in: cookie, name: guest_sessionid }
+
+  parameters:
+    IdempotencyKey: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/IdempotencyKey' }
+    Cursor: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/Cursor' }
+    PropertyId: { in: path, name: propertyId, required: true, schema: { type: string, format: uuid } }
+    BillId: { in: path, name: billId, required: true, schema: { type: string, format: uuid } }
+
+  responses:
+    Problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/responses/Problem' }
+
+  schemas:
+    Money: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
+    FactStatus: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/FactStatus' }
+
+    Me:
+      type: object
+      properties:
+        name: { type: string }
+        grants: { type: array, items: { type: object, properties: { role: { type: string, enum: [co_owner, property_manager, tenant] }, property_label: { type: string }, areas: { type: array, items: { type: object, properties: { area: { type: string }, level: { type: string, enum: [read, write] } } } }, expires_on: { type: [string, 'null'], format: date } } } }
+    TenantView:
+      type: object
+      description: Only the tenant's own tenancy.
+      properties:
+        property_label: { type: string }
+        unit_name: { type: string }
+        status: { type: string, enum: [active, notice, closed] }
+        rent: { $ref: '#/components/schemas/Money' }
+        next_due: { type: [object, 'null'], properties: { due_date: { type: string, format: date }, amount: { $ref: '#/components/schemas/Money' } } }
+        end_date: { type: [string, 'null'], format: date }
+        read_only: { type: boolean, description: 'True after move-out: past bills and receipts only' }
+    Dues:
+      type: object
+      properties:
+        total_due: { $ref: '#/components/schemas/Money' }
+        overdue: { $ref: '#/components/schemas/Money' }
+        bills: { type: array, items: { $ref: '#/components/schemas/Bill' } }
+    BillLine:
+      type: object
+      properties:
+        kind: { type: string, enum: [rent, utility, reimbursement, late_fee, other, adjustment] }
+        description: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        computation: { type: [object, 'null'], description: 'Utility: opening, closing, units, rate, allocation, source bill, estimated. Late fee: how it was computed.' }
+        estimated: { type: boolean }
+    Bill:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string, description: Quote this when paying }
+        period: { type: string, format: date }
+        due_date: { type: string, format: date }
+        total: { $ref: '#/components/schemas/Money' }
+        paid: { $ref: '#/components/schemas/Money' }
+        state: { type: string, enum: [unpaid, partly_paid, paid, overdue] }
+        lines: { type: array, items: { $ref: '#/components/schemas/BillLine' } }
+        pdf_document_id: { type: [string, 'null'], format: uuid }
+    BillPage:
+      type: object
+      properties: { items: { type: array, items: { $ref: '#/components/schemas/Bill' } }, next_cursor: { type: [string, 'null'] } }
+    PaymentMethods:
+      type: object
+      properties:
+        bill_number: { type: string }
+        amount_due: { $ref: '#/components/schemas/Money' }
+        methods: { type: array, items: { type: object, properties: { kind: { type: string, enum: [bank_account, upi_id, upi_qr, other] }, label: { type: string }, details: { type: string, description: 'Shown to the tenant for their own tenancy only' }, qr_document_id: { type: [string, 'null'], format: uuid } } } }
+        contact_message: { type: [string, 'null'], description: 'Present only when methods is empty' }
+        contact: { type: [object, 'null'], properties: { name: { type: string }, contact: { type: string } } }
+    Proof:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        claimed_amount: { $ref: '#/components/schemas/Money' }
+        paid_on: { type: string, format: date }
+        status: { type: string, enum: [pending, matched, flagged, duplicate], description: 'confirmed_inferred is shown to the tenant as matched' }
+    ChannelPreference:
+      type: object
+      required: [channel, alert_type, enabled]
+      properties:
+        channel: { type: string, enum: [in_app, email, whatsapp, sms] }
+        alert_type: { type: string, enum: [bill_issued, due_soon, overdue, receipt, proof_flagged] }
+        enabled: { type: boolean }
+        verified: { type: boolean, readOnly: true }
+    Receipt:
+      type: object
+      properties: { bill_id: { type: string, format: uuid }, number: { type: string }, paid_on: { type: string, format: date }, total: { $ref: '#/components/schemas/Money' }, document_id: { type: string, format: uuid } }
