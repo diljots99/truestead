@@ -1,0 +1,456 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — EMI Optimizer (F13)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F13 endpoints (Principle VIII). The drf-spectacular schema MUST
+    match this file together with the F01 contract; CI diffs them. Shared components (Problem, Cursor,
+    Idempotency-Key, Money) come from the F01 contract by reference.
+    Conventions: money is the F01 `Money` object (decimal string amount plus ISO 4217 currency, INR here); rates and ratios are decimal strings (fractions, "0.085000" = 8.5%); dates
+    are ISO 8601; list endpoints use cursor pagination; errors use application/problem+json.
+    Guidance only (Principle VI, FR-016): nothing here initiates or links to a payment, and no
+    endpoint changes another module's records. Every Result carries a `disclaimer` and `assumptions`.
+    Unknown values are null with a `*_status` and reason, never 0.
+    Evaluation and capacity are safe reads (POST used only to carry a body) and take no
+    Idempotency-Key; creating POSTs (save analysis, create plan) require one.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Capacity
+  - name: Loan costs
+  - name: Evaluation
+  - name: Analyses
+  - name: Plans
+  - name: Settings
+
+paths:
+  /optimizer/capacity:
+    get:
+      tags: [Capacity]
+      summary: Safe prepayment capacity (FR-001, FR-002)
+      parameters:
+        - { in: query, name: source_account_ids, schema: { type: array, items: { type: string, format: uuid } }, style: form, explode: false }
+        - { in: query, name: amount, description: 'Optional principal to test; returns the breach if above capacity', schema: { $ref: '#/components/schemas/Money' } }
+      responses:
+        '200': { description: Capacity, content: { application/json: { schema: { $ref: '#/components/schemas/CapacityResult' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /optimizer/loan-costs:
+    get:
+      tags: [Loan costs]
+      summary: Every loan and card balance with its true cost (FR-003 to FR-006)
+      parameters:
+        - { in: query, name: include_legal_view, schema: { type: boolean, default: false } }
+        - { in: query, name: alternative_return, description: 'After-tax fraction override', schema: { $ref: '#/components/schemas/Money' } }
+      responses:
+        '200':
+          description: Cost profiles
+          content: { application/json: { schema: { type: object, required: [as_of, loan_costs, assumptions, disclaimer], properties: { as_of: { type: string, format: date }, loan_costs: { type: array, items: { $ref: '#/components/schemas/LoanCostProfile' } }, alternative_return: { $ref: '#/components/schemas/AlternativeReturn' }, flags: { type: array, items: { type: string } }, assumptions: { type: array, items: { $ref: '#/components/schemas/Assumption' } }, disclaimer: { type: string } } } } }
+
+  /optimizer/evaluations:
+    post:
+      tags: [Evaluation]
+      summary: Evaluate strategies, or one adjusted allocation, immediately (FR-007 to FR-013, FR-010b)
+      description: |
+        Stateless and deterministic: the same upstream data and request give an identical Result.
+        Stores nothing. Used for the live "move ₹50,000 from one loan to another" update.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/EvaluationRequest' } } }
+      responses:
+        '200': { description: Result, content: { application/json: { schema: { $ref: '#/components/schemas/Result' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /optimizer/analyses:
+    get:
+      tags: [Analyses]
+      summary: Saved analyses
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: A page, content: { application/json: { schema: { $ref: '#/components/schemas/AnalysisPage' } } } }
+    post:
+      tags: [Analyses]
+      summary: Save an analysis with its inputs and result (FR-015)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [title, request], properties: { title: { type: string, maxLength: 120 }, request: { $ref: '#/components/schemas/EvaluationRequest' } } } } }
+      responses:
+        '201': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/AnalysisDetail' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /optimizer/analyses/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [Analyses]
+      summary: The analysis as saved (original inputs and result)
+      responses:
+        '200': { description: Analysis, content: { application/json: { schema: { $ref: '#/components/schemas/AnalysisDetail' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Analyses]
+      summary: Remove from lists; restorable for 30 days
+      responses:
+        '204': { description: Removed }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /optimizer/analyses/{id}/recomputation:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [Analyses]
+      summary: Recompute on current data and list changed inputs (FR-015, US7)
+      responses:
+        '200': { description: Saved result beside current result, content: { application/json: { schema: { $ref: '#/components/schemas/Recomputation' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /optimizer/plans:
+    get:
+      tags: [Plans]
+      summary: Prepayment plans with derived progress
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: status, schema: { type: string, enum: [active, completed, abandoned] } }
+      responses:
+        '200': { description: A page, content: { application/json: { schema: { $ref: '#/components/schemas/PlanPage' } } } }
+    post:
+      tags: [Plans]
+      summary: Save a (possibly adjusted) allocation as a plan (FR-010b)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/PlanCreate' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Plan' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /optimizer/plans/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [Plans]
+      summary: One plan; progress is derived from prepayments recorded in F05
+      responses:
+        '200': { description: Plan, content: { application/json: { schema: { $ref: '#/components/schemas/Plan' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Plans]
+      summary: Edit items, name, note or reminders of an active plan, or abandon it
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/PlanUpdate' } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Plan' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /optimizer/settings:
+    get:
+      tags: [Settings]
+      summary: Default objective ranking, alternative-return override, rollover assumption
+      responses:
+        '200': { description: Settings, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
+    put:
+      tags: [Settings]
+      summary: Change settings
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /optimizer/tax-inputs:
+    get:
+      tags: [Settings]
+      summary: Tax inputs in use and their source (F14 or owner-entered, interim)
+      responses:
+        '200': { description: Inputs, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TaxInput' } } } } }
+    put:
+      tags: [Settings]
+      summary: Enter regime and marginal rate until the Tax planner exists
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TaxInput' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/TaxInput' } } } }
+        '409': { description: 'Superseded by the Tax planner (F14 owns these values; the stored row is ignored and flagged)', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: sessionid }
+  parameters:
+    Cursor: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/Cursor' }
+    IdempotencyKey: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/parameters/IdempotencyKey' }
+    Id: { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+  responses:
+    Problem:
+      description: Problem details (RFC 9457)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+  schemas:
+    Problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Problem' }
+    Money:
+      $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money'
+    Rate:
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+      description: Decimal string for a rate, ratio, weight, score or percentage-point difference (not money). Rates are fractions, "0.085000" = 8.5%.
+    Objective: { type: string, enum: [interest_saved, emi_freed, loans_closed, debt_free_date, liquidity_kept] }
+    Option: { type: string, enum: [reduce_tenure, reduce_emi, not_applicable] }
+    Unknown:
+      type: object
+      required: [status, reason]
+      properties: { status: { type: string, enum: [unknown] }, reason: { type: string } }
+    Assumption:
+      type: object
+      required: [kind, text]
+      properties:
+        kind: { type: string, enum: [liquidity, charges, tax, opportunity_cost, rate_change, rollover, horizon, stale_data, source] }
+        text: { type: string }
+
+    CapacityResult:
+      type: object
+      required: [available_now, accessible_with_notice, emergency_target, dues_30d, tier_capacity, capacity, limiting_reason, disclaimer]
+      properties:
+        available_now: { $ref: '#/components/schemas/Money' }
+        accessible_with_notice: { $ref: '#/components/schemas/Money' }
+        notice_days: { type: integer, nullable: true }
+        emergency_target: { $ref: '#/components/schemas/Money' }
+        emergency_target_method: { type: string, enum: [goal, computed] }
+        emergency_target_confirm_needed: { type: boolean }
+        dues_30d: { $ref: '#/components/schemas/Money' }
+        tier_capacity: { $ref: '#/components/schemas/Money' }
+        forecast_capacity: { oneOf: [ { $ref: '#/components/schemas/Money' }, { $ref: '#/components/schemas/Unknown' } ] }
+        capacity: { $ref: '#/components/schemas/Money' }
+        limiting_date: { type: string, format: date, nullable: true }
+        limiting_reason: { type: string, enum: [tier, forecast, none] }
+        shortfall: { $ref: '#/components/schemas/Money' }
+        breach:
+          type: object
+          nullable: true
+          properties:
+            reserve_shortfall: { $ref: '#/components/schemas/Money' }
+            forecast_shortfall: { $ref: '#/components/schemas/Money' }
+            first_breach_date: { type: string, format: date, nullable: true }
+        disclaimer: { type: string }
+
+    AlternativeReturn:
+      type: object
+      required: [value, source]
+      properties:
+        value: { $ref: '#/components/schemas/Rate' }
+        source: { type: string, enum: [f08_default, owner_override] }
+        label: { type: string, description: 'Assumption, not a forecast or a recommendation' }
+
+    LoanCostProfile:
+      type: object
+      required: [loan_id, kind, label, nominal_rate, eligibility, data_status]
+      properties:
+        loan_id: { type: string, format: uuid }
+        kind: { type: string, enum: [loan, card_emi, card_revolving] }
+        label: { type: string }
+        legal_holder_note: { type: string, nullable: true }
+        responsibility_share: { $ref: '#/components/schemas/Rate' }
+        outstanding_principal: { $ref: '#/components/schemas/Money' }
+        closing_amount: { $ref: '#/components/schemas/Money' }
+        nominal_rate: { $ref: '#/components/schemas/Rate' }
+        effective_rate: { $ref: '#/components/schemas/Rate' }
+        tax_effect: { type: string, enum: [applied, not_applicable, unknown] }
+        tax_note: { type: string, nullable: true }
+        charge:
+          type: object
+          properties: { rate: { $ref: '#/components/schemas/Rate' }, gst_rate: { $ref: '#/components/schemas/Rate' }, rate_on_amount: { $ref: '#/components/schemas/Rate' } }
+        restrictions: { type: object, additionalProperties: true }
+        eligibility:
+          type: object
+          required: [status]
+          properties:
+            status: { type: string, enum: [eligible, not_eligible] }
+            reason: { type: string, nullable: true }
+            eligible_from: { type: string, format: date, nullable: true }
+        net_saving_per_rupee: { $ref: '#/components/schemas/Rate' }
+        alternative_difference_pp: { $ref: '#/components/schemas/Rate' }
+        data_status: { type: string, enum: [current, stale, unknown] }
+        last_reconciled_on: { type: string, format: date, nullable: true }
+
+    EvaluationRequest:
+      type: object
+      required: [mode]
+      properties:
+        mode: { type: string, enum: [lump_sum, monthly_extra] }
+        amount: { $ref: '#/components/schemas/Money' }
+        monthly_extra: { $ref: '#/components/schemas/Money' }
+        source_account_ids: { type: array, items: { type: string, format: uuid } }
+        owner_order: { type: array, items: { type: string, format: uuid } }
+        allocation_override:
+          type: array
+          items: { type: object, required: [loan_id, amount], properties: { loan_id: { type: string, format: uuid }, amount: { $ref: '#/components/schemas/Money' }, option: { $ref: '#/components/schemas/Option' } } }
+        objective_ranking: { type: array, minItems: 5, maxItems: 5, items: { $ref: '#/components/schemas/Objective' } }
+        objective_weights: { type: object, additionalProperties: { $ref: '#/components/schemas/Money' } }
+        alternative_return: { $ref: '#/components/schemas/Rate' }
+        rollover: { type: boolean }
+        include_legal_view: { type: boolean }
+      additionalProperties: false
+
+    Allocation:
+      type: object
+      required: [loan_id, amount, option]
+      properties:
+        loan_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        charge: { $ref: '#/components/schemas/Money' }
+        option: { $ref: '#/components/schemas/Option' }
+        closes_loan: { type: boolean }
+        new_payoff_date: { type: string, format: date }
+        new_emi: { $ref: '#/components/schemas/Money' }
+        interest_saved: { $ref: '#/components/schemas/Money' }
+        tax_effect: { $ref: '#/components/schemas/Money' }
+
+    StrategyResult:
+      type: object
+      required: [id, name, allocations, unallocated, totals, weighted_score]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        allocations: { type: array, items: { $ref: '#/components/schemas/Allocation' } }
+        unallocated: { $ref: '#/components/schemas/Money' }
+        totals:
+          type: object
+          properties:
+            interest_saved: { $ref: '#/components/schemas/Money' }
+            charges: { $ref: '#/components/schemas/Money' }
+            emi_freed_monthly: { $ref: '#/components/schemas/Money' }
+            emi_freed_from: { type: string, format: date, nullable: true }
+            loans_closed: { type: array, items: { type: object, properties: { loan_id: { type: string, format: uuid }, date: { type: string, format: date } } } }
+            debt_free_date: { type: string, format: date, nullable: true }
+            liquidity_kept: { $ref: '#/components/schemas/Money' }
+        normalised: { type: object, additionalProperties: { $ref: '#/components/schemas/Money' } }
+        weighted_score: { $ref: '#/components/schemas/Rate' }
+        disposable_income_change: { oneOf: [ { $ref: '#/components/schemas/Money' }, { $ref: '#/components/schemas/Unknown' } ] }
+        debt_component_change: { oneOf: [ { $ref: '#/components/schemas/Rate' }, { $ref: '#/components/schemas/Unknown' } ] }
+        monthly_flags: { type: array, items: { type: object, properties: { month: { type: string, format: date }, status: { type: string, enum: [shortfall, not_checked] } } } }
+
+    Result:
+      type: object
+      required: [capacity, loan_costs, strategies, best_by_objective, proposal, trade_offs, assumptions, flags, disclaimer, engine_version]
+      properties:
+        as_of: { type: string, format: date }
+        engine_version: { type: string }
+        capacity: { $ref: '#/components/schemas/CapacityResult' }
+        loan_costs: { type: array, items: { $ref: '#/components/schemas/LoanCostProfile' } }
+        strategies: { type: array, items: { $ref: '#/components/schemas/StrategyResult' } }
+        best_by_objective: { type: object, additionalProperties: { type: string } }
+        proposal:
+          type: object
+          required: [strategy_id, why, gives_up]
+          properties:
+            strategy_id: { type: string }
+            why: { type: array, items: { type: string } }
+            gives_up: { type: array, items: { type: object, properties: { objective: { $ref: '#/components/schemas/Objective' }, best_strategy_id: { type: string }, gap: { type: string } } } }
+        alternative_return: { $ref: '#/components/schemas/AlternativeReturn' }
+        trade_offs: { type: array, items: { type: string } }
+        assumptions: { type: array, items: { $ref: '#/components/schemas/Assumption' } }
+        flags: { type: array, items: { type: string } }
+        disclaimer: { type: string }
+
+    AnalysisSummary:
+      type: object
+      required: [id, title, mode, as_of, created_at, flags]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        mode: { type: string, enum: [lump_sum, monthly_extra] }
+        as_of: { type: string, format: date }
+        created_at: { type: string, format: date-time }
+        flags: { type: array, items: { type: string } }
+    AnalysisDetail:
+      allOf:
+        - $ref: '#/components/schemas/AnalysisSummary'
+        - type: object
+          required: [request, result, inputs_hash, engine_version]
+          properties:
+            request: { $ref: '#/components/schemas/EvaluationRequest' }
+            result: { $ref: '#/components/schemas/Result' }
+            inputs_hash: { type: string }
+            engine_version: { type: string }
+    AnalysisPage:
+      type: object
+      required: [results]
+      properties: { results: { type: array, items: { $ref: '#/components/schemas/AnalysisSummary' } }, next_cursor: { type: string, nullable: true } }
+    Recomputation:
+      type: object
+      required: [saved, current, changed_inputs]
+      properties:
+        saved: { $ref: '#/components/schemas/Result' }
+        current: { $ref: '#/components/schemas/Result' }
+        engine_changed: { type: boolean }
+        changed_inputs: { type: array, items: { type: object, required: [field, was, now], properties: { field: { type: string }, loan_id: { type: string, format: uuid, nullable: true }, was: { type: string, nullable: true }, now: { type: string, nullable: true }, explanation: { type: string } } } }
+
+    PlanItem:
+      type: object
+      required: [loan_id, planned_amount, option]
+      properties:
+        id: { type: string, format: uuid }
+        sequence: { type: integer }
+        loan_id: { type: string, format: uuid }
+        loan_kind: { type: string, enum: [loan, card_emi, card_revolving] }
+        planned_amount: { $ref: '#/components/schemas/Money' }
+        option: { $ref: '#/components/schemas/Option' }
+        planned_month: { type: string, format: date, nullable: true }
+        progress:
+          type: object
+          readOnly: true
+          description: Derived from prepayments recorded in F05; never stored
+          properties:
+            status: { type: string, enum: [not_started, partly_done, done, different] }
+            recorded_amount: { $ref: '#/components/schemas/Money' }
+    PlanCreate:
+      type: object
+      required: [name, analysis_id, items]
+      properties:
+        name: { type: string, maxLength: 120 }
+        analysis_id: { type: string, format: uuid }
+        items: { type: array, minItems: 1, items: { $ref: '#/components/schemas/PlanItem' } }
+        monthly_extra: { $ref: '#/components/schemas/Money' }
+        remind: { type: boolean, default: true, description: 'F10 reminders for planned monthly extras; on by default for monthly-extra plans, owner can switch off (FR-010b)' }
+        note: { type: string, maxLength: 1000 }
+    PlanUpdate:
+      type: object
+      properties:
+        name: { type: string, maxLength: 120 }
+        items: { type: array, items: { $ref: '#/components/schemas/PlanItem' } }
+        remind: { type: boolean }
+        note: { type: string, maxLength: 1000 }
+        status: { type: string, enum: [abandoned] }
+    Plan:
+      allOf:
+        - $ref: '#/components/schemas/PlanCreate'
+        - type: object
+          required: [id, status, disclaimer]
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [active, completed, abandoned] }
+            mode: { type: string, enum: [lump_sum, monthly_extra] }
+            created_at: { type: string, format: date-time }
+            disclaimer: { type: string }
+    PlanPage:
+      type: object
+      required: [results]
+      properties: { results: { type: array, items: { $ref: '#/components/schemas/Plan' } }, next_cursor: { type: string, nullable: true } }
+
+    Settings:
+      type: object
+      properties:
+        objective_ranking: { type: array, minItems: 5, maxItems: 5, items: { $ref: '#/components/schemas/Objective' } }
+        objective_weights: { type: object, nullable: true, additionalProperties: { $ref: '#/components/schemas/Money' } }
+        default_source_account_ids: { type: array, nullable: true, items: { type: string, format: uuid } }
+        default_alternative_return: { oneOf: [ { $ref: '#/components/schemas/Rate' }, { type: 'null' } ] }
+        rollover_assumed: { type: boolean }
+    TaxInput:
+      type: object
+      required: [person_id, assessment_year, regime]
+      properties:
+        person_id: { type: string, format: uuid }
+        assessment_year: { type: string, example: '2027-28' }
+        regime: { type: string, enum: [old, new] }
+        marginal_rate: { oneOf: [ { $ref: '#/components/schemas/Rate' }, { type: 'null' } ] }
+        remaining_80c: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        source: { type: string, enum: [f14, owner_entered], readOnly: true }
