@@ -3777,6 +3777,1226 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/document-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The maintained list of document types (FR-008) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Types */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentType"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Browse and search documents (FR-021, FR-022)
+         * @description Without `q` the order is newest document date first (unknown dates by upload time, last).
+         *     With `q` the order is relevance. Only the household's `active` documents are returned, and a
+         *     member sees only what FR-033 allows. Superseded versions are hidden unless
+         *     `include_superseded=true`.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                    /** @description Words to find in document text and details; "double quotes" make a phrase. Whole words only. */
+                    q?: string;
+                    doc_type?: string;
+                    issuer?: string;
+                    date_from?: string;
+                    date_to?: string;
+                    linked_to_type?: string;
+                    linked_to_id?: string;
+                    /** @description Documents linked to this person */
+                    person_id?: string;
+                    tag?: string;
+                    is_sensitive?: boolean;
+                    is_locked?: boolean;
+                    /** @description Documents whose type is still unknown */
+                    needs_details?: boolean;
+                    extraction_status?: components["schemas"]["ExtractionStatus"];
+                    expiring_before?: string;
+                    include_superseded?: boolean;
+                    /** @description `quarantined` lists refused files for review; the bin has its own endpoint */
+                    lifecycle?: "active" | "quarantined";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of documents */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentPage"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /**
+         * Upload one file, stored unaltered (FR-001–FR-007)
+         * @description One file per request; a batch is up to 50 requests. The file is type-checked by content,
+         *     fingerprinted, de-duplicated, scanned and encrypted before it is stored; nothing is stored
+         *     on any failure. An identical active document returns 200 with `deduplicated: true` and
+         *     nothing new is stored.
+         *     Optional details may be supplied by the owner or by another feature. They are stored as
+         *     confirmed values; suggestions are generated separately.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /**
+                         * Format: binary
+                         * @description PDF, JPEG, PNG, HEIC, XLS, XLSX, CSV, EML, DOCX or TXT, up to 50 MB
+                         */
+                        file: string;
+                        doc_type?: string;
+                        /** Format: date */
+                        document_date?: string;
+                        issuer_name?: string;
+                        tags?: string[];
+                        notes?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description An identical document already exists; nothing was stored */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UploadResult"];
+                    };
+                };
+                /** @description Stored */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UploadResult"];
+                    };
+                };
+                /** @description file_too_large (limit shown in the detail) */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description unsupported_media_type, or a macro-enabled or unsafe archive */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description file_quarantined (nothing is kept) or invalid details */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description scanner_unavailable: the file was not stored; try again */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/{documentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentId: components["parameters"]["DocumentId"];
+            };
+            cookie?: never;
+        };
+        /** Document details, links, version chain, extraction status and suggestions */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    documentId: components["parameters"]["DocumentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The document */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentDetail"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Move to the bin (restorable for 30 days) (FR-029, FR-030)
+         * @description A document linked to any record other than a person needs re-auth and `confirm_impact_token`
+         *     from the deletion-impact preview. An unlinked or person-only document needs neither.
+         *     Every link flips to "source document deleted" with the fingerprint, type and date retained.
+         */
+        delete: {
+            parameters: {
+                query?: {
+                    confirm_impact_token?: string;
+                };
+                header?: never;
+                path: {
+                    documentId: components["parameters"]["DocumentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Moved to the bin */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Problem"];
+                /** @description impact_changed: links changed since the preview; show it again */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description confirmation_required */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Correct details; the original file never changes (FR-010)
+         * @description Setting `supersedes_id` marks this document as the newer version of that one (FR-012);
+         *     setting it to null removes the relationship. Changing `is_sensitive` is owner-only.
+         *     `details_version` must match the current value (optimistic concurrency).
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    documentId: components["parameters"]["DocumentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DocumentDetailUpdate"];
+                };
+            };
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentDetail"];
+                    };
+                };
+                /** @description version_conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description supersede_cycle, not_same_household, unknown_document_type, expiry_before_renewal */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/documents/{documentId}/deletion-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentId: components["parameters"]["DocumentId"];
+            };
+            cookie?: never;
+        };
+        /** What deleting this document affects, before the owner confirms */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    documentId: components["parameters"]["DocumentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Impact */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeletionImpact"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/{documentId}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentId: components["parameters"]["DocumentId"];
+            };
+            cookie?: never;
+        };
+        /** The records this document supports, with labels (FR-016) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    documentId: components["parameters"]["DocumentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Links */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Link"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Link the document to a record (FR-014, FR-015) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    documentId: components["parameters"]["DocumentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LinkCreate"];
+                };
+            };
+            responses: {
+                /** @description Linked */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Link"];
+                    };
+                };
+                /** @description The record is not visible to the caller */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description already_linked at the same location */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description unknown_link_target, document_not_active */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/document-links/{linkId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                linkId: components["parameters"]["LinkId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove one link; the document and its other links stay (FR-017) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    linkId: components["parameters"]["LinkId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Unlinked */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/records/{targetType}/{targetId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                targetType: string;
+                targetId: string;
+            };
+            cookie?: never;
+        };
+        /** A record's documents, including any "source document deleted" markers (FR-016, FR-030) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    targetType: string;
+                    targetId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Links with document summaries */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecordDocument"][];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/{documentId}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentId: components["parameters"]["DocumentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open for viewing; audited; re-auth for sensitive documents (FR-023, FR-025)
+         * @description Returns a view token valid 15 minutes for the page endpoints. A locked document must have
+         *     been unlocked first (409 `document_locked`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    documentId: components["parameters"]["DocumentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Opened */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ViewSession"];
+                    };
+                };
+                401: components["responses"]["Problem"];
+                /** @description document_locked */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description not_viewable_in_app: download it instead */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/{documentId}/pages/{page}": {
+        parameters: {
+            query?: {
+                /** @description Pixel width */
+                width?: number;
+            };
+            header: {
+                /** @description View token from /open; sent as a header, never in the URL */
+                "X-View-Token": string;
+            };
+            path: {
+                documentId: components["parameters"]["DocumentId"];
+                page: number;
+            };
+            cookie?: never;
+        };
+        /** One page as an image, rendered on the server; the original is untouched (R9) */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Pixel width */
+                    width?: number;
+                };
+                header: {
+                    /** @description View token from /open; sent as a header, never in the URL */
+                    "X-View-Token": string;
+                };
+                path: {
+                    documentId: components["parameters"]["DocumentId"];
+                    page: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The page image; Cache-Control private, no-store */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/webp": string;
+                    };
+                };
+                /** @description view token missing, invalid or expired */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/{documentId}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentId: components["parameters"]["DocumentId"];
+            };
+            cookie?: never;
+        };
+        /** The original, byte-for-byte as uploaded; audited; re-auth for sensitive (FR-024, FR-025) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    documentId: components["parameters"]["DocumentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The original file as an attachment, with X-Content-Type-Options nosniff and Cache-Control private, no-store */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                401: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/{documentId}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentId: components["parameters"]["DocumentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Supply a file password to view and read a locked document (FR-026)
+         * @description The password is verified in memory and held for 30 minutes on the server; it is never
+         *     returned. With `remember`, it is also saved, encrypted, scoped to an issuer and document
+         *     type, and can never be displayed again (FR-027). A wrong password stores nothing but an
+         *     audit record; 10 wrong attempts per hour per document are allowed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    documentId: components["parameters"]["DocumentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UnlockRequest"];
+                };
+            };
+            responses: {
+                /** @description Unlocked; text extraction queued */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentDetail"];
+                    };
+                };
+                401: components["responses"]["Problem"];
+                /** @description wrong_password, not_locked, remember_needs_issuer_and_type, too_many_saved_passwords */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                429: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/{documentId}/extraction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentId: components["parameters"]["DocumentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry text extraction for a failed, partial or finished document */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    documentId: components["parameters"]["DocumentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Queued */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Extraction"];
+                    };
+                };
+                /** @description document_locked: unlock it first */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/file-passwords": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saved passwords by issuer and type; the passwords themselves are never shown (FR-027) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Saved passwords */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SavedPassword"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/file-passwords/{passwordId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                passwordId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a saved password; later uploads from that issuer stay locked */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    passwordId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Erased */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/document-bin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Documents in the bin with the date each is permanently removed */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/document-bin/{documentId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentId: components["parameters"]["DocumentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore; merges into an active copy of the same file if one exists */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    documentId: components["parameters"]["DocumentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Restored */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentDetail"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/document-bin/{documentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentId: components["parameters"]["DocumentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete permanently now; cannot be undone; re-auth required (FR-029) */
+        delete: {
+            parameters: {
+                query: {
+                    /** @description Must be true: the owner was told backups keep the file for up to 90 days (FR-032c) */
+                    acknowledge_backup_retention: boolean;
+                };
+                header?: never;
+                path: {
+                    documentId: components["parameters"]["DocumentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Permanently removed and verified */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/document-quarantine/{documentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentId: components["parameters"]["DocumentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Dismiss a quarantine record (it becomes a purged tombstone; no bytes are kept) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    documentId: components["parameters"]["DocumentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Dismissed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/document-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request a full export; re-auth required (FR-031) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A download token valid for 10 minutes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExportToken"];
+                    };
+                };
+                401: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/document-exports/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Stream the export archive (originals, index.json, index.csv, manifest.sha256)
+         * @description Never contains saved passwords or extracted text.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description ZIP stream */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/zip": string;
+                    };
+                };
+                /** @description token invalid or expired */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/document-vault/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Backup, restore-test, integrity, locked and quarantine status (FR-032b) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Health */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VaultHealth"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/document-vault/expiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Documents with an expiry or renewal date in a range (read by F10 for reminders; FR-013) */
+        get: {
+            parameters: {
+                query: {
+                    until: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Expiries */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentSummary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4660,6 +5880,276 @@ export interface components {
             fee_tolerance_pct: components["schemas"]["DecimalString"];
             fx_tolerance_pct: components["schemas"]["DecimalString"];
         };
+        DocumentType: {
+            code: string;
+            label: string;
+            /** @enum {string} */
+            group: "financial" | "personal";
+            sensitive_default: boolean;
+            has_expiry: boolean;
+        };
+        /** @enum {string} */
+        ExtractionStatus: "pending" | "done" | "partial" | "failed" | "no_text" | "locked";
+        /** @enum {string} */
+        Lifecycle: "active" | "in_bin" | "quarantined";
+        Extraction: {
+            status: components["schemas"]["ExtractionStatus"];
+            pages_done?: number | null;
+            pages_total?: number | null;
+            failed_pages?: number[];
+            languages?: ("eng" | "hin" | "pan" | "urd" | "pus")[];
+            /** @description Plain-language reason for failed or partial */
+            reason?: string | null;
+        };
+        Suggestion: {
+            /** @enum {string} */
+            field: "doc_type" | "document_date" | "issuer" | "expires_on";
+            value: string;
+            /** @enum {string} */
+            confidence: "high" | "medium" | "low";
+            source?: string;
+        };
+        DocumentSummary: {
+            /** Format: uuid */
+            id: string;
+            original_filename?: string;
+            media_type: string;
+            size_bytes: number;
+            page_count?: number | null;
+            lifecycle: components["schemas"]["Lifecycle"];
+            /** @description Null means unknown (needs details) */
+            doc_type?: string | null;
+            /**
+             * Format: date
+             * @description Null means unknown
+             */
+            document_date?: string | null;
+            issuer_name?: string | null;
+            is_sensitive: boolean;
+            is_locked: boolean;
+            /** Format: date */
+            expires_on?: string | null;
+            /** Format: date */
+            renew_by?: string | null;
+            tags?: string[];
+            extraction_status: components["schemas"]["ExtractionStatus"];
+            is_latest_version?: boolean;
+            link_count?: number;
+            /** Format: date-time */
+            uploaded_at: string;
+            /**
+             * Format: date-time
+             * @description Set while in the bin
+             */
+            purge_after?: string | null;
+            /** @description Present for search results; empty for a sensitive document until re-authentication (R11) */
+            snippets?: components["schemas"]["Snippet"][];
+            /** @description True when a sensitive document matched but re-auth is needed to show where */
+            snippets_withheld?: boolean;
+        };
+        Snippet: {
+            page?: number | null;
+            /** @description A short excerpt; render with dir="auto" */
+            text: string;
+            /** @description Character ranges of matched words within `text`, for highlighting */
+            ranges: {
+                start: number;
+                end: number;
+            }[];
+        };
+        DocumentPage: components["schemas"]["PageInfo"] & {
+            results?: components["schemas"]["DocumentSummary"][];
+        };
+        UploadResult: {
+            document: components["schemas"]["DocumentSummary"];
+            deduplicated: boolean;
+            /** @description True when a duplicate arrived under a new file name */
+            filename_recorded?: boolean;
+        };
+        DocumentDetail: components["schemas"]["DocumentSummary"] & {
+            /** @description Content fingerprint of the original */
+            sha256: string;
+            filenames?: string[];
+            source?: string;
+            notes?: string;
+            details_version: number;
+            /** Format: uuid */
+            supersedes_id?: string | null;
+            /** Format: uuid */
+            superseded_by_id?: string | null;
+            /** @description The whole version chain, oldest first */
+            versions: {
+                /** Format: uuid */
+                id?: string;
+                /** Format: date */
+                document_date?: string | null;
+                /** Format: date-time */
+                uploaded_at?: string;
+                is_current?: boolean;
+            }[];
+            extraction: components["schemas"]["Extraction"];
+            suggestions: components["schemas"]["Suggestion"][];
+            links?: components["schemas"]["Link"][];
+            /** @description First ~500 characters of extracted text, labelled a search aid; null for sensitive documents without re-auth */
+            text_preview?: string | null;
+            fixity?: {
+                /** Format: date-time */
+                checked_at?: string | null;
+                ok?: boolean | null;
+            };
+        };
+        DocumentDetailUpdate: {
+            details_version: number;
+            doc_type?: string | null;
+            /** Format: date */
+            document_date?: string | null;
+            issuer_name?: string | null;
+            is_sensitive?: boolean;
+            /** Format: date */
+            expires_on?: string | null;
+            /** Format: date */
+            renew_by?: string | null;
+            tags?: string[];
+            notes?: string;
+            /** Format: uuid */
+            supersedes_id?: string | null;
+            /** @description Accept these suggested fields as confirmed values (FR-009) */
+            accept_suggestions?: ("doc_type" | "document_date" | "issuer" | "expires_on")[];
+        };
+        Link: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            document_id?: string;
+            target_type: string;
+            /** Format: uuid */
+            target_id: string;
+            /** @description Plain-language name of the record */
+            label: string;
+            locator?: components["schemas"]["Locator"];
+            is_evidence: boolean;
+            /** @enum {string} */
+            state: "active" | "document_deleted";
+            /** @description Present when state is document_deleted (FR-030) */
+            marker?: {
+                sha256?: string;
+                doc_type?: string | null;
+                /** Format: date */
+                document_date?: string | null;
+                /** Format: date-time */
+                deleted_at?: string;
+                deleted_by?: string;
+            };
+            /** Format: date-time */
+            created_at?: string;
+        };
+        Locator: {
+            page?: number;
+            row?: number;
+            reference?: string;
+        } | null;
+        LinkCreate: {
+            target_type: string;
+            /** Format: uuid */
+            target_id: string;
+            locator?: components["schemas"]["Locator"];
+            /** @default false */
+            is_evidence: boolean;
+        };
+        RecordDocument: {
+            link: components["schemas"]["Link"];
+            /** @description Null when the source document was deleted; use link.marker */
+            document?: components["schemas"]["DocumentSummary"] | null;
+        };
+        DeletionImpact: {
+            /** @description True when any link is to a record other than a person */
+            requires_confirmation: boolean;
+            links: components["schemas"]["Link"][];
+            evidence_count?: number;
+            in_version_chain?: boolean;
+            /**
+             * @description Backups may still hold the file for this long after permanent deletion
+             * @example 90
+             */
+            backup_retention_days: number;
+            /**
+             * Format: date-time
+             * @description When it would be permanently removed if not restored
+             */
+            purge_after?: string;
+            /** @description Echoed back as confirm_impact_token; changes if the links change */
+            impact_token: string;
+        };
+        ViewSession: {
+            token: string;
+            page_count: number;
+            media_type: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        UnlockRequest: {
+            password: string;
+            /** @description Opt in to remember this password for the issuer and document type */
+            remember?: {
+                issuer_name: string;
+                doc_type: string;
+                label: string;
+            };
+        };
+        /** @description There is deliberately no field that carries the password */
+        SavedPassword: {
+            /** Format: uuid */
+            id: string;
+            issuer_name: string;
+            doc_type: string;
+            label: string;
+            /** Format: date-time */
+            last_success_at?: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ExportToken: {
+            token: string;
+            /** Format: date-time */
+            expires_at: string;
+            document_count: number;
+            approx_bytes: number;
+        };
+        VaultHealth: {
+            documents: number;
+            locked: number;
+            quarantined: number;
+            needs_details: number;
+            /** @description Count per extraction status */
+            extraction?: {
+                [key: string]: number;
+            };
+            last_backup: components["schemas"]["BackupRun"];
+            last_restore_test: components["schemas"]["BackupRun"];
+            integrity: {
+                /** Format: date-time */
+                oldest_check_at?: string | null;
+                failures?: number;
+            };
+            /** @description Visible problems: backup older than 36 hours, failed backup or restore test, integrity failure */
+            alerts?: {
+                code?: string;
+                message?: string;
+            }[];
+        };
+        BackupRun: {
+            /** @enum {string} */
+            kind?: "backup" | "restore_test";
+            /** @enum {string} */
+            status?: "running" | "succeeded" | "failed";
+            /** Format: date-time */
+            started_at?: string;
+            /** Format: date-time */
+            finished_at?: string | null;
+            documents_checked?: number | null;
+            failures?: number;
+            reason?: string | null;
+        } | null;
     };
     responses: {
         /** @description Problem details */
@@ -4687,6 +6177,8 @@ export interface components {
         AsOf: string;
         /** @description Basis for "my" figures (FR-009) */
         Basis: "responsibility" | "legal";
+        DocumentId: string;
+        LinkId: string;
     };
     requestBodies: never;
     headers: never;

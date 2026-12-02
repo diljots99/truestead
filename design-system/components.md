@@ -686,6 +686,50 @@ with the reason.
 - **Accessibility:** a stale state is conveyed by the word "stale" or "need a newer statement",
   not only by the amber colour.
 
+### UploadDropzone (F09)
+- **Purpose:** add one or many files to the document vault, by drag, picker or camera. Needed
+  because no inventory component shows per-file progress and per-file results for a batch.
+- **Anatomy:** drop area with icon and instruction, "Choose files" button, list of files each with
+  name, size, a status icon plus word, a progress bar while sending, and a Retry or Remove button.
+- **Rules:**
+  - Up to 4 files send at once and up to 50 per batch; the rest wait in the list.
+  - Status is always an icon plus a word, never colour alone.
+  - Refusals say why in plain words ("That is a program, not a document").
+- **States:**
+  - Default: dashed `border.default`, instruction text.
+  - Hover: `bg.hover`.
+  - Drag-over: `border.focus` solid, "Drop to add".
+  - Focus-visible: ring on the area and the button.
+  - Active: n/a (the button has its own).
+  - Disabled: opacity 0.5; says why ("Only the owner can add documents").
+  - Loading (uploading): per-file progress, `aria-busy`.
+  - Error: per-file "Not stored" with the reason and Retry; quarantined files say "Blocked: unsafe
+    file" and keep no content.
+  - Stored: tick icon and "Stored"; "Already in your vault" for a duplicate, with a link to it.
+- **Accessibility:** the area is a labelled button; results are announced in a polite live region.
+
+### DocumentViewer (F09)
+- **Purpose:** read a stored document page by page in the app, on desktop and phone. Needed because
+  pages are server-rendered images fetched with a short-lived token, which no inventory component
+  does.
+- **Anatomy:** toolbar (page number, previous, next, zoom, Download), page image, thumbnail strip on
+  wide screens.
+- **Rules:**
+  - Pages are fetched as blobs with the view token header; nothing is cached by the browser.
+  - The next page is prefetched. Text containers around the viewer set `dir="auto"`.
+- **States:**
+  - Default: first page at fit-width.
+  - Hover: toolbar buttons use their own hover.
+  - Focus-visible: ring on the toolbar and the page region; arrow keys change page.
+  - Active and Disabled: previous is disabled on page 1, next on the last page, with a reason.
+  - Loading: skeleton the size of the page; `aria-busy`.
+  - Error: "Couldn't show this page" with Retry and a Download link.
+  - Locked: "This file is password protected" with the unlock action.
+  - Re-authentication needed: prompt before any page loads.
+  - Not viewable: "This file type can't be shown here" with Download.
+- **Accessibility:** each page image has alt text "Page N of M of <document title>"; zoom is
+  reachable by keyboard.
+
 ---
 
 ## AI-native patterns (only those the specs require)

@@ -1,0 +1,145 @@
+{
+  "dataset_version": "document_types_v1",
+  "types": [
+    {
+      "code": "bank_statement",
+      "label": "Bank statement",
+      "group": "financial",
+      "sensitive_default": false,
+      "has_expiry": false
+    },
+    {
+      "code": "card_statement",
+      "label": "Credit card statement",
+      "group": "financial",
+      "sensitive_default": false,
+      "has_expiry": false
+    },
+    {
+      "code": "receipt",
+      "label": "Receipt",
+      "group": "financial",
+      "sensitive_default": false,
+      "has_expiry": false
+    },
+    {
+      "code": "invoice",
+      "label": "Invoice",
+      "group": "financial",
+      "sensitive_default": false,
+      "has_expiry": false
+    },
+    {
+      "code": "loan_agreement",
+      "label": "Loan agreement",
+      "group": "financial",
+      "sensitive_default": false,
+      "has_expiry": false
+    },
+    {
+      "code": "sanction_letter",
+      "label": "Sanction letter",
+      "group": "financial",
+      "sensitive_default": false,
+      "has_expiry": false
+    },
+    {
+      "code": "loan_statement",
+      "label": "Loan statement of account",
+      "group": "financial",
+      "sensitive_default": false,
+      "has_expiry": false
+    },
+    {
+      "code": "insurance_policy",
+      "label": "Insurance policy",
+      "group": "financial",
+      "sensitive_default": false,
+      "has_expiry": true
+    },
+    {
+      "code": "premium_receipt",
+      "label": "Premium receipt",
+      "group": "financial",
+      "sensitive_default": false,
+      "has_expiry": false
+    },
+    {
+      "code": "tax_document",
+      "label": "Tax document",
+      "group": "financial",
+      "sensitive_default": false,
+      "has_expiry": false
+    },
+    {
+      "code": "warranty_card",
+      "label": "Warranty card",
+      "group": "financial",
+      "sensitive_default": false,
+      "has_expiry": true
+    },
+    {
+      "code": "bureau_report",
+      "label": "Credit bureau report",
+      "group": "financial",
+      "sensitive_default": false,
+      "has_expiry": false
+    },
+    {
+      "code": "property_paper",
+      "label": "Property paper",
+      "group": "financial",
+      "sensitive_default": false,
+      "has_expiry": false
+    },
+    {
+      "code": "identity_document",
+      "label": "Identity document",
+      "group": "personal",
+      "sensitive_default": true,
+      "has_expiry": true
+    },
+    {
+      "code": "certificate",
+      "label": "Certificate",
+      "group": "personal",
+      "sensitive_default": false,
+      "has_expiry": false
+    },
+    {
+      "code": "medical_record",
+      "label": "Medical record",
+      "group": "personal",
+      "sensitive_default": true,
+      "has_expiry": false
+    },
+    {
+      "code": "vehicle_paper",
+      "label": "Vehicle paper",
+      "group": "personal",
+      "sensitive_default": false,
+      "has_expiry": true
+    },
+    {
+      "code": "employment_paper",
+      "label": "Employment paper",
+      "group": "personal",
+      "sensitive_default": false,
+      "has_expiry": false
+    },
+    {
+      "code": "legal_document",
+      "label": "Legal document",
+      "group": "personal",
+      "sensitive_default": false,
+      "has_expiry": false
+    },
+    {
+      "code": "other",
+      "label": "Other",
+      "group": "personal",
+      "sensitive_default": false,
+      "has_expiry": false
+    }
+  ]
+}

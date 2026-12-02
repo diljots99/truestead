@@ -293,7 +293,7 @@ tenant, key (unique per tenant), request fingerprint (SHA-256), response status 
 | tenant_id | UUID | |
 | sha256 | char(64) | unique per tenant (de-duplication, FR-029) |
 | media_type | text | PDF, JPEG, PNG, HEIC (content-sniffed) |
-| size_bytes | bigint | ≤ 25 MB |
+| size_bytes | bigint | ≤ 50 MB (`DOCUMENT_MAX_BYTES`, raised by F09 from 25 MB) |
 | storage_key | text | object key in S3-compatible storage |
 | wrapped_data_key | bytea | envelope encryption (R12) |
 | original_filename | text | |

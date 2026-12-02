@@ -81,6 +81,7 @@ def as_owner_role() -> Iterator[None]:
 def _test_master_key(settings: Any) -> None:
     """A fixed test-only master key (Django switches DEBUG off under test)."""
     settings.DOCUMENT_MASTER_KEY = "dGVzdC1vbmx5LW1hc3Rlci1rZXktMzItYnl0ZXMtISE"
+    settings.DOCUMENT_SEARCH_KEY = "dGVzdC1vbmx5LXNlYXJjaC1rZXktMzItYnl0ZXMhISE"
 
 
 @pytest.fixture(autouse=True)
@@ -92,6 +93,17 @@ def _memory_object_store() -> Iterator[Any]:
     set_store(store)
     yield store
     set_store(None)
+
+
+@pytest.fixture(autouse=True)
+def fake_scanner() -> Iterator[Any]:
+    """Uploads are scanned by a fake (clean unless the EICAR string is present)."""
+    from pfm.documents.infrastructure.scanner import FakeScanner, set_scanner
+
+    scanner = FakeScanner()
+    set_scanner(scanner)
+    yield scanner
+    set_scanner(None)
 
 
 @pytest.fixture(autouse=True)
@@ -175,3 +187,17 @@ def member(household: Any, accounts: dict[str, Any]) -> tuple[APIClient, Any]:
     client = APIClient()
     client.force_authenticate(user)
     return client, membership
+
+
+@pytest.fixture(scope="session")
+def f09() -> dict[str, bytes]:
+    """The synthetic F09 fixture set, built in memory from a fixed seed (research R20)."""
+    import importlib.util
+    import pathlib
+
+    path = pathlib.Path(__file__).resolve().parents[2] / "tests/fixtures/anonymised/f09/generate.py"
+    spec = importlib.util.spec_from_file_location("f09_generate", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.build_all()  # type: ignore[no-any-return]

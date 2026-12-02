@@ -14,9 +14,10 @@ from django.db import transaction
 from pfm.audit.application.services import AuditActor, record_audit
 from pfm.common.clock import get_clock
 from pfm.common.problems import Problem
+from pfm.documents.application import links as document_links
 from pfm.documents.application import services as documents
 from pfm.ledger.infrastructure import repositories
-from pfm.ledger.infrastructure.models import EntryAttachment, EntryNote, EntryStatus, JournalEntry
+from pfm.ledger.infrastructure.models import EntryNote, EntryStatus, JournalEntry
 
 
 class BadStatus(Problem):
@@ -26,7 +27,7 @@ class BadStatus(Problem):
 
 @dataclass(frozen=True)
 class AttachmentResult:
-    attachment: EntryAttachment
+    attachment: document_links.DocumentLink
     document: documents.Document
     deduplicated: bool
 
@@ -35,16 +36,15 @@ class AttachmentResult:
 def attach(
     entry: JournalEntry, data: bytes, filename: str, is_evidence: bool, audit: AuditActor
 ) -> AttachmentResult:
-    """Attach a file. The same file again links the existing copy instead of storing a second."""
+    """Attach a file. The same file again links the existing copy instead of storing a second.
+
+    The relationship lives in the vault's link table (F09 R4); `entry_attachment` is read-only.
+    """
     stored = documents.upload(data, filename, audit)
-    attachment, created = EntryAttachment.objects.get_or_create(
-        entry=entry,
-        document_id=stored.document.id,
-        defaults={"is_evidence": is_evidence, "created_by": audit.actor_id},
+    result = document_links.link(
+        audit, stored.document.id, "journal_entry", entry.id, is_evidence=is_evidence
     )
-    if not created and is_evidence and not attachment.is_evidence:
-        EntryAttachment.objects.filter(id=attachment.id).update(is_evidence=True)
-        attachment.is_evidence = True
+    attachment = result.link
     if is_evidence and entry.state == JournalEntry.State.POSTED:
         repositories.add_status(
             entry,
@@ -63,27 +63,26 @@ def attach(
             "document_id": str(stored.document.id),
             "sha256": stored.document.sha256,
             "is_evidence": attachment.is_evidence,
-            "deduplicated": stored.deduplicated or not created,
+            "deduplicated": stored.deduplicated or not result.created,
         },
     )
-    return AttachmentResult(attachment, stored.document, stored.deduplicated or not created)
+    return AttachmentResult(attachment, stored.document, stored.deduplicated or not result.created)
 
 
 def attachments_for(entry: JournalEntry) -> list[dict[str, object]]:
-    rows = EntryAttachment.objects.filter(entry=entry).order_by("created_at", "id")
-    by_id = {
-        d.id: d for d in documents.Document.objects.filter(id__in=[r.document_id for r in rows])
-    }
+    """The entry's documents through the vault; a deleted source shows its marker (FR-030)."""
     return [
         {
-            "document_id": str(row.document_id),
-            "sha256": by_id[row.document_id].sha256,
-            "media_type": by_id[row.document_id].media_type,
-            "size_bytes": by_id[row.document_id].size_bytes,
-            "original_filename": by_id[row.document_id].original_filename,
-            "is_evidence": row.is_evidence,
+            "document_id": row["document_id"],
+            "sha256": row["sha256"],
+            "media_type": row["media_type"],
+            "size_bytes": row["size_bytes"],
+            "original_filename": row["original_filename"],
+            "is_evidence": row["is_evidence"],
+            "source_document_deleted": row["state"] == "document_deleted",
+            "marker": row["marker"],
         }
-        for row in rows
+        for row in document_links.for_target("journal_entry", entry.id)
     ]
 
 

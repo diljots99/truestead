@@ -22,9 +22,20 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+      minio:
+        image: bitnami/minio:latest
+        env:
+          MINIO_ROOT_USER: ci-only
+          MINIO_ROOT_PASSWORD: ci-only-secret
+        ports: ["9000:9000"]
+      clamav:
+        image: clamav/clamav:stable
+        ports: ["3310:3310"]
     env:
       DJANGO_DEBUG: "1"
       DJANGO_SECRET_KEY: ci-only-not-secret
+      CLAMD_HOST: localhost
+      CLAMD_PORT: "3310"
       DATABASE_URL: postgresql://postgres:ci-only@localhost:5432/truestead
       TEST_DATABASE_URL: postgresql://postgres:ci-only@localhost:5432/truestead
     defaults:
@@ -35,6 +46,10 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.13"
+      - name: Tesseract with the five F09 language models
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-hin tesseract-ocr-pan tesseract-ocr-urd tesseract-ocr-pus
       - run: uv sync --frozen
       - name: Lint and format
         run: uv run ruff check . && uv run ruff format --check .
@@ -52,7 +67,7 @@ jobs:
           uv run python manage.py migrate ledger 0001
           uv run python manage.py migrate
           uv run python manage.py db_grants
-      - name: Tests, contract drift (F01 and F02 contracts) and 100% coverage
+      - name: Tests, contract drift (F01, F02 and F09 contracts) and 100% coverage
         run: uv run pytest --cov --cov-branch --cov-fail-under=100
       - name: Dependency audit
         run: uvx pip-audit --strict --progress-spinner off -r <(uv export --no-hashes --no-dev)

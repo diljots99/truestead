@@ -6,10 +6,10 @@ APP_ROLE = "pfm_app"
 
 # Tables the application role may never DELETE from (ledger facts; drafts are discarded through
 # the SECURITY DEFINER function discard_draft_entry()).
-NO_DELETE_TABLES = ("journal_entry", "journal_line")
+NO_DELETE_TABLES = ("journal_entry", "journal_line", "document")
 # Shared reference data (not tenant-owned): the application role may only read it. Seed and
 # update jobs run as the owner role.
-SHARED_READONLY_TABLES = ("institution", "exchange_rate")
+SHARED_READONLY_TABLES = ("institution", "exchange_rate", "document_type")
 # Append-only tables: no UPDATE and no DELETE for the application role (also enforced by triggers).
 APPEND_ONLY_TABLES = (
     "audit_record",

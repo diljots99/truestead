@@ -6,7 +6,9 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
 app = Celery("truestead")
 app.config_from_object("django.conf:settings", namespace="CELERY")
-app.autodiscover_tasks(["pfm.ledger.infrastructure", "pfm.accounts.infrastructure"])
+app.autodiscover_tasks(
+    ["pfm.ledger.infrastructure", "pfm.accounts.infrastructure", "pfm.documents.infrastructure"]
+)
 
 app.conf.beat_schedule = {
     "accounts-verify-reconciled-statements": {
@@ -17,6 +19,8 @@ app.conf.beat_schedule = {
         "task": "accounts.sweep_transfer_matching",
         "schedule": 24 * 60 * 60,
     },
+    "documents-fixity-check": {"task": "documents.fixity_check", "schedule": 24 * 60 * 60},
+    "documents-orphan-sweep": {"task": "documents.orphan_sweep", "schedule": 24 * 60 * 60},
     "ledger-generate-expected-entries": {
         "task": "ledger.generate_expected_entries",
         "schedule": 24 * 60 * 60,

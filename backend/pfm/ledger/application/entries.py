@@ -14,6 +14,7 @@ from django.db.models import Exists, OuterRef, QuerySet
 
 from pfm.common.money import Money
 from pfm.common.problems import NotVisible
+from pfm.documents.application import access as document_access
 from pfm.documents.application import services as documents
 from pfm.identity.application.membership import Actor
 from pfm.ledger.application import categories, evidence
@@ -22,7 +23,6 @@ from pfm.ledger.application.visibility import REDACTED_LABEL, get_visibility
 from pfm.ledger.infrastructure import repositories
 from pfm.ledger.infrastructure.models import (
     CategoryTag,
-    EntryAttachment,
     EntryLink,
     JournalEntry,
     JournalLine,
@@ -49,13 +49,8 @@ def get_entry(actor: Actor, entry_id: uuid.UUID) -> JournalEntry:
 
 
 def visible_document(actor: Actor, document_id: uuid.UUID) -> documents.Document:
-    """A document the caller may download: it is attached to an entry they can see."""
-    attached = EntryAttachment.objects.filter(document_id=document_id).values_list(
-        "entry_id", flat=True
-    )
-    if not visible_entries(actor).filter(id__in=list(attached)).exists():
-        raise NotVisible("No such document.")
-    return documents.get_document(document_id)
+    """A document the caller may open (the vault's rule: FR-033)."""
+    return document_access.require_visible(actor, document_id)
 
 
 def uncategorised_lines() -> QuerySet[JournalLine]:

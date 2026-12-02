@@ -29,3 +29,12 @@ def wrap(secret: bytes, purpose: str) -> bytes:
 def unwrap(wrapped: bytes, purpose: str) -> bytes:
     tenant_id = current_tenant_id()
     return crypto.open_sealed(crypto.tenant_kek(tenant_id), wrapped, _context(tenant_id, purpose))
+
+
+def search_key(tenant_id: uuid.UUID | None = None) -> bytes:
+    """The household's search key (derived, never stored)."""
+    return crypto.search_key(tenant_id or current_tenant_id())
+
+
+def blind_token(tenant_id: uuid.UUID, token: str) -> str:
+    return crypto.blind_token(tenant_id, token)
