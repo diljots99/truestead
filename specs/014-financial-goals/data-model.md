@@ -250,7 +250,7 @@ the status change and the release of sources and earmarks.
 
 ## GoalSourcePrompt
 
-Open question to the owner when a linked holding is sold or an account closes (spec edge cases).
+Question put to the owner when a linked holding is sold or an account closes (spec edge cases).
 
 | Field | Type | Rules |
 |---|---|---|

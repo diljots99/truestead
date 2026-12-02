@@ -9,7 +9,8 @@ endpoints and [research.md](research.md) for decisions and open questions.
 - The F01 stack from `specs/001-ledger-core/quickstart.md` is running (PostgreSQL 17, Redis, MinIO).
 - F02 (accounts) and F03 (document vault) are installed. The loans, investments, obligations and
   forecast modules are **not** required: the integration tests use fakes for those ports (research
-  R5, OQ-3). When they exist, re-run section 8 against the real adapters.
+  R5, OQ-3). When they ship the interfaces agreed in the cross-feature amendment, re-run section 6 against
+  the real adapters.
 - Test data comes only from `tests/fixtures/anonymised/f14/`: a synthetic Form 16, AIS, 26AS and
   challans, and a **synthetic rule set whose numbers are invented**. Never load a real year's
   official figures into the repository as a fixture, and never use real financial documents.
@@ -159,7 +160,7 @@ Coverage gate: 100% line and branch on the backend and frontend thresholds at 10
 
 ## Manual acceptance (not automatable)
 
-- **SC-001 CA verification**: a chartered accountant checks at least one year's worked examples and
+- **SC-001 CA verification** (recommended, not a release gate, OQ-14): a chartered accountant checks at least one year's worked examples and
   one real-shaped profile against the platform. Record who, when and the version in the hand-over
   notes and as a CA verification on the rule set.
 - **Official-source check**: the owner opens the source link beside a few drafted rules before

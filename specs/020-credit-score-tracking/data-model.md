@@ -251,7 +251,7 @@ There is **no** column for a predicted score or a product (checked by a schema t
 | utilisation_threshold | NUMERIC(9,6) | default 0.30 |
 | balance_difference_tolerance | NUMERIC(19,4) | default 1.00 |
 | closed_open_delay_days | smallint | default 45 |
-| dispute_review_interval_days | smallint | default 30 (OQ-7) |
+| dispute_review_interval_days | smallint | default 30 (owner decision, OQ-7) |
 | rule_switches | JSONB | `{rule_id: bool}` |
 | non_reporting_kinds | text[] | platform kinds treated as expected absent; default private loans |
 | integration_enabled | bool | always false while no adapter is registered (R19); a CHECK in the application layer, tested |

@@ -273,7 +273,10 @@ average monthly savings, confirm the overview states a ₹15,000 monthly gap and
   the account's interest rate if recorded, otherwise 0%; contractual deposit rates MUST be used for FDs
   and RDs. Every projection MUST state the rates used and show a no-growth projection alongside.
 - **FR-012**: Each goal MUST show a status of on track, ahead or behind, comparing projected completion
-  with the target date.
+  with the target date. The status uses the projection that includes the stated growth assumptions (the
+  no-growth projection is shown alongside): ahead means completion at least 1 month before the target
+  month, on track means completion in the target month, behind means later or not reached. (Owner
+  decision 2 Dec 2026, OQ-3.)
 - **FR-013**: Progress (fact) and projections MUST be visually and textually distinct everywhere.
 - **FR-014**: A goal without at least 2 months of contributions and without a planned contribution MUST
   show completion as not projectable.

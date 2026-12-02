@@ -85,27 +85,27 @@ and Playwright with axe (frontend).
 - F02: card account and `CreditCardDetails`, holders, transfers (matched payments), lifecycle and
   closing rule, statements and reconciliation. Amendments F19 needs are listed in research R2.
 - F03: the three card parsers must emit a `CardSummary` and call the F19 gate. F03 has no plan
-  yet, so the interface is fixed here (contracts/module-ports.md) and is open question OQ-3.
+  yet, so the interface is fixed here (contracts/module-ports.md) and is decision OQ-3.
 - F04: charge lines carry a category; F19 adds the charge type beside it.
 
 No item in this section is left as NEEDS CLARIFICATION. Decisions are recorded in research.md
-(R1-R17). Requirements that the spec leaves unclear are recorded as open questions below, not
-guessed.
+(R1-R17). Requirements that the spec left unclear were recorded as questions below and are all resolved
+(owner decision 2 Dec 2026: accept the plan default for OQ-1 to OQ-10).
 
-## Open Questions (not guessed; need the owner or a sibling plan)
+## Decided Questions (OQ-1 to OQ-10; all resolved)
 
-| # | Question | Plan's working assumption until answered | Affects |
+| # | Question | Decision | Affects |
 |---|---|---|---|
-| OQ-1 | **Who owns the credit limit?** F02 stores `CreditCardDetails.credit_limit` with an audit only; FR-010 needs effective-dated history. | F19 owns `CardLimitVersion`; F02's column is kept as the "limit at registration" and F19 seeds the first version from the `AccountRegistered` event. F02 gets a small amendment: its limit edit goes through the F19 port, or the F02 UI links to the card page. Needs owner OK to amend F02. | R2, data-model |
-| OQ-2 | **How does each issuer print an EMI conversion?** Some show a credit for the converted purchase then monthly instalment lines; some only the instalments. No anonymised SBI Card/OneCard EMI statement is in the fixtures yet. | The plan handles both: the conversion creates an `EmiPlan` plus an `emi_conversion` ledger move only when the statement shows the credit; otherwise the plan is memo-only until the first instalment posts. Needs real anonymised fixtures before tasks. | R4, data-model |
-| OQ-3 | **F03 interface.** F03 has no plan. Who calls whom for the gate and for posting? | F03 parser builds a `CardSummary` DTO and calls `cards.application.check_summary()` (pure, no writes) before posting, then `record_statement()` in the same transaction as its posting. F03's plan must accept this. | contracts/module-ports.md |
-| OQ-4 | **What does "EMIs billed" contain in the summary identity?** Spec FR-002 lists "EMIs billed" and "interest" separately. If the issuer's EMIs-billed figure already includes EMI interest and GST, the identity differs. | `emis_billed` is the issuer's printed EMI total (principal plus EMI interest as printed); `interest` is revolving interest only. Each issuer's mapping is fixed per parser against its golden file. Needs the three reference statements. | R3, FR-002 |
-| OQ-5 | **Add-on visibility mechanism.** FR-024a is an exception to F01's per-member visibility. F02 rebuilds party links from holding shares. | F02 adds a party source `add_on_viewer` (read through a new accounts port call), so the F01 `AccountVisibility` port needs no change. "Changes limited to their own entries" is enforced in F19 services, not in F01. Needs F02 and F01 owners to accept the port. | R9 |
-| OQ-6 | **Payment from a person outside the household** (FR-027): what ledger treatment does the owner's choice "gift, loan or other" produce? | Gift: income-like credit with a `gift received` category, not an own transfer. Loan: a liability to that person via F05 (not yet planned) - until then the choice "loan" is recorded as a note and flagged. Other: unreconciled credit awaiting owner review. | R6 |
-| OQ-7 | **Interest estimate method.** Issuers differ (daily balance, interest from transaction date when not paid in full). FR-007a asks for one labelled estimate. | Simple: unpaid balance x monthly rate x (1 + GST rate), rounded half-up to the paisa, shown with the method and the caveat. Default GST 18% on charges, editable per card. Needs the owner to confirm GST default. | R7 |
-| OQ-8 | **Charge-type rules.** Which description patterns map to each charge type per issuer? | Seed patterns from the owner's FY2025-26 statements (anonymised) per issuer; unmatched charges go to a "needs a type" list, never hidden. Needs the Phase A charge list to build the seed and to reproduce the 1.04L figure (SC-006). | R8 |
-| OQ-9 | **Utilisation threshold scope.** FR-018 says "owner-adjustable". | One household setting (default 30%), not per card. | R10 |
-| OQ-10 | **Non-INR cards.** F02 allows any currency on an account. | F19 supports INR cards only; a card in another currency shows the F02 basics and "card features not available for this currency". Deferred, no tasks. | R1 |
+| OQ-1 | **Who owns the credit limit?** F02 stores `CreditCardDetails.credit_limit` with an audit only; FR-010 needs effective-dated history. | F19 owns `CardLimitVersion`; F02's column is kept as the "limit at registration" and F19 seeds the first version from the `AccountRegistered` event. F02 gets a small amendment: its limit edit goes through the F19 port, or the F02 UI links to the card page. The F02 amendment is part of this feature's tasks (T109). **Resolved.** Owner decision 2 Dec 2026: accept plan default. | R2, data-model |
+| OQ-2 | **How does each issuer print an EMI conversion?** Some show a credit for the converted purchase then monthly instalment lines; some only the instalments. No anonymised SBI Card/OneCard EMI statement is in the fixtures yet. | The plan handles both: the conversion creates an `EmiPlan` plus an `emi_conversion` ledger move only when the statement shows the credit; otherwise the plan is memo-only until the first instalment posts. Both paths are built and tested (T110); anonymised EMI fixtures are created in T056. **Resolved.** Owner decision 2 Dec 2026: accept plan default. | R4, data-model |
+| OQ-3 | **F03 interface.** F03 has no plan. Who calls whom for the gate and for posting? | F03 parser builds a `CardSummary` DTO and calls `cards.application.check_summary()` (pure, no writes) before posting, then `record_statement()` in the same transaction as its posting. F03's plan adopts this interface (tracked by T115). **Resolved.** Owner decision 2 Dec 2026: accept plan default. | contracts/module-ports.md |
+| OQ-4 | **What does "EMIs billed" contain in the summary identity?** Spec FR-002 lists "EMIs billed" and "interest" separately. If the issuer's EMIs-billed figure already includes EMI interest and GST, the identity differs. | `emis_billed` is the issuer's printed EMI total (principal plus EMI interest as printed); `interest` is revolving interest only. Each issuer's mapping is fixed per parser against its golden file (T025). **Resolved.** Owner decision 2 Dec 2026: accept plan default. | R3, FR-002 |
+| OQ-5 | **Add-on visibility mechanism.** FR-024a is an exception to F01's per-member visibility. F02 rebuilds party links from holding shares. | F02 adds a party source `add_on_viewer` (read through a new accounts port call), so the F01 `AccountVisibility` port needs no change. "Changes limited to their own entries" is enforced in F19 services, not in F01. The F02 port is built under T109. **Resolved.** Owner decision 2 Dec 2026: accept plan default. | R9 |
+| OQ-6 | **Payment from a person outside the household** (FR-027): what ledger treatment does the owner's choice "gift, loan or other" produce? | Gift: income-like credit with a `gift received` category, not an own transfer. Loan: a liability to that person via F05 (not yet planned) - until then the choice "loan" is recorded as a note and flagged. Other: unreconciled credit awaiting owner review. **Resolved.** Owner decision 2 Dec 2026: accept plan default. | R6 |
+| OQ-7 | **Interest estimate method.** Issuers differ (daily balance, interest from transaction date when not paid in full). FR-007a asks for one labelled estimate. | Simple: unpaid balance x monthly rate x (1 + GST rate), rounded half-up to the paisa, shown with the method and the caveat. Default GST 18% on charges, editable per card; the 18% default is confirmed. **Resolved.** Owner decision 2 Dec 2026: accept plan default. | R7 |
+| OQ-8 | **Charge-type rules.** Which description patterns map to each charge type per issuer? | Seed patterns from the owner's FY2025-26 statements (anonymised) per issuer; unmatched charges go to a "needs a type" list, never hidden; the seed and the SC-006 check use the anonymised FY2025-26 fixture (T078). **Resolved.** Owner decision 2 Dec 2026: accept plan default. | R8 |
+| OQ-9 | **Utilisation threshold scope.** FR-018 says "owner-adjustable". | One household setting (default 30%), not per card. **Resolved.** Owner decision 2 Dec 2026: accept plan default. | R10 |
+| OQ-10 | **Non-INR cards.** F02 allows any currency on an account. | F19 supports INR cards only; a card in another currency shows the F02 basics and "card features not available for this currency". Deferred, no tasks. **Resolved.** Owner decision 2 Dec 2026: accept plan default. | R1 |
 
 ## Constitution Check
 
@@ -128,8 +128,8 @@ guessed.
 | Money & Ledger Rules | `NUMERIC(19,4)` amounts, `NUMERIC(20,10)` rates, integer points; `ROUND_HALF_UP` at named boundaries only (interest estimate, EMI schedule instalment split, utilisation percentage display). | Pass |
 | Technology stack | Mandated stack only; no new dependency. | Pass |
 
-**Gate result**: Pass. No violations. The open questions above are not gate failures: each has a
-working assumption that complies with the constitution and a named owner of the answer.
+**Gate result**: Pass. No violations. The decided questions above comply with the constitution; the owner accepted every plan default
+on 2 Dec 2026.
 
 ### Threat assessment (Principle X)
 

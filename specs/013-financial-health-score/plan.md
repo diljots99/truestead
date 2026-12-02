@@ -82,7 +82,7 @@ snapshots per scope; settings changed a few times a year.
 | Monthly EMIs (loans) | Loan management (`007`) | debt, liquidity |
 | Card EMIs, overall utilisation | Credit cards (`006`) | debt, liquidity, utilisation |
 | Investments at market value (incl. retirement, gold) | Investment portfolio (`009`) | investments |
-| Essential categories, essential spending | Categorisation and budgets (`005`) | liquidity |
+| Essential categories, essential spending (the owner's marking of essential categories, FR-003, is built in `005`) | Categorisation and budgets (`005`) | liquidity |
 | Reconciliation freshness | Account management (`002`, built) | stale marking |
 | Cover and targets | Insurance manager (`018`) | optional insurance |
 | Latest bureau score | Credit score tracking (`020`) | optional credit score |
@@ -93,31 +93,30 @@ Only `002` exists as code today. The other providers are specified but not plann
 provider exists, its port returns `Unknown(reason="not available yet")` (R2), so the module can be
 built and tested end to end with fakes.
 
-Open questions are recorded in the next section; none blocks Phase 1 design.
+Decisions and the one open question (Q14) are recorded in the next section; none blocks implementation.
 
-## Open Questions (for the owner)
+## Open Questions and Decisions
 
-Each has a stated working default so design can proceed. Answers go to `/speckit-clarify` or the spec.
+Q1–Q13 and Q15 are resolved (owner decision 2 Dec 2026: accept the plan defaults). Q14 is still open:
+the owner has not answered it, and the plan's default (no re-record action) stands until they do.
 
 | # | Question | Working default in this plan |
 |---|---|---|
 | Q1 | *Resolved:* the spec now carries a cross-reference note mapping catalogue F-codes to directory numbers (spec.md, "Cross-reference note"). | Mapping as in the dependency table above |
-| Q2 | **Essential-category marking** is listed as a key entity here and shared with goals (`014`). Which module owns it? | Owned by categorisation (`005`) as a category attribute; health and goals read it through a port. Health stores nothing. **Still open:** FR-003's owner marking of essential categories is not built here; `005`'s plan must confirm it delivers it. Until then the port returns "no categories marked", so liquidity uses all expenses and says so |
-| Q3 | **Averaging window for the current (month-to-date) score.** The 3-month average and 6-month essential average: do they include the partial current month? | No. Flows use the last 3 (essential: 6) **completed** months before the as-of date; positions (liquidity, investments) use the as-of date. MTD label shows the window |
-| Q4 | **Debt-service ratio** with a 3-month average: average of actual EMIs paid, or current scheduled EMIs? The liquidity example uses current EMIs. | Debt: sum of EMIs due in the 3 completed months ÷ sum of income in the same months. Liquidity: current monthly EMIs (as the spec's example) |
-| Q5 | **Credit score for household scope**: F20 holds a score per person. Which person's score counts at household scope? | The owner's. Member scope uses that member's |
-| Q6 | **Insurance targets**: does `018` store life and health cover targets? The spec says "unknown when no targets are set". | Assumed yes (per-person targets chosen by the owner). Otherwise the component stays permanently unknown |
-| Q7 | **Who can change settings, and what do members see?** Settings are per household. | Owner edits; members read the settings in force. A member sees only the score of their own scope (the dashboard's rule) |
-| Q8 | **Which scope and basis combinations are persisted at month-end?** | Household and each member, responsibility basis, by the month-end job. The legal basis and any other combination are persisted lazily on first view |
-| Q9 | **Rounding of component scores.** Spec shows 1 decimal (87.5, 81.8) and the total as a whole number computed from unrounded values (partial example: 77.5 → 78). | Compute unrounded; show components to 1 decimal and total to 0 decimals; contributions to 1 decimal reconciled by largest-remainder so they sum to the unrounded total's displayed rounding |
-| Q10 | **Credit score outside 300–900** (bureau scales): "mapped proportionally" to what range? | Proportional map from the bureau's stated min–max to 300–900; F20 must supply the range, otherwise unknown |
-| Q11 | **Goal progress "on track or ahead"**: is this a status F08 (`014`) exposes? | Assumed (`on_track`, `ahead`, `behind`, `unknown`). Goals with unknown status are excluded from the count and listed |
-| Q12 | **Band edits validity**: may the owner reorder or make a band non-monotonic (for example liquidity score falling as months rise)? | Refused: thresholds strictly increasing, scores within 0–100 and monotonic in the component's stated direction |
-
-| Q13 | **Investment gap**: the spec's gap needs a stated assumption. Does extra investment come from outside the asset base (total assets also rise) or from converting other assets? | Converting other assets: "with total assets unchanged"; the statement says so |
-
+| Q2 | *Resolved. Owner decision 2 Dec 2026: accept plan default.* **Essential-category marking** is listed as a key entity here and shared with goals (`014`). Which module owns it? | Owned by categorisation (`005`) as a category attribute; health and goals read it through a port. Health stores nothing. |
+| Q3 | *Resolved. Owner decision 2 Dec 2026: accept plan default.* **Averaging window for the current (month-to-date) score.** The 3-month average and 6-month essential average: do they include the partial current month? | No. Flows use the last 3 (essential: 6) **completed** months before the as-of date; positions (liquidity, investments) use the as-of date. MTD label shows the window |
+| Q4 | *Resolved. Owner decision 2 Dec 2026: accept plan default.* **Debt-service ratio** with a 3-month average: average of actual EMIs paid, or current scheduled EMIs? The liquidity example uses current EMIs. | Debt: sum of EMIs due in the 3 completed months ÷ sum of income in the same months. Liquidity: current monthly EMIs (as the spec's example) |
+| Q5 | *Resolved. Owner decision 2 Dec 2026: accept plan default.* **Credit score for household scope**: F20 holds a score per person. Which person's score counts at household scope? | The owner's. Member scope uses that member's |
+| Q6 | *Resolved. Owner decision 2 Dec 2026: accept plan default.* **Insurance targets**: does `018` store life and health cover targets? The spec says "unknown when no targets are set". | Assumed yes (per-person targets chosen by the owner). Otherwise the component stays permanently unknown |
+| Q7 | *Resolved. Owner decision 2 Dec 2026: accept plan default.* **Who can change settings, and what do members see?** Settings are per household. | Owner edits; members read the settings in force. A member sees only the score of their own scope (the dashboard's rule) |
+| Q8 | *Resolved. Owner decision 2 Dec 2026: accept plan default.* **Which scope and basis combinations are persisted at month-end?** | Household and each member, responsibility basis, by the month-end job. The legal basis and any other combination are persisted lazily on first view |
+| Q9 | *Resolved. Owner decision 2 Dec 2026: accept plan default.* **Rounding of component scores.** Spec shows 1 decimal (87.5, 81.8) and the total as a whole number computed from unrounded values (partial example: 77.5 → 78). | Compute unrounded; show components to 1 decimal and total to 0 decimals; contributions to 1 decimal reconciled by largest-remainder so they sum to the unrounded total's displayed rounding |
+| Q10 | *Resolved. Owner decision 2 Dec 2026: accept plan default.* **Credit score outside 300–900** (bureau scales): "mapped proportionally" to what range? | Proportional map from the bureau's stated min–max to 300–900; F20 must supply the range, otherwise unknown |
+| Q11 | *Resolved. Owner decision 2 Dec 2026: accept plan default.* **Goal progress "on track or ahead"**: is this a status F08 (`014`) exposes? | Assumed (`on_track`, `ahead`, `behind`, `unknown`). Goals with unknown status are excluded from the count and listed |
+| Q12 | *Resolved. Owner decision 2 Dec 2026: accept plan default.* **Band edits validity**: may the owner reorder or make a band non-monotonic (for example liquidity score falling as months rise)? | Refused: thresholds strictly increasing, scores within 0–100 and monotonic in the component's stated direction |
+| Q13 | *Resolved. Owner decision 2 Dec 2026: accept plan default.* **Investment gap**: the spec's gap needs a stated assumption. Does extra investment come from outside the asset base (total assets also rise) or from converting other assets? | Converting other assets: "with total assets unchanged"; the statement says so |
 | Q14 | **Re-recording a changed past month.** The spec only requires flagging changed facts (FR-014). The first design offered a re-record action; it conflicted with append-only snapshots and is not in the spec. | Not offered: the stored snapshot stays the record of what was shown, and a changed month is returned fresh and flagged. Add later only if the owner asks |
-| Q15 | **Month-to-date persistence.** | Never persisted; only month-end snapshots are stored (data-model, Snapshot) |
+| Q15 | *Resolved. Owner decision 2 Dec 2026: accept plan default.* **Month-to-date persistence.** | Never persisted; only month-end snapshots are stored (data-model, Snapshot) |
 
 ## Constitution Check
 

@@ -91,7 +91,7 @@ with Testing Library and Playwright with axe.
 | F01: US2 reclassification, US3 transfers, US5 opening balances, US6 recurring items, US9 periods | Posting, expected EMIs, locked-period rule | Blocking |
 | F01 extensions (new): `reclassify_split` (N target lines, payer-untracked variant), loan posting templates, `SYS-LOAN-PURCHASE-PENDING`, category template v3 | Research R4, R16, R21 | Part of F05 tasks, in `pfm.ledger` |
 | F02: financial accounts, holding versions, lifecycle, `EntriesPosted` event, key service | Holders, closing rule, number encryption, break detection | Blocking |
-| F02 extension (new, Q1): types `loan` and `loan_receivable` | R2 | Part of F05 tasks, in `pfm.accounts` |
+| F02 extension (new, Q1 resolved): types `loan` and `loan_receivable` | R2 | Part of F05 tasks, in `pfm.accounts` |
 | F09 documents: link-target registry, vault | SOA originals, pledge receipts, certificates | Blocking |
 | F03 ingestion: reader registry with document kinds, review queue, connector | SOA reading (R10, Q5) | Not blocking: manual and spreadsheet SOA entry cover everything; reader work lands when F03 exists |
 | F06 investments: gold valuation port and `GoldRatePublished` event | LTV (R17) | Not blocking: null adapter, LTV Unknown |
@@ -99,8 +99,8 @@ with Testing Library and Playwright with axe.
 | F19 credit cards: `CardEmiSource` read DTO | Card EMIs in the list (R23, Q6) | Not blocking: empty source |
 | F15 asset register: consumer of `SYS-LOAN-PURCHASE-PENDING` | Direct-to-seller disbursals (R16, Q4) | Not blocking |
 
-No item in this section is left as NEEDS CLARIFICATION; decisions are in research.md (R1–R28). Items the
-owner or another feature must confirm are listed under "Open questions".
+No item in this section is left as NEEDS CLARIFICATION; decisions are in research.md (R1–R28). Owner decisions on the
+open items are recorded under "Open questions".
 
 ## Constitution Check
 
@@ -152,7 +152,8 @@ specs/007-loan-management/
 ├── data-model.md        # Phase 1: tables, rules, state transitions, posting templates
 ├── quickstart.md        # Phase 1: setup and validation scenarios
 ├── contracts/
-│   └── openapi.yaml     # Phase 1: /api/v1 loans contract (reuses F01 components)
+│   ├── openapi.yaml     # Phase 1: /api/v1 loans contract (reuses F01 components)
+│   └── ports.md         # Interfaces other features provide (F03, F06, F19) and events F05 publishes (F10)
 ├── checklists/
 │   └── requirements.md
 └── tasks.md             # Phase 2 (/speckit-tasks; not created here)
@@ -216,29 +217,29 @@ Result: **Pass**, with no new deviations.
 
 ## Open questions
 
-Recorded rather than guessed. Each has the interim default the plan uses; none blocks `/speckit-tasks`.
+All questions below were answered by the owner on 2 Dec 2026: every plan default is accepted. Nothing
+blocks `/speckit-implement` on a decision. The interfaces other features must provide are written down
+in [contracts/ports.md](contracts/ports.md).
 
-| # | Question | Interim default | Who decides |
+| # | Question | Decision | Status |
 |---|---|---|---|
-| Q1 | Is extending F02's account type with `loan` and `loan_receivable` acceptable, or should loans be ledger accounts with their own holder tables? | Extend F02 (reuse holders, visibility, closing rule) | Owner, with the F02 plan |
-| Q2 | Which interest method does each real lender use (monthly reducing vs daily balance), and do any round the EMI up? | `monthly_reducing`, `nearest`; per-loan override; gold loans, credit lines and private loans default to `daily_actual_365` | Owner, from the loan agreements |
-| Q3 | Should month-end accrued interest be posted so net worth includes it? | No: cash basis, accrual shown as Derived on the loan | Owner |
-| Q4 | Where does a loan paid directly to a seller (builder, dealer) land until the asset is recorded? | System account `SYS-LOAN-PURCHASE-PENDING`, resolved by F15 later | Owner, with the F15 plan |
-| Q5 | Is the assumed F03 reader-registry interface (document kinds with a gate and apply step) right? | Assumed in R10; manual and spreadsheet SOA entry work without it | F03 plan |
-| Q6 | What is F19's read interface for card EMI plans? | Assumed `CardEmiSource` DTO (R23); empty until F19 exists | F19 plan |
-| Q7 | What is the closed list of loan purposes F14 needs (self-occupied, let-out, education, other)? | Small enum in the data model | F14 plan |
-| Q8 | Who owns the gold asset record versus the pledge, and does F06 publish a `GoldRatePublished` event? | Loans owns the pledge; F06 owns valuation; null adapter until F06 exists | F06 plan |
-| Q9 | Are lender repayment schedules needed from PDF (needs the F03 `repayment_schedule` kind), or is spreadsheet and manual entry enough for v1? | Spreadsheet and manual only | Owner |
-| Q10 | How do credit-line lenders bill interest (monthly on a fixed day, or per drawdown)? | Record interest as charged; no model of the billing cycle | Owner |
-| Q11 | Do business-day shifts of EMI dates matter (holiday rolls to next working day)? | No shift; the matching window (default 3 days) absorbs it | Owner |
-| Q12 | For a joint loan, which account is expected to pay the EMI? | The loan's repaying account is only the default for the expected EMI; any borrower's account may pay, and the payer is recorded per repayment (spec edge case) | Owner confirms the default account |
-| Q14 | Do other parallel features (005, 006, 008) also add `category_template_v3` or `SYS-*` system accounts? | F05 asks for v3 and `SYS-LOAN-PURCHASE-PENDING`; T008 and T009 first check sibling plans and agree one owner or a distinct name | Owner, with the sibling plans |
-| Q13 | Write-off of a private loan that will not be repaid: expense, gift, or kept as a receivable? | Owner reclassifies by hand; no automatic write-off | Owner |
+| Q1 | Is extending F02's account type with `loan` and `loan_receivable` acceptable, or should loans be ledger accounts with their own holder tables? | Extend F02 (reuse holders, visibility, closing rule). F05 tasks T012 make the change, and F02's contract is amended in the same change | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q2 | Which interest method does each real lender use (monthly reducing vs daily balance), and do any round the EMI up? | `monthly_reducing`, `nearest`; per-loan override; gold loans, credit lines and private loans default to `daily_actual_365` | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q3 | Should month-end accrued interest be posted so net worth includes it? | No: cash basis, accrual shown as Derived on the loan | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q4 | Where does a loan paid directly to a seller (builder, dealer) land until the asset is recorded? | System account `SYS-LOAN-PURCHASE-PENDING`, resolved by F15 later | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q5 | Is the assumed F03 reader-registry interface (document kinds with a gate and apply step) right? | Adopted as written in R10; recorded in [contracts/ports.md](contracts/ports.md) for the F03 plan to implement. Manual and spreadsheet SOA entry work without it | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q6 | What is F19's read interface for card EMI plans? | `CardEmiSource` DTO (R23), recorded in contracts/ports.md for the F19 plan; empty until F19 exists | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q7 | What is the closed list of loan purposes F14 needs? | Small enum in the data model (`self_occupied`, `let_out`, `education`, `business`, `other`) | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q8 | Who owns the gold asset record versus the pledge, and does F06 publish a `GoldRatePublished` event? | Loans owns the pledge; F06 owns valuation and publishes the event (contracts/ports.md); null adapter until F06 exists | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q9 | Are lender repayment schedules needed from PDF, or is spreadsheet and manual entry enough for v1? | Spreadsheet and manual only | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q10 | How do credit-line lenders bill interest? | Record interest as charged; no model of the billing cycle | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q11 | Do business-day shifts of EMI dates matter? | No shift; the matching window (default 3 days) absorbs it | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q12 | For a joint loan, which account is expected to pay the EMI? | The loan's repaying account is only the default for the expected EMI; any borrower's account may pay, and the payer is recorded per repayment | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q13 | Write-off of a private loan that will not be repaid: expense, gift, or kept as a receivable? | Owner reclassifies by hand; no automatic write-off | Resolved. Owner decision 2 Dec 2026: accept plan default. |
+| Q14 | Do other parallel features also add `category_template_v3` or `SYS-*` system accounts? | F05 asks for v3 and `SYS-LOAN-PURCHASE-PENDING`. If a sibling plan claims the same name, the first merged keeps it and the other renames; T008 and T009 check at implementation time | Resolved. Owner decision 2 Dec 2026: accept plan default. |
 
-Q14 is listed before Q13 only because it was added during analysis fixes; order is not significant.
-
-Also noted: the F01 extensions (`reclassify_split`, templates) and the F02 type change must be agreed
-with whoever implements F01 US2 and F02 first, because they land in modules F05 does not own.
+Also noted: the F01 extensions (`reclassify_split`, templates) and the F02 type change land in modules F05
+does not own. They are tasks T006–T012 of this feature and are made in the same change set.
 
 ## Complexity Tracking
 

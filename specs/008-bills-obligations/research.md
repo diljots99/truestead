@@ -4,8 +4,8 @@
 
 Foundations (Python 3.13, Django 5.2, DRF, PostgreSQL 17, Celery + Redis, tenancy, audit, money,
 API conventions) are fixed by F01 R1–R17 and reused unchanged. This file records only the decisions
-specific to F08. Items that need the owner's answer are in plan.md under **Open questions** (OQ-n) and
-are cross-referenced here; nothing below guesses at them.
+specific to F08. Questions raised during planning (OQ-n) were all answered by the owner on 2 Dec 2026 (accept
+plan default); the decisions are in plan.md under **Decisions on open questions** and cross-referenced here.
 
 ---
 
@@ -87,7 +87,7 @@ are cross-referenced here; nothing below guesses at them.
 - **Cash (US3 AS5)**: the owner links a recorded F01 cash entry by hand; the same match row is used.
 - **Locked periods**: matching is not a posting and writes nothing to the ledger, so it works in locked
   periods (edge case).
-- **Alternatives**: always auto-match (rejected pending OQ-2); fuzzy ML matching (rejected: needs to be
+- **Alternatives**: always auto-match (rejected, owner decision on OQ-2); fuzzy ML matching (rejected: needs to be
   explainable, Principle VI; proposals show their reasons).
 
 ## R6. Bills read from email and PDF
@@ -168,7 +168,7 @@ are cross-referenced here; nothing below guesses at them.
   through the browser vendor's push service). A test iterates every template with worst-case data and
   asserts no 9+ digit run, no PAN pattern and no amount unless opted in (SC-006); another test samples
   stored `DeliveryAttempt.rendered_preview` values.
-- **Payee names**: see OQ-3. Until the owner answers, the conservative default applies: `payee_label` is allowed in a message only when the channel has `include_amounts` on, so by default a third-party message says how many bills are due and when, with a link into the app.
+- **Payee names**: see OQ-3. Owner decision (OQ-3, 2 Dec 2026): accept the default: `payee_label` is allowed in a message only when the channel has `include_amounts` on, so by default a third-party message says how many bills are due and when, with a link into the app.
 - **Alternatives**: free-text templates with redaction after the fact (rejected: negative check instead of
   structural guarantee).
 
@@ -205,7 +205,7 @@ are cross-referenced here; nothing below guesses at them.
 - **Unknown amounts**: autopay occurrences with an unknown amount use the mandate maximum if set, else the
   estimate, else are listed as "amount not known" and excluded from the sum (never counted as zero).
 - **Dedupe**: one alert per (occurrence, day); suppressed if the occurrence is already matched.
-- **Resolved**: the latest ledger balance counts (spec FR-026). **Open**: who is told (OQ-5).
+- **Resolved**: the latest ledger balance counts (spec FR-026). **Decided (OQ-5)**: the responsible member and the owner are told.
 
 ## R13. Subscriptions
 
@@ -266,7 +266,7 @@ are cross-referenced here; nothing below guesses at them.
 ## R18. Retention of delivery history
 
 - **Decision**: Keep delivery attempts and alerts 24 months, then purge in a nightly task; keep channel
-  and preference audit forever with the audit chain. (Proposal; OQ-9.)
+  and preference audit forever with the audit chain. (Owner decision OQ-9.)
 
 ## R19. Front-end
 

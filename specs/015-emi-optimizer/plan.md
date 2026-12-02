@@ -100,7 +100,7 @@ optimizer settings).
 
 | Port | Owner feature (catalogue / dir) | Status today | Fallback until built |
 |---|---|---|---|
-| `LoanSimulator`, `LoanBook` | F05 `007-loan-management` | spec only | none in production: F13 cannot give per-loan results without F05, so it ships behind F05 and is developed and tested against the contract fake (open question Q1); with no adapter the screen shows "Loans are not available yet" |
+| `LoanSimulator`, `LoanBook` | F05 `007-loan-management` | spec only | none in production: F13 cannot give per-loan results without F05, so it ships behind F05 and is developed and tested against the contract fake (decision Q1: F05 adds the simulator, see T091 in tasks.md); with no adapter the screen shows "Loans are not available yet" |
 | `CardBalances` | F19 `006-credit-cards` | spec only | cards are omitted and the screen says so |
 | `EmergencyTarget`, `GrowthRates` | F08 `014-financial-goals` | spec only | owner enters target (method shown); owner enters alternative return |
 | `LiquidityTiers` | F07 `010-net-worth-dashboard` | spec only | owner-entered balances per tier, shown as such |
@@ -240,26 +240,26 @@ reads from eight others and writes to none; putting it inside `loans` would inve
 (loans would import cards, goals, forecast and tax), and F05's spec itself places this question out
 of its scope (R1).
 
-## Open questions (recorded, not guessed)
+## Decisions on open questions (all resolved 2 Dec 2026)
 
-These are not resolved by the spec. Each states the default the plan uses so work is not blocked, and
-who decides. Full discussion is in [research.md](research.md) R17.
+These were not settled by the spec. Each row states the plan default; on 2 Dec 2026 the owner accepted the
+plan default for every question, Q1–Q13, so all are resolved and none blocks implementation. Full discussion is in [research.md](research.md) R17.
 
-| # | Question | Default used in the plan | Needed from |
+| # | Question | Decision (the plan default) | Status |
 |---|---|---|---|
-| Q1 | Does F05 expose a **pure, multi-prepayment simulation** (several lump sums and monthly extras on one loan, with charges, per option) or only a single-amount calculator? | Plan assumes `LoanSimulator.simulate(loan, prepayments, option)`; if only single-amount exists, F05's plan must add this function (the optimizer will not re-implement amortisation) | F05 plan |
-| Q2 | **Capacity: cash out includes the prepayment charge?** Spec says the charge is subtracted from interest saved but does not say whether capacity must also cover it | Cash needed = principal prepaid + charge; the default amount is the largest principal whose cash needed fits capacity | Owner |
-| Q3 | **Avalanche order**: by highest effective rate, or by highest net saving per ₹1 over remaining tenure (FR-007)? These differ when tenures differ | Net saving per ₹1 (FR-007), effective rate as tie-break; both columns shown | Owner |
-| Q4 | **Marginal tax rate with cess**: spec example (30% gives 5.95%) ignores the 4% cess | Use the rate as supplied by F14 or the owner, no cess added; label states "rate used" | Owner / F14 |
-| Q5 | **Whose rate and limit** when a joint loan or several members: marginal rate per person | Per person (`optimizer_tax_input.person_id`), loan benefit uses each borrower's share; unknown share gives nominal rate and a note (spec edge case) | Owner / F14 |
-| Q6 | **Alternative return tax**: spec says "after tax at the owner's marginal rate", which overstates tax on equity funds and understates it on tax-free assets | Apply the marginal rate to the whole return as the spec says; each asset type may carry a tax treatment flag later | Owner |
-| Q7 | **Source accounts** for the prepayment and the forecast bound: which accounts are drawn on, and how "accessible with notice" money (FDs) enters the 90-day low path | Aggregate over the chosen source accounts (default all available-now accounts); notice-tier money counts from its notice date and its penalty is shown | F07 / F11 plans |
-| Q8 | **Revolving card balances**: interest horizon when no repayment plan is known | Horizon of 12 months at the card's rate, clearly labelled; owner may enter the planned monthly payment | Owner / F19 plan |
-| Q9 | **"Liquidity kept" objective** definition for scoring | Cash left in selected accounts after the prepayment, minus the emergency target, as a fraction of the capacity; plus minimum 90-day low-path headroom | Owner |
-| Q10 | **Rank-to-weight rule** for the five objectives | Rank-order centroid weights (0.457, 0.257, 0.157, 0.090, 0.040); owner may instead enter weights directly | Owner |
-| Q11 | **Interim tax limits ownership** before F14: is the 24(b) limit file shipped by F13 and migrated to F14 later? | Yes, `reference/tax_limits_v1.json` owned by F13 until F14 takes it over | F14 plan |
-| Q13 | **Reminder default** (resolved from FR-010b, flagged for confirmation): extras MUST appear as F10 reminders, so `remind` defaults on for plans with a monthly extra, with an owner off switch | Default on | Owner to confirm |
-| Q12 | **Do saved plans stay active** after the owner pays part but not the planned order, or do they re-plan? | Progress is shown per planned item (done, partly done, not done, different loan); nothing is re-planned automatically | Owner |
+| Q1 | Does F05 expose a **pure, multi-prepayment simulation** (several lump sums and monthly extras on one loan, with charges, per option) or only a single-amount calculator? | Plan assumes `LoanSimulator.simulate(loan, prepayments, option)`; if only single-amount exists, F05's plan must add this function (the optimizer will not re-implement amortisation) | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| Q2 | **Capacity: cash out includes the prepayment charge?** Spec says the charge is subtracted from interest saved but does not say whether capacity must also cover it | Cash needed = principal prepaid + charge; the default amount is the largest principal whose cash needed fits capacity | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| Q3 | **Avalanche order**: by highest effective rate, or by highest net saving per ₹1 over remaining tenure (FR-007)? These differ when tenures differ | Net saving per ₹1 (FR-007), effective rate as tie-break; both columns shown | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| Q4 | **Marginal tax rate with cess**: spec example (30% gives 5.95%) ignores the 4% cess | Use the rate as supplied by F14 or the owner, no cess added; label states "rate used" | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| Q5 | **Whose rate and limit** when a joint loan or several members: marginal rate per person | Per person (`optimizer_tax_input.person_id`), loan benefit uses each borrower's share; unknown share gives nominal rate and a note (spec edge case) | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| Q6 | **Alternative return tax**: spec says "after tax at the owner's marginal rate", which overstates tax on equity funds and understates it on tax-free assets | Apply the marginal rate to the whole return as the spec says; each asset type may carry a tax treatment flag later | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| Q7 | **Source accounts** for the prepayment and the forecast bound: which accounts are drawn on, and how "accessible with notice" money (FDs) enters the 90-day low path | Aggregate over the chosen source accounts (default all available-now accounts); notice-tier money counts from its notice date and its penalty is shown | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| Q8 | **Revolving card balances**: interest horizon when no repayment plan is known | Horizon of 12 months at the card's rate, clearly labelled; owner may enter the planned monthly payment | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| Q9 | **"Liquidity kept" objective** definition for scoring | Cash left in selected accounts after the prepayment, minus the emergency target, as a fraction of the capacity; plus minimum 90-day low-path headroom | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| Q10 | **Rank-to-weight rule** for the five objectives | Rank-order centroid weights (0.457, 0.257, 0.157, 0.090, 0.040); owner may instead enter weights directly | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| Q11 | **Interim tax limits ownership** before F14: is the 24(b) limit file shipped by F13 and migrated to F14 later? | Yes, `reference/tax_limits_v1.json` owned by F13 until F14 takes it over | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| Q13 | **Reminder default** (follows FR-010b): extras MUST appear as F10 reminders, so `remind` defaults on for plans with a monthly extra, with an owner off switch | Default on | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| Q12 | **Do saved plans stay active** after the owner pays part but not the planned order, or do they re-plan? | Progress is shown per planned item (done, partly done, not done, different loan); nothing is re-planned automatically | Resolved. Owner decision 2 Dec 2026: accept plan default |
 
 ## Post-Design Constitution Re-check
 

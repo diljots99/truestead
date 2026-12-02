@@ -116,8 +116,8 @@ catalogue number in brackets where the spec does. The mapping is in `docs/roadma
   (F01 FR-013a).
 - **Rationale**: Matches User Story 3 (absolute values) and the existing `FactStatusBadge`. Splitting
   assets and liabilities separately avoids a liability offsetting an asset in the bar.
-- **Open**: how "estimated" maps onto the F01 four-value status is not defined in F01 (see plan open
-  question Q3).
+- **Resolved (Q3, owner decision 2 Dec 2026: accept plan default)**: `estimated` is a flag beside the F01
+  four-value status.
 
 ## R7. Freshness and "complete to" date
 
@@ -187,7 +187,7 @@ catalogue number in brackets where the spec does. The mapping is in `docs/roadma
   `pfm.common.allocation`. The ledger never imports accounts.
 - **Rationale**: F01 and F02 define shares per account, not per category. The cash account is the one
   place both exist for every entry.
-- **Open**: confirm with the owner (plan open question Q1). It affects member views of income, expenses
+- **Open (plan question Q1, unanswered by the owner)**: confirm the attribution rule. It affects member views of income, expenses
   and savings only; the household total is unaffected.
 
 ## R11. EPF and NPS in income and savings (FR-014a)
@@ -208,8 +208,8 @@ catalogue number in brackets where the spec does. The mapping is in `docs/roadma
 - **Rationale**: Owner clarification of 2026-11-28 and FR-014a. Reading from the salary slip needs the
   slip's parsed figures; those belong to the ingestion and documents modules, so the dashboard
   consumes a port.
-- **Open**: which module owns the slip-parsing and EPF/NPS contribution records is not fixed yet
-  (plan open question Q2). Until a source registers, the contributions are Unknown for every month
+- **Resolved (Q2, owner decision 2 Dec 2026: accept plan default)**: no module owns slip parsing yet; the
+  `PayrollContributionSource` port is the contract, and the owning feature registers a source (task T097). Until a source registers, the contributions are Unknown for every month
   and the dashboard says so; take-home figures still work.
 
 ## R12. "Where savings went" and the change-in-cash difference
@@ -335,7 +335,7 @@ catalogue number in brackets where the spec does. The mapping is in `docs/roadma
   accessibility.
 - **Rationale**: DESIGN_RULES §2 allows a new component only with a written reason.
 - **Alternatives considered**: a third-party chart dashboard kit (introduces tokens outside the design
-  system, against Principle XII). The chart library choice is an open question (Q6).
+  system, against Principle XII). The chart library is chosen by spike T096 (Q6, resolved) and recorded here.
 
 ## R20. Alerts and notifications
 

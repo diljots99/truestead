@@ -38,11 +38,10 @@ are P1, US4-US5 are P2, US6-US7 are P3.
 | Needed | From | First phase that needs it |
 |---|---|---|
 | Posting templates, `EntryLink`, `EntryReference`, `lines_for_account`, `balance_as_of`, child liability account creation | F01 (`specs/001-ledger-core/tasks.md`) and F02 | Phase 2 |
-| F02 `AccountRegistered` event, `set_additional_viewers`, `CloseBlocker` call, matched-transfer read | F02 amendments (see contracts/module-ports.md); open questions OQ-1, OQ-5 | Phase 2, US7 |
+| F02 `AccountRegistered` event, `set_additional_viewers`, `CloseBlocker` call, transfer link events, matched-transfer read | F02 amendments (contracts/module-ports.md), built here as T109; decisions OQ-1 and OQ-5 accepted 2 Dec 2026 | Phase 2, US7 |
 | F02 events for a transfer being linked or unlinked (bill status refresh, T047) | F02 amendment (contracts/module-ports.md) | US2 |
 | F03 parsers for slice, OneCard and SBI Card that emit `CardSummary` (FR-004) | F03 tasks (tracked by T115) | US1 |
-| F03 calling `check_summary` and `record_statement` | F03 plan (OQ-3); until then the acceptance harness calls them directly | US1 |
-| Answers to OQ-1 to OQ-4 in plan.md | Owner | before Phase 2 (OQ-1) and US3 (OQ-2, OQ-4) |
+| F03 calling `check_summary` and `record_statement` | F03 plan (decision OQ-3 accepted; tracked by T115); until then the acceptance harness calls them directly | US1 |
 
 ---
 
@@ -62,7 +61,7 @@ are P1, US4-US5 are P2, US6-US7 are P3.
 
 **Warning**: No user story work can begin until this phase is complete.
 
-- [ ] T109 Decision gate: record the owner's answer (or confirm the working assumption) for OQ-1 (limit ownership) in `specs/006-credit-cards/plan.md` Open Questions; do not start T012 until done
+- [ ] T109 Amend F02 as decided in OQ-1 and OQ-5: publish `AccountRegistered` and `TransferLinked`/`TransferUnlinked` events, add `set_additional_viewers` (party source `add_on_viewer`), call registered `CloseBlocker`s before closing, and route the F02 limit edit to the F19 limits endpoint (F02's `credit_limit` stays the limit at registration) in `backend/pfm/accounts/application/`, `backend/pfm/accounts/api/`; add tests in `backend/tests/integration/accounts/test_f02_card_ports.py`
 
 ### Tests first
 
@@ -155,9 +154,9 @@ summary fields equal to the statement, the identity balances, and the bills appe
 
 **Goal**: EMI plans, instalments, remaining principal, mismatch flags, pre-closure, close refusal.
 
-**Independent Test**: quickstart scenarios 10-12 and 17. Depends on OQ-2 and OQ-4 being answered.
+**Independent Test**: quickstart scenarios 10-12 and 17. Both EMI conversion presentations are covered (T110).
 
-- [ ] T110 [US3] Decision gate: record the answers (or confirm assumptions) for OQ-2 (EMI conversion presentation) and OQ-4 (`emis_billed` contents) in `specs/006-credit-cards/plan.md`; do not start T057 until done
+- [ ] T110 [US3] Implement and test both EMI-conversion presentations (OQ-2): issuer shows a conversion credit, so `emi_conversion` posts; issuer shows none, so the plan stays memo-only until the first instalment posts, with utilisation counting plan principal as `Derived`, in `backend/pfm/cards/application/emi_posting.py`, `backend/tests/integration/cards/test_emi_conversion_modes.py`
 
 ### Tests first
 
@@ -202,7 +201,7 @@ summary fields equal to the statement, the identity balances, and the bills appe
 
 ## Phase 7: User Story 5 - Cost per card (Priority: P2)
 
-**Independent Test**: quickstart scenario 14. Depends on OQ-8 for the rule seed.
+**Independent Test**: quickstart scenario 14. The rule seed comes from the anonymised FY2025-26 fixture (T078).
 
 - [ ] T076 [P] [US5] Unit tests for charge rules and cost aggregation in `backend/tests/unit/cards/test_costs.py`
 - [ ] T077 [P] [US5] Acceptance test: FY2025-26 fixture reproduces the Phase A total (SC-006) in `backend/tests/acceptance/cards/test_us5_costs.py`
@@ -233,7 +232,7 @@ summary fields equal to the statement, the identity balances, and the bills appe
 
 ## Phase 9: User Story 7 - Billing cycle and add-on cards (Priority: P3)
 
-**Independent Test**: quickstart scenario 16. Depends on OQ-5 (F02 add-on viewer port).
+**Independent Test**: quickstart scenario 16. Needs the F02 add-on viewer port from T109.
 
 - [ ] T092 [P] [US7] Unit tests for next expected dates (day clamped to month end) and cycle proposal in `backend/tests/unit/cards/test_cycle.py`
 - [ ] T093 [P] [US7] Isolation and permission tests: add-on sees the whole card, edits only own lines, audited in `backend/tests/isolation/test_cards_addons.py`
@@ -261,7 +260,7 @@ summary fields equal to the statement, the identity balances, and the bills appe
 - [ ] T114 Read holders and responsibility of the card through `accounts.application` and show them on the card page (FR-025) in `backend/pfm/cards/application/holders.py`, `backend/pfm/cards/api/cards.py`
 - [ ] T115 Track the F03 handoff: confirm the slice, OneCard and SBI Card parsers in F03's tasks emit `CardSummary` and call `check_summary` and `record_statement` (FR-004); add the reference to `specs/004-statement-ingestion/tasks.md` when it exists
 - [ ] T116 [P] Follow `DESIGN_RULES.md` for every frontend task above; register `UtilisationBar` in the design-system inventory in `design-system/components.md` with its states (Principle XII)
-- [ ] T108 Run every scenario in `quickstart.md` and record the results; confirm OQ-1 to OQ-4 are answered
+- [ ] T108 Run every scenario in `quickstart.md` and record the results
 
 ---
 
@@ -280,4 +279,4 @@ task can run together.
 
 - **MVP**: Phases 1-3 (US1): every card shows its bill, the summary is proven, dues are listed.
 - **Increment 2**: US2 and US3 (the other P1 stories), then US4 and US5, then US6 and US7.
-- Do not start US3 before OQ-2 and OQ-4 are answered; do not start Phase 2 before OQ-1.
+- T109 (F02 amendments) comes first in Phase 2; T012 and T013 depend on it. OQ-1 to OQ-10 were decided on 2 Dec 2026 (accepted plan defaults).

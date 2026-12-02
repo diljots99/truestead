@@ -53,7 +53,7 @@ deleted.
 ### OwnerEntry (`tax_owner_entry`) — append-only versions
 
 Owner-entered facts with no source (FR-005 provisional salary, business income, other income,
-carried-forward losses, landlord PAN, HRA inputs if OQ-4 allows).
+carried-forward losses, landlord PAN; no formula-driven HRA in v1, OQ-4).
 
 | Field | Type | Rules |
 |---|---|---|
@@ -235,7 +235,7 @@ true` and the hypothetical items; it never changes records.
     "<id>": { "name", "limit", "group": "<id>|null", "regimes": ["old"],
               "qualifying_kinds": [...], "age_variants": {...}, "needs_classification": bool }
   },
-  "exemptions": [ ... ],                                // from a Form 16 or owner-entered figure; formula-driven (e.g. HRA) is flagged for the CA until OQ-4 is decided
+  "exemptions": [ ... ],                                // from a Form 16 or owner-entered figure; formula-driven (e.g. HRA) is flagged for the CA in v1 (OQ-4)
   "foreign_reporting": { "fields": [...], "dates": [...] },   // what to list for foreign holdings and accounts; no tax rule
   "house_property": { "self_occupied_interest_limit": {...}, "let_out_standard_deduction": {...} },
   "capital_gains": [ {id, asset_type, effective_from, effective_to, holding_months, rate,
@@ -281,7 +281,7 @@ pointing back). A year with no owner-approved rule set has no estimate at all.
 | loans (007) | Interest and principal paid, interest certificates (read) |
 | investments (009) | Realised gains with lots and holding periods, dividends, EPF/PPF/NPS, SGB interest, foreign holdings (read) |
 | documents (003) | Stores Form 16, AIS, 26AS, challans, packs; link targets `tax_ais_import`, `tax_summary_pack` |
-| ingestion (004) | Hosts the built-in readers (OQ-1) |
+| ingestion (004) | Hosts the built-in, household and optional AI readers; emits the tax document DTOs (OQ-1) |
 | obligations (008) | Receives advance-tax instalments as expected obligations |
 | forecast (012) | Provides projected income for the rest of the year |
 | EMI optimizer (015) | Reads `planning-facts`: regime, marginal rate, remaining room per section |

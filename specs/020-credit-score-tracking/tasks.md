@@ -240,16 +240,17 @@ reminders are scheduled through F10.
 
 ## Phase 9: Polish and cross-cutting
 
-- [ ] T100 Implement the owner-only `credit.application.summaries` (latest score, open flag counts) used by other modules and its isolation tests in `backend/pfm/credit/application/summaries.py` and `backend/tests/isolation/credit/test_summaries.py` (FR-016; OQ-4)
+- [ ] T100 Implement the owner-only `credit.application.summaries` (latest score, open flag counts) used by other modules and its isolation tests in `backend/pfm/credit/application/summaries.py` and `backend/tests/isolation/credit/test_summaries.py` (FR-016; OQ-4 resolved: the F21 assistant and F13 get no credit data)
 - [ ] T101 (moved: now T111 in Phase 3, because reader building and AI reading need masking from US1 on)
-- [ ] T102 **BLOCKED on open question OQ-9 (owner decision on whether score points survive deletion); do not start until it is answered.** Implement deletion handling: F09 impact preview lists dependent credit rows, report marked superseded, "delete all data from this report" purge in `backend/pfm/credit/application/reports.py` (data-model.md "Retention and deletion"; OQ-9 to be confirmed)
+- [ ] T102 Implement deletion handling (owner decision on OQ-9, 2 Dec 2026: score, date and bureau points remain unless the owner picks "delete all data from this report"): F09 impact preview lists dependent credit rows, report marked superseded, "delete all data from this report" purge in `backend/pfm/credit/application/reports.py` (data-model.md "Retention and deletion")
 - [ ] T103 [P] Add the no-bureau-access guard: static check forbidding HTTP clients in `pfm.credit` outside the two owner-enabled adapters, a schema test rejecting credential-like field names, and the egress-blocked acceptance run in `backend/tests/acceptance/credit/test_no_bureau_access.py` (SC-005)
 - [ ] T104 [P] Add a schema test that no model or response has a field predicting a score or naming a product, and that no grant endpoint exists for credit data (FR-016, FR-017) in `backend/tests/contract/test_credit_schema_rules.py`
 - [ ] T105 [P] Add the cross-household and cross-member isolation sweep over every endpoint, vault link target, reminder and summary function (SC-007) in `backend/tests/isolation/credit/test_sweep.py`
 - [ ] T106 [P] Add audit-coverage tests: every import, cross-check decision, enquiry mark, dispute, dismissal and setting change writes a record (FR-015) in `backend/tests/integration/credit/test_audit.py`
 - [ ] T107 Run the full quickstart (scenarios 1–15) against the seeded data and record estimated and actual run times in `specs/020-credit-score-tracking/quickstart.md` notes
 - [ ] T108 Verify 100% line and branch coverage on the backend and 100% lines, branches, functions and statements on the frontend (Vitest/v8), import-linter, ruff, mypy, OpenAPI contract diff and the pre-ship UI checklist from `DESIGN_RULES.md` for all credit routes in light and dark mode
-- [ ] T109 [P] Update `docs/architecture.md` (credit module, privacy rule, ports) and the F09, F03, F02, F05, F10 and F19 task lists with the cross-feature changes listed in plan.md "Changes to other modules and docs"
+- [ ] T118 [P] Add a credit-side test that no assistant or health-score reader can obtain credit data (the summaries function refuses non-owners and no assistant tool is registered for it) in `backend/tests/isolation/credit/test_no_assistant_access.py` (OQ-4)
+- [ ] T109 [P] Update `docs/architecture.md` (credit module, privacy rule, ports) and the F09, F03, F02, F05, F10, F19 and F21 task lists with the cross-feature changes (including the F21 exclusion of credit data) listed in plan.md "Changes to other modules and docs"
 
 ---
 
@@ -275,4 +276,4 @@ reminders are scheduled through F10.
 2. **Increment 1 = US2**: the unknown-account cross-check (the feature's main value, answers the Union Bank question).
 3. **Increment 2 = US3**: problem flags and suggestions. US1 to US3 are the three P1 stories and together are the first release.
 4. **Increment 3 = US4 and US5**, then **US6**, then Phase 9.
-5. Keep F03, F05, F10 and F19 behind ports with fakes until they land; do not block F20 on them (plan.md A1 to A6, OQ-3).
+5. Keep F03, F05, F10 and F19 behind ports with fakes until they land; do not block F20 on them (plan.md A1 to A6; OQ-3 resolved: ship order follows the catalogue, with the provider-coverage notice).

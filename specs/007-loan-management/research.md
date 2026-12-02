@@ -11,8 +11,8 @@ repeated here.
 **Naming**: the spec directory is `007-loan-management`; the feature is F05 in the catalogue and the
 code lives in a new `pfm.loans` module.
 
-Items marked **OPEN** are not guessed. Each is recorded with the interim default the plan uses, and
-is collected in plan.md under "Open questions".
+Items marked **Decided** were open questions; the owner accepted the plan default on 2 Dec 2026
+(plan.md, "Open questions").
 
 ## R1. Module placement: new `pfm.loans` module
 
@@ -36,8 +36,7 @@ is collected in plan.md under "Open questions".
   private taken, private given) lives in `loans.loan.kind`. F02 keeps holders, responsibility
   shares (effective-dated), lifecycle (closing rule: not closable while the balance is not zero),
   visibility and the "held in someone else's name" flag; `pfm.loans` owns everything specific to
-  credit. This is a small, named extension of F02, listed in plan.md and flagged OPEN (Q1) for the
-  F02 owner to accept.
+  credit. This is a small, named extension of F02, listed in plan.md and accepted by the owner (Q1).
 - **Rationale**: FR-001 and Edge Case "Joint home loan" require F02 holder rules. Reusing them
   keeps one home for holdings (Principle I) and one closing rule (spec edge case "cannot close until
   outstanding is zero"). F02's transfer proposals, coverage and statements are not used for loans:
@@ -116,8 +115,8 @@ is collected in plan.md under "Open questions".
 - **Decision**: Interest becomes an expense (or income, for private loans given) when paid or
   capitalised, exactly as the lender charges it (the SOA governs). Accrued-but-unpaid interest is
   computed on read (R3) and shown as a labelled `Derived` figure on the loan and inside "what do I
-  owe" as a separate line, but is not posted as a liability. **OPEN Q3**: whether the owner wants
-  month-end accrual postings so net worth includes accrued interest; the interim answer is no.
+  owe" as a separate line, but is not posted as a liability. **Decided Q3**: no month-end accrual postings; accrued interest
+  is shown as a Derived figure only.
 - **Rationale**: Posting accruals creates entries the lender never confirms, which Principle II
   forbids as facts, and the lender's statement is the authority. Cash basis matches how F01 treats
   every other expense.
@@ -175,7 +174,7 @@ is collected in plan.md under "Open questions".
   lender-provided schedule is a vault document linked to the loan; its rows can be entered through a
   spreadsheet mapping or the same SOA-reader path (kind `repayment_schedule`, R10) into
   `lender_schedule_row`; the schedule view shows both columns and highlights differences over a
-  tolerance. **OPEN Q9**: only spreadsheet and manual entry are planned for lender schedules in v1;
+  tolerance. **Decided Q9**: only spreadsheet and manual entry are planned for lender schedules in v1;
   PDF schedules go through the reader path only if F03's reader interface supports the kind (Q5).
 - **Rationale**: FR-016 and FR-018. Keeps facts and projections visibly distinct.
 - **Alternatives considered**: treating the lender schedule as the projection (it is a lender
@@ -200,10 +199,10 @@ is collected in plan.md under "Open questions".
   - Manual entry: the owner types the period summary (opening, closing, totals) and optionally rows;
     the same gate runs on the typed rows; if only a summary is entered the gate is the summary
     identity itself.
-  - **OPEN Q5**: F03 has a spec but no plan. This plan assumes the registry port
+  - **Decided Q5**: F03 has a spec but no plan. This plan assumes the registry port
     `pfm.ingestion.application.kinds.register(kind)` with `gate(extracted) → GateResult`,
-    `apply(extracted, import_id)` and a reader-definition schema; the F03 plan must confirm or amend
-    it. Until F03 is built, SOAs enter by manual summary entry or spreadsheet mapping, and all F05
+    `apply(extracted, import_id)` and a reader-definition schema; the F03 plan implements it
+    as written in [contracts/ports.md](contracts/ports.md). Until F03 is built, SOAs enter by manual summary entry or spreadsheet mapping, and all F05
     reconciliation works.
   - The built-in **InCred** reader is delivered with F05 using anonymised InCred SOAs from Phase A
     (golden-file tests, Principle IX). No real statement enters the repo; fixtures go under
@@ -308,7 +307,7 @@ is collected in plan.md under "Open questions".
   - Partly disbursed loans carry several disbursals (edge case); outstanding counts disbursed only.
   - Credit-line drawdowns are disbursals with `recipient_kind = own_account` repeated; repayments are
     ordinary repayments (US7 scenario 4).
-  - **R16a OPEN Q4**: the system account for purchases funded directly by a lender is an interim
+  - **R16a Decided Q4**: the system account for purchases funded directly by a lender is
     design; F15 (specs/017-asset-register-warranty) has no plan yet and may prefer to post the asset
     itself.
 - **Rationale**: FR-005, SC-008; nothing becomes income or spending.
@@ -348,7 +347,7 @@ is collected in plan.md under "Open questions".
   (daily balance), `billing_day`. Available limit = limit − outstanding principal (computed). Interest
   is posted when charged (R6). A drawdown over the limit is refused as a warning the owner can
   override ("the lender may refuse"); the limit is a fact copied from the sanction letter, not
-  enforced by the platform. **OPEN Q10**: whether interest is billed monthly on a fixed day or
+  enforced by the platform. **Decided Q10**: whether interest is billed monthly on a fixed day or
   at each drawdown differs by lender; v1 records interest as the lender charges it.
 - **Rationale**: FR-023.
 - **Alternatives considered**: enforcing the limit (the lender, not the platform, decides).
@@ -405,8 +404,7 @@ is collected in plan.md under "Open questions".
 
 - **Decision**: `GET /loans/{id}/tax-summary?fy=2026-27` returns, from facts only (Verified, Derived
   separately flagged), interest paid and principal repaid in the financial year, the loan's `purpose`
-  (`self_occupied`, `let_out`, `education`, `business_personal`... a small enum; **OPEN Q7**: the exact
-  purpose list belongs to F14), and holders and responsibility shares in force during the year.
+  (`self_occupied`, `let_out`, `education`, `business`, `other`: a small enum; **Decided Q7**: F14 uses this list), and holders and responsibility shares in force during the year.
   `interest_certificate(loan, fy, interest, principal, document_id)` stores the lender's certificate
   figures (entered by the owner or read through the same reader path) and the summary shows the
   difference and a flag. F14 reads the summary through `pfm.loans.application.tax`.
@@ -419,8 +417,7 @@ is collected in plan.md under "Open questions".
   read port `CardEmiSource.list(as_of)` returning DTOs (plan id, card, lender, remaining principal,
   EMI, remaining instalments, next due, status, source `card_emi`). The rows are marked "Card EMI"
   with a link into F19 and are counted in totals and projections using F19's own plan data (US5
-  scenario 4). F05 never writes card EMIs. **OPEN Q6**: F19's plan has not been written; the DTO is the
-  assumed interface. Until F19 exists the source returns an empty list.
+  scenario 4). F05 never writes card EMIs. **Decided Q6**: the DTO is the interface F19 provides (contracts/ports.md). Until F19 exists the source returns an empty list.
 - **Rationale**: Spec Assumption "Card EMIs: owned by F19".
 - **Alternatives considered**: duplicating card EMIs as loans (double counting, Principle II).
 

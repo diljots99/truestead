@@ -35,6 +35,9 @@ paths:
     get:
       tags: [Years]
       summary: Financial years with their rule-set state (which years can be estimated)
+      description: |
+        The current and previous financial year come first; any other year with an owner-approved
+        rule set can also be opened (OQ-9).
       responses:
         '200':
           description: Years
@@ -95,7 +98,9 @@ paths:
       summary: Live estimate under both regimes (computed on read)
       description: |
         Returns 409 `no-approved-rule-set` (with a link to draft one) when the year has no
-        owner-approved rule set; no figures are produced in that case (FR-020).
+        owner-approved rule set; no figures are produced in that case (FR-020). Returns 409
+        `residential-status-not-supported` when the profile is not a resident individual: no estimate,
+        flagged for the chartered accountant (OQ-12).
       parameters:
         - in: query
           name: as_of
@@ -288,7 +293,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/PersonId' } ]
     get:
       tags: [Packs]
-      summary: Exported summary packs
+      summary: Exported summary packs (a member sees only their own; the owner sees all, OQ-8)
       parameters: [ { $ref: '#/components/parameters/Cursor' } ]
       responses:
         '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/PackPage' } } } }
@@ -351,7 +356,8 @@ paths:
       summary: Submit a drafted rule set (the assistant's connector is a client of this endpoint)
       description: |
         The body is data only and is validated against the rule-set schema. Nothing is used for
-        estimates until the owner approves it. (Open question OQ-2 in research.md.)
+        estimates until the owner approves it. This endpoint is the delivery channel for the owner's
+        assistant (the connector is a client of it); decision recorded as OQ-2 in research.md.
       parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
       requestBody:
         required: true
@@ -451,7 +457,7 @@ components:
       properties:
         type:
           type: string
-          description: e.g. no-approved-rule-set, reauthentication_required, checks-not-passed, needs-confirmation, tie-out-failed
+          description: e.g. no-approved-rule-set, residential-status-not-supported, reauthentication_required, checks-not-passed, needs-confirmation, tie-out-failed
         title: { type: string }
         status: { type: integer }
         detail: { type: string }

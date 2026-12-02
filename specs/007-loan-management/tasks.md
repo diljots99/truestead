@@ -46,7 +46,7 @@ The F01/F02 web-application layout from plan.md:
 | F01 US9 (periods) | Earliest-open-month rule for SOA corrections | Phase 5 (US3) |
 | F02 financial accounts, holdings, lifecycle, `EntriesPosted`, key service | Loans are F02 accounts; number encryption; break detection | Phase 2 |
 | F09 documents vault and link-target registry | SOA originals, pledge receipts, certificates | Phase 5 (US3) |
-| F03, F06, F10, F15, F19 | Not blocking: registries, ports and events with null adapters (plan "Dependencies") | Phases 5, 9 |
+| F03, F06, F10, F15, F19 | Not blocking: registries, ports and events with null adapters (plan "Dependencies"); the interfaces they provide are in [contracts/ports.md](contracts/ports.md) | Phases 5, 9 |
 
 ---
 
@@ -70,11 +70,11 @@ The F01/F02 web-application layout from plan.md:
 
 - [ ] T006 [P] Write failing unit and property tests for the loan posting templates (disbursal to account, to party, refinance, loan payment with charges and tax, receivable advance and repayment, capitalised interest) in `backend/tests/unit/ledger/test_loan_templates.py` and `backend/tests/property/ledger/test_loan_templates_balance.py`
 - [ ] T007 Add the loan posting templates named in data-model.md "Posting templates (additions)" to `backend/pfm/ledger/domain/templates.py`; each is one named template and balances (R4, R16)
-- [ ] T008 [P] Add the system account `SYS-LOAN-PURCHASE-PENDING` in `backend/pfm/ledger/domain/system_accounts.py` with its migration in `backend/pfm/ledger/infrastructure/migrations/`; before adding it, check the other features' plans for a competing system-account change (plan Q14)
-- [ ] T009 [P] Create `category_template_v3.json` in `backend/pfm/ledger/infrastructure/reference/` adding "Loan interest", "Loan charges" (processing fee, bounce, penal interest, prepayment, foreclosure, late fee), "Tax on loan charges" and "Interest from private loans", with the version migration (R21); before creating it, confirm no other feature's plan already claims `category_template_v3` and agree one owner or a distinct name (plan Q14)
+- [ ] T008 [P] Add the system account `SYS-LOAN-PURCHASE-PENDING` in `backend/pfm/ledger/domain/system_accounts.py` with its migration in `backend/pfm/ledger/infrastructure/migrations/`; before merging, check whether a sibling plan claims the same name; the first merged keeps it (plan Q14)
+- [ ] T009 [P] Create `category_template_v3.json` in `backend/pfm/ledger/infrastructure/reference/` adding "Loan interest", "Loan charges" (processing fee, bounce, penal interest, prepayment, foreclosure, late fee), "Tax on loan charges" and "Interest from private loans", with the version migration (R21); before merging, check whether a sibling plan claims `category_template_v3`; the first merged keeps the name and the other renames (plan Q14)
 - [ ] T010 [P] Write failing integration tests for `reclassify_split` (N target lines, atomic, linked to the original, Derived, locked-period earliest-open-month, payer-untracked variant) in `backend/tests/integration/ledger/test_reclassify_split.py`
 - [ ] T011 Implement `reclassify_split` in `backend/pfm/ledger/application/reclassify.py` and expose it in the ledger public interface (R4)
-- [ ] T012 [P] Add the F02 account types `loan` (liability) and `loan_receivable` (asset) to the type enum and validation in `backend/pfm/accounts/domain/` and `backend/pfm/accounts/infrastructure/` with a backward-compatible migration, and update `specs/002-account-management/contracts/openapi.yaml` `FinancialAccountType` (R2). This edits a file owned by F02, so it needs the F02 owner's agreement first (plan Q1)
+- [ ] T012 [P] Add the F02 account types `loan` (liability) and `loan_receivable` (asset) to the type enum and validation in `backend/pfm/accounts/domain/` and `backend/pfm/accounts/infrastructure/` with a backward-compatible migration, and update `specs/002-account-management/contracts/openapi.yaml` `FinancialAccountType` (R2). The owner accepted this extension (plan Q1), and the F02 contract is amended in the same change
 
 ### Domain core (plain Python, test-first)
 
@@ -324,10 +324,11 @@ The F01/F02 web-application layout from plan.md:
 - [ ] T117 [P] Run the Playwright axe scan in light and dark mode over all `/loans` pages and fix violations, and the token lint for raw colour and spacing in `frontend/tests/e2e/loans-a11y.spec.ts`
 - [ ] T118 Run `quickstart.md` scenarios 1–24 end to end on the anonymised fixtures, record measured timings against the performance budgets, and record the estimate against the actual run time in the PR (constitution, Bounded run time)
 - [ ] T119 [P] Confirm 100% line and branch coverage for `pfm.loans` and the extended ledger and accounts code, listing any `pragma: no cover` with its justification in the PR
-- [ ] T120 [P] Update `docs/` references (feature catalogue status, architecture module list) if the plan's module list changed, and resolve or restate the plan's open questions Q1–Q13 with the owner's answers in `specs/007-loan-management/plan.md`
+- [ ] T120 [P] Update `docs/` references (feature catalogue status, architecture module list) if the plan's module list changed, and confirm the plan's open questions Q1–Q14 are still recorded as resolved (owner decision 2 Dec 2026) in `specs/007-loan-management/plan.md`
 - [ ] T124 [P] Add performance tests with measured budgets: loans list under 1 s, calculators under 500 ms, SOA reconciliation proposals under 2 s, in `backend/tests/performance/test_loans_budgets.py`
 - [ ] T125 [P] Add a Playwright timed flow for SC-007 (import and reconcile one annual SOA that passes the gate in under 5 minutes of owner time) in `frontend/tests/e2e/loans-soa-timing.spec.ts`
 - [ ] T126 [P] Add audit assertions for every F05 change operation (terms, rate, split correction, reconciliation, refinancing link, closure, reopen; FR-029) in `backend/tests/integration/loans/test_audit_records.py`
+- [ ] T129 [P] Write contract tests for the F05 ports and events against [contracts/ports.md](contracts/ports.md) (`ReaderKinds`, `GoldValuation`, `CardEmiSource`, `AlertPublisher` events, pledge read DTO) using the null adapters in `backend/tests/contract/test_loans_ports.py`, so F03, F06, F10, F15 and F19 can adopt them later
 
 ---
 

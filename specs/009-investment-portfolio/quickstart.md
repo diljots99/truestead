@@ -201,4 +201,4 @@ Each names the spec scenario it proves. Run through the UI or the API with the g
 
 All gates pass, scenarios 1–11 give the expected results on the anonymised fixtures, and the owner has
 confirmed or answered the open questions in [plan.md](plan.md) that block the work in question
-(O-01 before any import; O-02/O-04 before gold and foreign prices are shown as automatic).
+(imports need F03's extension point; gold and foreign prices stay on the labelled owner-entered fallback until their feed is verified).

@@ -129,7 +129,8 @@ Follow `DESIGN_RULES.md`: tokens only, components from the inventory, the four n
 state, WCAG 2.2 AA in light and dark (axe in Playwright), check status conveyed by icon and text, brand
 voice for notes and failures.
 
-## Open questions affecting validation
+## Decisions affecting validation
 
-Scenarios 2, 8, 11 and 13 depend on the answers to Q1 (final state), Q3 (guest packs), Q5 and Q6 (foreign
-currency and prices) and Q2 (shared position function) in [plan.md](plan.md).
+Owner decisions of 2 Dec 2026 (accept plan defaults, plan.md Q1–Q10) fix the expected results: scenarios 2, 8,
+11 and 13 use Q1 (final only when the months are locked), Q3 (tax packs added when F14 exists), Q5 and Q6
+(foreign-currency and price rules) and Q2 (`positions` shared with the dashboard).

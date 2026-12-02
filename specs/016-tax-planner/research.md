@@ -67,7 +67,7 @@ a rule set that the owner approves (spec Assumptions).
 - **Alternatives**: Fully tenant-owned rule sets (simpler, but violates XI's shared reference rule
   and duplicates content per household); fully shared with global approval (rejected: approval is
   per household, and the owner is the approver).
-- **Open**: OQ-10 on the publishing role in single-tenant mode.
+- **Resolved**: OQ-10, owner decision 2 Dec 2026: accept plan default (see Open questions).
 
 ## R5. Facts through ports, not copies
 
@@ -83,7 +83,7 @@ a rule set that the owner approves (spec Assumptions).
   planned.
 - **Alternatives**: Importing other modules' models (forbidden by VII); replicating facts into tax
   tables (violates I).
-- **Open**: OQ-3, the other modules' interfaces are not designed yet.
+- **Resolved**: OQ-3, owner decision 2 Dec 2026: accept plan default (see Open questions).
 
 ## R6. Income heads: assembly rules
 
@@ -135,7 +135,7 @@ a rule set that the owner approves (spec Assumptions).
   fails CI until a deliberate migration note is added).
 - **Alternatives**: Storing every live computation (rejected: noise and cost); only live with no
   snapshots (rejected: cannot prove past estimates).
-- **Open**: OQ-7 on automatic snapshots.
+- **Resolved**: OQ-7, owner decision 2 Dec 2026: accept plan default (see Open questions).
 
 ## R9. Per-person assessment and clubbing
 
@@ -147,7 +147,7 @@ a rule set that the owner approves (spec Assumptions).
 - **Rationale**: FR-004, edge cases; Principle I (tracking independent of ownership, with separate
   views).
 - **Alternatives**: Computing clubbing (out of scope).
-- **Open**: OQ-5.
+- **Resolved**: OQ-5, owner decision 2 Dec 2026: accept plan default (see Open questions).
 
 ## R10. TDS and tax payments
 
@@ -171,7 +171,7 @@ a rule set that the owner approves (spec Assumptions).
   defines an interest rule, labelled estimate.
 - **Rationale**: FR-014, SC-006; Principle VI.
 - **Alternatives**: Creating reminders inside tax (rejected: Principle I, one obligation home).
-- **Open**: OQ-6.
+- **Resolved**: OQ-6, owner decision 2 Dec 2026: accept plan default (see Open questions).
 
 ## R12. Test strategy for numeric correctness
 
@@ -230,7 +230,7 @@ a rule set that the owner approves (spec Assumptions).
   VII (one home per rule). A single DTO and tie-out rule keeps tax testable with fakes.
 - **Alternatives**: Readers inside tax (duplicates F03); trusting readers without tie-out (violates
   Principle III).
-- **Open**: OQ-1 (module that hosts the built-in readers).
+- **Resolved**: OQ-1, owner decision 2 Dec 2026: accept plan default (see Open questions).
 
 ## R15. AIS / 26AS reconciliation
 
@@ -248,21 +248,21 @@ a rule set that the owner approves (spec Assumptions).
 
 ## Open questions
 
-Recorded rather than guessed. Each says what is assumed in the meantime.
+All fourteen were resolved by the owner on 2 Dec 2026 by accepting the plan default shown in each row. None is open.
 
-| # | Question | Assumed meanwhile | Owner needed |
-|---|---|---|---|
-| OQ-1 | Do the Form 16, AIS and 26AS built-in readers belong to statement ingestion (004, which owns the F03 reader framework) or to tax? | Ingestion owns the framework and the readers; tax defines the DTOs they must emit and ships golden-file tests for them | Owner; plan 004 |
-| OQ-2 | What exactly is "the connector" through which the assistant drafts a rule set? | An authenticated owner-scope API endpoint (`POST /tax/rule-set-drafts`) that accepts a rule-set JSON; the connector is just a client of it | Owner |
-| OQ-3 | Interfaces of loans (007), investments (009), obligations (008) and forecast (012) are not planned yet | Ports in `tax.application.ports` define what tax needs; those plans must provide them or the adapters change | Plans 007, 008, 009, 012 |
-| OQ-4 | HRA, 80GG, perquisites, leave travel and other salary exemptions: in v1 or flagged for the CA? Spec lists "rent paid without HRA" only as an edge case | The rule set can express them as exemption rules with owner-entered inputs; v1 engine supports only exemptions that take a Form 16 figure or an owner-entered figure, no formula-driven HRA | Owner |
-| OQ-5 | Default for unknown shares on joint items | Excluded and shown as "needs confirmation" until the owner confirms shares | Owner |
-| OQ-6 | Interest estimate on late advance tax: v1 or later? | Implemented as a rule kind; shown only when the rule set defines it | Owner |
-| OQ-7 | Snapshot policy: manual only, or also automatic at 31 March and on filing deadlines? | Manual save plus a prompt at year end; no silent snapshots | Owner |
-| OQ-8 | Can non-owner members export their own pack or see others' estimates? | A member sees and exports only their own estimate; the owner sees all | Owner |
-| OQ-9 | Which years can be estimated? Spec says "current and previous" | Any year with an owner-approved rule set; the UI offers the current and previous year first | Owner |
-| OQ-10 | Who publishes rule-set content into the shared table in single-tenant mode? | The same service the owner approves through, running under a dedicated database role; revisited for SaaS | Owner |
-| OQ-11 | Loss carry-forward across years: owner-entered only (spec), but may the platform carry forward from its own saved prior-year snapshot? | Owner-entered only; offer "use last year's computed carry-forward" as a suggestion the owner confirms | Owner |
-| OQ-12 | Residency status other than resident individual and HUF/AOP: flagged only | Non-resident or other status → no estimate, shows "flagged for your CA" | Owner |
-| OQ-13 | Does the new-regime default / opt-out choice need to be stored per person (as a filing election)? | Not stored; both regimes are always shown; the choice itself is not an action the platform takes | Owner |
-| OQ-14 | Spec SC-001 requires verification of at least one year by a chartered accountant, while the 2026-11-28 clarification says CA verification is optional because the CA may never use the software. Is the CA check a release gate for SC-001 or a recommendation? | Treated as a manual acceptance step recorded in the hand-over notes; SC-001's automated part (oracle equality) is built regardless; no release gate is assumed | Owner |
+| # | Question | Resolution |
+|---|---|---|
+| OQ-1 | Do the Form 16, AIS and 26AS built-in readers belong to statement ingestion (004, which owns the F03 reader framework) or to tax? | Resolved. Owner decision 2 Dec 2026: accept plan default. Ingestion owns the framework and the readers; tax defines the DTOs they must emit and ships golden-file tests for them |
+| OQ-2 | What exactly is "the connector" through which the assistant drafts a rule set? | Resolved. Owner decision 2 Dec 2026: accept plan default. An authenticated owner-scope API endpoint (`POST /tax/rule-set-drafts`) that accepts a rule-set JSON; the connector is just a client of it |
+| OQ-3 | Interfaces of loans (007), investments (009), obligations (008) and forecast (012) are not planned yet | Resolved. Owner decision 2 Dec 2026: accept plan default. Ports in `tax.application.ports` define what tax needs; those plans must provide them or the adapters change |
+| OQ-4 | HRA, 80GG, perquisites, leave travel and other salary exemptions: in v1 or flagged for the CA? Spec lists "rent paid without HRA" only as an edge case | Resolved. Owner decision 2 Dec 2026: accept plan default. The rule set can express them as exemption rules with owner-entered inputs; v1 engine supports only exemptions that take a Form 16 figure or an owner-entered figure, no formula-driven HRA |
+| OQ-5 | Default for unknown shares on joint items | Resolved. Owner decision 2 Dec 2026: accept plan default. Excluded and shown as "needs confirmation" until the owner confirms shares |
+| OQ-6 | Interest estimate on late advance tax: v1 or later? | Resolved. Owner decision 2 Dec 2026: accept plan default. Implemented as a rule kind; shown only when the rule set defines it |
+| OQ-7 | Snapshot policy: manual only, or also automatic at 31 March and on filing deadlines? | Resolved. Owner decision 2 Dec 2026: accept plan default. Manual save plus a prompt at year end; no silent snapshots |
+| OQ-8 | Can non-owner members export their own pack or see others' estimates? | Resolved. Owner decision 2 Dec 2026: accept plan default. A member sees and exports only their own estimate; the owner sees all |
+| OQ-9 | Which years can be estimated? Spec says "current and previous" | Resolved. Owner decision 2 Dec 2026: accept plan default. Any year with an owner-approved rule set; the UI offers the current and previous year first |
+| OQ-10 | Who publishes rule-set content into the shared table in single-tenant mode? | Resolved. Owner decision 2 Dec 2026: accept plan default. The same service the owner approves through, running under a dedicated database role; revisited for SaaS |
+| OQ-11 | Loss carry-forward across years: owner-entered only (spec), but may the platform carry forward from its own saved prior-year snapshot? | Resolved. Owner decision 2 Dec 2026: accept plan default. Owner-entered only; offer "use last year's computed carry-forward" as a suggestion the owner confirms |
+| OQ-12 | Residency status other than resident individual and HUF/AOP: flagged only | Resolved. Owner decision 2 Dec 2026: accept plan default. Non-resident or other status → no estimate, shows "flagged for your CA" |
+| OQ-13 | Does the new-regime default / opt-out choice need to be stored per person (as a filing election)? | Resolved. Owner decision 2 Dec 2026: accept plan default. Not stored; both regimes are always shown; the choice itself is not an action the platform takes |
+| OQ-14 | Spec SC-001 requires verification of at least one year by a chartered accountant, while the 2026-11-28 clarification says CA verification is optional because the CA may never use the software. Is the CA check a release gate for SC-001 or a recommendation? | Resolved. Owner decision 2 Dec 2026: accept plan default. Treated as a manual acceptance step recorded in the hand-over notes; SC-001's automated part (oracle equality) is built regardless; no release gate is assumed |

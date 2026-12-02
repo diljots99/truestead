@@ -229,7 +229,7 @@ Unique open per (subscription, kind, occurrence).
 | Field | Type | Rules |
 |---|---|---|
 | tenant_id | UUID | one row per tenant |
-| auto_match_mode | enum `auto_fixed_single`, `proposals_only` | default `auto_fixed_single` (OQ-2); changes audited |
+| auto_match_mode | enum `auto_fixed_single`, `proposals_only` | default `auto_fixed_single` (owner decision on OQ-2); changes audited |
 
 ### DuplicateCandidate
 

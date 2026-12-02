@@ -70,8 +70,7 @@ schemathesis, import-linter; Vitest with Testing Library and Playwright with axe
 **Scale/Scope**: One household, about 60 active obligations, 12-month occurrence horizon (about 700 rows),
 up to 5 members, a few hundred deliveries a month.
 
-**Unknowns**: No item is left as NEEDS CLARIFICATION that blocks design. Fourteen questions, of which several are resolved or have a conservative default, that need the
-owner's answer are recorded under **Open questions** below, each with the default the design assumes.
+**Unknowns**: No item is left as NEEDS CLARIFICATION that blocks design. The fourteen open questions were all answered by the owner (2 Dec 2026, accept plan default); see **Decisions on open questions**.
 
 ## Constitution Check
 
@@ -163,24 +162,27 @@ may import only `pfm.common`, `pfm.audit.application`, `pfm.identity.application
 `identity.application`, `audit.application`; no module imports another's internals; `domain` never imports
 Django.
 
-## Open questions (recorded, not guessed)
+## Decisions on open questions
 
-| # | Question | Assumed default in this design | Affects |
+All questions were answered by the owner on 2 Dec 2026: accept the plan default for each. Each row
+shows the question and the decision now in force.
+
+| # | Question | Decision | Affects |
 |---|---|---|---|
-| OQ-1 | Resolved from directory names and recorded in spec Assumptions: vault 003, ingestion and readers 004, categorisation 005, cards 006, loans 007. Owner to confirm the catalogue numbers still map this way. | Ports are named by capability. | R3, R6 |
-| OQ-2 | When exactly one clear candidate payment exists, should the match be made automatically or only proposed? Spec says "proposes or makes". | Auto-match only for a fixed-amount obligation with one candidate; everything else is a proposal. A household setting can switch to proposals only. | R5, SC-002 |
-| OQ-3 | May third-party messages name the payee? FR-019 forbids numbers, PAN and amounts, not names, but Principle X asks for minimal content by default. | Names omitted by default; shown only when the channel's amount opt-in is on. Owner may widen this. | R10 |
-| OQ-4 | Resolved by spec FR-026: the latest ledger balance with its as-of date; stale if over 7 days old. | No decision needed. | R12 |
-| OQ-5 | Who receives a low-balance warning: the paying account's holders, the responsible member, or the owner? | Responsible member, plus the owner. | R12, FR-018 |
-| OQ-6 | On a detected price change, does the subscription price update automatically (US8 AS4 says it updates) or only after the owner confirms? | Alert is raised and the price version is appended automatically from the matched charge, marked source `detected_charge`; owner can correct. | R13 |
-| OQ-7 | A responsible person with no login (a household "person" without a membership): where do their reminders go? | They get none; the owner is told once that the obligation has no reachable responsible member and is alerted on overdue. | R15 |
-| OQ-8 | The connector (assistant) spec is not written. Is `PendingChange` the right contract? | Yes; only this minimal contract is built here and may move to the connector feature. | R17 |
-| OQ-9 | Retention of delivery history. | 24 months, then purged. Audit kept with the chain. | R18 |
-| OQ-10 | Does the design system provide a month Calendar component? | Not in the inventory; build the calendar as a composition. If rejected, it needs a proposal in the design-system spec. | R19 |
-| OQ-11 | A stale balance with enough money: warn or stay silent? US7 AS3 says warn that it may be out of date. | Warn (once per occurrence) with the stale note. | R12 |
-| OQ-12 | Should overdue and low-balance reminders respect quiet hours? | Yes for third-party channels; in-app immediate. A per-member "urgent bypass" is not built. | R8 |
-| OQ-13 | Alert types for budget, unusual spending and import results are produced by features not yet planned (F04/F03 numbering). | They publish through `publish_alert`; F08 owns only types and delivery. | R1 |
-| OQ-14 | Email sender: which SMTP provider and sending domain, and Telegram bot name? | Deployment configuration; dev uses MailHog and a fake Telegram. | R9 |
+| OQ-1 | Which spec directories do the spec's feature numbers refer to? (vault 003, ingestion and readers 004, categorisation 005, cards 006, loans 007; recorded in spec.md) | Resolved. Owner decision 2 Dec 2026: accept plan default. Ports are named by capability. | R3, R6 |
+| OQ-2 | When exactly one clear candidate payment exists, should the match be made automatically or only proposed? Spec says "proposes or makes". | Resolved. Owner decision 2 Dec 2026: accept plan default. Auto-match only for a fixed-amount obligation with one candidate; everything else is a proposal. A household setting can switch to proposals only. | R5, SC-002 |
+| OQ-3 | May third-party messages name the payee? FR-019 forbids numbers, PAN and amounts, not names, but Principle X asks for minimal content by default. | Resolved. Owner decision 2 Dec 2026: accept plan default. Names omitted by default; shown only when the channel's amount opt-in is on. | R10 |
+| OQ-4 | Which balance does the low-balance check use? (spec FR-026: latest ledger balance with its as-of date; stale if over 7 days old) | Resolved. Owner decision 2 Dec 2026: accept plan default. Latest ledger balance. | R12 |
+| OQ-5 | Who receives a low-balance warning: the paying account's holders, the responsible member, or the owner? | Resolved. Owner decision 2 Dec 2026: accept plan default. Responsible member, plus the owner. | R12, FR-018 |
+| OQ-6 | On a detected price change, does the subscription price update automatically (US8 AS4 says it updates) or only after the owner confirms? | Resolved. Owner decision 2 Dec 2026: accept plan default. Alert is raised and the price version is appended automatically from the matched charge, marked source `detected_charge`; owner can correct. | R13 |
+| OQ-7 | A responsible person with no login (a household "person" without a membership): where do their reminders go? | Resolved. Owner decision 2 Dec 2026: accept plan default. They get none; the owner is told once that the obligation has no reachable responsible member and is alerted on overdue. | R15 |
+| OQ-8 | The connector (assistant) spec is not written. Is `PendingChange` the right contract? | Resolved. Owner decision 2 Dec 2026: accept plan default. Yes; only this minimal contract is built here and may move to the connector feature. | R17 |
+| OQ-9 | Retention of delivery history. | Resolved. Owner decision 2 Dec 2026: accept plan default. 24 months, then purged. Audit kept with the chain. | R18 |
+| OQ-10 | Does the design system provide a month Calendar component? | Resolved. Owner decision 2 Dec 2026: accept plan default. Not in the inventory; build the calendar as a composition. If the design-system owner later adds a Calendar component, switch to it via a proposal in the design-system spec. | R19 |
+| OQ-11 | A stale balance with enough money: warn or stay silent? US7 AS3 says warn that it may be out of date. | Resolved. Owner decision 2 Dec 2026: accept plan default. Warn (once per occurrence) with the stale note. | R12 |
+| OQ-12 | Should overdue and low-balance reminders respect quiet hours? | Resolved. Owner decision 2 Dec 2026: accept plan default. Yes for third-party channels; in-app immediate. A per-member "urgent bypass" is not built. | R8 |
+| OQ-13 | Alert types for budget, unusual spending and import results are produced by features not yet planned (F04/F03 numbering). | Resolved. Owner decision 2 Dec 2026: accept plan default. They publish through `publish_alert`; F08 owns only types and delivery. | R1 |
+| OQ-14 | Email sender: which SMTP provider and sending domain, and Telegram bot name? | Resolved. Owner decision 2 Dec 2026: accept plan default. Deployment configuration; dev uses MailHog and a fake Telegram. | R9 |
 
 ## Post-Design Constitution Re-check
 

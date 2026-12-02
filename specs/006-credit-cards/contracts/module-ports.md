@@ -7,7 +7,7 @@ Other modules import only `pfm.cards.application`. The HTTP contract is
 
 ## Provided by cards
 
-### To F03 statement ingestion (open question OQ-3: F03 has no plan yet)
+### To F03 statement ingestion (decision OQ-3: F03 has no plan yet; its plan adopts this interface, task T115)
 
 | Function | Purpose | Rules |
 |---|---|---|

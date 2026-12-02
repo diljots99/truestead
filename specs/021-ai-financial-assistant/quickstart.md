@@ -43,7 +43,7 @@ uv run pytest tests/unit/assistant tests/property/assistant tests/integration/as
 uv run pytest tests/contract/assistant -q
 uv run lint-imports
 uv run python manage.py assistant_eval --double          # deterministic CI run
-uv run python manage.py assistant_eval --live --mode in_platform   # release gate (Q8)
+uv run python manage.py assistant_eval --live --mode in_platform   # release gate (Q8 thresholds)
 ```
 
 Expected: 100% module coverage; contract tests match `contracts/openapi.yaml`; evaluation shows 0 fabricated

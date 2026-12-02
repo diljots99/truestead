@@ -295,7 +295,7 @@ disputes, and that a refresh reminder is created 3 months after the last report.
 - **FR-012**: System MUST let the owner record disputes (item, bureau, date, reference, status, documents),
   suggest resolution when a later report shows the item corrected, and require the owner to confirm.
 - **FR-013**: System MUST create F10 reminders to fetch a new report at an owner-set interval (default 3
-  months) and to review open disputes.
+  months) and to review open disputes (default every 30 days, editable).
 
 **General**
 
@@ -315,6 +315,9 @@ disputes, and that a refresh reminder is created 3 months after the last report.
   accounts and unrecognised enquiries to dispute; adverse statuses and late payments to review with the
   lender; balance differences to check; open disputes to follow up; and an overdue report refresh. Rules
   and thresholds MUST be editable settings; suggestions MUST be dismissable, with dismissals audited.
+- **FR-018**: System MUST compare the PAN on a report with the PAN stored for the chosen member where both
+  exist, flag a mismatch for the owner and let the owner reassign the report; a mismatch MUST NOT block
+  recording, and a missing PAN on either side MUST show "could not verify", never a match.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -327,7 +330,7 @@ disputes, and that a refresh reminder is created 3 months after the last report.
 - **Cross-check flag**: type (unknown account, late payment, adverse status, balance difference, reporting
   error, unrecognised enquiry), details, state.
 - **Dispute**: linked item, bureau, reference, status, documents.
-- **Lender alias**: shared mapping between bureau lender names and platform institutions.
+- **Lender alias**: mapping between bureau lender names and platform institutions: a shared reference list plus aliases the household confirms, which never change the shared list.
 - **Suggestion**: rule, facts used, text, state (shown, dismissed, done), linked flag or account.
 
 ## Success Criteria *(mandatory)*

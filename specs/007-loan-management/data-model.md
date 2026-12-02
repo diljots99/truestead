@@ -50,7 +50,7 @@ None new. Institutions come from F02. The InCred reader definition is F03 reader
 | id, tenant_id | UUID | |
 | financial_account_id | UUID | the F02 account; unique; type `loan` or `loan_receivable` |
 | kind | enum `home`, `personal`, `gold`, `vehicle`, `education`, `loan_against_property`, `credit_line`, `private_taken`, `private_given` | `private_given` pairs with `loan_receivable`, every other kind with `loan` |
-| purpose | enum null `self_occupied`, `let_out`, `education`, `business`, `other` | for F14 (Q7: list owned by F14) |
+| purpose | enum null `self_occupied`, `let_out`, `education`, `business`, `other` | for F14 (Q7: this closed list is accepted) |
 | lender_institution_code | text null | F02 institution |
 | lender_person_id | UUID null | for private loans (the other party); exactly one of the two lender fields for non-private kinds is set |
 | loan_number_ciphertext, loan_number_last4, loan_number_blind | bytea, char(4), bytea | research R12; only `last4` is serialised |

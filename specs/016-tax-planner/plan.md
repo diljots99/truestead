@@ -87,9 +87,9 @@ worked examples, so SC-001's "independent computation" is real (research R12).
 **Scale/Scope**: One household, up to about 6 members with tax profiles, two financial years
 (current and previous) per member, a few thousand source facts a year.
 
-**Unknowns**: the items marked "Open question" below and listed in research.md §Open questions. They
-are recorded, not guessed. None blocks the design of the engine or the data model, but OQ-1, OQ-2 and
-OQ-4 block specific tasks.
+**Unknowns**: none remain. The fourteen open questions (OQ-1 to OQ-14) were resolved on 2 Dec 2026 by
+the owner accepting the plan defaults; see the table at the end of this plan and research.md §Open
+questions.
 
 ## Requirements coverage
 
@@ -266,23 +266,27 @@ Reasons in research R13.
 
 Result: **Pass**, with no new deviations.
 
-## Open questions (carried into tasks; none guessed)
+## Open questions (all resolved)
 
-Full text in [research.md](research.md#open-questions) (OQ-1 to OQ-14; OQ-11 to OQ-13 are listed there only). In short:
+Full text in [research.md](research.md#open-questions). All fourteen were resolved on 2 Dec 2026
+("Owner decision 2 Dec 2026: accept plan default"). None is open.
 
-| # | Question | Blocks |
+| # | Question | Resolution |
 |---|---|---|
-| OQ-1 | Where do the Form 16 / AIS / 26AS built-in readers live — statement ingestion (004) or tax? Plan assumes ingestion owns reader framework and tax owns the output DTOs | Reader tasks |
-| OQ-2 | How does the assistant deliver a draft through the "connector": an authenticated API endpoint (assumed here) or another channel? | Draft ingest endpoint |
-| OQ-3 | Public interfaces of loans, investments, obligations and forecast do not exist yet (specs only). Ports are defined here; names may change | Adapter tasks |
-| OQ-4 | The spec fixes no HRA, 80GG or perquisite rules. Are they in v1 or flagged for the CA? | Salary exemptions |
-| OQ-5 | Who holds a joint-account share when shares are unknown: spec says "needs confirmation"; is a default 50/50 acceptable if the owner confirms? | Joint items |
-| OQ-6 | Is the interest estimate for late advance tax (rule-set-defined) in v1 or deferred if no rule is drafted? | Advance tax |
-| OQ-7 | Should saved snapshots be automatic (e.g. at year end) or only on the owner's action? | Snapshots |
-| OQ-8 | Retention and visibility of the summary pack for non-owner members | Packs |
-| OQ-9 | Does "previous financial year" also cover the one before (revised/belated return window)? Plan supports any year that has an approved rule set | Year selector |
-| OQ-10 | Whether shared rule-set publication needs an operator role distinct from the owner in single-tenant mode | Rule-set publish |
-| OQ-14 | SC-001 asks for CA verification of at least one year, but the clarification makes CA review optional. Is the CA check a release gate or a recommendation? | Declaring SC-001 met |
+| OQ-1 | Do the Form 16, AIS and 26AS built-in readers belong to statement ingestion (004, which owns the F03 reader framework) or to tax? | Resolved. Owner decision 2 Dec 2026: accept plan default. Ingestion owns the framework and the readers; tax defines the DTOs they must emit and ships golden-file tests for them |
+| OQ-2 | What exactly is "the connector" through which the assistant drafts a rule set? | Resolved. Owner decision 2 Dec 2026: accept plan default. An authenticated owner-scope API endpoint (`POST /tax/rule-set-drafts`) that accepts a rule-set JSON; the connector is just a client of it |
+| OQ-3 | Interfaces of loans (007), investments (009), obligations (008) and forecast (012) are not planned yet | Resolved. Owner decision 2 Dec 2026: accept plan default. Ports in `tax.application.ports` define what tax needs; those plans must provide them or the adapters change |
+| OQ-4 | HRA, 80GG, perquisites, leave travel and other salary exemptions: in v1 or flagged for the CA? Spec lists "rent paid without HRA" only as an edge case | Resolved. Owner decision 2 Dec 2026: accept plan default. The rule set can express them as exemption rules with owner-entered inputs; v1 engine supports only exemptions that take a Form 16 figure or an owner-entered figure, no formula-driven HRA |
+| OQ-5 | Default for unknown shares on joint items | Resolved. Owner decision 2 Dec 2026: accept plan default. Excluded and shown as "needs confirmation" until the owner confirms shares |
+| OQ-6 | Interest estimate on late advance tax: v1 or later? | Resolved. Owner decision 2 Dec 2026: accept plan default. Implemented as a rule kind; shown only when the rule set defines it |
+| OQ-7 | Snapshot policy: manual only, or also automatic at 31 March and on filing deadlines? | Resolved. Owner decision 2 Dec 2026: accept plan default. Manual save plus a prompt at year end; no silent snapshots |
+| OQ-8 | Can non-owner members export their own pack or see others' estimates? | Resolved. Owner decision 2 Dec 2026: accept plan default. A member sees and exports only their own estimate; the owner sees all |
+| OQ-9 | Which years can be estimated? Spec says "current and previous" | Resolved. Owner decision 2 Dec 2026: accept plan default. Any year with an owner-approved rule set; the UI offers the current and previous year first |
+| OQ-10 | Who publishes rule-set content into the shared table in single-tenant mode? | Resolved. Owner decision 2 Dec 2026: accept plan default. The same service the owner approves through, running under a dedicated database role; revisited for SaaS |
+| OQ-11 | Loss carry-forward across years: owner-entered only (spec), but may the platform carry forward from its own saved prior-year snapshot? | Resolved. Owner decision 2 Dec 2026: accept plan default. Owner-entered only; offer "use last year's computed carry-forward" as a suggestion the owner confirms |
+| OQ-12 | Residency status other than resident individual and HUF/AOP: flagged only | Resolved. Owner decision 2 Dec 2026: accept plan default. Non-resident or other status → no estimate, shows "flagged for your CA" |
+| OQ-13 | Does the new-regime default / opt-out choice need to be stored per person (as a filing election)? | Resolved. Owner decision 2 Dec 2026: accept plan default. Not stored; both regimes are always shown; the choice itself is not an action the platform takes |
+| OQ-14 | Spec SC-001 requires verification of at least one year by a chartered accountant, while the 2026-11-28 clarification says CA verification is optional because the CA may never use the software. Is the CA check a release gate for SC-001 or a recommendation? | Resolved. Owner decision 2 Dec 2026: accept plan default. Treated as a manual acceptance step recorded in the hand-over notes; SC-001's automated part (oracle equality) is built regardless; no release gate is assumed |
 
 ## Complexity Tracking
 

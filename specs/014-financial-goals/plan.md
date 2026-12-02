@@ -100,10 +100,10 @@ earmark changes in the low hundreds a year.
 tasks exist), F06 and F07 and F11 and F12 and the loans and cards EMI figures (spec only today). Plan
 and tasks must therefore put the ports behind fakes first and the real adapters last (research R2).
 Until an upstream module exists, its adapter returns "unavailable", which surfaces as Unknown, never
-zero (Principle I). See open question OQ-15.
+zero (Principle I). See decision OQ-15.
 
-No item in this section is left as NEEDS CLARIFICATION. Items that need the owner are listed under
-**Open Questions** below, each with the default this plan assumes.
+No item in this section is left as NEEDS CLARIFICATION. The 17 questions raised while planning are
+recorded under **Resolved Questions** below; the owner accepted the plan default for every one.
 
 ## Constitution Check
 
@@ -126,8 +126,8 @@ No item in this section is left as NEEDS CLARIFICATION. Items that need the owne
 | Money & Ledger Rules | `NUMERIC(19,4)` amounts, `NUMERIC(9,6)` rates, `ROUND_HALF_UP` at named boundaries (required monthly amount, future target, projected value display) | Pass |
 | Technology stack | Mandated stack only; no new library | Pass |
 
-**Gate result**: Pass. No violations; Complexity Tracking is empty. Open questions below do not block
-the gate; each has a stated default.
+**Gate result**: Pass. No violations; Complexity Tracking is empty. The resolved questions below
+record the defaults the owner accepted.
 
 ### Threat assessment (Principle X)
 
@@ -201,30 +201,31 @@ the constitution's "Plans: budgets and goals (never counted as balances)" record
 ports keep the dependency one way (goals → other modules' application interfaces) and let the module be
 built and tested before F06, F07, F11 and F12 exist.
 
-## Open Questions
+## Resolved Questions
 
-Each question has the default this plan and its artifacts assume. Answer with `/speckit-clarify`; a
-changed answer edits the spec and the named artifact only.
+Each question was answered by the owner on 2 Dec 2026: **accept the plan default** for OQ-1 to OQ-17.
+The default in the third column is therefore the decision, and the spec, research, data model, contract
+and tasks are written to it. A later change edits the spec and the named artifact only.
 
-| # | Question | Default assumed | Affects |
-|---|---|---|---|
-| OQ-1 | Can a holding be earmarked in part (an amount or number of units), or only linked whole? The spec allows earmarks on "an account's balance" only | Whole holding only (YAGNI). Partial funding of a goal from one holding needs the holding's money moved to an account first | data-model (Earmark), R4 |
-| OQ-2 | Can a different goal earmark part of an account that another goal links in full? | No. A full link takes the whole account; the account cannot also be earmarked (it would double count) | R4 |
-| OQ-3 | Which projection decides on track, ahead or behind: the one with growth assumptions, or the no-growth one? And what counts as "on track"? | The with-assumptions projection decides; the no-growth run is shown alongside. Ahead = finishes at least 1 month before the target month; on track = in the target month; behind = later or never | R5, FR-012 |
-| OQ-4 | What is a "contribution" on a fully linked account: every non-growth movement (so spending from the account reduces it), or only transfers in and out? | Every posted movement except interest credits (the spec treats withdrawals as negative contributions). Growth is interest credits and, for holdings, market value changes | R6, FR-015 |
-| OQ-5 | Can a household have more than one active emergency fund? | One active emergency fund per scope (one household fund; one personal fund per member). A second is refused | data-model, FR-006 |
-| OQ-6 | If a source linked to the emergency fund later leaves the eligible tiers (for example a deposit is pledged or locked), what happens? | It is flagged "no longer eligible", excluded from progress and the owner is notified; it stays linked until the owner unlinks it | R8, FR-008 |
-| OQ-7 | An earmark on a joint account: is the cap the whole balance or the earmarking member's share of it? | The member's share under the chosen basis (responsibility by default). Two members each earmark against their own share | R3, FR-005 |
-| OQ-8 | Growth after an FD or RD matures, and growth for a retirement scheme with no declared or recent rate | After maturity the money grows at the household default for cash and savings (0% unless set). A scheme with no known rate grows at 0% and the assumption line says "rate unknown" | R5, FR-011 |
-| OQ-9 | Are goals INR only? Sources in another currency are converted at the latest stored rate | Goals are INR only. Foreign-currency sources are converted at the latest F02 rate with the rate date shown. A missing rate makes that source Unknown | R3 |
-| OQ-10 | Is priority one order across household and personal goals, or separate orders? | One rank per household. A member reorders only the goals they can see and the ranks they occupy are redistributed among those goals | R4, FR-019 |
-| OQ-11 | How are overdue goals (target date passed, not achieved) counted in the overview's required monthly total? | Excluded from the monthly total and listed separately with the full remaining amount | R10, FR-019 |
-| OQ-12 | Who owns the notification service for "goal achieved" and the optional alert type? F10 (bills) owns channels per its spec | Goals publishes through a `NotifierPort`; until F10 ships, the adapter writes an in-app notice only. Third-party channels get a minimal message | R11, FR-016 |
-| OQ-13 | For an inflation-adjusted goal, does "achieved" compare progress with the future target (at the target date) or with today's-money target? | The future target (the amount actually needed on the target date), shown next to the today's-money figure | R5, FR-016, FR-018 |
-| OQ-14 | Recording "spent": must spent equal the saved amount? Can spent exceed saved or be partial? | Any amount from linked ledger expense entries; the summary shows target, saved and spent side by side and flags differences without blocking | data-model (GoalOutcome), FR-017 |
-| OQ-15 | Upstream interfaces F06, F07, F11 and F12 and the EMI total are not planned yet. Which names and shapes should the ports assume? | The port shapes in research R2, to be reconciled when those plans are written; each missing adapter returns Unavailable (shown as Unknown) | R2, Technical Context |
-| OQ-16 | Is a 6-month window of completed calendar months the right average for essential spending, EMIs and contributions? Does a zero-contribution month count as history? | Last 6 completed calendar months. A month in which the goal had at least one live source counts, even at ₹0.00. Fewer than 2 such months gives "not projectable" | R6, FR-010, FR-014 |
-| OQ-17 | Should v1 include a projection chart? | No. Tables and the progress bar only, which also satisfies the "chart needs a table" rule. A chart can be added in a follow-up using the design-system chart rules | R14 |
+| # | Question | Decision (the default) | Affects | Status |
+|---|---|---|---|---|
+| OQ-1 | Can a holding be earmarked in part (an amount or number of units), or only linked whole? The spec allows earmarks on "an account's balance" only | Whole holding only (YAGNI). Partial funding of a goal from one holding needs the holding's money moved to an account first | data-model (Earmark), R4 | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| OQ-2 | Can a different goal earmark part of an account that another goal links in full? | No. A full link takes the whole account; the account cannot also be earmarked (it would double count) | R4 | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| OQ-3 | Which projection decides on track, ahead or behind: the one with growth assumptions, or the no-growth one? And what counts as "on track"? | The with-assumptions projection decides; the no-growth run is shown alongside. Ahead = finishes at least 1 month before the target month; on track = in the target month; behind = later or never | R5, FR-012 | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| OQ-4 | What is a "contribution" on a fully linked account: every non-growth movement (so spending from the account reduces it), or only transfers in and out? | Every posted movement except interest credits (the spec treats withdrawals as negative contributions). Growth is interest credits and, for holdings, market value changes | R6, FR-015 | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| OQ-5 | Can a household have more than one active emergency fund? | One active emergency fund per scope (one household fund; one personal fund per member). A second is refused | data-model, FR-006 | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| OQ-6 | If a source linked to the emergency fund later leaves the eligible tiers (for example a deposit is pledged or locked), what happens? | It is flagged "no longer eligible", excluded from progress and the owner is notified; it stays linked until the owner unlinks it | R8, FR-008 | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| OQ-7 | An earmark on a joint account: is the cap the whole balance or the earmarking member's share of it? | The member's share under the chosen basis (responsibility by default). Two members each earmark against their own share | R3, FR-005 | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| OQ-8 | Growth after an FD or RD matures, and growth for a retirement scheme with no declared or recent rate | After maturity the money grows at the household default for cash and savings (0% unless set). A scheme with no known rate grows at 0% and the assumption line says "rate unknown" | R5, FR-011 | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| OQ-9 | Are goals INR only? Sources in another currency are converted at the latest stored rate | Goals are INR only. Foreign-currency sources are converted at the latest F02 rate with the rate date shown. A missing rate makes that source Unknown | R3 | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| OQ-10 | Is priority one order across household and personal goals, or separate orders? | One rank per household. A member reorders only the goals they can see and the ranks they occupy are redistributed among those goals | R4, FR-019 | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| OQ-11 | How are overdue goals (target date passed, not achieved) counted in the overview's required monthly total? | Excluded from the monthly total and listed separately with the full remaining amount | R10, FR-019 | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| OQ-12 | Who owns the notification service for "goal achieved" and the optional alert type? F10 (bills) owns channels per its spec | Goals publishes through a `NotifierPort`; until F10 ships, the adapter writes an in-app notice only. Third-party channels get a minimal message | R11, FR-016 | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| OQ-13 | For an inflation-adjusted goal, does "achieved" compare progress with the future target (at the target date) or with today's-money target? | The future target (the amount actually needed on the target date), shown next to the today's-money figure | R5, FR-016, FR-018 | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| OQ-14 | Recording "spent": must spent equal the saved amount? Can spent exceed saved or be partial? | Any amount from linked ledger expense entries; the summary shows target, saved and spent side by side and flags differences without blocking | data-model (GoalOutcome), FR-017 | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| OQ-15 | Upstream interfaces F06, F07, F11 and F12 and the EMI total are not planned yet. Which names and shapes should the ports assume? | The port shapes in research R2, to be reconciled when those plans are written; each missing adapter returns Unavailable (shown as Unknown) | R2, Technical Context | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| OQ-16 | Is a 6-month window of completed calendar months the right average for essential spending, EMIs and contributions? Does a zero-contribution month count as history? | Last 6 completed calendar months. A month in which the goal had at least one live source counts, even at ₹0.00. Fewer than 2 such months gives "not projectable" | R6, FR-010, FR-014 | Resolved. Owner decision 2 Dec 2026: accept plan default |
+| OQ-17 | Should v1 include a projection chart? | No. Tables and the progress bar only, which also satisfies the "chart needs a table" rule. A chart can be added in a follow-up using the design-system chart rules | R14 | Resolved. Owner decision 2 Dec 2026: accept plan default |
 
 ## Post-Design Constitution Re-check
 
