@@ -1,0 +1,1271 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API — Categorisation & Budgets (F05)
+  version: 1.0.0
+  description: |
+    Contract-first definition of the F05 endpoints (Principle VIII). The implementation's
+    drf-spectacular schema MUST match this file; CI diffs them.
+    Conventions are F01's: money is {amount: decimal string, currency: ISO 4217}; dates are ISO 8601;
+    list endpoints use cursor pagination; every POST that creates a record requires an
+    Idempotency-Key header; errors use application/problem+json (RFC 9457).
+    Category tags are still written only through F01 (`POST /category-tags`); the endpoints here that
+    apply categories call the same application function, so there is one write path (research R23).
+    No schema in this file can carry the AI provider key: it is write-only (PUT) and never returned.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Rules
+  - name: Triage
+  - name: Payees
+  - name: Learning
+  - name: Budgets
+  - name: Budget alerts
+  - name: Recurring
+  - name: Unusual spending
+  - name: UPI
+  - name: Settings
+
+paths:
+  # ---------------------------------------------------------------- Rules
+  /categorisation/rules:
+    get:
+      tags: [Rules]
+      summary: List the household's rules (owner)
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: origin, schema: { type: string, enum: [owner, learned, assistant] } }
+        - { in: query, name: enabled, schema: { type: boolean } }
+        - { in: query, name: payee_id, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: "Page of rules", content: { application/json: { schema: { $ref: '#/components/schemas/RulePage' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Rules]
+      summary: Create a rule (owner)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RuleWrite' } } }
+      responses:
+        '201': { description: "Created", content: { application/json: { schema: { $ref: '#/components/schemas/Rule' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /categorisation/rules/{ruleId}:
+    parameters: [ { $ref: '#/components/parameters/RuleId' } ]
+    get:
+      tags: [Rules]
+      summary: One rule with its conditions, category, origin and usage count
+      responses:
+        '200': { description: "OK", content: { application/json: { schema: { $ref: '#/components/schemas/Rule' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [Rules]
+      summary: Edit or enable/disable a rule. Past categorisations are not changed (FR-016)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RulePatch' } } }
+      responses:
+        '200': { description: "Updated", content: { application/json: { schema: { $ref: '#/components/schemas/Rule' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Rules]
+      summary: Delete a rule (soft; tags it already made keep their rule id)
+      responses:
+        '204': { description: "Deleted"}
+
+  /categorisation/rules/order:
+    put:
+      tags: [Rules]
+      summary: Set the pinned order of rules (Q3). Unlisted rules are governed by specificity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rule_ids]
+              properties:
+                rule_ids: { type: array, items: { type: string, format: uuid } }
+      responses:
+        '200': { description: "New order", content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Rule' } } } } }
+
+  /categorisation/rules/test:
+    post:
+      tags: [Rules]
+      summary: Dry run. Which rules match this sample and which wins, with specificity and tier
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RuleTestRequest' } } }
+      responses:
+        '200': { description: "Result", content: { application/json: { schema: { $ref: '#/components/schemas/RuleTestResult' } } } }
+
+  /categorisation/starter-rules:
+    get:
+      tags: [Rules]
+      summary: The shared starter rules with this household's on/off state
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: "Page", content: { application/json: { schema: { $ref: '#/components/schemas/StarterRulePage' } } } }
+
+  /categorisation/starter-rules/{ruleKey}:
+    parameters: [ { in: path, name: ruleKey, required: true, schema: { type: string } } ]
+    patch:
+      tags: [Rules]
+      summary: Turn one starter rule on or off (owner)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [enabled], properties: { enabled: { type: boolean } } } } }
+      responses:
+        '200': { description: "Updated", content: { application/json: { schema: { $ref: '#/components/schemas/StarterRule' } } } }
+
+  /entries/{entryId}/categorisation:
+    parameters: [ { $ref: '#/components/parameters/EntryId' } ]
+    get:
+      tags: [Rules]
+      summary: Why each line has its category (rule, confidence, candidates). Visible to anyone who can see the entry
+      responses:
+        '200': { description: "Explanation per line", content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/LineCategorisation' } } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  # ---------------------------------------------------------------- Triage
+  /triage/summary:
+    get:
+      tags: [Triage]
+      summary: Count and total still uncategorised for a month, and pending suggestions (FR-008, FR-009)
+      parameters: [ { $ref: '#/components/parameters/MonthQuery' } ]
+      responses:
+        '200': { description: "OK", content: { application/json: { schema: { $ref: '#/components/schemas/TriageSummary' } } } }
+
+  /triage/items:
+    get:
+      tags: [Triage]
+      summary: Next items to decide, each with suggestion and ranked choices (R8)
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 30 } }
+        - { in: query, name: month, schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' } }
+        - { in: query, name: payee_id, schema: { type: string, format: uuid } }
+        - { in: query, name: account_id, schema: { type: string, format: uuid } }
+        - { in: query, name: sort, schema: { type: string, enum: [date, amount, suggestion_first], default: suggestion_first } }
+        - { in: query, name: q, schema: { type: string, description: "Search text over payee and narration"} }
+      responses:
+        '200': { description: "Page of items", content: { application/json: { schema: { $ref: '#/components/schemas/TriageItemPage' } } } }
+
+  /triage/decisions:
+    post:
+      tags: [Triage]
+      summary: Record decisions. Applies categories as F01 tag versions, or hands a line to transfer matching
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/DecisionRequest' } } }
+      responses:
+        '200': { description: "Results per item (all or nothing)", content: { application/json: { schema: { $ref: '#/components/schemas/DecisionResult' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /triage/bulk-preview:
+    post:
+      tags: [Triage]
+      summary: Count and total for "all from this payee" or "all matching this search" before applying
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/BulkSelector' } } }
+      responses:
+        '200': { description: "Preview with impact token", content: { application/json: { schema: { $ref: '#/components/schemas/BulkPreview' } } } }
+
+  /triage/bulk-apply:
+    post:
+      tags: [Triage]
+      summary: Apply one category to every line in a preview, in one transaction (owner; at most 2000 lines)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [preview_id, impact_token, category_id]
+              properties:
+                preview_id: { type: string, format: uuid }
+                impact_token: { type: string }
+                category_id: { type: string, format: uuid }
+      responses:
+        '200': { description: "Applied", content: { application/json: { schema: { $ref: '#/components/schemas/BulkResult' } } } }
+        '409': { description: "The set of lines changed since the preview", content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  # ---------------------------------------------------------------- Learning
+  /categorisation/rule-proposals:
+    get:
+      tags: [Learning]
+      summary: Proposals waiting for the owner (learned or from the assistant)
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: state, schema: { type: string, enum: [pending, accepted, dismissed, expired], default: pending } }
+      responses:
+        '200': { description: "Page", content: { application/json: { schema: { $ref: '#/components/schemas/RuleProposalPage' } } } }
+    post:
+      tags: [Learning]
+      summary: Propose a rule. From a correction ("always for this payee") or from the assistant connector (scope categorisation.propose)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RuleProposalCreate' } } }
+      responses:
+        '201': { description: "Proposal stored. Nothing takes effect yet", content: { application/json: { schema: { $ref: '#/components/schemas/RuleProposal' } } } }
+
+  /categorisation/rule-proposals/{proposalId}/accept:
+    parameters: [ { $ref: '#/components/parameters/ProposalId' } ]
+    post:
+      tags: [Learning]
+      summary: "Accept: create the rule. Optionally edit it first"
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        content: { application/json: { schema: { $ref: '#/components/schemas/RuleWrite' } } }
+      responses:
+        '201': { description: "Rule created", content: { application/json: { schema: { $ref: '#/components/schemas/Rule' } } } }
+
+  /categorisation/rule-proposals/{proposalId}/dismiss:
+    parameters: [ { $ref: '#/components/parameters/ProposalId' } ]
+    post:
+      tags: [Learning]
+      summary: Dismiss a proposal
+      responses:
+        '204': { description: "Dismissed"}
+
+  /categorisation/rules/{ruleId}/apply-preview:
+    parameters: [ { $ref: '#/components/parameters/RuleId' } ]
+    post:
+      tags: [Learning]
+      summary: Lines, months and locked lines a rule would change if applied to the past (FR-014)
+      responses:
+        '200': { description: "Preview with impact token", content: { application/json: { schema: { $ref: '#/components/schemas/BulkPreview' } } } }
+
+  /categorisation/rules/{ruleId}/apply:
+    parameters: [ { $ref: '#/components/parameters/RuleId' } ]
+    post:
+      tags: [Learning]
+      summary: Apply the rule to the previewed past lines as new tag versions (owner; locked periods skipped and listed)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [preview_id, impact_token]
+              properties:
+                preview_id: { type: string, format: uuid }
+                impact_token: { type: string }
+      responses:
+        '200': { description: "Applied", content: { application/json: { schema: { $ref: '#/components/schemas/BulkResult' } } } }
+        '409': { description: "The set changed since the preview", content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  # ---------------------------------------------------------------- Payees
+  /payees:
+    get:
+      tags: [Payees]
+      summary: List payees with their name variants and UPI IDs
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: is_person, schema: { type: boolean } }
+      responses:
+        '200': { description: "Page", content: { application/json: { schema: { $ref: '#/components/schemas/PayeePage' } } } }
+
+  /payees/{payeeId}:
+    parameters: [ { $ref: '#/components/parameters/PayeeId' } ]
+    get:
+      tags: [Payees]
+      summary: One payee
+      responses:
+        '200': { description: "OK", content: { application/json: { schema: { $ref: '#/components/schemas/Payee' } } } }
+    patch:
+      tags: [Payees]
+      summary: Rename, mark as a person, or link to a Person (owner)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                display_name: { type: string }
+                is_person: { type: boolean }
+                person_id: { type: [string, 'null'], format: uuid }
+      responses:
+        '200': { description: "Updated", content: { application/json: { schema: { $ref: '#/components/schemas/Payee' } } } }
+
+  /payees/{payeeId}/merge:
+    parameters: [ { $ref: '#/components/parameters/PayeeId' } ]
+    post:
+      tags: [Payees]
+      summary: Link another payee's variants and UPI IDs into this one (FR-017, owner)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [merge_payee_id]
+              properties:
+                merge_payee_id: { type: string, format: uuid }
+      responses:
+        '200': { description: "Merged", content: { application/json: { schema: { $ref: '#/components/schemas/PayeeMergeResult' } } } }
+
+  /payees/merges/{mergeId}/undo:
+    parameters: [ { in: path, name: mergeId, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      tags: [Payees]
+      summary: Undo a merge
+      responses:
+        '200': { description: "Restored", content: { application/json: { schema: { $ref: '#/components/schemas/Payee' } } } }
+
+  # ---------------------------------------------------------------- Budgets
+  /budgets:
+    get:
+      tags: [Budgets]
+      summary: List budgets the caller may see
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: scope, schema: { type: string, enum: [household, personal] } }
+        - { in: query, name: period_kind, schema: { $ref: '#/components/schemas/PeriodKind' } }
+        - { in: query, name: period_start, schema: { type: string, format: date } }
+        - { in: query, name: category_id, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: "Page of budgets (plans)", content: { application/json: { schema: { $ref: '#/components/schemas/BudgetPage' } } } }
+    post:
+      tags: [Budgets]
+      summary: "Create a budget. Household: owner only. Personal: any member for their own"
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/BudgetWrite' } } }
+      responses:
+        '201': { description: "Created", content: { application/json: { schema: { $ref: '#/components/schemas/Budget' } } } }
+        '409': { description: "A budget for that category", scope and period already exists, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /budgets/{budgetId}:
+    parameters: [ { $ref: '#/components/parameters/BudgetId' } ]
+    get:
+      tags: [Budgets]
+      summary: One budget with its figures
+      responses:
+        '200': { description: "OK", content: { application/json: { schema: { $ref: '#/components/schemas/BudgetFigures' } } } }
+    patch:
+      tags: [Budgets]
+      summary: Change amount, thresholds, alerts or sharing. Audited; actuals never change (FR-025)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/BudgetPatch' } } }
+      responses:
+        '200': { description: "Updated", content: { application/json: { schema: { $ref: '#/components/schemas/Budget' } } } }
+    delete:
+      tags: [Budgets]
+      summary: Delete a plan (audited). Posted entries are unaffected
+      responses:
+        '204': { description: "Deleted"}
+
+  /budgets/overview:
+    get:
+      tags: [Budgets]
+      summary: Budget versus actual for a period, with roll-ups, unbudgeted and uncategorised spending (US4)
+      parameters:
+        - { in: query, name: scope, required: true, schema: { type: string, enum: [household, personal] } }
+        - { in: query, name: owner_person_id, schema: { type: string, format: uuid, description: "Required for personal when the caller is the owner"} }
+        - { in: query, name: period_kind, required: true, schema: { $ref: '#/components/schemas/PeriodKind' } }
+        - { in: query, name: period_start, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: "OK", content: { application/json: { schema: { $ref: '#/components/schemas/BudgetOverview' } } } }
+
+  /budgets/{budgetId}/transactions:
+    parameters: [ { $ref: '#/components/parameters/BudgetId' } ]
+    get:
+      tags: [Budgets]
+      summary: The transactions behind a budget's actual (FR-023). Members see only their visible lines
+      parameters: [ { $ref: '#/components/parameters/Cursor' } ]
+      responses:
+        '200': { description: "Page of lines", content: { application/json: { schema: { $ref: '#/components/schemas/BudgetLinePage' } } } }
+
+  /budgets/proposals:
+    post:
+      tags: [Budgets]
+      summary: Draft budgets from another period or a 3 or 6 month average. Nothing is saved (FR-024)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/BudgetProposalRequest' } } }
+      responses:
+        '200': { description: "Drafts labelled as suggestions", content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/BudgetDraft' } } } } }
+
+  /budgets/bulk:
+    post:
+      tags: [Budgets]
+      summary: Save reviewed drafts in one transaction
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items: { type: array, minItems: 1, maxItems: 200, items: { $ref: '#/components/schemas/BudgetWrite' } }
+      responses:
+        '201': { description: "Created", content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Budget' } } } } }
+
+  /budgets/rollover:
+    get:
+      tags: [Budgets]
+      summary: The caller's rollover default and per-category overrides, with history (FR-025a)
+      parameters:
+        - { in: query, name: scope, required: true, schema: { type: string, enum: [household, personal] } }
+      responses:
+        '200': { description: "OK", content: { application/json: { schema: { $ref: '#/components/schemas/RolloverSettings' } } } }
+    put:
+      tags: [Budgets]
+      summary: Change the default or one category's setting. Takes effect from the next period
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RolloverChange' } } }
+      responses:
+        '200': { description: "OK", content: { application/json: { schema: { $ref: '#/components/schemas/RolloverSettings' } } } }
+
+  /budgets/period-summary:
+    get:
+      tags: [Budgets]
+      summary: Unspent amounts at the end of the last closed period, with suggestions (FR-025b)
+      parameters:
+        - { in: query, name: scope, required: true, schema: { type: string, enum: [household, personal] } }
+      responses:
+        '200': { description: "OK", content: { application/json: { schema: { $ref: '#/components/schemas/PeriodSummary' } } } }
+
+  /budgets/period-summary/acknowledge:
+    post:
+      tags: [Budgets]
+      summary: Close the summary so it is not shown again
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope, period_start]
+              properties:
+                scope: { type: string, enum: [household, personal] }
+                period_start: { type: string, format: date }
+      responses:
+        '204': { description: "Acknowledged"}
+
+  /budget-alerts:
+    get:
+      tags: [Budget alerts]
+      summary: In-app budget alerts (80% and over-budget), newest first
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: unseen, schema: { type: boolean } }
+      responses:
+        '200': { description: "Page", content: { application/json: { schema: { $ref: '#/components/schemas/BudgetAlertPage' } } } }
+
+  /budget-alerts/{alertId}/seen:
+    parameters: [ { in: path, name: alertId, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      tags: [Budget alerts]
+      summary: Mark seen or dismissed. Does not change arming
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { dismiss: { type: boolean, default: false } } } } }
+      responses:
+        '204': { description: "Done"}
+
+  # ---------------------------------------------------------------- Recurring
+  /recurring-proposals:
+    get:
+      tags: [Recurring]
+      summary: Recurring payments the system noticed, with evidence
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: state, schema: { type: string, enum: [proposed, accepted, dismissed], default: proposed } }
+      responses:
+        '200': { description: "Page", content: { application/json: { schema: { $ref: '#/components/schemas/RecurringProposalPage' } } } }
+
+  /recurring-proposals/run:
+    post:
+      tags: [Recurring]
+      summary: Run detection now (owner). Detection also runs nightly and after imports
+      responses:
+        '202': { description: "Queued"}
+
+  /recurring-proposals/{proposalId}/accept:
+    parameters: [ { $ref: '#/components/parameters/ProposalId' } ]
+    post:
+      tags: [Recurring]
+      summary: Create the F01 recurring item and link the past payments as fulfilled (FR-029)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '201': { description: "Recurring item created", content: { application/json: { schema: { $ref: '#/components/schemas/AcceptedRecurring' } } } }
+
+  /recurring-proposals/{proposalId}/dismiss:
+    parameters: [ { $ref: '#/components/parameters/ProposalId' } ]
+    post:
+      tags: [Recurring]
+      summary: Dismiss. Not proposed again unless the pattern changes materially
+      responses:
+        '204': { description: "Dismissed"}
+
+  # ---------------------------------------------------------------- Unusual spending
+  /spending-alerts:
+    get:
+      tags: [Unusual spending]
+      summary: Explained unusual-spending alerts
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: state, schema: { type: string, enum: [open, dismissed, expected], default: open } }
+        - { in: query, name: type, schema: { $ref: '#/components/schemas/SpendingAlertType' } }
+      responses:
+        '200': { description: "Page", content: { application/json: { schema: { $ref: '#/components/schemas/SpendingAlertPage' } } } }
+
+  /spending-alerts/{alertId}/dismiss:
+    parameters: [ { in: path, name: alertId, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      tags: [Unusual spending]
+      summary: Dismiss this alert only
+      responses:
+        '204': { description: "Dismissed"}
+
+  /spending-alerts/{alertId}/expected:
+    parameters: [ { in: path, name: alertId, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      tags: [Unusual spending]
+      summary: Mark expected. Suppresses the same alert type for the same pattern (FR-032)
+      responses:
+        '200': { description: "Closed", content: { application/json: { schema: { $ref: '#/components/schemas/SpendingAlert' } } } }
+
+  # ---------------------------------------------------------------- UPI
+  /upi/summary:
+    get:
+      tags: [UPI]
+      summary: UPI outflow, inflow, payment counts and top payees for a period (FR-033)
+      parameters:
+        - { in: query, name: from, required: true, schema: { type: string, format: date } }
+        - { in: query, name: to, required: true, schema: { type: string, format: date } }
+        - { in: query, name: account_id, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: "OK", content: { application/json: { schema: { $ref: '#/components/schemas/UpiSummary' } } } }
+
+  /upi/breakdown:
+    get:
+      tags: [UPI]
+      summary: UPI totals grouped by payee, UPI ID, category or account, people separated from merchants
+      parameters:
+        - { in: query, name: from, required: true, schema: { type: string, format: date } }
+        - { in: query, name: to, required: true, schema: { type: string, format: date } }
+        - { in: query, name: group_by, required: true, schema: { type: string, enum: [payee, upi_id, category, account] } }
+        - { in: query, name: kind, schema: { type: string, enum: [merchants, people, all], default: all } }
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200': { description: "Page of groups", content: { application/json: { schema: { $ref: '#/components/schemas/UpiBreakdownPage' } } } }
+
+  /upi/transactions:
+    get:
+      tags: [UPI]
+      summary: The UPI entries behind a payee, UPI ID, category or account
+      parameters:
+        - { in: query, name: from, required: true, schema: { type: string, format: date } }
+        - { in: query, name: to, required: true, schema: { type: string, format: date } }
+        - { in: query, name: payee_id, schema: { type: string, format: uuid } }
+        - { in: query, name: upi_id, schema: { type: string } }
+        - { in: query, name: category_id, schema: { type: string, format: uuid } }
+        - { in: query, name: account_id, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200': { description: "Page of entries", content: { application/json: { schema: { $ref: '#/components/schemas/UpiEntryPage' } } } }
+
+  # ---------------------------------------------------------------- Settings
+  /categorisation/settings:
+    get:
+      tags: [Settings]
+      summary: Categorisation settings (starter rules on/off, auto-apply)
+      responses:
+        '200': { description: "OK", content: { application/json: { schema: { $ref: '#/components/schemas/CategorisationSettings' } } } }
+    put:
+      tags: [Settings]
+      summary: Change settings (owner)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CategorisationSettings' } } }
+      responses:
+        '200': { description: "OK", content: { application/json: { schema: { $ref: '#/components/schemas/CategorisationSettings' } } } }
+
+  /categorisation/ai-provider:
+    get:
+      tags: [Settings]
+      summary: Whether AI suggestions are on. Never returns the key
+      responses:
+        '200': { description: "OK", content: { application/json: { schema: { $ref: '#/components/schemas/AiProviderStatus' } } } }
+    put:
+      tags: [Settings]
+      summary: Save the owner's own key and turn AI suggestions on. Needs recent re-authentication (owner)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [provider, api_key]
+              properties:
+                provider: { type: string, enum: [anthropic] }
+                api_key: { type: string, writeOnly: true, minLength: 8 }
+                daily_group_cap: { type: integer, minimum: 1, maximum: 2000, default: 200 }
+      responses:
+        '200': { description: "OK", content: { application/json: { schema: { $ref: '#/components/schemas/AiProviderStatus' } } } }
+        '401': { description: "Recent re-authentication needed", content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+    delete:
+      tags: [Settings]
+      summary: "Revoke: the key is deleted and AI suggestions stop"
+      responses:
+        '204': { description: "Revoked"}
+
+  /insights/settings:
+    get:
+      tags: [Settings]
+      summary: Unusual-spending thresholds
+      responses:
+        '200': { description: "OK", content: { application/json: { schema: { $ref: '#/components/schemas/InsightSettings' } } } }
+    put:
+      tags: [Settings]
+      summary: Change thresholds (owner)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/InsightSettings' } } }
+      responses:
+        '200': { description: "OK", content: { application/json: { schema: { $ref: '#/components/schemas/InsightSettings' } } } }
+
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: sessionid }
+
+  parameters:
+    IdempotencyKey: { in: header, name: Idempotency-Key, required: true, schema: { type: string, minLength: 16, maxLength: 128 } }
+    Cursor: { in: query, name: cursor, schema: { type: string } }
+    EntryId: { in: path, name: entryId, required: true, schema: { type: string, format: uuid } }
+    RuleId: { in: path, name: ruleId, required: true, schema: { type: string, format: uuid } }
+    PayeeId: { in: path, name: payeeId, required: true, schema: { type: string, format: uuid } }
+    BudgetId: { in: path, name: budgetId, required: true, schema: { type: string, format: uuid } }
+    ProposalId: { in: path, name: proposalId, required: true, schema: { type: string, format: uuid } }
+    MonthQuery: { in: query, name: month, required: true, schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' } }
+
+  responses:
+    Problem:
+      description: Problem details
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+
+  schemas:
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: string, pattern: '^-?[0-9]{1,15}(\.[0-9]{1,4})?$', examples: ['450.00'] }
+        currency: { type: string, pattern: '^[A-Z]{3}$', examples: [INR] }
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        code: { type: string, examples: [period_locked, category_inactive, impact_changed, rule_conflict, not_visible, owner_only] }
+        errors:
+          type: array
+          items: { type: object, properties: { field: { type: string }, message: { type: string } } }
+    Page:
+      type: object
+      properties:
+        next_cursor: { type: [string, 'null'] }
+    Confidence: { type: string, enum: [high, medium, low] }
+    RuleOrigin: { type: string, enum: [owner, learned, assistant, starter] }
+    PeriodKind: { type: string, enum: [month, financial_year, calendar_year] }
+    CategoryRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        path: { type: string, description: 'Parent path such as "Utilities › Electricity"' }
+
+    # ---- Rules
+    Condition:
+      type: object
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [payee_equals, payee_contains, upi_id_equals, narration_contains, account_is, direction_is, amount_between] }
+        text: { type: string, description: "For payee", UPI ID and narration conditions }
+        account_id: { type: string, format: uuid }
+        direction: { type: string, enum: [debit, credit] }
+        min: { type: string, description: "Decimal string", inclusive }
+        max: { type: string, description: "Decimal string", inclusive }
+    SplitPart:
+      type: object
+      required: [category_id]
+      properties:
+        category_id: { type: string, format: uuid }
+        fixed_amount: { $ref: '#/components/schemas/Money' }
+        percent: { type: string, pattern: '^[0-9]{1,3}(\.[0-9]{1,4})?$' }
+    RuleWrite:
+      type: object
+      required: [conditions]
+      properties:
+        name: { type: string }
+        conditions: { type: array, minItems: 1, items: { $ref: '#/components/schemas/Condition' } }
+        category_id: { type: string, format: uuid, description: "Required unless split_parts is given"}
+        split_parts: { type: array, minItems: 2, items: { $ref: '#/components/schemas/SplitPart' } }
+        enabled: { type: boolean, default: true }
+        conflict_flag: { type: boolean, default: false }
+        learned_from_correction_id: { type: string, format: uuid }
+    RulePatch:
+      type: object
+      properties:
+        name: { type: string }
+        conditions: { type: array, minItems: 1, items: { $ref: '#/components/schemas/Condition' } }
+        category_id: { type: string, format: uuid }
+        split_parts: { type: array, items: { $ref: '#/components/schemas/SplitPart' } }
+        enabled: { type: boolean }
+    Rule:
+      type: object
+      required: [id, name, conditions, origin, enabled, specificity, usage_count]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        conditions: { type: array, items: { $ref: '#/components/schemas/Condition' } }
+        category: { oneOf: [ { $ref: '#/components/schemas/CategoryRef' }, { type: 'null' } ] }
+        split_parts: { type: [array, 'null'], items: { $ref: '#/components/schemas/SplitPart' } }
+        specificity: { type: integer }
+        pinned_rank: { type: [integer, 'null'] }
+        origin: { $ref: '#/components/schemas/RuleOrigin' }
+        learned_from_correction_id: { type: [string, 'null'], format: uuid }
+        conflict_flag: { type: boolean }
+        enabled: { type: boolean }
+        usage_count: { type: integer }
+        category_inactive: { type: boolean, description: "True when the rule cannot apply because its category is inactive"}
+    RulePage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          required: [items]
+          properties: { items: { type: array, items: { $ref: '#/components/schemas/Rule' } } }
+    StarterRule:
+      type: object
+      required: [key, name, category_ref, enabled]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        conditions: { type: array, items: { $ref: '#/components/schemas/Condition' } }
+        category_ref: { type: string, description: 'F01 template_ref, for example exp.food.delivery' }
+        category: { oneOf: [ { $ref: '#/components/schemas/CategoryRef' }, { type: 'null' } ], description: "This household's category for the ref", or null when removed or inactive }
+        enabled: { type: boolean }
+        usage_count: { type: integer }
+    StarterRulePage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          required: [version, enabled, items]
+          properties:
+            version: { type: integer }
+            enabled: { type: boolean, description: "Whether starter rules are on for the household"}
+            items: { type: array, items: { $ref: '#/components/schemas/StarterRule' } }
+    RuleTestRequest:
+      type: object
+      properties:
+        entry_id: { type: string, format: uuid, description: "Test against an existing entry"}
+        line_no: { type: integer }
+        sample:
+          type: object
+          properties:
+            payee: { type: string }
+            upi_id: { type: string }
+            narration: { type: string }
+            account_id: { type: string, format: uuid }
+            direction: { type: string, enum: [debit, credit] }
+            amount: { $ref: '#/components/schemas/Money' }
+    RuleMatch:
+      type: object
+      required: [rule_id, origin, specificity, tier]
+      properties:
+        rule_id: { type: string, description: "A rule id or a starter rule key"}
+        name: { type: string }
+        origin: { $ref: '#/components/schemas/RuleOrigin' }
+        specificity: { type: integer }
+        tier: { type: integer, enum: [1, 2] }
+        pinned_rank: { type: [integer, 'null'] }
+        category: { $ref: '#/components/schemas/CategoryRef' }
+    RuleTestResult:
+      type: object
+      required: [outcome, matches]
+      properties:
+        outcome: { type: string, enum: [applied, suggested, tied, none] }
+        winner: { oneOf: [ { $ref: '#/components/schemas/RuleMatch' }, { type: 'null' } ] }
+        confidence: { oneOf: [ { $ref: '#/components/schemas/Confidence' }, { type: 'null' } ] }
+        matches: { type: array, items: { $ref: '#/components/schemas/RuleMatch' } }
+        explanation: { type: string, description: "Plain-language reason"}
+    LineCategorisation:
+      type: object
+      required: [line_no, categorised_by]
+      properties:
+        line_no: { type: integer }
+        category: { oneOf: [ { $ref: '#/components/schemas/CategoryRef' }, { type: 'null' } ] }
+        categorised_by: { type: string, enum: [owner, member, rule, import, assistant, none] }
+        rule: { oneOf: [ { $ref: '#/components/schemas/RuleMatch' }, { type: 'null' } ] }
+        confidence: { oneOf: [ { $ref: '#/components/schemas/Confidence' }, { type: 'null' } ] }
+        tag_version: { type: [integer, 'null'] }
+        candidates: { type: array, items: { $ref: '#/components/schemas/RuleMatch' } }
+        history: { type: array, items: { type: object, properties: { version: { type: integer }, category: { $ref: '#/components/schemas/CategoryRef' }, by: { type: string }, recorded_at: { type: string, format: date-time } } } }
+
+    # ---- Triage
+    TriageSummary:
+      type: object
+      required: [month, uncategorised_count, uncategorised_total, pending_suggestions]
+      properties:
+        month: { type: string }
+        uncategorised_count: { type: integer }
+        uncategorised_total: { $ref: '#/components/schemas/Money' }
+        pending_suggestions: { type: integer }
+        locked_count: { type: integer }
+        auto_categorised_count: { type: integer }
+    Suggestion:
+      type: object
+      required: [id, category, source, confidence]
+      properties:
+        id: { type: string, format: uuid }
+        category: { $ref: '#/components/schemas/CategoryRef' }
+        source: { type: string, enum: [rule, starter_rule, ai, assistant] }
+        rule: { oneOf: [ { $ref: '#/components/schemas/RuleMatch' }, { type: 'null' } ] }
+        confidence: { $ref: '#/components/schemas/Confidence' }
+        split_parts: { type: [array, 'null'], items: { $ref: '#/components/schemas/SplitPart' } }
+    TriageItem:
+      type: object
+      required: [entry_id, line_no, entry_date, description, amount, direction, state]
+      properties:
+        entry_id: { type: string, format: uuid }
+        line_no: { type: integer }
+        entry_date: { type: string, format: date }
+        description: { type: string }
+        payee: { oneOf: [ { type: object, properties: { id: { type: string, format: uuid }, display_name: { type: string } } }, { type: 'null' } ] }
+        upi_id: { type: [string, 'null'] }
+        account_name: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        direction: { type: string, enum: [debit, credit] }
+        state: { type: string, enum: [uncategorised, suggested, locked, error] }
+        error_reason: { type: [string, 'null'] }
+        suggestions: { type: array, items: { $ref: '#/components/schemas/Suggestion' } }
+        ranked_choices: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/CategoryRef' } }
+        same_payee_count: { type: integer, description: "Other uncategorised lines from the same payee"}
+    TriageItemPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          required: [items]
+          properties: { items: { type: array, items: { $ref: '#/components/schemas/TriageItem' } } }
+    Decision:
+      type: object
+      required: [entry_id, line_no, action]
+      properties:
+        entry_id: { type: string, format: uuid }
+        line_no: { type: integer }
+        action: { type: string, enum: [accept_suggestion, set_category, mark_transfer, undo] }
+        suggestion_id: { type: string, format: uuid }
+        category_id: { type: string, format: uuid }
+    DecisionRequest:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, minItems: 1, maxItems: 500, items: { $ref: '#/components/schemas/Decision' } }
+    DecisionResult:
+      type: object
+      required: [applied]
+      properties:
+        applied: { type: integer }
+        rule_offer:
+          oneOf:
+            - $ref: '#/components/schemas/RuleProposal'
+            - type: 'null'
+          description: Set when a correction suggests a rule ("always use this for this payee", FR-013)
+        next_summary: { $ref: '#/components/schemas/TriageSummary' }
+    BulkSelector:
+      type: object
+      properties:
+        payee_id: { type: string, format: uuid }
+        search: { type: string }
+        month: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' }
+        lines:
+          type: array
+          maxItems: 2000
+          items: { type: object, required: [entry_id, line_no], properties: { entry_id: { type: string, format: uuid }, line_no: { type: integer } } }
+    BulkPreview:
+      type: object
+      required: [preview_id, impact_token, line_count, total, months, locked_lines, expires_at]
+      properties:
+        preview_id: { type: string, format: uuid }
+        impact_token: { type: string }
+        line_count: { type: integer }
+        total: { $ref: '#/components/schemas/Money' }
+        months: { type: array, items: { type: object, properties: { month: { type: string }, count: { type: integer } } } }
+        locked_lines: { type: array, description: "Left unchanged unless the owner unlocks", items: { type: object, properties: { entry_id: { type: string, format: uuid }, line_no: { type: integer }, month: { type: string } } } }
+        over_limit: { type: boolean, description: "True when more than 2000 lines match; narrow by period"}
+        expires_at: { type: string, format: date-time }
+    BulkResult:
+      type: object
+      required: [changed, skipped_locked]
+      properties:
+        changed: { type: integer }
+        skipped_locked: { type: integer }
+        rule_offer: { oneOf: [ { $ref: '#/components/schemas/RuleProposal' }, { type: 'null' } ] }
+
+    # ---- Learning
+    RuleProposalCreate:
+      type: object
+      properties:
+        correction_entry_id: { type: string, format: uuid, description: "The entry whose category the owner changed"}
+        correction_line_no: { type: integer }
+        source: { type: string, enum: [learned, assistant], default: learned }
+        proposed_rule: { $ref: '#/components/schemas/RuleWrite' }
+        reason: { type: string, description: "Shown to the owner; required for source assistant"}
+    RuleProposal:
+      type: object
+      required: [id, source, state, proposed_rule]
+      properties:
+        id: { type: string, format: uuid }
+        source: { type: string, enum: [learned, assistant] }
+        state: { type: string, enum: [pending, accepted, dismissed, expired] }
+        proposed_rule: { $ref: '#/components/schemas/RuleWrite' }
+        alternatives: { type: array, description: "Amount-conditioned or lower-confidence options when history conflicts (FR-015)", items: { $ref: '#/components/schemas/RuleWrite' } }
+        conflict: { type: boolean }
+        basis: { type: string, description: "Plain-language evidence for the owner"}
+        resulting_rule_id: { type: [string, 'null'], format: uuid }
+    RuleProposalPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          required: [items]
+          properties: { items: { type: array, items: { $ref: '#/components/schemas/RuleProposal' } } }
+
+    # ---- Payees
+    Payee:
+      type: object
+      required: [id, display_name, is_person, aliases]
+      properties:
+        id: { type: string, format: uuid }
+        display_name: { type: string }
+        is_person: { type: boolean }
+        person_id: { type: [string, 'null'], format: uuid }
+        aliases: { type: array, items: { type: object, properties: { kind: { type: string, enum: [name, vpa] }, value: { type: string } } } }
+        entry_count: { type: integer }
+    PayeePage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          required: [items]
+          properties: { items: { type: array, items: { $ref: '#/components/schemas/Payee' } } }
+    PayeeMergeResult:
+      type: object
+      properties:
+        merge_id: { type: string, format: uuid }
+        payee: { $ref: '#/components/schemas/Payee' }
+
+    # ---- Budgets
+    BudgetWrite:
+      type: object
+      required: [scope, category_id, period_kind, period_start, amount]
+      properties:
+        scope: { type: string, enum: [household, personal] }
+        owner_person_id: { type: string, format: uuid, description: "Owner only; defaults to the caller for personal"}
+        category_id: { type: string, format: uuid }
+        kind: { type: string, enum: [expense, income_target], default: expense }
+        period_kind: { $ref: '#/components/schemas/PeriodKind' }
+        period_start: { type: string, format: date }
+        amount: { $ref: '#/components/schemas/Money' }
+        shared_with_members: { type: boolean, default: false }
+        warn_percent: { type: integer, minimum: 1, maximum: 1000, default: 80 }
+        over_percent: { type: integer, minimum: 1, maximum: 1000, default: 100 }
+        alerts_enabled: { type: boolean, default: true }
+    BudgetPatch:
+      type: object
+      properties:
+        amount: { $ref: '#/components/schemas/Money' }
+        shared_with_members: { type: boolean }
+        warn_percent: { type: integer }
+        over_percent: { type: integer }
+        alerts_enabled: { type: boolean }
+    Budget:
+      allOf:
+        - $ref: '#/components/schemas/BudgetWrite'
+        - type: object
+          required: [id]
+          properties:
+            id: { type: string, format: uuid }
+            category: { $ref: '#/components/schemas/CategoryRef' }
+            label: { type: string, enum: [Plan], description: "Always the plan label; never presented as a fact"}
+    BudgetPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          required: [items]
+          properties: { items: { type: array, items: { $ref: '#/components/schemas/Budget' } } }
+    BudgetFigures:
+      type: object
+      required: [budget, plan, actual, remaining, percent_used]
+      properties:
+        budget: { $ref: '#/components/schemas/Budget' }
+        plan: { $ref: '#/components/schemas/Money' }
+        actual: { $ref: '#/components/schemas/Money' }
+        carry_in: { $ref: '#/components/schemas/Money' }
+        remaining: { $ref: '#/components/schemas/Money' }
+        percent_used: { type: string, description: "Decimal string", for example "79.00" }
+        days_left: { type: [integer, 'null'], description: "For the current period only"}
+        year_to_date_actual: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: "Annual budgets"}
+        allocated_to_children: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        unallocated: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        rollover_mode: { type: string, enum: [roll_over, never] }
+        over_budget: { type: boolean }
+        monthly_series: { type: array, description: "Annual budgets: actual by month", items: { type: object, properties: { month: { type: string }, actual: { $ref: '#/components/schemas/Money' } } } }
+    OverviewRow:
+      type: object
+      required: [category, actual]
+      properties:
+        category: { $ref: '#/components/schemas/CategoryRef' }
+        depth: { type: integer }
+        figures: { oneOf: [ { $ref: '#/components/schemas/BudgetFigures' }, { type: 'null' } ] }
+        actual: { $ref: '#/components/schemas/Money' }
+        planned_from_children: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: "Parent without its own budget"}
+    BudgetOverview:
+      type: object
+      required: [scope, period_kind, period_start, period_end, rows, unbudgeted, uncategorised, totals]
+      properties:
+        scope: { type: string }
+        period_kind: { $ref: '#/components/schemas/PeriodKind' }
+        period_start: { type: string, format: date }
+        period_end: { type: string, format: date }
+        rows: { type: array, items: { $ref: '#/components/schemas/OverviewRow' } }
+        unbudgeted: { type: object, required: [total], properties: { total: { $ref: '#/components/schemas/Money' }, categories: { type: array, items: { type: object, properties: { category: { $ref: '#/components/schemas/CategoryRef' }, actual: { $ref: '#/components/schemas/Money' } } } } } }
+        uncategorised: { type: object, required: [total, count], properties: { total: { $ref: '#/components/schemas/Money' }, count: { type: integer } } }
+        totals: { type: object, properties: { planned: { $ref: '#/components/schemas/Money' }, actual: { $ref: '#/components/schemas/Money' } } }
+        household_totals_hidden: { type: boolean, description: "True when a member views a household budget the owner has not shared"}
+    BudgetLine:
+      type: object
+      required: [entry_id, entry_date, description, amount]
+      properties:
+        entry_id: { type: string, format: uuid }
+        line_no: { type: integer }
+        entry_date: { type: string, format: date }
+        description: { type: string }
+        category: { $ref: '#/components/schemas/CategoryRef' }
+        amount: { $ref: '#/components/schemas/Money' }
+        counted_amount: { $ref: '#/components/schemas/Money', description: "The amount counted in this budget (after the member's share)"}
+    BudgetLinePage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          required: [items]
+          properties: { items: { type: array, items: { $ref: '#/components/schemas/BudgetLine' } } }
+    BudgetProposalRequest:
+      type: object
+      required: [scope, period_kind, period_start, method]
+      properties:
+        scope: { type: string, enum: [household, personal] }
+        period_kind: { $ref: '#/components/schemas/PeriodKind' }
+        period_start: { type: string, format: date, description: "The period to create budgets for"}
+        method: { type: string, enum: [copy, average_3, average_6] }
+        copy_from_period_start: { type: string, format: date }
+    BudgetDraft:
+      type: object
+      required: [category, amount, basis]
+      properties:
+        category: { $ref: '#/components/schemas/CategoryRef' }
+        amount: { $ref: '#/components/schemas/Money' }
+        basis: { type: string, description: 'Plain words, for example "Average of Aug–Oct 2026"' }
+        label: { type: string, enum: [Suggestion] }
+    RolloverChange:
+      type: object
+      required: [scope, mode]
+      properties:
+        scope: { type: string, enum: [household, personal] }
+        category_id: { type: [string, 'null'], format: uuid, description: "Null changes the default"}
+        mode: { type: string, enum: [roll_over, never] }
+    RolloverSettings:
+      type: object
+      required: [default_mode, overrides, history]
+      properties:
+        default_mode: { type: string, enum: [roll_over, never] }
+        overrides: { type: array, items: { type: object, properties: { category: { $ref: '#/components/schemas/CategoryRef' }, mode: { type: string, enum: [roll_over, never] }, effective_from_period: { type: string, format: date } } } }
+        history: { type: array, items: { type: object, properties: { category: { oneOf: [ { $ref: '#/components/schemas/CategoryRef' }, { type: 'null' } ] }, mode: { type: string }, effective_from_period: { type: string, format: date }, changed_at: { type: string, format: date-time } } } }
+    PeriodSummary:
+      type: object
+      required: [period_start, period_end, unspent_total, items]
+      properties:
+        period_start: { type: string, format: date }
+        period_end: { type: string, format: date }
+        unspent_total: { $ref: '#/components/schemas/Money' }
+        items: { type: array, items: { type: object, properties: { category: { $ref: '#/components/schemas/CategoryRef' }, unspent: { $ref: '#/components/schemas/Money' } } } }
+        suggestions:
+          type: array
+          description: Plain suggestions. They name no product and move no money (FR-025b)
+          items:
+            type: object
+            properties:
+              kind: { type: string, enum: [put_towards_goal, remind_to_invest] }
+              label: { type: string }
+              target_url: { type: [string, 'null'], description: "A link into F08 or F10 when they exist"}
+        acknowledged: { type: boolean }
+    BudgetAlert:
+      type: object
+      required: [id, budget_id, threshold, category, actual, budget_amount, percent_used, days_left, raised_at]
+      properties:
+        id: { type: string, format: uuid }
+        budget_id: { type: string, format: uuid }
+        threshold: { type: string, enum: [warn, over] }
+        category: { $ref: '#/components/schemas/CategoryRef' }
+        actual: { $ref: '#/components/schemas/Money' }
+        budget_amount: { $ref: '#/components/schemas/Money' }
+        percent_used: { type: string }
+        days_left: { type: integer }
+        message: { type: string, description: 'For example "Food delivery: ₹3,250.00 of ₹4,000.00 (81%), 12 days left"' }
+        raised_at: { type: string, format: date-time }
+        seen_at: { type: [string, 'null'], format: date-time }
+    BudgetAlertPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          required: [items]
+          properties: { items: { type: array, items: { $ref: '#/components/schemas/BudgetAlert' } } }
+
+    # ---- Recurring
+    RecurringProposal:
+      type: object
+      required: [id, payee, frequency, amount_class, typical_amount, next_expected_date, evidence, state]
+      properties:
+        id: { type: string, format: uuid }
+        payee: { type: object, properties: { id: { type: string, format: uuid }, display_name: { type: string } } }
+        direction: { type: string, enum: [debit, credit] }
+        frequency: { type: string, enum: [weekly, monthly, quarterly, yearly] }
+        amount_class: { type: string, enum: [stable, varies] }
+        typical_amount: { $ref: '#/components/schemas/Money' }
+        amount_min: { $ref: '#/components/schemas/Money' }
+        amount_max: { $ref: '#/components/schemas/Money' }
+        next_expected_date: { type: string, format: date }
+        evidence: { type: array, items: { type: object, properties: { entry_id: { type: string, format: uuid }, entry_date: { type: string, format: date }, amount: { $ref: '#/components/schemas/Money' } } } }
+        state: { type: string, enum: [proposed, accepted, dismissed] }
+        recurring_item_id: { type: [string, 'null'], format: uuid }
+    RecurringProposalPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          required: [items]
+          properties: { items: { type: array, items: { $ref: '#/components/schemas/RecurringProposal' } } }
+    AcceptedRecurring:
+      type: object
+      required: [recurring_item_id, fulfilled_count]
+      properties:
+        recurring_item_id: { type: string, format: uuid }
+        fulfilled_count: { type: integer }
+
+    # ---- Unusual spending
+    SpendingAlertType: { type: string, enum: [new_payee_large, possible_duplicate, higher_than_usual, fee_spike] }
+    SpendingAlert:
+      type: object
+      required: [id, type, title, rule_text, figures, state, raised_at]
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/SpendingAlertType' }
+        title: { type: string, examples: [New payee, large amount] }
+        rule_text: { type: string, description: "The rule that triggered it", in plain words (FR-031) }
+        figures: { type: array, description: "The figures compared and the threshold used", items: { type: object, required: [label], properties: { label: { type: string }, money: { $ref: '#/components/schemas/Money' }, value: { type: string } } } }
+        payee: { oneOf: [ { type: object, properties: { id: { type: string, format: uuid }, display_name: { type: string } } }, { type: 'null' } ] }
+        category: { oneOf: [ { $ref: '#/components/schemas/CategoryRef' }, { type: 'null' } ] }
+        entry_ids: { type: array, items: { type: string, format: uuid } }
+        state: { type: string, enum: [open, dismissed, expected] }
+        raised_at: { type: string, format: date-time }
+    SpendingAlertPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          required: [items]
+          properties: { items: { type: array, items: { $ref: '#/components/schemas/SpendingAlert' } } }
+    InsightSettings:
+      type: object
+      required: [new_payee_threshold, duplicate_window_hours, category_band_percent, category_band_floor, fee_band_percent]
+      properties:
+        new_payee_threshold: { $ref: '#/components/schemas/Money' }
+        duplicate_window_hours: { type: integer, minimum: 1, maximum: 168 }
+        category_band_percent: { type: integer, minimum: 1, maximum: 500 }
+        category_band_floor: { $ref: '#/components/schemas/Money' }
+        fee_band_percent: { type: integer, minimum: 1, maximum: 500 }
+        detectors_enabled: { type: object, additionalProperties: { type: boolean } }
+
+    # ---- UPI
+    UpiSummary:
+      type: object
+      required: [outflow, inflow, payment_count, top_payees, transfers_excluded]
+      properties:
+        outflow: { $ref: '#/components/schemas/Money' }
+        inflow: { $ref: '#/components/schemas/Money' }
+        payment_count: { type: integer }
+        to_merchants: { $ref: '#/components/schemas/Money' }
+        to_people: { $ref: '#/components/schemas/Money' }
+        top_payees: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/UpiGroup' } }
+        transfers_excluded: { type: object, description: "Own-account transfers made by UPI, listed apart", properties: { count: { type: integer }, total: { $ref: '#/components/schemas/Money' } } }
+    UpiGroup:
+      type: object
+      required: [key, label, outflow, inflow, count]
+      properties:
+        key: { type: string, description: "A payee id", a UPI ID, a category id or an account id }
+        label: { type: string }
+        is_person: { type: boolean }
+        outflow: { $ref: '#/components/schemas/Money' }
+        inflow: { $ref: '#/components/schemas/Money' }
+        count: { type: integer }
+    UpiBreakdownPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          required: [items]
+          properties: { items: { type: array, items: { $ref: '#/components/schemas/UpiGroup' } } }
+    UpiEntry:
+      type: object
+      required: [entry_id, entry_date, description, amount, direction]
+      properties:
+        entry_id: { type: string, format: uuid }
+        entry_date: { type: string, format: date }
+        description: { type: string }
+        payee: { type: [string, 'null'] }
+        upi_id: { type: [string, 'null'] }
+        category: { oneOf: [ { $ref: '#/components/schemas/CategoryRef' }, { type: 'null' } ] }
+        amount: { $ref: '#/components/schemas/Money' }
+        direction: { type: string, enum: [debit, credit] }
+    UpiEntryPage:
+      allOf:
+        - $ref: '#/components/schemas/Page'
+        - type: object
+          required: [items]
+          properties: { items: { type: array, items: { $ref: '#/components/schemas/UpiEntry' } } }
+
+    # ---- Settings
+    CategorisationSettings:
+      type: object
+      required: [starter_rules_enabled, auto_apply_high]
+      properties:
+        starter_rules_enabled: { type: boolean }
+        auto_apply_high: { type: boolean }
+    AiProviderStatus:
+      type: object
+      required: [enabled]
+      description: Never contains the key
+      properties:
+        enabled: { type: boolean }
+        provider: { type: [string, 'null'], enum: [anthropic, null] }
+        daily_group_cap: { type: integer }
+        used_today: { type: integer }
+        last_used_at: { type: [string, 'null'], format: date-time }

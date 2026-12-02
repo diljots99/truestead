@@ -2,7 +2,7 @@
 
 **Feature Branch**: `005-categorisation-budgets` (spec directory; no git branch created)
 
-**Created**: 2026-11-28
+**Created**: 2026-11-28 (numbered F04 in the feature catalogue; the spec directory and plan use 005)
 
 **Status**: Draft
 
