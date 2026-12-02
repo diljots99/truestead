@@ -45,9 +45,10 @@ The F01 web-application layout from plan.md:
 ## Before you start: prerequisites from other features
 
 F11 reads other modules through their `application` layers (research.md R1, "Interface requests").
-Those functions are proposals (plan.md Q1). Until a source feature exists, build against the port
-fakes in T012 and the fixture; the real adapters (T014–T019) are written when each source feature is
-implemented.
+Those functions are the agreed interface (owner decision 2 Dec 2026 on plan.md Q1 and Q2); the other
+features' plans adopt them (T131–T132). Until a source feature is implemented, build against the port
+fakes in T012 and the fixture; the real adapters (T037–T039, T085) are written when each source feature
+exists.
 
 | Source feature (spec dir) | What F11 needs | First F11 phase that needs it |
 |---|---|---|
@@ -71,7 +72,7 @@ implemented.
 - [ ] T002 [P] Extend the import-linter contracts in .importlinter (research.md R1; plan.md Constitution Check VII):
   - add `pfm.forecast` to the layers containers and to the domain-pure sources;
   - forbid `pfm.forecast` from importing the `domain`, `infrastructure` or `api` layers of any other module, so it reaches them only through their `application` layer;
-  - forbid every module except `pfm.networth`, `pfm.goals`, `pfm.health`, `pfm.emi_optimizer` and `pfm.assistant` from importing `pfm.forecast`, and allow those only `pfm.forecast.application.public`. Confirm these module names against the later plans (F07, F08, F12, F13, F18) before merging.
+  - forbid every module except `pfm.networth`, `pfm.goals`, `pfm.health`, `pfm.emi_optimizer` and `pfm.assistant` from importing `pfm.forecast`, and allow those only `pfm.forecast.application.public`. These are the module names the plan assumes (F07, F08, F12, F13, F18); a later plan that names its module differently updates this contract.
 - [ ] T003 [P] Extend the CI OpenAPI diff in .github/workflows/ci.yml so the generated schema is compared with the F01, F02 and specs/012-cash-flow-forecast/contracts/openapi.yaml contracts together. Bundle the relative `$ref`s first.
 - [ ] T004 [P] Create tests/fixtures/anonymised/f11/README.md describing the fixtures F11 adds: 12 months of history for 3 liquid accounts (HDFC savings, SBI savings, cash), a monthly salary, a home-loan EMI, a personal-loan EMI, two cards, a SIP, utilities, an annual premium, two one-off outliers, a planted shortfall (an EMI due 10 days ahead with no inflow before it) and a late salary. Test values only, no real data (CLAUDE.md).
 - [ ] T005 [P] Add the Celery beat entries for the nightly run (02:00 IST), the Monday checkpoint and the nightly retention job in backend/config/celery.py (research.md R11, R12, R13)
@@ -100,7 +101,7 @@ refresh machinery, the API skeleton and the frontend wiring. Every user story de
 
 ### Implementation
 
-- [ ] T012 [P] Define the source ports as Protocols with DTOs, and in-memory fakes for tests, in backend/pfm/forecast/application/ports.py and backend/tests/support/forecast_fakes.py (research.md R1 interface table: accounts, ledger, categorisation, cards, loans, obligations, investments, net worth, alerts). The categorisation fake includes `recurring_candidates` so US4 can be built and tested before F04 confirms that function (plan.md Q2).
+- [ ] T012 [P] Define the source ports as Protocols with DTOs, and in-memory fakes for tests, in backend/pfm/forecast/application/ports.py and backend/tests/support/forecast_fakes.py (research.md R1 interface table: accounts, ledger, categorisation, cards, loans, obligations, investments, net worth, alerts). The categorisation fake includes `recurring_candidates` (agreed interface, plan.md Q2), so US4 can be built and tested before F04 is implemented.
 - [ ] T013 [P] Implement the domain value objects `Snapshot`, `ExpectedItem`, `Parameters` and `Result`, with canonical serialisation and hashing, in backend/pfm/forecast/domain/model.py (research.md R2, R3). Money fields are `Decimal` only.
 - [ ] T014 [P] Implement the calendar helpers in backend/pfm/forecast/domain/calendar.py (T007)
 - [ ] T015 Write the forecast migrations with RLS on every table, in backend/pfm/forecast/infrastructure/migrations/0001_initial.py: ForecastSetting, AccountMinimum, ForecastRun, ProjectedItem, ProjectedBalance, SpendingEstimate, BalanceFlag, AccuracyRecord and AccuracyMeasurement (data-model.md; the other plan tables arrive with their stories).
@@ -390,9 +391,12 @@ figures equal the computed differences (quickstart.md Scenario 7).
 - [ ] T125 [P] Audit coverage test in backend/tests/integration/forecast/test_audit.py: settings, minimums, planned items, scenarios, proposal confirm and dismiss, and outlier decisions each write an audit record with before and after
 - [ ] T126 [P] Add an F11 section to docs/architecture.md (module table row for `forecast`, dependency direction, the public interface) and update docs/roadmap.md if it lists F11 status
 - [ ] T130 Include forecast plans (planned items, scenarios and overrides, account minimums, outlier decisions, income streams, settings) in the household data export and the verified delete, through the identity module's export and delete application interfaces, in backend/pfm/forecast/application/data_control.py, with an integration test in backend/tests/integration/forecast/test_data_control.py (constitution Principle X, Data control). Derived runs are excluded from the export and removed on delete.
+- [ ] T131 Cross-feature: record the interface functions F11 reads in the plan of each source feature so its `application` layer exposes them (research.md R1): F04 `spend_history`, `recurring_candidates`; F05 `emi_schedule`, `outstanding_projection`, `LoanScheduleChanged`; F06 `sip_schedule`, `maturities`, `InvestmentScheduleChanged`; F10 `expected_obligations`, `raise_low_balance_alert`, `clear_low_balance_alert`, `ObligationChanged`; F19 `bills_due`, `unbilled_estimate`, `card_emi_schedule`, `CardBillChanged`; F02 `last_cash_count`, `last_reconciled_through`, `deposit_maturities`, `exchange_rate`. Each is a one-line amendment to that feature's plan.md and research.md, made when that feature is planned or implemented (plan.md Q1, Q2).
+- [ ] T132 Cross-feature: amend F07 (`specs/010-net-worth-dashboard`) so `net_worth(as_of, basis)` and `savings_between(start, end, basis)` are exposed on the accrual basis (income minus expenses, card spending when made; principal, SIPs and transfers excluded; plan.md Q8), and so its six-month tile reads `forecast.application.public.six_month_position()` (FR-016).
+- [ ] T133 Cross-feature: when F07 or another feature adds a general chart component, make `ProjectionChart` (T042) a thin variant of it, keeping the dashed projection line, range band and table view (plan.md Q9); and record the shared holiday calendar as a later shared reference dataset that replaces the weekend-and-Saturday rule in `domain/calendar.py` (plan.md Q5).
 - [ ] T127 Run the full quickstart (specs/012-cash-flow-forecast/quickstart.md Scenarios 1–8) on the fixture and record the result and timings in the PR
 - [ ] T128 Run the UI pre-ship checklist (DESIGN_RULES.md §5) on every forecast page: tokens only, every state, light and dark, comfortable and compact, 375 px and 1280 px, keyboard only, screen reader, no colour-only meaning, chart table view, axe zero violations
-- [ ] T129 Verify the coverage gate (100% line and branch) and CI gates across backend and frontend, list any `pragma: no cover` with its justification, and confirm that plan.md open questions Q1–Q14 are answered or their defaults accepted by the owner
+- [ ] T129 Verify the coverage gate (100% line and branch) and CI gates across backend and frontend, list any `pragma: no cover` with its justification, and confirm that T131–T133 are done or tracked in the other features' task lists (plan.md Q1–Q14 are all resolved)
 
 ---
 
@@ -461,6 +465,6 @@ Then:     T044 → T045                                (pages, e2e)
 
 - Source features are built before F11 in the catalogue's build order; where one is not ready, use the
   fakes and mark the adapter test skipped (T032). The real adapters are written when the source's
-  interface is agreed (plan.md Q1).
+  interface exists (plan.md Q1, agreed).
 - Never commit real financial data; fixtures are anonymised test values only (CLAUDE.md).
 - No task initiates a payment or transfer; suggestions are guidance only (Principle VI).
