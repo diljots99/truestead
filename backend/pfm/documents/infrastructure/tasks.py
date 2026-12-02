@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import uuid
+
 from celery import shared_task
 
-from pfm.documents.application import durability
+from pfm.common.tenancy import tenant_context
+from pfm.documents.application import durability, extraction
 
 
 @shared_task(name="documents.fixity_check")  # type: ignore[untyped-decorator]
@@ -19,3 +22,10 @@ def orphan_sweep() -> int:
     """Daily: delete stored objects no document refers to, and report documents with no object."""
     results = durability.for_every_household(durability.orphan_sweep)
     return sum(len(r.deleted) for r in results.values())
+
+
+@shared_task(name="documents.extract_text")  # type: ignore[untyped-decorator]
+def extract_text(tenant_id: str, document_id: str) -> str:
+    """Read one document's text, build suggestions and the search vector."""
+    with tenant_context(uuid.UUID(tenant_id)):
+        return str(extraction.extract(uuid.UUID(document_id)).status)

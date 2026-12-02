@@ -1,4 +1,6 @@
 from django.contrib.postgres.fields import ArrayField
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchVectorField
 from django.db import models
 from django.db.models import F, Q
 
@@ -171,3 +173,72 @@ class DocumentType(models.Model):
 
     class Meta:
         db_table = "document_type"
+
+
+class DocumentSuggestion(TenantOwnedModel):
+    """A suggested value for the owner to accept. Never read as a fact (FR-009)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    document = models.ForeignKey(
+        Document, on_delete=models.PROTECT, related_name="suggestions", db_column="document_id"
+    )
+    field = models.CharField(max_length=20)
+    value = models.TextField()
+    confidence = models.CharField(max_length=6)
+    source = models.CharField(max_length=60)
+    rules_version = models.CharField(max_length=40)
+
+    class Meta:
+        db_table = "document_suggestion"
+
+
+class DocumentText(TenantOwnedModel):
+    """Extracted text, sealed under the document's data key. A search aid only (FR-020)."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending"
+        DONE = "done"
+        PARTIAL = "partial"
+        FAILED = "failed"
+        NO_TEXT = "no_text"
+        LOCKED = "locked"
+
+    document = models.OneToOneField(
+        Document,
+        primary_key=True,
+        on_delete=models.PROTECT,
+        related_name="text",
+        db_column="document_id",
+    )
+    status = models.CharField(max_length=8, choices=Status.choices, default="pending")
+    sealed_text = models.BinaryField(null=True, blank=True)
+    pages_done = models.IntegerField(null=True, blank=True)
+    pages_total = models.IntegerField(null=True, blank=True)
+    failed_pages = ArrayField(models.IntegerField(), default=list)
+    engine = models.TextField(blank=True, default="")
+    engine_version = models.TextField(blank=True, default="")
+    languages = ArrayField(models.CharField(max_length=3), default=list)
+    mean_confidence = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    error = models.TextField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "document_text"
+
+
+class DocumentSearch(TenantOwnedModel):
+    """Blind-token search vector: keyed hashes only, no readable word (research R13)."""
+
+    document = models.OneToOneField(
+        Document,
+        primary_key=True,
+        on_delete=models.PROTECT,
+        related_name="search",
+        db_column="document_id",
+    )
+    vector = SearchVectorField()
+    index_version = models.IntegerField()
+
+    class Meta:
+        db_table = "document_search"
+        indexes = [GinIndex(fields=["vector"], name="document_search_vector")]

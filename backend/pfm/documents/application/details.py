@@ -15,7 +15,7 @@ from django.db import transaction
 
 from pfm.audit.application.services import AuditActor
 from pfm.common.problems import Conflict, NotVisible, Problem
-from pfm.documents.application import access
+from pfm.documents.application import access, extraction
 from pfm.documents.application import audit as vault_audit
 from pfm.documents.infrastructure.models import Document, DocumentDetail, DocumentType
 from pfm.identity.application.membership import Actor
@@ -178,6 +178,7 @@ def update_details(
             return detail
         detail.details_version += 1
         detail.save()
+        extraction.reindex(document)
         vault_audit.audit_document(
             audit,
             "details_update",
@@ -196,6 +197,7 @@ def set_initial(document: Document, values: dict[str, Any], audit: AuditActor) -
         _apply(detail, values, is_owner=True)
         detail.details_version += 1
         detail.save()
+        extraction.reindex(document)
         vault_audit.audit_document(
             audit, "details_update", document, before=before, after=snapshot(detail)
         )

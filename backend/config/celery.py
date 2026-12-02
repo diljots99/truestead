@@ -10,6 +10,7 @@ app.autodiscover_tasks(
     ["pfm.ledger.infrastructure", "pfm.accounts.infrastructure", "pfm.documents.infrastructure"]
 )
 
+app.conf.task_routes = {"documents.extract_text": {"queue": "extraction"}}
 app.conf.beat_schedule = {
     "accounts-verify-reconciled-statements": {
         "task": "accounts.verify_reconciled_statements",

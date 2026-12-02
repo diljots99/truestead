@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import uuid
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 from django.conf import settings
@@ -21,7 +22,7 @@ from pfm.common.ids import uuid7
 from pfm.common.problems import NotVisible, Problem
 from pfm.common.tenancy import current_tenant_id
 from pfm.documents.application import audit as vault_audit
-from pfm.documents.application import keys
+from pfm.documents.application import indexing, keys
 from pfm.documents.domain import sniff as sniffing
 from pfm.documents.infrastructure import crypto
 from pfm.documents.infrastructure.models import Document, DocumentDetail, DocumentFilename
@@ -80,6 +81,12 @@ class StoredDocument:
     filename_recorded: bool = False
 
 
+def _queue_extraction(tenant_id: uuid.UUID, document_id: uuid.UUID) -> None:
+    from pfm.documents.infrastructure import tasks
+
+    tasks.extract_text.delay(str(tenant_id), str(document_id))
+
+
 def _aad(tenant_id: uuid.UUID, sha256: str) -> bytes:
     return tenant_id.bytes + sha256.encode()
 
@@ -111,6 +118,10 @@ def _record_name(document: Document, filename: str) -> bool:
 def _duplicate(existing: Document, filename: str, audit: AuditActor) -> StoredDocument:
     with transaction.atomic():
         recorded = _record_name(existing, filename)
+        if recorded:
+            from pfm.documents.application import extraction
+
+            extraction.reindex(existing)  # the new name is searchable
         vault_audit.audit_document(
             audit,
             "duplicate_upload",
@@ -211,8 +222,10 @@ def ingest(
                 scanned_at=get_clock().now(),
                 created_by=audit.actor_id,
             )
-            DocumentDetail.objects.create(document=document)
+            detail = DocumentDetail.objects.create(document=document)
             _record_name(document, filename)
+            indexing.write_vector(document, detail, "")
+            transaction.on_commit(partial(_queue_extraction, tenant_id, document.id))
             vault_audit.audit_document(
                 audit,
                 "upload",
