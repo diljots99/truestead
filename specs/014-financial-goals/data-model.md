@@ -40,7 +40,7 @@ balance:
 | currency | char(3) | always `INR` in v1 (OQ-9) |
 | inflation_rate | NUMERIC(9,6) null | `inflation_adjusted` only; `0 ≤ rate ≤ 1`. Null means no inflation assumed (US5 scenario 2) |
 | inflation_base_date | date null | the date "today's money" refers to (the date the goal's target was set or edited); used with `target_date` |
-| target_date | date null | optional for the emergency fund only (FR-001) |
+| target_date | date null | optional for the emergency fund only (FR-001); a check constraint requires it when `type <> 'emergency_fund'` and when `target_kind = 'inflation_adjusted'` |
 | priority | int | rank, 1 is highest; ties broken by `created_at` then `id` (OQ-10) |
 | planned_monthly | NUMERIC(19,4) null | the owner's planned monthly contribution; `≥ 0` |
 | status | enum `active`, `achieved`, `spent`, `abandoned` | see state transitions |
@@ -284,5 +284,5 @@ See research R2. Each is read-only; a missing adapter returns Unavailable, shown
 ## Domain events
 
 - Consumed: `AccountClosed` (F02), `HoldingSold` (F06), `EntriesPosted` (F01 via the dispatcher).
-- Published: `GoalAchieved`, `GoalClosed` (spent or abandoned), for F10 notifications and F21 assistant
+- Published: `GoalAchieved`, `GoalClosed` (spent or abandoned), for F10 notifications and the F18 assistant (spec 021)
   reads. Handlers only enqueue Celery tasks; no rules in handlers.

@@ -279,7 +279,8 @@ are not repeated here. Questions that need the owner are in plan.md, "Open Quest
   `FactStatusBadge` and as-of date; projections sit in a visually distinct card with an "Estimate"
   Badge, the assumptions list and the no-growth comparison, so facts and projections differ in layout,
   words and icon, not just colour (FR-013).
-  - **One new component, `GoalProgress`**: a progress bar with the percentage and "₹x of ₹y" as text.
+  - **Other goal components are compositions**: `SourceTable`, `EarmarkDialog`, `FreeBalanceNote`, `ProjectionCard`, `AssumptionsList`, `EmergencyFundMethod` and `ContributionTable` are feature-level compositions of inventory components (Table, Dialog, Card, Badge, Alert, Money, FactStatusBadge, Freshness line). They add no new visual primitive and need no design-system entry.
+  - **One new design-system component, `GoalProgress`**: a progress bar with the percentage and "₹x of ₹y" as text.
     *Reason*: the inventory has no progress indicator, and a bare coloured bar fails the colour-only
     rule. *States*: default (value shown); hover (tooltip with sources); focus-visible (the bar is
     focusable only when it opens the sources drawer; outline token); active (pressed, drawer opens);
@@ -306,6 +307,7 @@ are not repeated here. Questions that need the owner are in plan.md, "Open Quest
   - **Link or earmark**: allowed only for accounts the caller holds or bears (non-zero share) and, for a
     household goal, only the caller's own.
   - **Share flag**: only the owner can set `shared` on a household goal.
+  - **Own contributions**: a member may read the contributions endpoint for a goal they cannot otherwise see (an unshared household goal) but the response contains only their own `by_member` rows, with no target, totals or other members. Any other read of an unshared goal returns `404`.
   Reads that fail the policy return `404` (existence not revealed). Sharing and policy are applied in
   the application service, so serializers stay thin.
 - **Rationale**: Encodes the clarified ownership model once (DRY) and makes the visibility matrix a

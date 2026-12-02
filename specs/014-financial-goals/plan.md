@@ -100,7 +100,7 @@ earmark changes in the low hundreds a year.
 tasks exist), F06 and F07 and F11 and F12 and the loans and cards EMI figures (spec only today). Plan
 and tasks must therefore put the ports behind fakes first and the real adapters last (research R2).
 Until an upstream module exists, its adapter returns "unavailable", which surfaces as Unknown, never
-zero (Principle I). See open questions OQ-14 and OQ-15.
+zero (Principle I). See open question OQ-15.
 
 No item in this section is left as NEEDS CLARIFICATION. Items that need the owner are listed under
 **Open Questions** below, each with the default this plan assumes.
@@ -122,7 +122,7 @@ No item in this section is left as NEEDS CLARIFICATION. Items that need the owne
 | IX. Test-proven correctness | Test-first for waterfall allocation, projection, required-contribution, inflation and emergency-fund target. Hypothesis properties in R13. Integration tests on real PostgreSQL (partial unique indexes, RLS, append-only triggers). Contract (schemathesis), isolation, member-visibility and boundary tests. 100% line and branch | Pass |
 | X. Security and privacy | Threat assessment below. Object-level permission on every request (goal scope, sharing flag, own-contribution rule). Notifications carry no amounts on third-party channels by default (Principle X notification rules). No identifiers stored: sources are referenced by id and shown as the account name and last 4 digits via the F02 interface | Pass |
 | XI. Multi-tenancy ready | `tenant_id NOT NULL` and RLS on every new table. Default growth rates and the projection window are per-tenant settings, not code constants. No shared reference data | Pass |
-| XII. UI and brand consistency | Screens are composed from the design-system inventory. One new component, `GoalProgress`, with a written reason and all eight states (R14). Colour is never the only signal; every projection carries the "Estimate" badge and the facts carry `FactStatusBadge` | Pass |
+| XII. UI and brand consistency | Screens are composed from the design-system inventory. One new design-system component, `GoalProgress`, with a written reason and all eight states (R14); the other goal components in the structure below are compositions of inventory components, not new components. Colour is never the only signal; every projection carries the "Estimate" badge and the facts carry `FactStatusBadge` | Pass |
 | Money & Ledger Rules | `NUMERIC(19,4)` amounts, `NUMERIC(9,6)` rates, `ROUND_HALF_UP` at named boundaries (required monthly amount, future target, projected value display) | Pass |
 | Technology stack | Mandated stack only; no new library | Pass |
 
@@ -133,7 +133,7 @@ the gate; each has a stated default.
 
 | Threat | Mitigation |
 |---|---|
-| A member sees a household goal the owner has not shared, or another member's personal goal | Object-level policy in the application layer, covered by a visibility matrix test (owner, goal creator, other member, shared and unshared). The list endpoint filters before counting. Unshared household goals return `404`, not `403`, to non-owners who did not contribute |
+| A member sees a household goal the owner has not shared, or another member's personal goal | Object-level policy in the application layer, covered by a visibility matrix test (owner, goal creator, other member, shared and unshared). The list endpoint filters before counting. Unshared household goals return `404`, not `403`, to non-owners who did not contribute; a contributing member reads only their own contribution rows (research R15) |
 | A member links or earmarks money from an account they neither hold nor bear | The accounts port returns the caller's share of the account; zero share is refused. Household goals accept only the caller's own accounts (FR-001a) |
 | Another member's contribution is exposed through a shared goal | Shared goal progress shows totals; per-member contributions are shown only to the owner and to that member |
 | Earmark totals leak a balance | Free-balance and over-earmark figures are returned only to members who hold or bear the account (the F02 `AccountVisibility` rule through the port) |
