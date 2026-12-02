@@ -107,29 +107,29 @@ tasks that use them; `/speckit-tasks` orders F22 after them):
 - F09 (003): documents, sensitive-document rules, reader framework, links.
 
 No item in this section is left as NEEDS CLARIFICATION. Genuinely unclear requirements are recorded as
-open questions below, with the default this plan assumes, rather than guessed silently.
+open questions below, with the default this plan assumes, rather than guessed silently; all were accepted by the owner on 2 Dec 2026.
 
 ## Open Questions
 
-Each has a default so planning is not blocked. They go to `/speckit-clarify` before `/speckit-tasks`.
+Each had a default so planning was not blocked. The owner accepted every default on 2 Dec 2026 (OQ-14 as an interim rule). No question blocks `/speckit-implement`.
 
 | # | Question | Default assumed in this plan |
 |---|---|---|
-| OQ-1 | **Utility rate "derived from the main bill"** (FR-024): total bill ÷ total units, or only the energy charge per unit, excluding fixed charges and taxes? | Rate = (main bill total − fixed charges the owner marks as owner-borne) ÷ main-meter units, rounded to 4 decimal places; the person in charge can override with a flat rate. Computation is shown on each bill (R9). |
-| OQ-2 | **Vacancy-loss rent**: which rent is lost when a unit is vacant? | The unit's optional `asking_rent`, else its last tenancy's current rent, else unknown (vacancy loss shown as unknown, not zero). |
-| OQ-3 | **Late fee recognition**: income when charged or when received? | When received (cash basis, consistent with rent); the fee is a bill line owed by the tenant until then. |
-| OQ-4 | **Guest authentication** for co-owners, managers and tenants (the spec says only "sign in"): passkey or TOTP required? | Emailed one-time link to enrol, then passkey or TOTP (Principle X); guests never get household-member features. |
-| OQ-5 | **Tenant notification content on email** (Principle X minimises third-party channels): are amounts allowed? | Minimal by default: "a new bill is ready" with a link; amounts only if the person in charge opts in per tenancy (`include_amounts`). Channels follow Principle X: in-app always on; email verified at enrolment; WhatsApp and SMS off until the tenant enables and verifies them, per alert type (`tenant_channel_preference`). The person in charge sets the schedule per tenancy (`tenancy_notification_setting`). Only the content default stays open. |
-| OQ-6 | **Property manager outside the household who is not a Person with a login** : is a manager always a guest principal? | Yes. A household member appointed as manager keeps their member login and gets the same grant checks. |
-| OQ-7 | **Rent matching of one credit across several tenancies** (one payer, two flats) | Allowed only by manual match; auto-match requires a single tenancy candidate. |
-| OQ-8 | **Staff statutory contributions and TDS on rent paid by company tenants** | Out of scope (assumption in the spec); recorded as paid, with TDS as a manual deduction line deferred to a later spec. |
-| OQ-9 | **Security deposit interest** (some leases pay interest on deposit) | Not modelled in v1; a lease with deposit interest is recorded as a note and a manual adjustment. |
-| OQ-10 | **Sub-letting and multiple tenants on one tenancy** | One primary tenant per tenancy plus optional co-tenants (names only, no portal login); shared-tenancy overlap per the spec edge case. |
-| OQ-11 | **Property sale (F15 disposal) with deposits still held** | Disposal is refused while any tenancy is active; a transfer of deposits to the buyer is a manual adjustment. |
-| OQ-12 | **Payment-proof reading** (screenshots): does "read" mean OCR? | Tenant types amount, date and UPI reference when uploading; an optional F03-style reader suggests the same fields. The proof is a hint only (FR-026). |
-| OQ-14 | **Co-owner entries and the P&L** (FR-022: "Inferred until evidence confirms them"): does a co-owner's pending cost appear in the property P&L before the owner confirms it? **Needs the owner's decision.** | Not decided. Until it is, a pending entry is listed on the Access tab and in the co-owner's own view, labelled Inferred, but is not in the P&L and posts nothing. |
-| OQ-15 | **Audit volume of guest views** (FR-022 says every view is audited) | Resolved in favour of the spec: every view is audited with a compact record (R11). Revisit only if measured volume is a problem. |
-| OQ-13 | **Catalogue numbering**: F22 maps to spec dir 019 and its dependencies to the dirs above. | Confirm the mapping when F15, F10, F16 plans are written; port names may change, behaviour must not. |
+| OQ-1 | **Utility rate "derived from the main bill"** (FR-024): total bill ÷ total units, or only the energy charge per unit, excluding fixed charges and taxes? | Rate = (main bill total − fixed charges the owner marks as owner-borne) ÷ main-meter units, rounded to 4 decimal places; the person in charge can override with a flat rate. Computation is shown on each bill (R9). **Resolved.** Owner decision 2 Dec 2026: accept plan default. |
+| OQ-2 | **Vacancy-loss rent**: which rent is lost when a unit is vacant? | The unit's optional `asking_rent`, else its last tenancy's current rent, else unknown (vacancy loss shown as unknown, not zero). **Resolved.** Owner decision 2 Dec 2026: accept plan default. |
+| OQ-3 | **Late fee recognition**: income when charged or when received? | When received (cash basis, consistent with rent); the fee is a bill line owed by the tenant until then. **Resolved.** Owner decision 2 Dec 2026: accept plan default. |
+| OQ-4 | **Guest authentication** for co-owners, managers and tenants (the spec says only "sign in"): passkey or TOTP required? | Emailed one-time link to enrol, then passkey or TOTP (Principle X); guests never get household-member features. **Resolved.** Owner decision 2 Dec 2026: accept plan default. |
+| OQ-5 | **Tenant notification content on email** (Principle X minimises third-party channels): are amounts allowed? | Minimal by default: "a new bill is ready" with a link; amounts only if the person in charge opts in per tenancy (`include_amounts`). Channels follow Principle X: in-app always on; email verified at enrolment; WhatsApp and SMS off until the tenant enables and verifies them, per alert type (`tenant_channel_preference`). The person in charge sets the schedule per tenancy (`tenancy_notification_setting`). Only the content default stays open. **Resolved.** Owner decision 2 Dec 2026: accept plan default. |
+| OQ-6 | **Property manager outside the household who is not a Person with a login** : is a manager always a guest principal? | Yes. A household member appointed as manager keeps their member login and gets the same grant checks. **Resolved.** Owner decision 2 Dec 2026: accept plan default. |
+| OQ-7 | **Rent matching of one credit across several tenancies** (one payer, two flats) | Allowed only by manual match; auto-match requires a single tenancy candidate. **Resolved.** Owner decision 2 Dec 2026: accept plan default. |
+| OQ-8 | **Staff statutory contributions and TDS on rent paid by company tenants** | Out of scope (assumption in the spec); recorded as paid, with TDS as a manual deduction line deferred to a later spec. **Resolved.** Owner decision 2 Dec 2026: accept plan default. |
+| OQ-9 | **Security deposit interest** (some leases pay interest on deposit) | Not modelled in v1; a lease with deposit interest is recorded as a note and a manual adjustment. **Resolved.** Owner decision 2 Dec 2026: accept plan default. |
+| OQ-10 | **Sub-letting and multiple tenants on one tenancy** | One primary tenant per tenancy plus optional co-tenants (names only, no portal login); shared-tenancy overlap per the spec edge case. **Resolved.** Owner decision 2 Dec 2026: accept plan default. |
+| OQ-11 | **Property sale (F15 disposal) with deposits still held** | Disposal is refused while any tenancy is active; a transfer of deposits to the buyer is a manual adjustment. **Resolved.** Owner decision 2 Dec 2026: accept plan default. |
+| OQ-12 | **Payment-proof reading** (screenshots): does "read" mean OCR? | Tenant types amount, date and UPI reference when uploading; an optional F03-style reader suggests the same fields. The proof is a hint only (FR-026). **Resolved.** Owner decision 2 Dec 2026: accept plan default. |
+| OQ-14 | **Co-owner entries and the P&L** (FR-022: "Inferred until evidence confirms them"): does a co-owner's pending cost appear in the property P&L before the owner confirms it? | Interim rule: a pending entry is listed on the Access tab and in the co-owner's own view, labelled Inferred, but is not in the P&L and posts nothing. **Interim default accepted** (owner decision 2 Dec 2026); the final rule can be revisited. |
+| OQ-15 | **Audit volume of guest views** (FR-022 says every view is audited) | Resolved in favour of the spec: every view is audited with a compact record (R11). Revisit only if measured volume is a problem. **Resolved.** Owner decision 2 Dec 2026: accept plan default. |
+| OQ-13 | **Catalogue numbering**: F22 maps to spec dir 019 and its dependencies to the dirs above. | Port names may change when those plans are written; behaviour must not. **Resolved.** Owner decision 2 Dec 2026: accept plan default. |
 
 ## Constitution Check
 
