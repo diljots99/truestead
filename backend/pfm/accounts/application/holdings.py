@@ -176,6 +176,14 @@ def holding_guard(person_id: uuid.UUID) -> str | None:
     return "they hold or bear " + ", ".join(sorted(a.nickname for a in accounts)[:3])
 
 
+def responsibility_share(account_id: uuid.UUID, person_id: uuid.UUID, on_date: dt.date) -> Decimal:
+    """What fraction (0 to 1) of an account's spending one person bears on a date (F05 budgets)."""
+    for share in shares_for(account_id, on_date):
+        if share.person_id == person_id:
+            return share.responsibility_pct / Decimal(100)
+    return Decimal(0)
+
+
 @transaction.atomic
 def set_additional_viewers(
     audit: AuditActor, account: FinancialAccount, person_ids: Sequence[uuid.UUID], reason: str

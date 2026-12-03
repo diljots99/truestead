@@ -29,6 +29,21 @@ stack or people, not more code. Each row names the task in the feature's `tasks.
 | T069 | Walk quickstart scenarios 1 to 12 on synthetic fixtures against the full stack and confirm the definition of done | Running full stack |
 | T062 | Close the coverage gap: the F03 code is at 94% line and branch (124 tests) against the 100% gate. Open spots: engine edge branches (bracket and Cr/Dr amounts, odd date formats, flagged continuation rows), pipeline and posting error paths, reader fix paths for existing samples, assistant and mail adapter error branches, `tasks.collect_mail` with a connected mailbox, the document layout for xls and unreadable sheets. Then run the whole backend suite once with `--cov` | More tests, then a full run of about 20 minutes |
 
+## 005 Categorisation and budgets (F05): 139 of 150 tasks done
+
+Built and tested: the backend for all eight stories, the optional AI suggestions, the frontend (triage, rules, proposals, payees, budgets, alerts, insights, UPI, settings, category totals) with Vitest at 100% on every F05 file, and the F05 backend modules at 100% line and branch coverage. Frontend gates: `pnpm lint`, `pnpm typecheck`, `pnpm test` (412 tests) pass.
+
+| Task | What | Needs |
+|---|---|---|
+| T038, T069, T104, T113, T123, T131 | The Vitest halves are done and passing. Each task also names a Playwright axe scan in light and dark mode; those specs are written in `frontend/tests/e2e/f05/` but not run | A running full stack (Django, Next.js, Postgres) and `seed_dev_household` |
+| T062, T079, T100 | Playwright flows (timed keyboard triage over 100 items, learning, budgets) written in `frontend/tests/e2e/f05/`, not run | The same running stack |
+| T149 | Coverage gate. Backend is at 100% line and branch over all of `pfm` after merging main (1,522 tests, `TEST_DB_NAME=test_truestead_005 uv run --with pytest-xdist pytest -n 4 --cov=pfm --cov-branch -m 'not performance' -p no:cacheprovider`). Frontend: every F05 file is at 100%; the whole is 99.6% lines and 97.0% branches because 17 files from F03 and F09 have gaps: `components/imports/{AiReadingSettings,ColumnMapper,ConnectorConsent,GateResultPanel,ImportActions,ImportStatusBadge,MailboxSettings,MonthOverview,PostedToday,ReaderList,ReviewReasonCard,ReviewSplitView,UploadStatements}.tsx`, `lib/imports.ts`, `components/documents/{DeletionImpactDialog,DocumentDetailView,UploadDropzone,VaultSettings}.tsx` (mostly `??` fallback branches) | Frontend tests for those F03 and F09 components, owned by those features |
+| T150 | Walk quickstart scenarios 1 to 12 | Running full stack and people |
+
+Open question Q1 stays open: the engine uses the plan's default (the fallback adapter for UPI facts).
+
+Known gaps inside ticked tasks: T012 added no new index (the existing line/version index serves the lookup); T010 left `assign` unchanged because the engine calls `tag_line` as the system actor, so `assign` stays owner/member only; T019 ships 56 starter rules, not about 150 (owner review, Q12); T042 access checks sit in the views and services, not a separate `access.py`; T089 share maths exists but the overview does not yet show per-member shares; T106 enqueues the alert task on commit without true debouncing; T013 filters live in `categorisation.application.triage.review_lines`, not in the ledger.
+
 ## 006 Credit cards (F19)
 
 110 of 117 tasks are done; the rows below are the rest, plus follow-ups found while building.

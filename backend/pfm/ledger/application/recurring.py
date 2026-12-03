@@ -417,3 +417,44 @@ def materialise_all_households() -> int:
             for item in RecurringItem.objects.filter(state=RecurringItem.State.ACTIVE):
                 total += materialise(item, future_only=True)
     return total
+
+
+@transaction.atomic
+def link_past_occurrences(
+    item: RecurringItem, entry_ids: list[uuid.UUID], audit: AuditActor
+) -> list[ExpectedEntry]:
+    """Record earlier payments of a new recurring item as fulfilled occurrences (F05, R18).
+
+    Each posted entry becomes a fulfilled expected entry on its own date; nothing is posted.
+    Entries already linked to an occurrence are skipped, so a repeat call changes nothing.
+    """
+    linked: list[ExpectedEntry] = []
+    taken = set(
+        ExpectedEntry.objects.filter(fulfilled_entry_id__in=entry_ids).values_list(
+            "fulfilled_entry_id", flat=True
+        )
+    )
+    for entry in JournalEntry.objects.filter(
+        id__in=entry_ids, state=JournalEntry.State.POSTED
+    ).order_by("entry_date"):
+        if entry.id in taken:
+            continue
+        actual = _actual_amount(item, entry)
+        expected, _ = ExpectedEntry.objects.get_or_create(
+            recurring_item=item,
+            occurrence_date=entry.entry_date,
+            defaults={"expected_amount": item.amount},
+        )
+        expected.state = ExpectedEntry.State.FULFILLED
+        expected.fulfilled_entry = entry
+        expected.difference = (
+            actual.amount - Decimal(expected.expected_amount)
+            if expected.expected_amount is not None
+            else None
+        )
+        expected.save()
+        record_audit(
+            audit, "link_past", "expected_entry", expected.id, after={"entry_id": str(entry.id)}
+        )
+        linked.append(expected)
+    return linked

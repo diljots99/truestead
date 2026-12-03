@@ -324,3 +324,17 @@ def _entry_accounts(entry_ids: list[uuid.UUID]) -> dict[uuid.UUID, Any]:
     tracked = {a.ledger_account_id: a for a in repositories.accounts()}
     on = accounts_port.ledger_accounts_of_entries(entry_ids, tracked)
     return {entry_id: tracked[ledger_id] for entry_id, ledger_id in on.items()}
+
+
+def mark_line_as_transfer(
+    actor: Actor, entry_id: uuid.UUID, line_no: int, audit: AuditActor = SYSTEM
+) -> uuid.UUID:
+    """Move one categorised line onto Transfer in transit so it counts as a transfer, not spending.
+
+    Used by categorisation's "this is a transfer" decision; returns the new entry's id.
+    """
+    from pfm.ledger.application.posting import PostingContext
+
+    return accounts_port.move_to_transit(
+        actor, entry_id, line_no, "Marked as a transfer", PostingContext(actor=audit)
+    )
