@@ -1,3 +1,4 @@
+import { MatchButton } from "@/components/investments/ResolveButtons";
 import type { CashLegRow } from "@/lib/investments";
 
 /** Investments whose bank line hasn't been matched yet. */
@@ -19,6 +20,14 @@ export function CashLegList({ rows }: { rows: CashLegRow[] }) {
                 ? `${r.candidates.length} bank lines could match. Pick the right one.`
                 : "No bank line found yet."}
           </p>
+          {r.candidates.map((c) => (
+            <MatchButton
+              key={`${c.entry_id}-${c.line_no}`}
+              transactionId={r.transaction.id}
+              entryId={c.entry_id}
+              lineNo={c.line_no}
+            />
+          ))}
         </li>
       ))}
     </ul>

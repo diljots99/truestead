@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { HoldingValueCell } from "@/components/investments/HoldingValueCell";
 import { Money } from "@/components/Money";
@@ -15,6 +16,9 @@ export default async function GoldPage() {
   return (
     <main className="space-y-4 p-6">
       <h1 className="text-2xl">Gold and silver</h1>
+      <Link href="/investments/gold/new" className="underline">
+        Add gold or silver
+      </Link>
       {!summary ? (
         <Alert tone="danger" title="Couldn't load your gold and silver">
           Try again in a moment.

@@ -271,3 +271,13 @@ def test_a_non_owner_legal_holder_can_reveal(audit, make_holding, people):
     spouse = SimpleNamespace(is_owner=False, person_id=people["spouse"])
     value, _ = identifiers.reveal(spouse, audit, holding)  # type: ignore[arg-type]
     assert value == "12345678/90"
+
+
+def test_instrument_search(owner_client, fund):
+    found = call(owner_client, "get", "/investments/instruments", {"q": "Sample Fund"})
+    assert found.status_code == 200
+    assert fund.identifier in [r["identifier"] for r in found.json()["results"]]
+    assert call(owner_client, "get", "/investments/instruments", {"q": "x"}).status_code == 422
+    assert call(owner_client, "get", "/investments/instruments", {"q": fund.identifier}).json()[
+        "results"
+    ]

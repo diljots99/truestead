@@ -84,13 +84,14 @@ the rest.
 | 005 and 007 adapters | `RecurringProposalFeed` (005) and the card (006) and loan (007) `ObligationFeed` implementers are not written; null adapters are used | Features 005, 006 wiring and 007 |
 | Providers | Real email, Telegram and web-push sending was tested only against stub transports. Needs a bot token and a VAPID key pair in the deployment environment | Credentials and a deployment |
 ## 009 Investment portfolio (F06): 95 of 145 tasks ticked
+## 009 Investment portfolio (F06): 105 of 145 tasks ticked
 
 The backend core is built and tested: the domain (replay with FIFO lots, valuation, XIRR, CAGR, gates,
 dedup, allocation, FX split, retirement, SIP, metals), 18 tenant and 7 shared tables with RLS and
 append-only triggers, the ledger templates and system accounts, the application services, the REST API
 under `/api/v1/investments`, statement-kind registration with F03 (gates and posting adapters), the
-reference loaders and a minimal portfolio screen. The whole backend suite (1717 tests, run with `-n 4`) is at 100.00% line and branch coverage (T138), and
-the frontend has the portfolio, holding detail (lots and a stated-value form), returns (with a period picker), allocation chart and table, SIPs, retirement, gold, discrepancies and cash-leg screens, each with Vitest tests. T032 is a separate `seed_investments --email` command (the identity module may not import investments). The response-body check against the OpenAPI (T030, schemathesis) is not run. The first row below still lists some ids that are now ticked; `tasks.md` is the source of truth for what is open. The tasks listed below
+reference loaders and a minimal portfolio screen. The whole backend suite (1830 tests, run with `-n 4`) is at 100.00% line and branch coverage (T138), and
+the frontend has the portfolio, holding detail (lots and a stated-value form), returns (with a period picker), allocation chart and table, SIPs, retirement, gold, discrepancies and cash-leg screens, each with Vitest tests. T032 is a separate `seed_investments --email` command (the identity module may not import investments). The response-body check against the OpenAPI (T030, schemathesis) is not run. Forms now exist for adding a holding (with an instrument search at `GET /investments/instruments`), gold and silver items, transactions, corporate actions, stated values and the allocation target, and the discrepancy and cash-leg screens have their resolve and match buttons. Not built: the holding detail tabs, the re-allocation proposal dialog, the pledge action on the gold screen and the drift table. The statement readers (T033, T041, T042, T065, T070, T096, T100) are not written: a reader definition has to be fitted to a real statement layout, and inventing a layout would only look like it works. The first row below still lists some ids that are now ticked; `tasks.md` is the source of truth for what is open. The tasks listed below
 are the ones still open in `specs/009-investment-portfolio/tasks.md`.
 
 | Task | What | Needs |

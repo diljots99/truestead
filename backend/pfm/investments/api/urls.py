@@ -17,6 +17,7 @@ urlpatterns = [
     path("investments/corporate-actions", v.CorporateActionsView.as_view()),
     path("investments/reallocations", v.ReallocationsView.as_view()),
     path("investments/reallocations/<uuid:holding_id>/apply", v.ReallocationApplyView.as_view()),
+    path("investments/instruments", v.InstrumentSearchView.as_view()),
     path("investments/prices/status", v.PricesStatusView.as_view()),
     path("investments/returns", v.ReturnsView.as_view(), name="invest-returns"),
     path("investments/allocation", v.AllocationView.as_view(), name="invest-allocation"),

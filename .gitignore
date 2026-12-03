@@ -10,7 +10,7 @@
 **/statements/
 **/private-data/
 # Allow anonymised parser fixtures only from this explicit path
-!tests/fixtures/anonymised/**
+!**/tests/fixtures/anonymised/**
 
 # --- Secrets ---
 .env

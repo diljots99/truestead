@@ -247,6 +247,14 @@ paths:
       parameters: [ { $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/AsOf' } ]
       responses:
         '200': { description: Prices, content: { application/json: { schema: { $ref: '#/components/schemas/PricePage' } } } }
+  /investments/instruments:
+    get:
+      tags: [Holdings]
+      summary: Search the shared instrument list by name or identifier, for the holding form's picker (at most 20)
+      parameters:
+        - { in: query, name: q, required: true, schema: { type: string, minLength: 2 } }
+      responses:
+        '200': { description: Matches, content: { application/json: { schema: { type: object } } } }
   /investments/prices/status:
     get:
       tags: [Prices]
