@@ -811,3 +811,50 @@ with the reason.
   - Each answer is a landmark-free article with a heading ("Answer").
   - Citations are real links.
   - The input has a label; send is Ctrl/Cmd + Enter.
+
+---
+
+## BudgetMeter (F05)
+- **Purpose:** show one budget against its actual for a period.
+- **Anatomy:** category label, a bar with the plan as an outlined track and the actual as a filled bar
+  (plan and actual are told apart by shape and by the words "Plan" and "Actual", never by colour alone),
+  a remaining or overspent line of text, and a status icon with a word.
+- **Tokens:** `bg.surface`, `border.default`, `status.warn.*` at the warning threshold, `status.danger.*`
+  when over budget; the over-budget state also shows an icon and the word "Over".
+
+| State | Treatment |
+|---|---|
+| Default | Bar below the warning threshold; "₹X left" |
+| Hover | `bg.hover` on the row; the figures tooltip shows plan, actual, carry-in |
+| Focus-visible | Focus ring on the row link to the transactions drill-down |
+| Active | `bg.active`; no movement |
+| Disabled | n/a on the meter; a budget in a locked past period reads as static text |
+| Loading | Skeleton bar and text, `aria-busy="true"` |
+| Error | "Couldn't load this budget" with Retry |
+| Empty | "No budget set. Set one" link (no bar) |
+| Over budget | Danger bar, alert icon, "Over by ₹X" |
+
+- **Accessibility:** `role="meter"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and a text
+  alternative of plan, actual and remaining.
+
+## TriageCard (F05)
+- **Purpose:** decide one uncategorised or suggested line in a few seconds.
+- **Anatomy:** date, description, amount, the payee, a suggested category with its reason and confidence
+  in words, up to five ranked category choices, a type-ahead combobox, and actions Accept, Skip, Split,
+  Transfer, Undo.
+- **Keyboard:** `Enter` accepts the suggestion, typing filters categories, `S` skips, `T` hands to
+  transfer matching, `K` splits, `Z` undoes the last decision.
+
+| State | Treatment |
+|---|---|
+| Default | Line facts and the suggestion, if any |
+| Hover | `bg.hover` on choices |
+| Focus-visible | Focus ring on the active control; the card itself is focusable |
+| Active | Pressed choice uses `*-active`; saving is optimistic |
+| Disabled | Locked-period lines: read-only with "This month is locked" |
+| Loading | Skeleton while the next page prefetches (when 10 items remain) |
+| Error | "Couldn't save. Try again" inline, the line stays in the queue |
+| Empty | "Nothing left to categorise" with the month total |
+
+- **Accessibility:** the card is a `region` named by the description; saved decisions are announced in an
+  `aria-live="polite"` region with a five-second Undo.

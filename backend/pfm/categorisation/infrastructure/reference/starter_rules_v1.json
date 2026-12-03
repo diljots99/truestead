@@ -1,0 +1,846 @@
+{
+ "version": 1,
+ "note": "Reduced starter set; the owner reviews and extends it (Q12).",
+ "rules": [
+  {
+   "key": "zomato",
+   "name": "Zomato",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "ZOMATO"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.food.delivery"
+  },
+  {
+   "key": "swiggy",
+   "name": "Swiggy",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "SWIGGY"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.food.delivery"
+  },
+  {
+   "key": "dominos",
+   "name": "Dominos",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "DOMINOS"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.food.restaurants"
+  },
+  {
+   "key": "mcdonalds",
+   "name": "McDonalds",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "MCDONALDS"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.food.restaurants"
+  },
+  {
+   "key": "starbucks",
+   "name": "Starbucks",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "STARBUCKS"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.food.restaurants"
+  },
+  {
+   "key": "kfc",
+   "name": "KFC",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "KFC"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.food.restaurants"
+  },
+  {
+   "key": "bigbasket",
+   "name": "BigBasket",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "BIGBASKET"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.groceries"
+  },
+  {
+   "key": "blinkit",
+   "name": "Blinkit",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "BLINKIT"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.groceries"
+  },
+  {
+   "key": "zepto",
+   "name": "Zepto",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "ZEPTO"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.groceries"
+  },
+  {
+   "key": "dmart",
+   "name": "DMart",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "DMART"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.groceries"
+  },
+  {
+   "key": "instamart",
+   "name": "Instamart",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "INSTAMART"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.groceries"
+  },
+  {
+   "key": "reliance_fresh",
+   "name": "Reliance Fresh",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "RELIANCE FRESH"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.groceries"
+  },
+  {
+   "key": "uber",
+   "name": "Uber",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "UBER"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.transport.cab"
+  },
+  {
+   "key": "ola",
+   "name": "Ola",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "OLA"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.transport.cab"
+  },
+  {
+   "key": "rapido",
+   "name": "Rapido",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "RAPIDO"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.transport.cab"
+  },
+  {
+   "key": "irctc",
+   "name": "IRCTC",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "IRCTC"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.travel"
+  },
+  {
+   "key": "makemytrip",
+   "name": "MakeMyTrip",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "MAKEMYTRIP"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.travel"
+  },
+  {
+   "key": "indigo",
+   "name": "IndiGo",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "INDIGO"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.travel"
+  },
+  {
+   "key": "redbus",
+   "name": "RedBus",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "REDBUS"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.travel"
+  },
+  {
+   "key": "metro",
+   "name": "Metro",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "METRO"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.transport.public"
+  },
+  {
+   "key": "fastag",
+   "name": "FASTag",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "FASTAG"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.transport.public"
+  },
+  {
+   "key": "hpcl",
+   "name": "HPCL",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "HPCL"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.transport.fuel"
+  },
+  {
+   "key": "bpcl",
+   "name": "BPCL",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "BPCL"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.transport.fuel"
+  },
+  {
+   "key": "indianoil",
+   "name": "Indian Oil",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "INDIAN OIL"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.transport.fuel"
+  },
+  {
+   "key": "shell",
+   "name": "Shell",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "SHELL"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.transport.fuel"
+  },
+  {
+   "key": "airtel",
+   "name": "Airtel",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "AIRTEL"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.utilities.internet_mobile"
+  },
+  {
+   "key": "jio",
+   "name": "Jio",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "JIO"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.utilities.internet_mobile"
+  },
+  {
+   "key": "vodafone",
+   "name": "Vodafone Idea",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "VODAFONE"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.utilities.internet_mobile"
+  },
+  {
+   "key": "act_fibernet",
+   "name": "ACT Fibernet",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "ACT FIBERNET"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.utilities.internet_mobile"
+  },
+  {
+   "key": "bescom",
+   "name": "BESCOM",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "BESCOM"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.utilities.electricity"
+  },
+  {
+   "key": "tata_power",
+   "name": "Tata Power",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "TATA POWER"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.utilities.electricity"
+  },
+  {
+   "key": "adani_electricity",
+   "name": "Adani Electricity",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "ADANI ELECTRICITY"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.utilities.electricity"
+  },
+  {
+   "key": "netflix",
+   "name": "Netflix",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "NETFLIX"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.entertainment"
+  },
+  {
+   "key": "spotify",
+   "name": "Spotify",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "SPOTIFY"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.entertainment"
+  },
+  {
+   "key": "hotstar",
+   "name": "Hotstar",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "HOTSTAR"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.entertainment"
+  },
+  {
+   "key": "prime_video",
+   "name": "Amazon Prime",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "AMAZON PRIME"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.entertainment"
+  },
+  {
+   "key": "youtube",
+   "name": "YouTube Premium",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "YOUTUBE"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.entertainment"
+  },
+  {
+   "key": "bookmyshow",
+   "name": "BookMyShow",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "BOOKMYSHOW"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.entertainment"
+  },
+  {
+   "key": "amazon",
+   "name": "Amazon",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "AMAZON"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.shopping"
+  },
+  {
+   "key": "flipkart",
+   "name": "Flipkart",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "FLIPKART"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.shopping"
+  },
+  {
+   "key": "myntra",
+   "name": "Myntra",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "MYNTRA"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.shopping.clothing"
+  },
+  {
+   "key": "apollo",
+   "name": "Apollo Pharmacy",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "APOLLO"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.health.medicines"
+  },
+  {
+   "key": "pharmeasy",
+   "name": "PharmEasy",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "PHARMEASY"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.health.medicines"
+  },
+  {
+   "key": "tata1mg",
+   "name": "Tata 1mg",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "1MG"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.health.medicines"
+  },
+  {
+   "key": "lic",
+   "name": "LIC",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "LIC"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.insurance"
+  },
+  {
+   "key": "hdfc_life",
+   "name": "HDFC Life",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "HDFC LIFE"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.insurance"
+  },
+  {
+   "key": "star_health",
+   "name": "Star Health",
+   "conditions": [
+    {
+     "kind": "payee_equals",
+     "value": "STAR HEALTH"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.insurance"
+  },
+  {
+   "key": "salary",
+   "name": "Salary credit",
+   "conditions": [
+    {
+     "kind": "narration_contains",
+     "value": "SALARY"
+    },
+    {
+     "kind": "direction_is",
+     "value": "credit"
+    }
+   ],
+   "category_ref": "inc.salary"
+  },
+  {
+   "key": "interest_credit",
+   "name": "Interest credit",
+   "conditions": [
+    {
+     "kind": "narration_contains",
+     "value": "INTEREST"
+    },
+    {
+     "kind": "direction_is",
+     "value": "credit"
+    }
+   ],
+   "category_ref": "inc.interest"
+  },
+  {
+   "key": "dividend",
+   "name": "Dividend",
+   "conditions": [
+    {
+     "kind": "narration_contains",
+     "value": "DIVIDEND"
+    },
+    {
+     "kind": "direction_is",
+     "value": "credit"
+    }
+   ],
+   "category_ref": "inc.dividends"
+  },
+  {
+   "key": "cashback",
+   "name": "Cashback",
+   "conditions": [
+    {
+     "kind": "narration_contains",
+     "value": "CASHBACK"
+    },
+    {
+     "kind": "direction_is",
+     "value": "credit"
+    }
+   ],
+   "category_ref": "inc.refunds"
+  },
+  {
+   "key": "refund",
+   "name": "Refund",
+   "conditions": [
+    {
+     "kind": "narration_contains",
+     "value": "REFUND"
+    },
+    {
+     "kind": "direction_is",
+     "value": "credit"
+    }
+   ],
+   "category_ref": "inc.refunds"
+  },
+  {
+   "key": "atm_fee",
+   "name": "ATM charges",
+   "conditions": [
+    {
+     "kind": "narration_contains",
+     "value": "ATM CHARGES"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.fees"
+  },
+  {
+   "key": "sms_charges",
+   "name": "SMS charges",
+   "conditions": [
+    {
+     "kind": "narration_contains",
+     "value": "SMS CHARGES"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.fees"
+  },
+  {
+   "key": "gst_charge",
+   "name": "GST on charges",
+   "conditions": [
+    {
+     "kind": "narration_contains",
+     "value": "GST"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.fees"
+  },
+  {
+   "key": "annual_fee",
+   "name": "Annual fee",
+   "conditions": [
+    {
+     "kind": "narration_contains",
+     "value": "ANNUAL FEE"
+    },
+    {
+     "kind": "direction_is",
+     "value": "debit"
+    }
+   ],
+   "category_ref": "exp.fees"
+  }
+ ]
+}

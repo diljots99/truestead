@@ -20,3 +20,16 @@ class EntriesPosted:
     kind: str
     entry_date: dt.date
     lines: tuple[tuple[uuid.UUID, dt.date], ...]
+
+
+@dataclass(frozen=True)
+class CategoryTagged:
+    """A line was given a category tag version. Published inside the tagging transaction (F05)."""
+
+    tenant_id: uuid.UUID
+    entry_id: uuid.UUID
+    line_id: uuid.UUID
+    old_category_id: uuid.UUID | None
+    new_category_id: uuid.UUID
+    source: str
+    recorded_by: str

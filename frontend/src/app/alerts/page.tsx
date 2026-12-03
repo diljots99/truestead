@@ -2,23 +2,26 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { AlertsList, type BudgetAlertView } from "@/components/alerts/AlertsList";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { serverGet } from "@/lib/bff";
+import { LoadFailed } from "@/lib/f05-server";
 import type { NotificationItem } from "@/lib/obligations";
 import { obligationsGet } from "@/lib/obligationsApi";
 
 export const metadata: Metadata = { title: "Alerts" };
 
-async function AlertsView() {
+async function Reminders() {
   const data = await obligationsGet<{ items: NotificationItem[] }>("/me/alerts");
   if (!data) {
     return (
-      <Alert tone="danger" title="Couldn't load your alerts">
+      <Alert tone="danger" title="Couldn't load your reminders">
         Try again in a moment.
       </Alert>
     );
   }
-  if (data.items.length === 0) return <p className="text-fg-secondary">No alerts.</p>;
+  if (data.items.length === 0) return <p className="text-fg-secondary">No reminders.</p>;
   return (
     <ul className="max-w-reading divide-y divide-line-input">
       {data.items.map((n) => (
@@ -33,13 +36,29 @@ async function AlertsView() {
   );
 }
 
+async function BudgetAlerts() {
+  const list = await serverGet<{ results: BudgetAlertView[] }>("/budget-alerts");
+  if (!list) return <LoadFailed what="your budget alerts" />;
+  return <AlertsList initial={list.results} />;
+}
+
 export default function AlertsPage() {
   return (
     <div className="space-y-6">
       <h1 className="font-serif text-3xl font-semibold">Alerts</h1>
-      <Suspense fallback={<Skeleton label="Loading your alerts" rows={4} />}>
-        <AlertsView />
-      </Suspense>
+      <section className="space-y-2">
+        <h2 className="text-xl font-semibold">Reminders</h2>
+        <Suspense fallback={<Skeleton label="Loading your reminders" rows={3} />}>
+          <Reminders />
+        </Suspense>
+      </section>
+      <section className="space-y-2">
+        <h2 className="text-xl font-semibold">Budget alerts</h2>
+        <p className="max-w-reading text-fg-secondary">Unusual-spending alerts are under Insights.</p>
+        <Suspense fallback={<Skeleton label="Loading your budget alerts" />}>
+          <BudgetAlerts />
+        </Suspense>
+      </section>
     </div>
   );
 }

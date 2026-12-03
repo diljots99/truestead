@@ -8,16 +8,19 @@ from __future__ import annotations
 
 import json
 import uuid
+from collections.abc import Callable
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 from django.db import transaction
-from django.db.models import Max
 
 from pfm.audit.application.services import AuditActor, record_audit
+from pfm.common import events
 from pfm.common.clock import get_clock
 from pfm.common.problems import Conflict, Problem
 from pfm.ledger.application import periods
+from pfm.ledger.application.events import CategoryTagged
 from pfm.ledger.infrastructure.models import Category, CategoryTag, JournalLine, LedgerAccount
 
 TEMPLATE_PATH = (
@@ -33,6 +36,20 @@ CATEGORY_KINDS = {LedgerAccount.Type.INCOME, LedgerAccount.Type.EXPENSE}
 class CategoryMismatch(Problem):
     code = "category_mismatch"
     title = "That category doesn't fit this line"
+
+
+# Modules that reference categories register a function returning human names of what uses a
+# category (F05: rules and budgets). Deactivation is refused while any of them reports a use.
+_in_use_checks: list[Callable[[uuid.UUID], list[str]]] = []
+
+
+def register_in_use_check(check: Callable[[uuid.UUID], list[str]]) -> None:
+    if check not in _in_use_checks:
+        _in_use_checks.append(check)
+
+
+def category_uses(category_id: uuid.UUID) -> list[str]:
+    return [use for check in _in_use_checks for use in check(category_id)]
 
 
 def load_template() -> dict[str, Any]:
@@ -91,17 +108,31 @@ def check_fits(category: Category, account_type: str) -> None:
 
 
 def tag_line(
-    line: JournalLine, category: Category, *, source: str, actor: AuditActor
+    line: JournalLine,
+    category: Category,
+    *,
+    source: str,
+    actor: AuditActor,
+    rule_id: uuid.UUID | None = None,
+    confidence: Decimal | None = None,
 ) -> CategoryTag:
-    """Add the next tag version for a line. Never changes the posted entry (research R6)."""
+    """Add the next tag version for a line. Never changes the posted entry (research R6).
+
+    A tag from a rule must carry the rule id and its numeric confidence (F05, data-model.md).
+    """
+    if source == CategoryTag.Source.RULE and (rule_id is None or confidence is None):
+        raise Problem("A rule tag needs the rule and its confidence.")
     check_fits(category, line.ledger_account.type)
     periods.ensure_open(line.entry.entry_date)
-    latest = CategoryTag.objects.filter(line=line).aggregate(v=Max("version"))["v"] or 0
+    previous = CategoryTag.objects.filter(line=line).order_by("-version").first()
+    latest = previous.version if previous else 0
     tag: CategoryTag = CategoryTag.objects.create(
         line=line,
         version=latest + 1,
         category=category,
         source=source,
+        rule_id=rule_id,
+        confidence=confidence,
         recorded_at=get_clock().now(),
         recorded_by=actor.actor_id,
     )
@@ -111,6 +142,17 @@ def tag_line(
         "journal_line",
         line.id,
         after={"category": str(category.id), "version": tag.version, "source": source},
+    )
+    events.publish(
+        CategoryTagged(
+            tenant_id=line.tenant_id,
+            entry_id=line.entry_id,
+            line_id=line.id,
+            old_category_id=previous.category_id if previous else None,
+            new_category_id=category.id,
+            source=source,
+            recorded_by=actor.actor_id,
+        )
     )
     return tag
 
@@ -185,6 +227,12 @@ def update_category(category: Category, changes: dict[str, Any], actor: AuditAct
     if "active" in changes:
         if category.is_uncategorised and not changes["active"]:
             raise Conflict("Uncategorised can't be switched off: untagged lines report there.")
+        if not changes["active"] and category.active:
+            uses = category_uses(category.id)
+            if uses:
+                raise Conflict(
+                    "This category is still used by: " + ", ".join(uses) + ". Change those first."
+                )
         category.active = changes["active"]
     category.save()
     action = "deactivate" if before["active"] and not category.active else "update"

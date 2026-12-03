@@ -148,3 +148,102 @@ def category_totals(date_from: dt.date, date_to: dt.date) -> list[dict[str, obje
             }
         )
     return sorted(result, key=lambda r: (r["kind"], r["name"]))
+
+
+def _current_category_subquery():  # type: ignore[no-untyped-def]
+    from django.db.models import OuterRef, Subquery
+
+    from pfm.ledger.infrastructure.models import CategoryTag
+
+    return Subquery(
+        CategoryTag.objects.filter(line=OuterRef("pk"))
+        .order_by("-version")
+        .values("category_id")[:1]
+    )
+
+
+def category_actuals(
+    period_from: dt.date,
+    period_to: dt.date,
+    category_ids: set[uuid.UUID] | None = None,
+    funding_accounts: set[uuid.UUID] | None = None,
+) -> dict[uuid.UUID, Decimal]:
+    """Actual per category (current tag; untagged lines under their kind's Uncategorised).
+
+    Expenses are debits minus credits and income is credits minus debits, so refunds net against
+    the category and a reversal pair nets to zero. Only income and expense lines carry a category,
+    so transfers, card payments, loan principal and asset purchases never appear (FR-018).
+    `funding_accounts` limits the result to entries funded from those accounts; an entry's amount is
+    attributed pro rata over its counter lines (research R13).
+    """
+    from pfm.ledger.infrastructure.models import Category
+
+    qs = posted_lines(period_to).filter(
+        entry__entry_date__gte=period_from,
+        ledger_account__type__in=[LedgerAccount.Type.INCOME, LedgerAccount.Type.EXPENSE],
+    )
+    fallback = {c.kind: c.id for c in Category.objects.filter(is_uncategorised=True)}
+    result: dict[uuid.UUID, Decimal] = {}
+    if funding_accounts is None:
+        rows = (
+            qs.annotate(cat=_current_category_subquery())  # type: ignore[no-untyped-call]
+            .values("cat", "ledger_account__type")
+            .annotate(
+                d=Sum(Case(When(side="D", then=F("amount")), default=_ZERO)),
+                c=Sum(Case(When(side="C", then=F("amount")), default=_ZERO)),
+            )
+        )
+        for row in rows:
+            kind = row["ledger_account__type"]
+            cat = row["cat"] or fallback[kind]
+            value = (
+                row["d"] - row["c"] if kind == LedgerAccount.Type.EXPENSE else row["c"] - row["d"]
+            )
+            result[cat] = result.get(cat, Decimal(0)) + value
+    else:
+        result = _funded_actuals(qs, funding_accounts, fallback)  # type: ignore[no-untyped-call]
+    if category_ids is not None:
+        result = {k: v for k, v in result.items() if k in category_ids}
+    return result
+
+
+def _funded_actuals(qs, funding_accounts, fallback):  # type: ignore[no-untyped-def]
+    """Pro-rata attribution to the funding accounts (asset or liability counter lines)."""
+    lines = list(qs.annotate(cat=_current_category_subquery()))  # type: ignore[no-untyped-call]
+    entry_ids = {ln.entry_id for ln in lines}
+    counter: dict[uuid.UUID, list[JournalLine]] = {}
+    for ln in JournalLine.objects.filter(
+        entry_id__in=entry_ids,
+        ledger_account__type__in=[LedgerAccount.Type.ASSET, LedgerAccount.Type.LIABILITY],
+    ):
+        counter.setdefault(ln.entry_id, []).append(ln)
+    out: dict[uuid.UUID, Decimal] = {}
+    for ln in lines:
+        kind = ln.ledger_account.type
+        value = (
+            ln.amount if (ln.side == "D") == (kind == LedgerAccount.Type.EXPENSE) else -ln.amount
+        )
+        legs = counter.get(ln.entry_id, [])
+        total = sum((leg.amount for leg in legs), Decimal(0))
+        if not legs or total == 0:
+            continue
+        share = sum(
+            (leg.amount for leg in legs if leg.ledger_account_id in funding_accounts), Decimal(0)
+        )
+        if share == 0:
+            continue
+        cat = ln.cat or fallback[kind]
+        out[cat] = out.get(cat, Decimal(0)) + value * share / total
+    return out
+
+
+def entry_cash_flow(entry_ids: list[uuid.UUID]) -> dict[uuid.UUID, Decimal]:
+    """Net cash movement per entry on asset accounts: negative is money out, positive money in."""
+    flows: dict[uuid.UUID, Decimal] = {}
+    for ln in JournalLine.objects.filter(
+        entry_id__in=entry_ids, ledger_account__type=LedgerAccount.Type.ASSET
+    ):
+        flows[ln.entry_id] = flows.get(ln.entry_id, Decimal(0)) + (
+            ln.amount if ln.side == "D" else -ln.amount
+        )
+    return flows
