@@ -12,6 +12,9 @@ app.autodiscover_tasks(
         "pfm.accounts.infrastructure",
         "pfm.documents.infrastructure",
         "pfm.ingestion.infrastructure",
+        "pfm.categorisation.infrastructure",
+        "pfm.budgets.infrastructure",
+        "pfm.insights.infrastructure",
     ]
 )
 
@@ -36,6 +39,20 @@ app.conf.beat_schedule = {
     "documents-orphan-sweep": {"task": "documents.orphan_sweep", "schedule": 24 * 60 * 60},
     "ledger-generate-expected-entries": {
         "task": "ledger.generate_expected_entries",
+        "schedule": 24 * 60 * 60,
+    },
+    "categorisation-sweep-uncategorised": {
+        "task": "categorisation.sweep_uncategorised",
+        "schedule": 5 * 60,
+    },
+    "categorisation-purge-attempts": {
+        "task": "categorisation.purge_attempts",
+        "schedule": 24 * 60 * 60,
+    },
+    "budgets-nightly-alert-pass": {"task": "budgets.nightly_alert_pass", "schedule": 24 * 60 * 60},
+    "insights-detect-recurring": {"task": "insights.detect_recurring", "schedule": 24 * 60 * 60},
+    "insights-evaluate-spending-alerts": {
+        "task": "insights.evaluate_spending_alerts",
         "schedule": 24 * 60 * 60,
     },
 }

@@ -38,3 +38,25 @@ export async function serverApi() {
   });
   return client;
 }
+
+/**
+ * A GET from Django for pages whose endpoints are not in the generated client (F05). Returns the
+ * JSON, or null when the call fails, so the page can show "couldn't load" in words.
+ */
+export async function serverGet<T>(path: string): Promise<T | null> {
+  const jar = await cookies();
+  const cookieHeader = jar
+    .getAll()
+    .filter((c) => c.name === "sessionid" || c.name === "csrftoken")
+    .map((c) => `${c.name}=${c.value}`)
+    .join("; ");
+  const response = await fetch(`${API_BASE_URL}/api/v1${path}`, {
+    headers: { cookie: cookieHeader, Accept: "application/json" },
+    cache: "no-store",
+  });
+  if (response.status === 401 || response.status === 403) {
+    const problem = (await response.clone().json().catch(() => null)) as { code?: string } | null;
+    if (problem?.code === "not_authenticated") redirect(SIGN_IN_PATH);
+  }
+  return response.ok ? ((await response.json()) as T) : null;
+}

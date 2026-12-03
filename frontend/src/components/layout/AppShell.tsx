@@ -4,6 +4,12 @@ import {
   Archive,
   ArrowLeftRight,
   BookOpen,
+  Bell,
+  BarChart3,
+  PiggyBank,
+  QrCode,
+  Tags,
+  Wand2,
   CalendarClock,
   CalendarRange,
   FileText,
@@ -21,6 +27,8 @@ import {
   Users,
 } from "lucide-react";
 
+import { LiveAlertsBadge } from "@/components/alerts/LiveAlertsBadge";
+
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = [
@@ -32,14 +40,22 @@ const NAV = [
   { href: "/people", label: "People", icon: Users },
   { href: "/record", label: "Record", icon: PlusCircle },
   { href: "/review", label: "Review", icon: ListChecks },
+  { href: "/triage", label: "Categorise", icon: Tags },
+  { href: "/rules", label: "Rules", icon: Wand2 },
+  { href: "/budgets", label: "Budgets", icon: PiggyBank },
+  { href: "/insights", label: "Insights", icon: BarChart3 },
+  { href: "/upi", label: "UPI", icon: QrCode },
+  { href: "/alerts", label: "Alerts", icon: Bell },
   { href: "/recurring", label: "Recurring", icon: CalendarClock },
   { href: "/journal", label: "Journal", icon: NotebookPen },
   { href: "/settings/accounts", label: "Transfer matching", icon: SlidersHorizontal },
+  { href: "/settings/categorisation", label: "Categorisation", icon: SlidersHorizontal },
   { href: "/settings/vault", label: "Document vault", icon: Archive },
   { href: "/settings/mailboxes", label: "Mailboxes", icon: Mail },
   { href: "/settings/readers", label: "Statement readers", icon: BookMarked },
   { href: "/settings/assistant", label: "Assistant access", icon: Bot },
   { href: "/settings/periods", label: "Month locking", icon: Lock },
+  { href: "/reports/categories", label: "By category", icon: BarChart3 },
   { href: "/trial-balance", label: "Trial balance", icon: Scale },
 ] as const;
 
@@ -78,6 +94,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-10 flex min-h-topbar items-center gap-3 border-b border-line-subtle bg-surface px-4 lg:px-8">
           <span className="font-serif text-lg font-semibold lg:hidden">Truestead</span>
           <span className="flex-1" />
+          <LiveAlertsBadge />
           <ThemeToggle />
           <Link
             href="/record"

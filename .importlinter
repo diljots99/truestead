@@ -158,3 +158,72 @@ source_modules =
 forbidden_modules =
     pfm.ingestion
 allow_indirect_imports = True
+
+; ---------------------------------------------------------------- F05 categorisation, budgets, insights
+[importlinter:contract:f05-categorisation-domain-pure]
+name = Categorisation domain imports only pfm.common (F05)
+type = forbidden
+source_modules =
+    pfm.categorisation.domain
+    pfm.budgets.domain
+    pfm.insights.domain
+forbidden_modules =
+    django
+    rest_framework
+    pfm.ledger
+    pfm.accounts
+    pfm.identity
+    pfm.audit
+    pfm.documents
+    pfm.ingestion
+allow_indirect_imports = True
+
+[importlinter:contract:f05-modules-independent]
+name = Budgets and insights stay out of each other's and categorisation's internals (F05)
+type = forbidden
+source_modules =
+    pfm.budgets
+forbidden_modules =
+    pfm.insights
+    pfm.categorisation
+allow_indirect_imports = True
+
+[importlinter:contract:f05-insights-uses-public-categorisation]
+name = Insights uses categorisation only through its public module (F05)
+type = forbidden
+source_modules =
+    pfm.insights
+forbidden_modules =
+    pfm.budgets
+    pfm.categorisation.domain
+    pfm.categorisation.infrastructure
+    pfm.categorisation.api
+allow_indirect_imports = True
+ignore_imports =
+    pfm.categorisation.application.public -> pfm.categorisation.infrastructure.models
+
+[importlinter:contract:f05-categorisation-independent]
+name = Categorisation imports neither budgets nor insights (F05)
+type = forbidden
+source_modules =
+    pfm.categorisation
+forbidden_modules =
+    pfm.budgets
+    pfm.insights
+allow_indirect_imports = True
+
+[importlinter:contract:f05-leaf-modules]
+name = Existing modules do not import the F05 modules (events are published instead)
+type = forbidden
+source_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.identity
+    pfm.audit
+    pfm.documents
+    pfm.ingestion
+forbidden_modules =
+    pfm.categorisation
+    pfm.budgets
+    pfm.insights
+allow_indirect_imports = True

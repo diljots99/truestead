@@ -260,6 +260,12 @@ carry "You chose". Uncategorised is its own labelled row in every total. Budgets
 7. **Later features**: F08 reads `period-summary` suggestions and may offer the earmark link; F10 subscribes
    to `BudgetThresholdCrossed` and `UnusualSpendingRaised` and reads accepted recurring items.
 
+   **F05 outputs, as built** (for F08 and F10 to pick up; no edits to their files): the endpoint
+   `GET /budgets/period-summary` (under, over and carried-forward figures for a finished month); the
+   events `BudgetThresholdCrossed` (`pfm.budgets.application.alerts`) and `UnusualSpendingRaised`
+   (`pfm.insights.application.spending_alerts`), both published in-process; and accepted recurring
+   items, which are ordinary F01 `RecurringItem` rows.
+
 ## Open questions
 
 Q2–Q14 were answered by the owner on 2 Dec 2026: **accept the plan default** for each. Q1 was left blank

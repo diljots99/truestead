@@ -195,3 +195,28 @@ out of scope.
   objects to a second location, 90-day retention driven by purge tombstones, and a quarterly
   restore test. The server holds only the `age` public key. See
   [operations/document-vault-backup.md](operations/document-vault-backup.md).
+
+## Categorisation, budgets and insights (F05)
+
+Three modules, each with `domain`, `application`, `infrastructure` and `api` layers.
+
+- **`pfm.categorisation`**: rules (owner, learned, assistant) plus a shipped starter set, payees and
+  aliases, the engine, triage, learning from corrections. A posted entry reaches it through the
+  ledger's `EntriesPosted` event, which only writes an outbox row (`CategorisationQueueItem`) inside the
+  posting transaction; a Celery task categorises it after commit and a five-minute sweep recovers lost
+  messages, so posting never fails because of categorisation. Only high-confidence results are applied,
+  through the F01 tag write path (`ledger.application.categories.tag_line`, source `rule` with rule id and
+  numeric confidence); everything else is a `Suggestion` and the line stays visible as uncategorised.
+- **`pfm.budgets`**: budgets (household and personal; month, financial year, calendar year), roll-up over
+  the category tree, rollover chains, the period-end summary and the alert state machine. Actuals always
+  come from one ledger query, `ledger.application.queries.category_actuals`; budgets never store an
+  actual.
+- **`pfm.insights`**: recurring-payment detection, four unusual-spending detectors and UPI views. It reads
+  payees only through `pfm.categorisation.application.public`.
+- **Events:** the ledger publishes `CategoryTagged` (new in F05) beside `EntriesPosted`. F05 publishes
+  `BudgetThresholdCrossed` and `UnusualSpendingRaised` for F10 (reminders), and offers
+  `GET /budgets/period-summary` to F08. None of the three modules is imported by the ledger, accounts,
+  identity, audit, documents or ingestion (import-linter enforces it).
+- **Facts for matching:** the engine asks a `LineFactsProvider` port; its adapter uses
+  `pfm.ingestion.application.facts.line_facts` (parsed UPI payee and UPI ID) and falls back to the entry
+  description and a VPA pattern for hand-typed entries.

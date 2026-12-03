@@ -8,5 +8,8 @@ urlpatterns = [
     path("api/v1/", include("pfm.ledger.api.urls")),
     path("api/v1/", include("pfm.accounts.api.urls")),
     path("api/v1/", include("pfm.ingestion.api.urls")),
+    path("api/v1/", include("pfm.categorisation.api.urls")),
+    path("api/v1/", include("pfm.budgets.api.urls")),
+    path("api/v1/", include("pfm.insights.api.urls")),
     path("accounts/", include("allauth.urls")),
 ]
