@@ -1,30 +1,41 @@
-import Link from "next/link";
+import type { Metadata } from "next";
+import { Suspense } from "react";
 
-export default function Home() {
+import { DashboardHome } from "@/components/networth/DashboardHome";
+import { Alert } from "@/components/ui/Alert";
+import { Skeleton } from "@/components/ui/Skeleton";
+import type { Dashboard } from "@/lib/networth";
+import { Controls, type SearchParams, chosenFrom, dashboardGet } from "@/lib/networthApi";
+
+export const metadata: Metadata = { title: "Your household at a glance" };
+
+async function HomeView({ searchParams }: { searchParams: SearchParams }) {
+  const chosen = await chosenFrom(searchParams);
+  const [data, controls] = await Promise.all([
+    dashboardGet<Dashboard>("", chosen, "mark_viewed=true"),
+    Controls({ path: "/", chosen }),
+  ]);
   return (
-    <div className="max-w-reading space-y-4">
-      <h1 className="font-serif text-3xl font-semibold">Your household book</h1>
-      <p className="text-fg-secondary">
-        Record money in and out in plain language. Every entry balances, and nothing posted is ever edited:
-        mistakes are corrected by reversal, so the history stays complete.
-      </p>
-      <ul className="list-disc space-y-1 pl-6">
-        <li>
-          <Link className="text-fg-link underline hover:text-fg-link-hover" href="/record">
-            Record money in or out
-          </Link>
-        </li>
-        <li>
-          <Link className="text-fg-link underline hover:text-fg-link-hover" href="/review">
-            Categorise what is left
-          </Link>
-        </li>
-        <li>
-          <Link className="text-fg-link underline hover:text-fg-link-hover" href="/trial-balance">
-            Check the trial balance
-          </Link>
-        </li>
-      </ul>
+    <div className="space-y-6">
+      {controls}
+      {data ? (
+        <DashboardHome data={data} />
+      ) : (
+        <Alert tone="danger" title="Couldn't load your dashboard">
+          Try again in a moment. Nothing was changed.
+        </Alert>
+      )}
+    </div>
+  );
+}
+
+export default function Home({ searchParams }: { searchParams: SearchParams }) {
+  return (
+    <div className="space-y-4">
+      <h1 className="font-serif text-3xl font-semibold">Your household at a glance</h1>
+      <Suspense fallback={<Skeleton label="Loading your dashboard" rows={5} />}>
+        <HomeView searchParams={searchParams} />
+      </Suspense>
     </div>
   );
 }

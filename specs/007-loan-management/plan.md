@@ -244,3 +244,10 @@ does not own. They are tasks T006–T012 of this feature and are made in the sam
 ## Complexity Tracking
 
 No violations to justify.
+
+## Amendment from F06 (Investment Portfolio)
+
+F05 pledges gold against a loan through `pfm.investments.application.public`: `pledge_items(audit,
+loan_id, item_ids, from_date)`, `release_pledge(audit, loan_id, on)`, `pledge_status(loan_id)` and
+`pledged_items_value(actor, loan_id, as_of)`. A pledged item cannot be sold or moved. F05 provides
+`LoansPort.loan_summary(loan_id)` so a pledge can check the loan exists.

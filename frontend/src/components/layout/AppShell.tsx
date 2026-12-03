@@ -29,7 +29,12 @@ import {
   Repeat,
   Scale,
   SlidersHorizontal,
+  TrendingUp,
   Users,
+  Gauge,
+  Wallet,
+  Coins,
+  Share2,
 } from "lucide-react";
 
 import { LiveAlertsBadge } from "@/components/alerts/LiveAlertsBadge";
@@ -37,8 +42,12 @@ import { LiveAlertsBadge } from "@/components/alerts/LiveAlertsBadge";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = [
+  { href: "/", label: "At a glance", icon: Gauge },
+  { href: "/net-worth", label: "Net worth", icon: Wallet },
+  { href: "/cash-flow", label: "What you saved", icon: Coins },
   { href: "/accounts", label: "Accounts", icon: Landmark },
   { href: "/cards", label: "Credit cards", icon: CreditCard },
+  { href: "/investments", label: "Investments", icon: TrendingUp },
   { href: "/loans", label: "Loans", icon: HandCoins },
   { href: "/dues", label: "What is due", icon: CalendarCheck },
   { href: "/upcoming", label: "Coming up", icon: CalendarClock },
@@ -67,6 +76,7 @@ const NAV = [
   { href: "/settings/readers", label: "Statement readers", icon: BookMarked },
   { href: "/settings/assistant", label: "Assistant access", icon: Bot },
   { href: "/settings/periods", label: "Month locking", icon: Lock },
+  { href: "/settings/sharing", label: "Share your totals", icon: Share2 },
   { href: "/reports/categories", label: "By category", icon: BarChart3 },
   { href: "/trial-balance", label: "Trial balance", icon: Scale },
 ] as const;

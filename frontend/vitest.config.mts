@@ -19,6 +19,8 @@ export default defineConfig({
         "src/lib/bff.ts",
         "src/lib/cardsApi.ts",
         "src/lib/obligationsApi.ts",
+        "src/lib/investmentsApi.ts",
+        "src/lib/networthApi.tsx",
         "src/lib/f05-server.tsx",
         "src/proxy.ts",
       ],

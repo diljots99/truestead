@@ -324,3 +324,11 @@ Decisions made while building the essentials. Each follows the plan's stated def
 - **Spreadsheets** with a running-balance column get their opening balance from the first line and
   their closing balance from the last; sheets with none ask the owner to declare both.
 - **Alert readers** exist for one synthetic format; real alert formats need the owner's samples.
+
+## Amendment from F06 (Investment Portfolio)
+
+F06 registers its statement kinds with `pfm.ingestion.application.kinds.register_statement_kind(kind,
+reader_set, gate, posting_adapter)`; `Extraction` and `GateResult` are imported from that module
+(F03 re-exports `Extraction` explicitly). The kinds are `cas_mf`, `cas_demat`, `epf_passbook`,
+`nps_statement`, `broker_tradebook` and `broker_holdings`. The gate is pluggable per kind and posting
+runs only after it passes (see `specs/009-investment-portfolio/contracts/ingestion-port.md`).

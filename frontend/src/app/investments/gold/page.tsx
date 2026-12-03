@@ -1,0 +1,51 @@
+import type { Metadata } from "next";
+
+import { HoldingValueCell } from "@/components/investments/HoldingValueCell";
+import { Money } from "@/components/Money";
+import { Alert } from "@/components/ui/Alert";
+import type { PortfolioSummary } from "@/lib/investments";
+import { investmentsGet } from "@/lib/investmentsApi";
+
+export const metadata: Metadata = { title: "Gold and silver" };
+const METAL_KINDS = new Set(["physical_metal", "sgb", "digital_metal"]);
+
+export default async function GoldPage() {
+  const summary = await investmentsGet<PortfolioSummary>("/investments/portfolio");
+  const items = summary?.holdings.filter((h) => METAL_KINDS.has(h.kind)) ?? [];
+  return (
+    <main className="space-y-4 p-6">
+      <h1 className="text-2xl">Gold and silver</h1>
+      {!summary ? (
+        <Alert tone="danger" title="Couldn't load your gold and silver">
+          Try again in a moment.
+        </Alert>
+      ) : items.length === 0 ? (
+        <p className="text-fg-secondary">No gold or silver yet.</p>
+      ) : (
+        <table className="w-full text-left">
+          <caption className="sr-only">Gold and silver</caption>
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col">Cost</th>
+              <th scope="col">Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((h) => (
+              <tr key={h.id}>
+                <th scope="row">{h.display_name}</th>
+                <td>
+                  <Money value={h.cost} />
+                </td>
+                <td>
+                  <HoldingValueCell holding={h} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </main>
+  );
+}

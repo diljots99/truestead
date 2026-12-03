@@ -9,7 +9,18 @@ APP_ROLE = "pfm_app"
 NO_DELETE_TABLES = ("journal_entry", "journal_line", "document")
 # Shared reference data (not tenant-owned): the application role may only read it. Seed and
 # update jobs run as the owner role.
-SHARED_READONLY_TABLES = ("institution", "exchange_rate", "document_type")
+SHARED_READONLY_TABLES = (
+    "institution",
+    "exchange_rate",
+    "document_type",
+    "invest_instrument",
+    "invest_published_price",
+    "invest_bullion_rate",
+    "invest_asset_class_map",
+    "invest_purity_factor",
+    "invest_post_office_rule",
+    "invest_business_calendar",
+)
 # Append-only tables: no UPDATE and no DELETE for the application role (also enforced by triggers).
 APPEND_ONLY_TABLES = (
     "audit_record",
@@ -38,6 +49,15 @@ APPEND_ONLY_TABLES = (
     "ob_occurrence_event",
     "ob_match_event",
     "ob_subscription_price",
+    "invest_holding_instrument_version",
+    "invest_holder_share",
+    "invest_keyring",
+    "invest_transaction_charge",
+    "invest_corporate_action",
+    "invest_stated_value",
+    "invest_pledge_link",
+    "invest_target_allocation",
+    "invest_allocation_split",
     "loan_term_version",
     "loan_repayment",
     "loan_charge",
@@ -45,6 +65,7 @@ APPEND_ONLY_TABLES = (
     "loan_soa_row",
     "loan_soa_match",
     "loan_pledge_history",
+    "nw_dashboard_share",
 )
 
 
