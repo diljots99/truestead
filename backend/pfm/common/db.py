@@ -34,6 +34,13 @@ APPEND_ONLY_TABLES = (
     "card_emi_instalment",
     "card_emi_mismatch",
     "card_line_classification",
+    "loan_term_version",
+    "loan_repayment",
+    "loan_charge",
+    "loan_link",
+    "loan_soa_row",
+    "loan_soa_match",
+    "loan_pledge_history",
 )
 
 

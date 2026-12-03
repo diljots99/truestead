@@ -38,7 +38,7 @@ Know where the money goes and what is owed.
 |---|---|---|
 | F04 Categorisation & budgets | [005](../specs/005-categorisation-budgets/) | Specified |
 | F19 Credit cards | [006](../specs/006-credit-cards/) | Specified |
-| F05 Loans | [007](../specs/007-loan-management/) | Specified |
+| F05 Loans | [007](../specs/007-loan-management/) | Implemented (backend and core screens; see pending work) |
 | F10 Bills, obligations & subscriptions | [008](../specs/008-bills-obligations/) | Specified |
 | F06 Investment portfolio | [009](../specs/009-investment-portfolio/) | Specified |
 

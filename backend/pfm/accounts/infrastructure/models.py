@@ -80,6 +80,8 @@ class FinancialAccount(TenantOwnedModel):
         CREDIT_CARD = "credit_card"
         FIXED_DEPOSIT = "fixed_deposit"
         RECURRING_DEPOSIT = "recurring_deposit"
+        LOAN = "loan"  # F05: a loan taken (liability)
+        LOAN_RECEIVABLE = "loan_receivable"  # F05: a loan given to a person (asset)
 
     class State(models.TextChoices):
         OPEN = "open"
