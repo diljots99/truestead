@@ -1,3 +1,0 @@
-PostgreSQL is running. backend/.env now has:
-  DATABASE_URL=postgresql://postgres:@127.0.0.1:63449/truestead
-Leave this window open. Press Ctrl+C to stop the database.

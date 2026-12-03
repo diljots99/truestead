@@ -42,3 +42,11 @@ Thumbs.db
 # --- Local dev database (embedded PostgreSQL) ---
 backend/.pgdata/
 .env.dev-users
+
+# Local test and tool output at the repo root
+/cov.txt
+/fe*.txt
+/full*.txt
+/pg*.log
+/pnpm.log
+/*.log
