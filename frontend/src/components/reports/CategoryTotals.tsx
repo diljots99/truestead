@@ -34,7 +34,10 @@ export function CategoryTotals({ rows }: { rows: CategoryTotalRow[] }) {
             <h2 className="text-lg font-semibold">{KIND_TITLES[kind]}</h2>
             <ul className="divide-y divide-line-subtle rounded-card border border-line-subtle bg-surface">
               {group.map((r) => (
-                <li key={r.category_id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+                <li
+                  key={r.category_id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-2"
+                >
                   <span>
                     {isUncategorised(r) ? "Uncategorised (not yet categorised)" : r.name}
                     {isUncategorised(r) ? (

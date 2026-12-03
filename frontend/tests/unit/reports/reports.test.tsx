@@ -25,8 +25,26 @@ const statement: Statement = {
       label: "Income",
       subtotal: ["100000.00"],
       lines: [
-        { key: "a", label: "Salary", level: 0, values: ["100000.00"], status: "derived", held_by_other: false, note: null, drill: { kind: "entries" } },
-        { key: "b", label: "Gift", level: 5, values: [null], status: "unknown", held_by_other: true, note: "Not recorded", drill: null },
+        {
+          key: "a",
+          label: "Salary",
+          level: 0,
+          values: ["100000.00"],
+          status: "derived",
+          held_by_other: false,
+          note: null,
+          drill: { kind: "entries" },
+        },
+        {
+          key: "b",
+          label: "Gift",
+          level: 5,
+          values: [null],
+          status: "unknown",
+          held_by_other: true,
+          note: "Not recorded",
+          drill: null,
+        },
       ],
     },
   ],
@@ -49,7 +67,12 @@ describe("report helpers", () => {
       { name: "b", expected: "1.00", actual: "2.00", difference: "1.00", ok: false },
     ];
     expect(failedChecks({ checks })).toHaveLength(1);
-    const base = { generated_at: "2026-11-30T06:30:00Z", result_hash: "abcdef0123456789", to_date: false, incomplete: false };
+    const base = {
+      generated_at: "2026-11-30T06:30:00Z",
+      result_hash: "abcdef0123456789",
+      to_date: false,
+      incomplete: false,
+    };
     expect(stampSummary({ ...base, data_state: "final" })).toBe("Final: every month is locked");
     expect(stampSummary({ ...base, data_state: "provisional", to_date: true, incomplete: true })).toBe(
       "Provisional: months may still change · up to today · some figures are unknown",
@@ -86,8 +109,18 @@ describe("report components", () => {
   it("says what failed in a check, and plainly passes the rest", () => {
     render(
       <ul>
-        <CheckBadge check={{ name: "net_worth_equation", expected: "1.00", actual: "2.00", difference: "1.00", ok: false }} />
-        <CheckBadge check={{ name: "cash_flow_ties", expected: "1.00", actual: "1.00", difference: "0.00", ok: true }} />
+        <CheckBadge
+          check={{
+            name: "net_worth_equation",
+            expected: "1.00",
+            actual: "2.00",
+            difference: "1.00",
+            ok: false,
+          }}
+        />
+        <CheckBadge
+          check={{ name: "cash_flow_ties", expected: "1.00", actual: "1.00", difference: "0.00", ok: true }}
+        />
       </ul>,
     );
     expect(screen.getByRole("alert")).toHaveTextContent("Doesn't add up: net worth equation");
@@ -96,7 +129,13 @@ describe("report components", () => {
   it("shows the stamp with a short fingerprint", () => {
     render(
       <ReportStamp
-        stamp={{ generated_at: "2026-11-30T06:30:00Z", data_state: "final", to_date: false, incomplete: false, result_hash: "0123456789abcdefff" }}
+        stamp={{
+          generated_at: "2026-11-30T06:30:00Z",
+          data_state: "final",
+          to_date: false,
+          incomplete: false,
+          result_hash: "0123456789abcdefff",
+        }}
       />,
     );
     expect(screen.getByText(/30 Nov 2026/)).toBeInTheDocument();

@@ -31,6 +31,7 @@ containers =
     pfm.networth
     pfm.obligations
     pfm.notifications
+    pfm.reporting
 exhaustive = False
 ignore_imports =
     pfm.*.infrastructure.apps -> pfm.**
@@ -54,6 +55,7 @@ source_modules =
     pfm.networth.domain
     pfm.obligations.domain
     pfm.notifications.domain
+    pfm.reporting.domain
 forbidden_modules =
     django
     rest_framework
@@ -566,6 +568,9 @@ source_modules =
     pfm.cards
     pfm.loans
     pfm.investments
+    pfm.obligations
+    pfm.notifications
+    pfm.networth
 forbidden_modules =
     pfm.reporting
 allow_indirect_imports = True

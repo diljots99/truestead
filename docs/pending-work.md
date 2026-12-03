@@ -142,7 +142,7 @@ grants and the reports and public share screens. Items below need external tooli
 | T066 | Share-link and guest passwords use Django `make_password`, not Argon2 | `argon2-cffi` |
 | T063 | Guest MFA enrolment and sign-in flow (invitation accept creates a guest user with an unusable password) | Identity MFA work |
 | T023 | Schemathesis harness and generated TypeScript client (the contract test in `tests/contract/test_schema.py` covers the 011 contract) | schemathesis, client generator |
-| T034, T040, T069, T070, T081, T086 | Period picker, comparison and layout controls, exports list, owner sharing screen, saved reports and difference view, schedule views | UI work (the backend for each is done) |
+| T034, T069, T070, T081, T086 | Period picker (dates are typed in), exports list, owner sharing screen, field-by-field difference view (the saved list at `/reports/saved` re-runs and shows the outcome only), schedule views (the annual pack option is in the builder) | UI work (the backend for each is done) |
 | T035, T048, T052, T072, T075, T095 | Playwright flows and axe accessibility checks | Playwright and the full stack |
 | T028 | EPF and NPS lines (port returns null) | F07 retirement data |
 | T043 | Foreign-currency handling per Q5 (no `ExchangeRate` in the tree) | F02 rates |
@@ -150,7 +150,7 @@ grants and the reports and public share screens. Items below need external tooli
 | T092 | Performance run on the 5-year fixture | Performance environment |
 | T093 | Dedicated `tests/isolation/` file (isolation is covered inside the integration tests) | Owner decision |
 | T094 | Cross-feature notes: F06 `published_at`, F14 tax pack, F07 positions (Q7), F02 rate date | Owner of those features |
-| T097 | Dashboard consistency test against F07 | F07 |
+| T097 | Dashboard consistency test. F07 (merged) computes its balance sheet in `pfm.networth` and does not call `reporting.positions`, so the two can differ | Owner decision on which is the single source, then F07 to call `positions` |
 | T098 | Full quickstart run, including the browser scenarios | Full stack |
 
 Other deviations: cash flow is unavailable for member scope; a `resave` service exists but has no endpoint

@@ -9,7 +9,14 @@ import { Alert } from "@/components/ui/Alert";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD } from "@/components/ui/field";
 import { csrfToken, newIdempotencyKey } from "@/lib/api/client";
 import { problemText } from "@/lib/categories";
-import { type GeneratedReport, REPORT_TYPES, buildParams, failedChecks, monthRange } from "@/lib/reports";
+import {
+  COMPARISONS,
+  type GeneratedReport,
+  REPORT_TYPES,
+  buildParams,
+  failedChecks,
+  monthRange,
+} from "@/lib/reports";
 
 async function post(path: string, body: unknown, headers: Record<string, string> = {}) {
   const response = await fetch(`/api/v1${path}`, {
@@ -28,6 +35,7 @@ export function ReportBuilder({ today }: { today: string }) {
   const [type, setType] = useState<string>(REPORT_TYPES[0].value);
   const [start, setStart] = useState(initial.start);
   const [end, setEnd] = useState(initial.end);
+  const [comparison, setComparison] = useState<string>(COMPARISONS[0].value);
   const [report, setReport] = useState<GeneratedReport | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -38,7 +46,10 @@ export function ReportBuilder({ today }: { today: string }) {
     setBusy(true);
     setProblem(null);
     setNotice(null);
-    const result = await post("/reports/generate", buildParams(type, start, end, "responsibility"));
+    const result = await post(
+      "/reports/generate",
+      buildParams(type, start, end, "responsibility", comparison),
+    );
     setBusy(false);
     if (!result.ok) {
       setReport(null);
@@ -53,7 +64,7 @@ export function ReportBuilder({ today }: { today: string }) {
     setProblem(null);
     const result = await post(
       "/report-exports",
-      { params: buildParams(type, start, end, "responsibility"), format: "xlsx" },
+      { params: buildParams(type, start, end, "responsibility", comparison), format: "xlsx" },
       { "Idempotency-Key": exportKey.current },
     );
     setBusy(false);
@@ -90,6 +101,16 @@ export function ReportBuilder({ today }: { today: string }) {
           </select>
         </label>
         <label className="space-y-1 text-sm">
+          <span className="block font-medium">Compare</span>
+          <select className={FIELD} value={comparison} onChange={(e) => setComparison(e.target.value)}>
+            {COMPARISONS.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="space-y-1 text-sm">
           <span className="block font-medium">From</span>
           <input className={FIELD} type="date" value={start} onChange={(e) => setStart(e.target.value)} />
         </label>
@@ -101,13 +122,26 @@ export function ReportBuilder({ today }: { today: string }) {
           Show report
         </button>
         {report ? (
-          <button type="button" className={BUTTON_SECONDARY} disabled={busy} onClick={() => void exportExcel()}>
+          <button
+            type="button"
+            className={BUTTON_SECONDARY}
+            disabled={busy}
+            onClick={() => void exportExcel()}
+          >
             Export to Excel
           </button>
         ) : null}
       </form>
-      {problem ? <Alert tone="danger" title="That didn't work" live>{problem}</Alert> : null}
-      {notice ? <Alert tone="success" title="Export saved">{notice}</Alert> : null}
+      {problem ? (
+        <Alert tone="danger" title="That didn't work" live>
+          {problem}
+        </Alert>
+      ) : null}
+      {notice ? (
+        <Alert tone="success" title="Export saved">
+          {notice}
+        </Alert>
+      ) : null}
       {report ? (
         <div className="space-y-4">
           <ReportStamp stamp={report.stamp} />

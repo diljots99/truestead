@@ -40,15 +40,24 @@ export function StatementTable({
               </tr>
               {section.lines.map((line) => (
                 <tr key={line.key}>
-                  <th scope="row" className={`py-1 pr-3 text-left font-normal ${INDENT[Math.min(line.level, 3)]}`}>
+                  <th
+                    scope="row"
+                    className={`py-1 pr-3 text-left font-normal ${INDENT[Math.min(line.level, 3)]}`}
+                  >
                     {line.drill && onDrill ? (
-                      <button type="button" className="underline" onClick={() => onDrill(line.drill as Record<string, unknown>)}>
+                      <button
+                        type="button"
+                        className="underline"
+                        onClick={() => onDrill(line.drill as Record<string, unknown>)}
+                      >
                         {line.label}
                       </button>
                     ) : (
                       line.label
                     )}
-                    {line.held_by_other ? <span className="text-fg-secondary"> (held by someone else)</span> : null}
+                    {line.held_by_other ? (
+                      <span className="text-fg-secondary"> (held by someone else)</span>
+                    ) : null}
                     {line.note ? <span className="block text-xs text-fg-secondary">{line.note}</span> : null}
                   </th>
                   {line.values.map((v, i) => (

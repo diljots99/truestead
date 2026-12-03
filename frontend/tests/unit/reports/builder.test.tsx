@@ -26,15 +26,24 @@ const REPORT = {
     },
   ],
   checks: [{ name: "trial_balance_nets", expected: "1.00", actual: "2.00", difference: "1.00", ok: false }],
-  stamp: { generated_at: "2026-11-30T06:30:00Z", data_state: "provisional", to_date: false, incomplete: false, result_hash: "0123456789abcdef" },
+  stamp: {
+    generated_at: "2026-11-30T06:30:00Z",
+    data_state: "provisional",
+    to_date: false,
+    incomplete: false,
+    result_hash: "0123456789abcdef",
+  },
 };
 
 describe("ReportBuilder", () => {
   it("shows a report with its failed check, then exports it to Excel", async () => {
-    fetchMock.mockReturnValueOnce(reply(200, REPORT)).mockReturnValueOnce(reply(202, { status: "succeeded" }));
+    fetchMock
+      .mockReturnValueOnce(reply(200, REPORT))
+      .mockReturnValueOnce(reply(202, { status: "succeeded" }));
     render(<ReportBuilder today="2026-11-30" />);
     expect(screen.queryByRole("button", { name: "Export to Excel" })).toBeNull();
     await userEvent.selectOptions(screen.getByLabelText("Report"), "cash_flow");
+    await userEvent.selectOptions(screen.getByLabelText("Compare"), "monthly");
     await userEvent.click(screen.getByRole("button", { name: "Show report" }));
     expect(await screen.findByText("Some checks failed")).toBeInTheDocument();
     expect(screen.getByText(/Doesn't add up/)).toBeInTheDocument();
@@ -99,7 +108,9 @@ describe("ShareUnlock", () => {
     await userEvent.click(screen.getByRole("button", { name: "Open the report" }));
     const button = await screen.findByRole("button", { name: "Download the report" });
     expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/public/share-links/t%2F1/unlock");
-    fetchMock.mockReturnValueOnce(Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob(["x"])) }));
+    fetchMock.mockReturnValueOnce(
+      Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob(["x"])) }),
+    );
     await userEvent.click(button);
     await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalled());
     expect(fetchMock.mock.calls.at(-1)?.[1].headers["X-Download-Ticket"]).toBe("tick");
@@ -116,7 +127,9 @@ describe("ShareUnlock", () => {
   it("treats an unreadable answer as an unavailable link", async () => {
     render(<ShareUnlock token="t" />);
     await userEvent.type(screen.getByLabelText("Password"), "pw");
-    fetchMock.mockReturnValueOnce(Promise.resolve({ ok: false, status: 502, json: () => Promise.reject(new Error("no json")) }));
+    fetchMock.mockReturnValueOnce(
+      Promise.resolve({ ok: false, status: 502, json: () => Promise.reject(new Error("no json")) }),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Open the report" }));
     expect(await screen.findByText(/This link isn't available/)).toBeInTheDocument();
   });
@@ -124,7 +137,9 @@ describe("ShareUnlock", () => {
 
 describe("ReportBuilder with an unreadable answer", () => {
   it("falls back to a plain sentence", async () => {
-    fetchMock.mockReturnValueOnce(Promise.resolve({ ok: false, status: 502, json: () => Promise.reject(new Error("no json")) }));
+    fetchMock.mockReturnValueOnce(
+      Promise.resolve({ ok: false, status: 502, json: () => Promise.reject(new Error("no json")) }),
+    );
     render(<ReportBuilder today="2026-11-30" />);
     await userEvent.click(screen.getByRole("button", { name: "Show report" }));
     expect(await screen.findByText(/Couldn't make the report/)).toBeInTheDocument();

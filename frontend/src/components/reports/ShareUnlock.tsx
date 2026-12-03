@@ -64,7 +64,12 @@ export function ShareUnlock({ token }: { token: string }) {
     return (
       <div className="space-y-3">
         <p>Your file is ready. The link below works once and for five minutes.</p>
-        <button type="button" className={BUTTON_PRIMARY} disabled={busy} onClick={() => void download(ticket)}>
+        <button
+          type="button"
+          className={BUTTON_PRIMARY}
+          disabled={busy}
+          onClick={() => void download(ticket)}
+        >
           Download the report
         </button>
       </div>
@@ -88,7 +93,11 @@ export function ShareUnlock({ token }: { token: string }) {
           onChange={(e) => setPassword(e.target.value)}
         />
       </label>
-      {problem ? <Alert tone="danger" title="Couldn't open the report" live>{problem}</Alert> : null}
+      {problem ? (
+        <Alert tone="danger" title="Couldn't open the report" live>
+          {problem}
+        </Alert>
+      ) : null}
       <button type="submit" className={BUTTON_PRIMARY} disabled={busy || password.length === 0}>
         Open the report
       </button>

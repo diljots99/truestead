@@ -69,6 +69,14 @@ export const REPORT_TYPES = [
   { value: "balance_sheet", label: "What you own and owe" },
   { value: "cash_flow", label: "Cash flow" },
   { value: "trial_balance", label: "Trial balance" },
+  { value: "annual_pack", label: "Annual pack (every statement and schedule)" },
+] as const;
+
+export const COMPARISONS = [
+  { value: "none", label: "No comparison" },
+  { value: "previous_period", label: "Against the previous period" },
+  { value: "same_period_last_year", label: "Against the same period last year" },
+  { value: "monthly", label: "Month by month" },
 ] as const;
 
 /** A report cell as money, or null when the value is unknown (shown as "Unknown"). */
@@ -82,18 +90,20 @@ export function failedChecks(report: Pick<GeneratedReport, "checks">): ReportChe
 
 /** The plain-words state line under a report title. */
 export function stampSummary(stamp: ReportStampData): string {
-  const parts = [stamp.data_state === "final" ? "Final: every month is locked" : "Provisional: months may still change"];
+  const parts = [
+    stamp.data_state === "final" ? "Final: every month is locked" : "Provisional: months may still change",
+  ];
   if (stamp.to_date) parts.push("up to today");
   if (stamp.incomplete) parts.push("some figures are unknown");
   return parts.join(" · ");
 }
 
-export function buildParams(type: string, start: string, end: string, view: string) {
+export function buildParams(type: string, start: string, end: string, view: string, comparison = "none") {
   return {
     type,
     period: { kind: "custom", start, end },
     view,
-    comparison: "none",
+    comparison,
     scope: { kind: "household" },
   };
 }
@@ -104,4 +114,16 @@ export function monthRange(iso: string): { start: string; end: string } {
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const pad = (n: number) => String(n).padStart(2, "0");
   return { start: `${y}-${pad(m)}-01`, end: `${y}-${pad(m)}-${pad(last)}` };
+}
+
+export interface SavedReportSummary {
+  id: string;
+  name: string;
+  type: string;
+  saved_at?: string;
+}
+
+/** The plain-words title of a report type value. */
+export function typeLabel(value: string): string {
+  return REPORT_TYPES.find((t) => t.value === value)?.label ?? value;
 }

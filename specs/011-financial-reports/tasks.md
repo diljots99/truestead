@@ -124,7 +124,7 @@ Tasks cite the owner decision they implement (Q1–Q10 in plan.md, accepted 2 De
 - [X] T037 [P] [US5] Property test: monthly columns sum to the period total for any entry set (`monthly_sums` check) in `backend/tests/property/reporting/test_monthly_sums.py`
 - [X] T038 [US5] Implement comparison and monthly layout in `backend/pfm/reporting/domain/columns.py` using one grouped read per statement (research R6)
 - [X] T039 [US5] Register the `monthly_sums` check and add to-date stamping in `backend/pfm/reporting/domain/checks.py` and `backend/pfm/reporting/domain/stamp.py`
-- [ ] T040 [US5] Add comparison and layout controls to the report builder in `frontend/src/app/reports/` with component tests
+- [X] T040 [US5] Add comparison and layout controls to the report builder in `frontend/src/app/reports/` with component tests
 
 ---
 
