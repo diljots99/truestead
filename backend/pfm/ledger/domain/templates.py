@@ -186,6 +186,28 @@ def card_payment(*, amount: Money, from_account: AccountRef, card: AccountRef) -
     return (_line(card, Side.DEBIT, amount), _line(from_account, Side.CREDIT, amount))
 
 
+@template("emi_conversion")
+def emi_conversion(
+    *, amount: Money, card: AccountRef, emi_principal: AccountRef
+) -> tuple[Line, ...]:
+    """The issuer converted a purchase to an EMI: D card liability / C the card's EMI principal
+    account. Neither income nor expense: the purchase was counted once when it was made."""
+    if card.type != "liability" or emi_principal.type != "liability":
+        raise ValueError("An EMI conversion moves a balance between two liability accounts")
+    return (_line(card, Side.DEBIT, amount), _line(emi_principal, Side.CREDIT, amount))
+
+
+@template("emi_instalment")
+def emi_instalment(
+    *, principal: Money, card: AccountRef, emi_principal: AccountRef
+) -> tuple[Line, ...]:
+    """A billed instalment's principal part: D the EMI principal account / C card liability.
+    Interest, fees and GST on them are ordinary expenses posted from the statement."""
+    if card.type != "liability" or emi_principal.type != "liability":
+        raise ValueError("An EMI instalment moves a balance between two liability accounts")
+    return (_line(emi_principal, Side.DEBIT, principal), _line(card, Side.CREDIT, principal))
+
+
 @template("loan_payment")
 def loan_payment(
     *,

@@ -28,6 +28,10 @@ app.conf.beat_schedule = {
         "task": "accounts.verify_reconciled_statements",
         "schedule": 24 * 60 * 60,
     },
+    "cards-refresh-bill-statuses": {
+        "task": "cards.refresh_bill_statuses",
+        "schedule": 24 * 60 * 60,
+    },
     "accounts-sweep-transfer-matching": {
         "task": "accounts.sweep_transfer_matching",
         "schedule": 24 * 60 * 60,

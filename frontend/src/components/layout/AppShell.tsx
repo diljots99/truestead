@@ -10,8 +10,10 @@ import {
   QrCode,
   Tags,
   Wand2,
+  CalendarCheck,
   CalendarClock,
   CalendarRange,
+  CreditCard,
   FileText,
   FolderOpen,
   Mail,
@@ -33,6 +35,8 @@ import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = [
   { href: "/accounts", label: "Accounts", icon: Landmark },
+  { href: "/cards", label: "Credit cards", icon: CreditCard },
+  { href: "/dues", label: "What is due", icon: CalendarCheck },
   { href: "/documents", label: "Documents", icon: FolderOpen },
   { href: "/imports", label: "Statements", icon: FileText },
   { href: "/transfers", label: "Transfers", icon: ArrowLeftRight },

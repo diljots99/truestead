@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "note": "Seed patterns from synthetic descriptions; the owner's FY2025-26 statements refine them (OQ-8).",
+  "rules": [
+    {
+      "id": "gst",
+      "pattern": "\\b(igst|cgst|sgst|gst)\\b",
+      "charge_type": "tax_on_charge",
+      "confidence": "high"
+    },
+    {
+      "id": "annual-fee",
+      "pattern": "annual (membership )?fee|joining fee|renewal fee",
+      "charge_type": "annual_joining_fee",
+      "confidence": "high"
+    },
+    {
+      "id": "late-fee",
+      "pattern": "late (payment )?(fee|charge)",
+      "charge_type": "late_fee",
+      "confidence": "high"
+    },
+    {
+      "id": "over-limit",
+      "pattern": "over ?limit",
+      "charge_type": "over_limit_fee",
+      "confidence": "high"
+    },
+    {
+      "id": "emi-interest",
+      "pattern": "emi interest|interest on emi",
+      "charge_type": "emi_interest",
+      "confidence": "high"
+    },
+    {
+      "id": "emi-foreclosure",
+      "pattern": "foreclos|pre-?clos|emi processing",
+      "charge_type": "emi_processing_foreclosure_fee",
+      "confidence": "high"
+    },
+    {
+      "id": "cash-advance",
+      "pattern": "cash advance (fee|charge)",
+      "charge_type": "cash_advance_fee",
+      "confidence": "high"
+    },
+    {
+      "id": "forex",
+      "pattern": "forex|foreign currency|cross.?currency",
+      "charge_type": "forex_markup",
+      "confidence": "medium"
+    },
+    {
+      "id": "fuel-waiver",
+      "pattern": "fuel surcharge waiver",
+      "charge_type": "fuel_surcharge_waiver",
+      "confidence": "high"
+    },
+    {
+      "id": "fuel-surcharge",
+      "pattern": "fuel surcharge",
+      "charge_type": "fuel_surcharge",
+      "confidence": "high"
+    },
+    {
+      "id": "interest",
+      "pattern": "finance charge|interest charge|retail interest|interest on",
+      "charge_type": "interest_revolving",
+      "confidence": "medium"
+    },
+    {
+      "id": "cashback",
+      "pattern": "cash ?back",
+      "charge_type": "cashback",
+      "confidence": "high"
+    },
+    {
+      "id": "redeem",
+      "pattern": "reward redemption|points redeemed|redemption",
+      "charge_type": "reward_redemption",
+      "confidence": "medium"
+    },
+    {
+      "id": "other-fee",
+      "pattern": "\\bfee\\b|\\bcharge\\b|convenience",
+      "charge_type": "other_fee",
+      "confidence": "low"
+    }
+  ]
+}

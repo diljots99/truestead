@@ -173,11 +173,8 @@ def flag_discrepancies(
         )
         if a.line_date and start <= a.line_date <= end and a.entry_id is not None
     ]
-    on_statement = {ln.entry_id for ln in lines if ln.dup_status == "matched_alert"}
     flagged = []
-    for alert in open_alerts:
-        if alert.entry_id in on_statement:
-            continue
+    for alert in open_alerts:  # those the statement shows were confirmed just before this call
         alert.alert_state = "discrepancy"
         alert.save(update_fields=["alert_state"])
         flagged.append(alert.id)

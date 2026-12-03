@@ -92,9 +92,7 @@ def test_review_refusals(submit: Any, hdfc: Any, actor: Any, member_actor: Any) 
     with pytest.raises(Conflict):
         review.confirm(imp.id, "opening_gap", actor, AUDIT)
     with pytest.raises(posting.NotReady):
-        posting.undo_import(
-            uuid.uuid4().__class__(int=imp.id.int), actor, AUDIT, " "
-        ) if False else posting.rerun(imp.id, AUDIT)
+        posting.rerun(imp.id, AUDIT)  # a posted import is not read again
     with pytest.raises(Problem):
         posting.undo_import(imp.id, actor, AUDIT, " ")
     with pytest.raises(NotVisible):
@@ -114,11 +112,7 @@ def test_posting_refuses_what_is_not_ready(submit: Any, actor: Any, hdfc: Any) -
 
 
 def test_background_entry_points(submit: Any, hdfc: Any, household: Any, actor: Any) -> None:
-    imp = (
-        Import.objects.create(document_id=submit(gen.statement(KEY)).imp.document_id)
-        if False
-        else submit(gen.statement(KEY)).imp
-    )
+    imp = submit(gen.statement(KEY)).imp
     assert tasks.process_import(str(household["tenant"].id), str(imp.id)) in ("ready", "posted")
     mailboxes.set_client_factory(None)
     assert tasks.collect_mail() == 0

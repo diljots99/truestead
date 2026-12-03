@@ -17,7 +17,7 @@ stack or people, not more code. Each row names the task in the feature's `tasks.
 | T137 | Full gate set in order, with estimated versus actual time | Running stack |
 | T138 | Walk quickstart scenarios 1 to 9 on synthetic fixtures; confirm definition of done | Running stack |
 
-## 004 Statement ingestion (F03): 61 of 69 tasks done
+## 004 Statement ingestion (F03): 62 of 69 tasks done
 
 | Task | What | Needs |
 |---|---|---|
@@ -44,3 +44,22 @@ Built and tested: the backend for all eight stories, the optional AI suggestions
 Open question Q1 stays open: the engine uses the plan's default (the fallback adapter for UPI facts).
 
 Known gaps inside ticked tasks: T012 added no new index (the existing line/version index serves the lookup); T010 left `assign` unchanged because the engine calls `tag_line` as the system actor, so `assign` stays owner/member only; T019 ships 56 starter rules, not about 150 (owner review, Q12); T042 access checks sit in the views and services, not a separate `access.py`; T089 share maths exists but the overview does not yet show per-member shares; T106 enqueues the alert task on commit without true debouncing; T013 filters live in `categorisation.application.triage.review_lines`, not in the ledger.
+
+## 006 Credit cards (F19)
+
+110 of 117 tasks are done; the rows below are the rest, plus follow-ups found while building.
+
+| Task | What | Needs |
+|---|---|---|
+| T104 | Performance runs for the dues list, card page and cost report against the plan targets (500 ms, 1 s, 1.5 s) | A 50,000-entry ledger fixture and a quiet machine |
+| T105 | Playwright flows with axe, light and dark, for the card page and dues (`frontend/tests/e2e/cards.spec.ts`) | Running full stack |
+| T084 (override control) | The cost report page shows totals and counts, but not the per-line list with the control that overrides a line's charge type (the API `PUT /cards/{id}/line-types/{entryId}` and its audit are built and tested) | Frontend work and a browser check |
+| T100 (forms) | The billing-cycle page is read-only: the forms to set a cycle and confirm a proposal, and to add or close an add-on card, are not built (the API endpoints are built and tested) | Frontend work and a browser check |
+| T107 (CI part) | Add the cards gates to the CI workflow: the 100% gate over `pfm.cards` (it is already inside the global `fail_under`), the schemathesis run against the F19 contract and the drift check including F19 | CI access |
+| T108 (live part) | Walk the quickstart scenarios on the running stack with the `seed_f19_fixtures` command (not written: the scenarios run as automated tests, see `specs/006-credit-cards/quickstart-results.md`) | Running full stack |
+| T025, T056, T078 (real data) | The golden statements, EMI statements and FY2025-26 charge list are synthetic. Replace them with the owner's own anonymised slice, OneCard and SBI Card statements, then re-run SC-001 and SC-006 against the Phase A total and refine `charge_rules_v1.json` (OQ-8) | The owner's anonymised statements |
+| T019 (response checks) | schemathesis against `contracts/openapi.yaml` checks responses too. The served paths and methods match the contract (a test enforces it), but the implemented response bodies differ from the contract's schemas: lists return `results` and `next_cursor` rather than `items`; bills, cards and EMI plans use the field names in `backend/pfm/cards/application`. Either update the contract to the implemented shapes or reshape the responses, then run schemathesis | A decision on which side moves |
+| OpenAPI bundle | `backend/tools/bundle_openapi.py` does not include the F19 contract: its `Statement`, `Bill` and `Money` component names collide with F02's and merging them breaks the generated frontend types. The frontend types the cards responses by hand in `frontend/src/lib/cards.ts` | Rename the F19 schemas (for example `CardStatement`), then add F19 to the bundle |
+| OQ-6 ledger treatment | An outside payment is recorded with its payer and treatment and counts for bill status once confirmed, but the gift treatment does not yet post a "gift received" income entry and the loan treatment waits for F05 (it stays unconfirmed, with a note) | F04 categories and F05 |
+| F03 breakdown | F03's real card hook carries only totals (previous balance, purchases, payments, total due), so statements it records have no due date, no minimum and no fee, interest or GST split: the bill shows "Due date unknown" until the owner enters it, and only purchases and payments are compared with the posted lines. The F03 card readers need to read the full summary, due date and minimum, and call `cards.application.public.record_statement` with a `CardSummary` | F03 reader work |
+| F03 gate | F03 does not yet call `card_summary.check` before posting, so a statement whose figures do not add up is recorded with no summary (the hook returns the failure) rather than held for review | F03 posting change |

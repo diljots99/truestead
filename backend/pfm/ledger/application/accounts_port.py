@@ -644,3 +644,135 @@ def ledger_accounts_of_entries(
             entry_id__in=list(entry_ids), ledger_account_id__in=list(among)
         ).values_list("entry_id", "ledger_account_id")
     )
+
+
+def create_child_liability(
+    *, name: str, parent_ledger_id: uuid.UUID, external_ref: uuid.UUID
+) -> AccountInfo:
+    """A liability account kept beside another one (the card's "EMI principal not yet billed").
+    It takes the parent's currency and parties, so whoever sees the card sees it."""
+    parent = repositories.get_account(parent_ledger_id)
+    account = LedgerAccount.objects.create(
+        code=f"FC-{external_ref.hex[:12].upper()}",
+        name=name,
+        type=LedgerAccount.Type.LIABILITY,
+        currency=parent.currency,
+        external_ref=external_ref,
+    )
+    for party in LedgerAccountParty.objects.filter(ledger_account_id=parent_ledger_id):
+        LedgerAccountParty.objects.create(
+            ledger_account=account, person_id=party.person_id, relation=party.relation
+        )
+    return AccountInfo(account.id, account.name, account.type, account.currency, account.state)
+
+
+def post_emi_move(
+    kind: str,
+    *,
+    on: dt.date,
+    amount: Money,
+    card_ledger_id: uuid.UUID,
+    emi_ledger_id: uuid.UUID,
+    description: str,
+    ctx: PostingContext,
+) -> uuid.UUID:
+    """Post an `emi_conversion` or `emi_instalment` entry between a card and its EMI account."""
+    card = repositories.get_account(card_ledger_id)
+    emi = repositories.get_account(emi_ledger_id)
+    args = {"amount": amount} if kind == "emi_conversion" else {"principal": amount}
+    lines = get_template(kind)(
+        card=AccountRef(card.id, card.currency, card.type),
+        emi_principal=AccountRef(emi.id, emi.currency, emi.type),
+        **args,
+    )
+    entry = posting.post(EntryDraft(on, description, JournalEntry.Kind.TRANSFER, lines), ctx)
+    return entry.id
+
+
+def entry_lines_on_account(
+    ledger_account_id: uuid.UUID, entry_ids: Iterable[uuid.UUID]
+) -> list[PostedLine]:
+    """The posted lines of the given entries that sit on one account."""
+    rows = JournalLine.objects.filter(
+        ledger_account_id=ledger_account_id,
+        entry_id__in=list(entry_ids),
+        entry__state=JournalEntry.State.POSTED,
+    ).select_related("entry")
+    return [
+        PostedLine(
+            line_id=r.id,
+            entry_id=r.entry_id,
+            entry_date=r.entry.entry_date,
+            entry_kind=r.entry.kind,
+            description=r.entry.description,
+            memo=r.memo,
+            side=r.side,
+            amount=Money(r.amount, r.currency),
+            ledger_account_id=r.ledger_account_id,
+        )
+        for r in rows.order_by("entry__entry_date", "entry_id", "line_no")
+    ]
+
+
+@dataclass(frozen=True)
+class DebitLine:
+    """A debit on a liability account with what sits on the other side of its entry."""
+
+    entry_id: uuid.UUID
+    entry_date: dt.date
+    entry_kind: str
+    description: str
+    amount: Money
+    other_ledger_ids: tuple[uuid.UUID, ...]
+    in_transit: bool  # the other side is Transfer in transit (one-sided until linked)
+    linked: bool  # the entry is linked to its counterpart as a transfer
+
+
+def debit_lines(ledger_account_id: uuid.UUID) -> list[DebitLine]:
+    """Every posted debit on the account, oldest first (for a card: payments and credits)."""
+    transit = repositories.system_account(TRANSIT)
+    qs = JournalLine.objects.filter(
+        ledger_account_id=ledger_account_id, side="D", entry__state=JournalEntry.State.POSTED
+    ).select_related("entry")
+    rows = list(qs.order_by("entry__entry_date", "entry_id", "line_no"))
+    others: dict[uuid.UUID, list[uuid.UUID]] = {}
+    for entry_id, account_id in (
+        JournalLine.objects.filter(entry_id__in=[r.entry_id for r in rows])
+        .exclude(ledger_account_id=ledger_account_id)
+        .values_list("entry_id", "ledger_account_id")
+    ):
+        others.setdefault(entry_id, []).append(account_id)
+    linked = _linked_entry_ids({r.entry_id for r in rows})
+    return [
+        DebitLine(
+            entry_id=r.entry_id,
+            entry_date=r.entry.entry_date,
+            entry_kind=r.entry.kind,
+            description=r.entry.description,
+            amount=Money(r.amount, r.currency),
+            other_ledger_ids=tuple(others.get(r.entry_id, [])),
+            in_transit=transit.id in others.get(r.entry_id, []),
+            linked=r.entry_id in linked,
+        )
+        for r in rows
+    ]
+
+
+def counterpart_entries(entry_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, uuid.UUID]:
+    """For each entry linked as one side of a transfer, the entry on the other side."""
+    wanted = set(entry_ids)
+    undone = EntryLink.objects.filter(unlinks_link_id=OuterRef("pk"))
+    rows = (
+        EntryLink.objects.filter(
+            Q(from_entry_id__in=wanted) | Q(to_entry_id__in=wanted),
+            link_type=EntryLink.LinkType.TRANSFER_COUNTERPART,
+            unlinks_link__isnull=True,
+        )
+        .filter(~Exists(undone))
+        .values_list("from_entry_id", "to_entry_id")
+    )
+    pairs = list(rows)
+    both_ways = {first: second for first, second in pairs} | {
+        second: first for first, second in pairs
+    }
+    return {entry: both_ways[entry] for entry in wanted if entry in both_ways}

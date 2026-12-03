@@ -1,0 +1,11 @@
+{
+  "note": "Synthetic. A Rs 60,000 purchase converted to a 12-month EMI at 15%. Instalment figures were worked out independently of the code (reducing balance, interest rounded half-up to the paisa).",
+  "terms": {"principal": "60000.00", "annual_rate": "15", "tenure_months": 12},
+  "conversion": {"statement_date": "2026-09-18", "credit_shown": true},
+  "instalments": [
+    {"statement_date": "2026-10-18", "sequence": 1, "principal": "4665.50", "interest": "750.00", "remaining": "55334.50"},
+    {"statement_date": "2026-11-18", "sequence": 2, "principal": "4723.82", "interest": "691.68", "remaining": "50610.68"}
+  ],
+  "pre_closure": {"statement_date": "2026-11-18", "foreclosure_fee": "1500.00"},
+  "no_cost_emi": {"interest": "480.00", "discount_credit": "480.00"}
+}

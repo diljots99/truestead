@@ -20,7 +20,11 @@ from pfm.accounts.domain.shares import (
     with_default_responsibility,
 )
 from pfm.accounts.infrastructure import repositories
-from pfm.accounts.infrastructure.models import FinancialAccount, HoldingVersion
+from pfm.accounts.infrastructure.models import (
+    AdditionalViewer,
+    FinancialAccount,
+    HoldingVersion,
+)
 from pfm.audit.application.services import AuditActor, record_audit
 from pfm.common.clock import household_today
 from pfm.common.problems import Conflict, NotVisible, Problem
@@ -81,10 +85,12 @@ def _check_people(shares: Sequence[Share]) -> None:
 def rebuild_parties(account: FinancialAccount) -> None:
     """Make the ledger's visibility links follow the shares valid today (FR-040a)."""
     current = shares_for(account.id, today())
+    viewers = [v.person_id for v in AdditionalViewer.objects.filter(account=account)]
     accounts_port.set_parties(
         account.ledger_account_id,
         holders=[s.person_id for s in current if s.legal_pct > 0],
-        responsible=[s.person_id for s in current if s.responsibility_pct > 0],
+        # an add-on viewer sees the account but holds no share and bears no responsibility
+        responsible=[s.person_id for s in current if s.responsibility_pct > 0] + viewers,
     )
 
 
@@ -176,3 +182,27 @@ def responsibility_share(account_id: uuid.UUID, person_id: uuid.UUID, on_date: d
         if share.person_id == person_id:
             return share.responsibility_pct / Decimal(100)
     return Decimal(0)
+
+
+@transaction.atomic
+def set_additional_viewers(
+    audit: AuditActor, account: FinancialAccount, person_ids: Sequence[uuid.UUID], reason: str
+) -> None:
+    """Who else may see the whole account, for example an add-on card holder (party source
+    `add_on_viewer`, F19 OQ-5). Replaces the set; the change is audited."""
+    wanted = set(person_ids)
+    before = {v.person_id for v in AdditionalViewer.objects.filter(account=account)}
+    if wanted == before:
+        return
+    AdditionalViewer.objects.filter(account=account, person_id__in=before - wanted).delete()
+    for person in sorted(wanted - before, key=str):
+        AdditionalViewer.objects.create(account=account, person_id=person, source="add_on_viewer")
+    rebuild_parties(account)
+    record_audit(
+        audit,
+        "additional_viewers",
+        "financial_account",
+        account.id,
+        before={"viewers": sorted(str(p) for p in before)},
+        after={"viewers": sorted(str(p) for p in wanted), "reason": reason},
+    )

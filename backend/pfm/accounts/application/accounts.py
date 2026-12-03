@@ -10,11 +10,14 @@ from typing import Any
 from django.db import transaction
 
 from pfm.accounts.application import balances, holdings
+from pfm.accounts.application import events as account_events
 from pfm.accounts.application.errors import OwnerOnly
 from pfm.accounts.domain.numbers import InvalidAccountNumber, normalise_number
 from pfm.accounts.infrastructure import crypto, repositories
 from pfm.accounts.infrastructure.models import FinancialAccount
 from pfm.audit.application.services import AuditActor, record_audit
+from pfm.common import events
+from pfm.common.close_blockers import blocking_reasons
 from pfm.common.money import Money
 from pfm.common.problems import Conflict, NotVisible, Problem
 from pfm.identity.application.membership import Actor, current_tenant
@@ -236,6 +239,7 @@ def _set_credit_limit(audit: AuditActor, account: FinancialAccount, limit: Money
         before={"credit_limit": before},
         after={"credit_limit": str(limit.amount)},
     )
+    events.publish(account_events.CardLimitEdited(current_tenant().id, account.id, limit.amount))
 
 
 def _set_number(audit: AuditActor, account: FinancialAccount, number: str | None) -> None:
@@ -325,3 +329,23 @@ def duplicate_check(
     return [
         {"id": str(a.id), "nickname": a.nickname, "type": a.type, "last4": a.last4} for a in found
     ]
+
+
+@transaction.atomic
+def close_account(
+    actor: Actor, audit: AuditActor, account: FinancialAccount, on: dt.date
+) -> FinancialAccount:
+    """Close an account. Another module can keep it open (a card with an active EMI plan): every
+    reason is returned to the owner and nothing changes."""
+    _require_owner(actor)
+    if account.state == FinancialAccount.State.CLOSED:
+        raise Conflict("This account is already closed.")
+    reasons = blocking_reasons(account.id)
+    if reasons:
+        raise Conflict("This account can't be closed yet: " + "; ".join(reasons) + ".")
+    account.state = FinancialAccount.State.CLOSED
+    account.close_date = on
+    account.save()
+    accounts_port.close_account(account.ledger_account_id)
+    record_audit(audit, "close", "financial_account", account.id, after={"close_date": str(on)})
+    return account

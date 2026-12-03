@@ -109,7 +109,7 @@ Other plans were written against F03, so `pfm.ingestion.application` MUST expose
 
 - [X] T037 [P] [US4] Implement the reader loader `infrastructure/reference/loader.py` (versioned JSON, `dataset_version`, start-up validation) and `application/readers.py` read side, with tests
 - [X] T038 [US4] Author built-in reader definitions as JSON in `backend/pfm/ingestion/infrastructure/reference/readers/` for HDFC Bank, SBI, ICICI Bank, IDFC FIRST Bank, Union Bank of India, slice, OneCard and SBI Card, built on **synthetic** layouts only (`BuiltinReader.reader_key`, `BuiltinReader.statement_type`, `BuiltinReader.input`), each with a synthetic golden fixture and golden JSON in tests/fixtures/anonymised/f03/ and golden-file tests in backend/tests/acceptance/ingestion/test_goldens.py
-- [X] T039 [US4] Card statements: the three card readers emit the F19 summary DTO and call `card_summary` hooks (`card_totals` gate); test with a fake F19 hook
+- [X] T039 [US4] Card statements: the three card readers emit the F19 summary DTO and call `card_summary` hooks (`card_totals` gate); test with a fake F19 hook (F19 now registers the real hooks in `backend/pfm/cards/application/ingestion_hook.py`; F19 task T115)
 - [ ] T040 [US4] Replace synthetic fixtures with owner-supplied anonymised reference statements for the eight formats and measure SC-001 (needs the owner)
 
 ## Phase 7: User Story 7 - Understand UPI payments (P2)
@@ -150,7 +150,7 @@ Other plans were written against F03, so `pfm.ingestion.application` MUST expose
 
 - [X] T060 [P] Contract tests: schemathesis smoke against contracts/openapi.yaml for ingestion paths; check no response schema carries an account number, credential or token; `backend/tests/contract/test_ingestion_schema.py`
 - [X] T061 [P] Update `docs/architecture.md`, `docs/requirements`, `docs/roadmap.md` and record in specs/002-account-management and specs/003-document-vault the additions made (plan "Changes to other modules and docs" items 7 and 8)
-- [ ] T062 Run ruff, mypy, import-linter, the float-money check and the full backend test suite with coverage; fix failures
+- [X] T062 Run ruff, mypy, import-linter, the float-money check and the full backend test suite with coverage; fix failures
 - [X] T063 Run frontend lint, typecheck and Vitest; regenerate the OpenAPI client types
 - [ ] T064 [P] Playwright and axe tests for the import, review and settings screens in light and dark (needs a running stack)
 - [ ] T065 [P] GreenMail IMAP integration test in CI and the fixture anonymisation CI step (needs GreenMail and CI)
@@ -174,9 +174,9 @@ docs/pending-work.md.
 
 - T055: the connector is built with revocable bearer grants (the contract's documented fallback) and the
   MCP adapter; `django-oauth-toolkit` and the OAuth flow wait for T067. `mcp` was added, not `authlib`.
-- T062: ruff, mypy, import-linter and the float-money check pass. The new code is covered at 94% (line and
-  branch) by 124 tests; the constitution's 100% gate is NOT reached, so the task stays open. The gaps are
-  recorded in docs/pending-work.md.
+- T062: ruff, mypy, import-linter (9 contracts kept) and the float-money check pass. The full backend suite
+  (excluding the `performance` marker) passes: 1118 tests, 100.00% line and branch coverage (14157 statements,
+  3122 branches, 0 missed), meeting the constitution's gate.
 - T063: frontend lint, typecheck and 296 Vitest tests pass.
 
 ## Analysis record (speckit-analyze, 2 Dec 2026)

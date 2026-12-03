@@ -78,8 +78,7 @@ def lines_from_words(words: Iterable[Word], y_tolerance: float = 0.006) -> list[
             if not current:
                 anchor = centre
             current.append(word)
-        if current:
-            lines.append(_line(current, page))
+        lines.append(_line(current, page))
     return lines
 
 

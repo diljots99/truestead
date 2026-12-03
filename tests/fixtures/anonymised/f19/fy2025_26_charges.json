@@ -1,0 +1,107 @@
+{
+  "note": "Synthetic. Totals were computed independently of the code.",
+  "financial_year": 2025,
+  "card_open_date": "2025-04-01",
+  "lines": [
+    {
+      "date": "2025-05-18",
+      "description": "Annual fee 2025",
+      "amount": "1000.00",
+      "side": "charge",
+      "type": "annual_joining_fee"
+    },
+    {
+      "date": "2025-05-18",
+      "description": "IGST on annual fee",
+      "amount": "180.00",
+      "side": "charge",
+      "type": "tax_on_charge"
+    },
+    {
+      "date": "2025-07-18",
+      "description": "Late payment fee",
+      "amount": "500.00",
+      "side": "charge",
+      "type": "late_fee"
+    },
+    {
+      "date": "2025-07-18",
+      "description": "IGST on late fee",
+      "amount": "90.00",
+      "side": "charge",
+      "type": "tax_on_charge"
+    },
+    {
+      "date": "2025-08-18",
+      "description": "Finance charges",
+      "amount": "835.50",
+      "side": "charge",
+      "type": "interest_revolving"
+    },
+    {
+      "date": "2025-08-18",
+      "description": "IGST on finance charges",
+      "amount": "150.39",
+      "side": "charge",
+      "type": "tax_on_charge"
+    },
+    {
+      "date": "2025-09-18",
+      "description": "Forex markup USD purchase",
+      "amount": "88.50",
+      "side": "charge",
+      "type": "forex_markup"
+    },
+    {
+      "date": "2025-10-18",
+      "description": "EMI interest instalment 1/12",
+      "amount": "750.00",
+      "side": "charge",
+      "type": "emi_interest"
+    },
+    {
+      "date": "2025-11-18",
+      "description": "Fuel surcharge",
+      "amount": "40.00",
+      "side": "charge",
+      "type": "fuel_surcharge"
+    },
+    {
+      "date": "2025-11-18",
+      "description": "Fuel surcharge waiver",
+      "amount": "40.00",
+      "side": "credit",
+      "type": "fuel_surcharge_waiver"
+    },
+    {
+      "date": "2026-01-18",
+      "description": "Cashback credit",
+      "amount": "320.00",
+      "side": "credit",
+      "type": "cashback"
+    },
+    {
+      "date": "2026-02-18",
+      "description": "Cashback credit",
+      "amount": "180.00",
+      "side": "credit",
+      "type": "cashback"
+    }
+  ],
+  "expected": {
+    "by_type": {
+      "annual_joining_fee": "1000.00",
+      "tax_on_charge": "420.39",
+      "late_fee": "500.00",
+      "interest_revolving": "835.50",
+      "forex_markup": "88.50",
+      "emi_interest": "750.00",
+      "fuel_surcharge": "40.00",
+      "fuel_surcharge_waiver": "40.00",
+      "cashback": "500.00"
+    },
+    "costs": "3634.39",
+    "benefits": "540.00",
+    "net_cost": "3094.39"
+  }
+}
