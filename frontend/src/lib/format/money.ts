@@ -72,7 +72,8 @@ export interface JournalRow {
  * match). Blank or unreadable cells count as nothing. The server makes the final check.
  */
 export function journalDifference(rows: JournalRow[]): string {
-  const sum = (cells: string[]) => cells.reduce((acc, text) => acc.plus(parseAmountInput(text) ?? "0"), new Decimal(0));
+  const sum = (cells: string[]) =>
+    cells.reduce((acc, text) => acc.plus(parseAmountInput(text) ?? "0"), new Decimal(0));
   return sum(rows.map((r) => r.debit))
     .minus(sum(rows.map((r) => r.credit)))
     .toFixed(2);

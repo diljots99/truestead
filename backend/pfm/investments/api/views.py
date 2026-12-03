@@ -12,6 +12,7 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
+from django.db.models import Q
 from rest_framework import serializers, status
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -44,6 +45,7 @@ from pfm.investments.application import (
 from pfm.investments.application import transactions as txns
 from pfm.investments.infrastructure.models import (
     HoldingDiscrepancy,
+    Instrument,
     InvestmentTransaction,
     MetalItem,
 )
@@ -472,6 +474,27 @@ class ReallocationApplyView(InvestView):
 
 
 # ----------------------------------------------------------------- prices, returns, allocation
+
+
+class InstrumentSearchView(InvestView):
+    def get(self, request: Request) -> Response:
+        text = request.query_params.get("q", "").strip()
+        if len(text) < 2:
+            raise Problem("Type at least two characters to search.")
+        found = Instrument.objects.filter(Q(name__icontains=text) | Q(identifier__icontains=text))
+        return _page(
+            [
+                {
+                    "id": str(i.id),
+                    "name": i.name,
+                    "kind": i.kind,
+                    "identifier_type": i.identifier_type,
+                    "identifier": i.identifier,
+                    "currency": i.currency,
+                }
+                for i in found.order_by("name")[:20]
+            ]
+        )
 
 
 class PricesStatusView(InvestView):

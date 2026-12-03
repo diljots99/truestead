@@ -3,10 +3,7 @@ import "server-only";
 import { serverApi } from "@/lib/bff";
 
 /** GET an investments endpoint as the signed-in user (typed in lib/investments.ts). */
-export async function investmentsGet<T>(
-  path: string,
-  query?: Record<string, string>,
-): Promise<T | null> {
+export async function investmentsGet<T>(path: string, query?: Record<string, string>): Promise<T | null> {
   const api = await serverApi();
   const { data } = await (
     api.GET as unknown as (

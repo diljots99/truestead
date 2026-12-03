@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 
 import { HoldingValueCell } from "@/components/investments/HoldingValueCell";
 import { LotTable } from "@/components/investments/LotTable";
+import { CorporateActionForm } from "@/components/investments/CorporateActionForm";
+import { TransactionForm } from "@/components/investments/TransactionForm";
 import { StatedValueForm } from "@/components/investments/StatedValueForm";
 import { Alert } from "@/components/ui/Alert";
 import type { HoldingView, LotRow } from "@/lib/investments";
@@ -35,6 +37,8 @@ export default async function HoldingPage({ params }: { params: Promise<{ id: st
         <h2 className="text-lg font-semibold">Lots</h2>
         <LotTable lots={lots?.results ?? []} />
       </section>
+      <TransactionForm holdingId={id} />
+      {holding.instrument_id ? <CorporateActionForm instrumentId={holding.instrument_id} /> : null}
       <StatedValueForm holdingId={id} />
     </main>
   );

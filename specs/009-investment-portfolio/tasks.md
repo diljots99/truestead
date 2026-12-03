@@ -120,9 +120,9 @@ no double counting; the next month's overlapping CAS adds only new transactions.
 - [ ] T033 [P] [US1] Golden-file tests for the CAMS/KFintech CAS reader on the anonymised five-folio PDF (folios, schemes, purchases, SIPs, redemptions, switches, dividends, stamp duty, provenance page and row) in `backend/tests/integration/investments/test_cas_mf_reader.py`
 - [X] T034 [P] [US1] Unit and property tests for the unit-balance gate (opening + added − removed = closing exactly at the stated decimals; any failure posts nothing) in `backend/tests/unit/investments/test_unit_gate.py`
 - [X] T035 [P] [US1] Tests for natural-key de-duplication across overlapping CAS files and for near-match-goes-to-review in `backend/tests/unit/investments/test_dedup.py`
-- [ ] T036 [P] [US1] Acceptance test for quickstart scenario 1 including the tamper case (no holding, transaction or entry created) in `backend/tests/acceptance/investments/test_us1_cas_import.py`
+- [x] T036 [P] [US1] Acceptance test for quickstart scenario 1 including the tamper case (no holding, transaction or entry created) in `backend/tests/acceptance/investments/test_us1_cas_import.py`
 - [ ] T037 [P] [US1] Performance test with an explicit timeout that a CAS import from upload to posted completes within the SC-005 budget (3 minutes of owner time; measure the system part on the five-folio fixture) in `backend/tests/performance/investments/test_cas_import_perf.py`
-- [ ] T038 [P] [US1] Integration test that a statement read by F03's optional AI reader still goes through the unit gate and owner review before anything posts (FR-005a) in `backend/tests/integration/investments/test_ai_read_gate.py`
+- [x] T038 [P] [US1] Integration test that a statement read by F03's optional AI reader still goes through the unit gate and owner review before anything posts (FR-005a) in `backend/tests/integration/investments/test_ai_read_gate.py`
 
 ### Implementation for User Story 1
 
@@ -133,8 +133,8 @@ no double counting; the next month's overlapping CAS adds only new transactions.
 - [X] T043 [US1] Register the statement kinds with F03 per [contracts/ingestion-port.md](contracts/ingestion-port.md) in `backend/pfm/investments/infrastructure/ingestion_registration.py`, and implement import status, confirm (holders, responsibility defaults to legal until the owner confirms) and the review-queue hook in `backend/pfm/investments/application/imports/service.py`
 - [X] T044 [US1] Implement `HoldingDiscrepancy` creation from a CAS closing unit balance versus replayed quantity and the resolve endpoint (never an automatic adjustment) in `backend/pfm/investments/application/discrepancies.py`
 - [x] T045 [US1] Add the import and discrepancy endpoints (`/investments/imports*`, `/investments/discrepancies*`) in `backend/pfm/investments/api/imports.py` and `backend/pfm/investments/api/discrepancies.py`
-- [ ] T046 [P] [US1] Build the Import screen (upload, gate rows per folio-scheme, new versus already recorded, confirm holders) in `frontend/src/app/investments/import/page.tsx`
-- [ ] T047 [P] [US1] Build the Discrepancies screen and the Unmatched cash legs screen in `frontend/src/app/investments/discrepancies/page.tsx` and `frontend/src/app/investments/cash-legs/page.tsx`
+- [x] T046 [P] [US1] Build the Import screen (upload, gate rows per folio-scheme, new versus already recorded, confirm holders) in `frontend/src/app/investments/import/page.tsx`
+- [x] T047 [P] [US1] Build the Discrepancies screen and the Unmatched cash legs screen in `frontend/src/app/investments/discrepancies/page.tsx` and `frontend/src/app/investments/cash-legs/page.tsx`
 - [ ] T048 [US1] Playwright test with axe (light and dark) for import, confirm and cash-leg match in `frontend/tests/e2e/investments/import.spec.ts`
 
 **Checkpoint**: US1 works end to end (needs F03's extension point).
@@ -165,7 +165,7 @@ unvalued holdings are excluded and counted; past-date valuation is reproducible.
 - [X] T058 [US2] Add the portfolio, holding detail, lots, valuation, prices and price-status endpoints in `backend/pfm/investments/api/portfolio.py` and `backend/pfm/investments/api/prices.py`
 - [x] T059 [P] [US2] Build `LotTable` and the Freshness line wiring with Vitest tests in `frontend/src/components/investments/LotTable.tsx` and `frontend/tests/investments/LotTable.test.tsx`
 - [ ] T060 [P] [US2] Build the Portfolio screen and the Holding detail screen (tabs Summary, Lots, Transactions, Documents; unvalued and stale alerts) in `frontend/src/app/investments/page.tsx` and `frontend/src/app/investments/holdings/[id]/page.tsx`
-- [ ] T061 [P] [US2] Build the manual Holding create and edit screen (kind, instrument picker, identifier entry, holders with `ShareEditor`) in `frontend/src/app/investments/holdings/new/page.tsx` and `frontend/src/components/investments/HoldingForm.tsx`
+- [x] T061 [P] [US2] Build the manual Holding create and edit screen (kind, instrument picker, identifier entry, holders with `ShareEditor`) in `frontend/src/app/investments/holdings/new/page.tsx` and `frontend/src/components/investments/HoldingForm.tsx`
 - [x] T062 [P] [US2] Build the stated-value and owner-estimate form (basis note required for estimates; labelled "owner estimate") in `frontend/src/components/investments/StatedValueForm.tsx`
 - [ ] T063 [US2] Playwright test with axe for the portfolio and holding screens in `frontend/tests/e2e/investments/portfolio.spec.ts`
 - [ ] T064 [US2] Add performance tests with explicit timeouts for the portfolio summary (150 holdings, 15,000 transactions; target 3 s) and holding detail (500 ms), XIRR over 500 flows (100 ms) and the daily price refresh (5 minutes, against stored sample files) in `backend/tests/performance/investments/test_portfolio_perf.py`
@@ -186,7 +186,7 @@ corporate actions; quantity differences become discrepancies.
 - [ ] T065 [P] [US3] Golden-file test for a household broker reader on the anonymised tradebook (buys, partial sell, 1:2 split, dividend with TDS) in `backend/tests/integration/investments/test_broker_reader.py`
 - [ ] T066 [P] [US3] Tests for charges treatment (purchase charges capitalised, sale charges reduce proceeds, TDS to `SYS-TDS`) and dividend posting (₹1,000.00 / ₹100.00 / ₹900.00) in `backend/tests/unit/investments/test_charges_dividends.py`
 - [ ] T067 [P] [US3] Tests for the re-allocation proposal after a back-dated purchase, including the locked-period block, in `backend/tests/integration/investments/test_reallocation.py`
-- [ ] T068 [P] [US3] Acceptance test for quickstart scenario 3 in `backend/tests/acceptance/investments/test_us3_stocks.py`
+- [x] T068 [P] [US3] Acceptance test for quickstart scenario 3 in `backend/tests/acceptance/investments/test_us3_stocks.py`
 
 ### Implementation for User Story 3
 
@@ -262,7 +262,7 @@ no unconfirmed interest in balances.
 
 - [ ] T096 [P] [US6] Golden-file tests for the EPF passbook and NPS statement readers in `backend/tests/integration/investments/test_epf_nps_readers.py`
 - [X] T097 [P] [US6] Unit tests for the EPF/PPF balance gate (opening + contributions + interest − withdrawals = closing) and the retirement summary (labelled projection never added to balance) in `backend/tests/unit/investments/test_retirement.py`
-- [ ] T098 [P] [US6] Acceptance test for quickstart scenario 6 in `backend/tests/acceptance/investments/test_us6_retirement.py`
+- [x] T098 [P] [US6] Acceptance test for quickstart scenario 6 in `backend/tests/acceptance/investments/test_us6_retirement.py`
 
 ### Implementation for User Story 6
 
@@ -309,7 +309,7 @@ from F02 shown in the portfolio.
 
 - [X] T113 [P] [US8] Unit tests for SIP detection from CAS transactions, instalments made and missed, state transitions, in `backend/tests/unit/investments/test_sip.py`
 - [x] T114 [P] [US8] Tests for the `ObligationsPort` fake and the no-op fallback note in `backend/tests/unit/investments/test_obligations_port.py`
-- [ ] T115 [P] [US8] Acceptance test for quickstart scenario 8 in `backend/tests/acceptance/investments/test_us8_sip_unlisted.py`
+- [x] T115 [P] [US8] Acceptance test for quickstart scenario 8 in `backend/tests/acceptance/investments/test_us8_sip_unlisted.py`
 
 ### Implementation for User Story 8
 
@@ -335,7 +335,7 @@ from F02 shown in the portfolio.
 - [X] T128 [US4] Make returns computable in INR and in the holding's own currency (FR-013b) in `backend/pfm/investments/application/returns.py`
 - [x] T129 [US2] Implement the crypto and foreign-stock price adapters (bulk endpoints; labelled owner-entered fallback per plan.md O-04) in `backend/pfm/investments/infrastructure/price_sources/crypto.py` and `backend/pfm/investments/infrastructure/price_sources/foreign_eod.py`
 - [X] T130 [US2] Implement the `foreign_asset_statement` and `realised_gains` read models and their endpoints in `backend/pfm/investments/application/reports.py` and `backend/pfm/investments/api/reports.py`
-- [ ] T131 [P] [US2] Acceptance test for quickstart scenario 10 in `backend/tests/acceptance/investments/test_foreign_holdings.py`
+- [x] T131 [P] [US2] Acceptance test for quickstart scenario 10 in `backend/tests/acceptance/investments/test_foreign_holdings.py`
 
 ---
 
@@ -344,7 +344,7 @@ from F02 shown in the portfolio.
 - [X] T132 [P] Implement the `investments.application` public read DTOs for F05, F07, F10, F11, F12, F14, F17 and F18 per [contracts/ingestion-port.md](contracts/ingestion-port.md) section 5, and the `HoldingValuationInputsChanged` event, in `backend/pfm/investments/application/public.py` and `backend/pfm/investments/application/events.py`
 - [x] T133 [P] Add audit records to every import, manual transaction, valuation override, corporate action and target change, and test each (FR-030), in `backend/tests/integration/investments/test_audit.py`
 - [X] T134 [P] Add the nightly check that flags quantity drift and unmatched cash legs older than the setting, in `backend/pfm/investments/infrastructure/tasks.py`
-- [ ] T135 Run quickstart scenario 9 (cash legs, no double counting) and 11 (privacy, security, isolation) as acceptance tests in `backend/tests/acceptance/investments/test_cash_legs_and_security.py`
+- [x] T135 Run quickstart scenario 9 (cash legs, no double counting) and 11 (privacy, security, isolation) as acceptance tests in `backend/tests/acceptance/investments/test_cash_legs_and_security.py`
 - [x] T136 [P] Extend the isolation suite so every F06 endpoint is tested for cross-tenant and cross-member access (SC-009) in `backend/tests/isolation/test_investments_isolation.py`
 - [x] T137 [P] Add the contract-schema test that no full identifier field appears in any response except reveal-identifier in `backend/tests/contract/test_investments_no_identifiers.py`
 - [x] T138 Verify the 100% line and branch coverage gate for `pfm/investments`, record any `pragma: no cover` with its justification, and fix gaps in `backend/pyproject.toml` and the affected tests

@@ -268,6 +268,7 @@ def holding_json(view: HoldingView, as_of: dt.date) -> dict[str, Any]:
         "display_name": h.display_name,
         "state": h.state,
         "currency": h.currency,
+        "instrument_id": str(h.instrument_id) if h.instrument_id else None,
         "last4": h.account_ref_last4,
         "foreign_asset": h.foreign_asset,
         "asset_class": view.asset_class,
