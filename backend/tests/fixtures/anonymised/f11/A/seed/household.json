@@ -1,0 +1,19 @@
+{
+  "household": "Worked household A (simple salaried)",
+  "accounts": [
+    {"key": "salary", "type": "savings", "nickname": "Salary account", "institution_code": "HDFC", "last4": "0001", "open_date": "2026-04-01", "opening_balance": "40000.00"},
+    {"key": "savings", "type": "savings", "nickname": "Savings account", "institution_code": "SBI", "last4": "0002", "open_date": "2026-04-01", "opening_balance": "10000.00"}
+  ],
+  "transactions": [
+    {"kind": "income", "date": "2026-04-01", "amount": "100000.00", "to": "salary", "description": "Salary April"},
+    {"kind": "expense", "date": "2026-04-05", "amount": "25000.00", "from": "salary", "description": "Rent April"},
+    {"kind": "expense", "date": "2026-04-10", "amount": "6000.00", "from": "salary", "description": "Groceries April"},
+    {"kind": "transfer", "date": "2026-04-15", "amount": "30000.00", "from": "salary", "to": "savings", "description": "Move to savings"},
+    {"kind": "income", "date": "2026-05-01", "amount": "100000.00", "to": "salary", "description": "Salary May"},
+    {"kind": "expense", "date": "2026-05-05", "amount": "25000.00", "from": "salary", "description": "Rent May"},
+    {"kind": "expense", "date": "2026-05-12", "amount": "7500.00", "from": "salary", "description": "Groceries May"},
+    {"kind": "income", "date": "2026-06-01", "amount": "100000.00", "to": "salary", "description": "Salary June"},
+    {"kind": "expense", "date": "2026-06-05", "amount": "25000.00", "from": "salary", "description": "Rent June"},
+    {"kind": "expense", "date": "2026-06-12", "amount": "5000.00", "from": "salary", "description": "Groceries June"}
+  ]
+}

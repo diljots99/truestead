@@ -63,6 +63,7 @@ const NAV = [
   { href: "/settings/readers", label: "Statement readers", icon: BookMarked },
   { href: "/settings/assistant", label: "Assistant access", icon: Bot },
   { href: "/settings/periods", label: "Month locking", icon: Lock },
+  { href: "/reports", label: "Reports", icon: FileText },
   { href: "/reports/categories", label: "By category", icon: BarChart3 },
   { href: "/trial-balance", label: "Trial balance", icon: Scale },
 ] as const;

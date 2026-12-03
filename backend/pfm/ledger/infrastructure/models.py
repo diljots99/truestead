@@ -193,6 +193,29 @@ class Category(TenantOwnedModel):
         ]
 
 
+class CategoryVersion(TenantOwnedModel):
+    """Append-only history of a category's name, parent and active flag (F11 decision Q8).
+
+    A category that was never changed has no rows: its current state is its only state. The first
+    change writes the state before it (at the category's creation time), then the new state."""
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="versions")
+    version = models.PositiveIntegerField()
+    name = models.CharField(max_length=120)
+    parent_id = models.UUIDField(null=True, blank=True)
+    active = models.BooleanField()
+    recorded_at = models.DateTimeField()
+
+    class Meta:
+        db_table = "category_version"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant_id", "category", "version"], name="category_version_unique"
+            )
+        ]
+
+
 class CategoryTag(TenantOwnedModel):
     class Source(models.TextChoices):
         OWNER = "owner"

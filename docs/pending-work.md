@@ -109,3 +109,29 @@ Needs real lender fixtures: T054 (golden-file test of the InCred reader) and T06
 Needs a running full stack or people: T039, T052, T068, T084 (the Playwright flows; their Vitest parts are done), T117 (axe scan in light and dark), T125 (timed import and reconcile flow), T118 (quickstart scenarios 1 to 24 end to end with timings and the run-time estimate). T120 is done (roadmap status updated; Q1 to Q14 are recorded as resolved in the plan).
 
 Merge notes: the loans module is registered in `config/settings.py`, `config/urls.py` and `config/celery.py` (`loans.nightly`). New migrations are `accounts/0009_loan_types` and `ledger/0014_loan_reference` (renumber if 005 adds its own). Shared files extended: `pfm/common/db.py` (append-only tables), `.importlinter`, `tests/contract/test_schema.py`, the system-account count in `tests/integration/common/test_identity.py` (now 12), and `AppShell.tsx` (Loans nav item). Running several pytest sessions at once on one machine can leave `test_truestead` held by a hung run; drop it before rerunning.
+
+## 011 Financial reports (F11)
+
+Built: domain statements, checks, differences, saved reports, XLSX export to the vault, share links, guest
+grants and the reports and public share screens. Items below need external tooling, other features or people.
+
+| Task | What | Needs |
+|---|---|---|
+| T002 | Add `weasyprint` and `argon2-cffi` to `pyproject.toml`; Pango and a Noto font in Docker (openpyxl is already present) | Dependency change approved by the owner |
+| T059 | Real PDF rendering tests (the HTML build, the fake-engine path and the failure path are tested) | WeasyPrint installed |
+| T066 | Share-link and guest passwords use Django `make_password`, not Argon2 | `argon2-cffi` |
+| T063 | Guest MFA enrolment and sign-in flow (invitation accept creates a guest user with an unusable password) | Identity MFA work |
+| T023 | Schemathesis harness and generated TypeScript client (the contract test in `tests/contract/test_schema.py` covers the 011 contract) | schemathesis, client generator |
+| T034, T040, T069, T070, T081, T086 | Period picker, comparison and layout controls, exports list, owner sharing screen, saved reports and difference view, schedule views | UI work (the backend for each is done) |
+| T035, T048, T052, T072, T075, T095 | Playwright flows and axe accessibility checks | Playwright and the full stack |
+| T028 | EPF and NPS lines (port returns null) | F07 retirement data |
+| T043 | Foreign-currency handling per Q5 (no `ExchangeRate` in the tree) | F02 rates |
+| T005, T088, T089 | Households B and C (multi-member, loans, cards, edge cases); only A is done | Loans and cards ports, and a person to check the hand calculations |
+| T092 | Performance run on the 5-year fixture | Performance environment |
+| T093 | Dedicated `tests/isolation/` file (isolation is covered inside the integration tests) | Owner decision |
+| T094 | Cross-feature notes: F06 `published_at`, F14 tax pack, F07 positions (Q7), F02 rate date | Owner of those features |
+| T097 | Dashboard consistency test against F07 | F07 |
+| T098 | Full quickstart run, including the browser scenarios | Full stack |
+
+Other deviations: cash flow is unavailable for member scope; a `resave` service exists but has no endpoint
+(the contract has only regenerate); loans, cards and retirement details use null or ledger adapters.

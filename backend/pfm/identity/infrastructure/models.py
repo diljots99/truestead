@@ -56,6 +56,7 @@ class Membership(TenantOwnedModel):
     class Role(models.TextChoices):
         OWNER = "owner"
         MEMBER = "member"
+        GUEST = "guest"  # F11: read-only access to stored report copies, with an expiry
 
     id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, db_constraint=True)

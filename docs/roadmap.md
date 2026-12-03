@@ -49,7 +49,7 @@ See the whole picture.
 | Feature | Spec | Status |
 |---|---|---|
 | F07 Net worth dashboard | [010](../specs/010-net-worth-dashboard/) | Specified |
-| F17 Financial reports | [011](../specs/011-financial-reports/) | Specified |
+| F17 Financial reports | [011](../specs/011-financial-reports/) | Implemented in part (see [pending work](pending-work.md#011-financial-reports)) |
 | F11 Cash flow forecast | [012](../specs/012-cash-flow-forecast/) | Specified |
 | F12 Financial health score | [013](../specs/013-financial-health-score/) | Specified |
 
