@@ -105,9 +105,9 @@ def rerun_import(import_id: str) -> Any:
     return call("POST", f"/assistant/imports/{import_id}/rerun")
 
 
-def main() -> None:
+def main() -> None:  # pragma: no cover  (starts the network server)
     server.run(transport="streamable-http")
 
 
-if __name__ == "__main__":
+if __name__ == "__main__":  # pragma: no cover
     main()
