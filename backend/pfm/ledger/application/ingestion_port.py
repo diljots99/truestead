@@ -170,11 +170,6 @@ def entry_summaries(entry_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, dict[str,
     }
 
 
-def entry_posted_date(entry_id: uuid.UUID) -> dt.date:
-    entry: JournalEntry = JournalEntry.objects.get(id=entry_id)
-    return entry.entry_date
-
-
 def candidate_entries(
     ledger_account_id: uuid.UUID, start: dt.date, end: dt.date
 ) -> list[Candidate]:

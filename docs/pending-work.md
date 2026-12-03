@@ -17,7 +17,7 @@ stack or people, not more code. Each row names the task in the feature's `tasks.
 | T137 | Full gate set in order, with estimated versus actual time | Running stack |
 | T138 | Walk quickstart scenarios 1 to 9 on synthetic fixtures; confirm definition of done | Running stack |
 
-## 004 Statement ingestion (F03): 61 of 69 tasks done
+## 004 Statement ingestion (F03): 62 of 69 tasks done
 
 | Task | What | Needs |
 |---|---|---|
