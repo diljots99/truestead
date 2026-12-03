@@ -30,7 +30,7 @@ stack or people, not more code. Each row names the task in the feature's `tasks.
 | T069 | Walk quickstart scenarios 1 to 12 on synthetic fixtures against the full stack and confirm the definition of done | Running full stack |
 | T062 | Close the coverage gap: the F03 code is at 94% line and branch (124 tests) against the 100% gate. Open spots: engine edge branches (bracket and Cr/Dr amounts, odd date formats, flagged continuation rows), pipeline and posting error paths, reader fix paths for existing samples, assistant and mail adapter error branches, `tasks.collect_mail` with a connected mailbox, the document layout for xls and unreadable sheets. Then run the whole backend suite once with `--cov` | More tests, then a full run of about 20 minutes |
 
-## 005 Categorisation and budgets (F05): 136 of 150 tasks done
+## 005 Categorisation and budgets (F05): 139 of 150 tasks done
 
 Built and tested: the backend for all eight stories, the optional AI suggestions, the frontend (triage, rules, proposals, payees, budgets, alerts, insights, UPI, settings, category totals) with Vitest at 100% on every F05 file, and the F05 backend modules at 100% line and branch coverage. Frontend gates: `pnpm lint`, `pnpm typecheck`, `pnpm test` (412 tests) pass.
 
@@ -38,7 +38,7 @@ Built and tested: the backend for all eight stories, the optional AI suggestions
 |---|---|---|
 | T038, T069, T104, T113, T123, T131 | The Vitest halves are done and passing. Each task also names a Playwright axe scan in light and dark mode; those specs are written in `frontend/tests/e2e/f05/` but not run | A running full stack (Django, Next.js, Postgres) and `seed_dev_household` |
 | T062, T079, T100 | Playwright flows (timed keyboard triage over 100 items, learning, budgets) written in `frontend/tests/e2e/f05/`, not run | The same running stack |
-| T149 | Backend coverage gate. The F05 modules are at 100%. The whole backend measures 98.4% (`TEST_DB_NAME=test_truestead_005 uv run --with pytest-xdist pytest -n 4 --cov=pfm --cov-branch -m 'not performance' -p no:cacheprovider`: 1,282 passed). Every remaining uncovered line is in F03 ingestion (`pfm/ingestion/**`, `pfm/accounts/application/ingestion_support.py`, `pfm/ledger/application/ingestion_port.py`) or F09 documents (`layout.py`, `passwords.py`). Frontend: all F05 files at 100%; the gaps are in `components/imports/*`, `components/documents/*` and `lib/imports.ts` | Tests for the 004 and 003 gaps, owned by those features (004 is still at 61 of 69 tasks) |
+| T149 | Coverage gate. Backend is at 100% line and branch over all of `pfm` after merging main (1,522 tests, `TEST_DB_NAME=test_truestead_005 uv run --with pytest-xdist pytest -n 4 --cov=pfm --cov-branch -m 'not performance' -p no:cacheprovider`). Frontend: every F05 file is at 100%; the whole is 99.6% lines and 97.0% branches because 17 files from F03 and F09 have gaps: `components/imports/{AiReadingSettings,ColumnMapper,ConnectorConsent,GateResultPanel,ImportActions,ImportStatusBadge,MailboxSettings,MonthOverview,PostedToday,ReaderList,ReviewReasonCard,ReviewSplitView,UploadStatements}.tsx`, `lib/imports.ts`, `components/documents/{DeletionImpactDialog,DocumentDetailView,UploadDropzone,VaultSettings}.tsx` (mostly `??` fallback branches) | Frontend tests for those F03 and F09 components, owned by those features |
 | T150 | Walk quickstart scenarios 1 to 12 | Running full stack and people |
 
 Open question Q1 stays open: the engine uses the plan's default (the fallback adapter for UPI facts).
