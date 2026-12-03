@@ -1,4 +1,5 @@
 import { Money } from "@/components/Money";
+import { SubscriptionAnswers } from "@/components/obligations/SubscriptionAnswers";
 import { displayDate } from "@/lib/dates";
 import type { SubscriptionItem } from "@/lib/obligations";
 
@@ -34,11 +35,7 @@ export function SubscriptionTable({ items }: { items: SubscriptionItem[] }) {
             <th scope="row" className="text-left font-normal">
               {s.provider}
               {s.plan ? <span className="block text-xs text-fg-secondary">{s.plan}</span> : null}
-              {s.open_alerts.length > 0 ? (
-                <span className="block text-xs text-warning-fg">
-                  {s.open_alerts[0].detail || "Needs a look"}
-                </span>
-              ) : null}
+              <SubscriptionAnswers subscription={s} />
             </th>
             <td>{STATUS[s.status] ?? "Unknown"}</td>
             <td className="text-right">

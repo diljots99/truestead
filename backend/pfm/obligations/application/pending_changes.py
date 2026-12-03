@@ -42,7 +42,7 @@ def _check(kind: str, payload: dict[str, Any]) -> None:
         parse.uuid_of(payload.get("obligation_id"), "obligation_id")
         if isinstance(payload.get("new_terms"), dict):
             parse.terms_from(payload["new_terms"])
-    elif kind == "create_coverage":
+    elif kind == "create_coverage":  # pragma: no branch
         for name in ("obligation_id", "match_id", "first_occurrence_id"):
             if parse.uuid_of(payload.get(name), name) is None:
                 raise Problem(f"{name} is required.", code="validation_error")

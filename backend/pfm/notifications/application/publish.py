@@ -48,7 +48,7 @@ def publish_alert(
                 items=[{"ref_type": i["ref_type"], "ref_id": str(i["ref_id"])} for i in items],
                 dedupe_key=dedupe_key,
             )
-    except IntegrityError:  # a concurrent publisher won the race
+    except IntegrityError:  # pragma: no cover - a concurrent publisher won the race
         return Alert.objects.get(dedupe_key=dedupe_key)  # type: ignore[no-any-return]
 
 

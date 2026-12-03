@@ -114,3 +114,45 @@ export interface NotificationSettings {
   quiet_start: string;
   quiet_end: string;
 }
+
+export interface CalendarMonth {
+  month: string;
+  days: { date: string; occurrences: UpcomingItem[] }[];
+}
+
+export interface OccurrenceDetailView extends UpcomingItem {
+  state?: string;
+  matches: { id: string; amount: ApiMoney; how: string; state: string }[];
+  proposals: { id: string; proposed_amount: ApiMoney; reasons: string[] }[];
+  coverage: { periods_covered: number; effective_per_period: ApiMoney } | null;
+  reminders: { due_at: string; state: string }[];
+  bill: { status: string; reader: string | null } | null;
+}
+
+export interface DeliveryRow {
+  alert_id: string;
+  alert_type: string;
+  channel: string;
+  status: string;
+  attempts: number;
+  at: string;
+  preview: string | null;
+}
+
+export const DELIVERY_WORDS: Record<string, string> = {
+  sent: "Sent",
+  failed: "Did not arrive",
+  queued: "Waiting to send",
+  cancelled: "Cancelled",
+  skipped: "Skipped",
+};
+
+export const HORIZONS = [7, 30, 90] as const;
+
+/** The month after or before `month` (YYYY-MM), for the calendar's previous and next links. */
+export function shiftMonth(month: string, by: number): string {
+  const [y, m] = month.split("-").map(Number);
+  const index = y * 12 + (m - 1) + by;
+  const year = Math.floor(index / 12);
+  return `${year}-${String((index % 12) + 1).padStart(2, "0")}`;
+}

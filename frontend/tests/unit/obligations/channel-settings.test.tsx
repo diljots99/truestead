@@ -55,4 +55,40 @@ describe("ChannelSettings", () => {
     await userEvent.click(screen.getAllByLabelText("Include amounts and names")[0]);
     expect(await screen.findByText("Enter a full email address.")).toBeInTheDocument();
   });
+
+  it("lists the alert types an enabled channel carries", () => {
+    render(
+      <ChannelSettings
+        settings={{
+          ...settings,
+          channels: [
+            { ...base, channel: "carrier_pigeon", enabled: true, alert_types: ["bill_reminder", "odd_type"] },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText(/odd_type/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "carrier_pigeon" })).toBeInTheDocument();
+  });
+
+  it("flags a failing channel, shows a confirmed address, and copes with an unreadable refusal", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, json: async () => Promise.reject(new Error("no body")) }),
+    );
+    render(
+      <ChannelSettings
+        settings={{
+          ...settings,
+          channels: [
+            { ...base, channel: "email", enabled: true, failing: true, address_hint: "a***@example.test" },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText("Messages here are not getting through.")).toBeInTheDocument();
+    expect(screen.queryByText(/not confirmed yet/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText("Include amounts and names"));
+    expect(await screen.findByText(/Couldn't save that/)).toBeInTheDocument();
+  });
 });

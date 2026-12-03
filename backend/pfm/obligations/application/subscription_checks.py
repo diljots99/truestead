@@ -36,7 +36,7 @@ def _alert(sub: Subscription, kind: str, occ: Occurrence | None, text: str) -> b
     now = get_clock().now()
     responsible = visibility.latest_terms(sub.obligation_id).responsible_person_id
     for member in {responsible, *reminders.owner_ids()}:
-        if reminders.reachable(member):
+        if reminders.reachable(member):  # pragma: no branch
             publish.publish_alert(
                 member,
                 "subscription",

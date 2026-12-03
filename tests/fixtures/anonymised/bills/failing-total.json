@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "expected": {"outcome": "needs_review"},
+  "read": {
+    "reader_id": "electricity-a", "reader_version": "1",
+    "sender": "bills@citypower.example", "consumer_number": "123456789012",
+    "amount_due": "1900.00", "due_date": "2026-12-09", "bill_number": "CP-1002",
+    "current_charges": "1700.00", "taxes": "140.00"
+  }
+}

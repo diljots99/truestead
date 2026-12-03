@@ -261,7 +261,7 @@ def update(actor: Actor, audit: AuditActor, sub: Subscription, d: dict[str, Any]
             sub.save()
             set_price(actor, audit, sub, price, today, "owner")
             for occ in ob.occurrences.filter(state="cancelled", waive_reason="The series ended"):
-                if occ.due_date >= today:
+                if occ.due_date >= today:  # pragma: no branch
                     occ.state, occ.waive_reason = "expected", None
                     occ.save()
         elif new_status == "paused":

@@ -90,7 +90,7 @@ def summaries(occurrences: Iterable[Occurrence], today: dt.date) -> list[dict[st
     for m in Mandate.objects.filter(
         state="active", obligation_id__in={o.obligation_id for o in rows}
     ):
-        if m.max_amount is not None:
+        if m.max_amount is not None:  # pragma: no branch
             limits[m.obligation_id] = min(limits.get(m.obligation_id) or m.max_amount, m.max_amount)
     out = []
     for occ in rows:

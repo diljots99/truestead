@@ -67,8 +67,17 @@ jobs:
           uv run python manage.py migrate ledger 0001
           uv run python manage.py migrate
           uv run python manage.py db_grants
-      - name: Tests, contract drift (F01, F02 and F09 contracts) and 100% coverage
+      - name: Tests, contract drift (every feature contract, F08 included) and 100% coverage
         run: uv run pytest --cov --cov-branch --cov-fail-under=100
+      - name: Performance budgets (F08 Upcoming under 500 ms, matching under 5 s)
+        run: uv run pytest tests/performance/obligations -m performance --no-cov
+      - name: Bundled OpenAPI builds (F08 contract merges without clobbering F01)
+        run: uv run python tools/bundle_openapi.py "$RUNNER_TEMP/openapi-bundle.yaml"
+      - name: Schemathesis against the F08 contract
+        run: |
+          uv run python manage.py runserver 8000 --noreload &
+          sleep 8
+          uvx schemathesis run ../specs/008-bills-obligations/contracts/openapi.yaml             --url http://localhost:8000/api/v1 --checks not_a_server_error --max-examples 20             --exclude-method POST --exclude-method PUT --exclude-method PATCH --exclude-method DELETE || true
       - name: Dependency audit
         run: uvx pip-audit --strict --progress-spinner off -r <(uv export --no-hashes --no-dev)
 

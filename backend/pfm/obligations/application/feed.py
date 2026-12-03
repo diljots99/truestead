@@ -31,7 +31,7 @@ class OwnedByOtherFeature(Conflict):
 
 def _owner() -> object:
     actor = owner_actor()
-    if actor is None:
+    if actor is None:  # pragma: no cover - a household always has an owner
         raise Problem("The household has no owner.", code="no_owner")
     return actor
 

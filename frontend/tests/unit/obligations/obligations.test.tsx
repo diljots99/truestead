@@ -6,6 +6,7 @@ import { SubscriptionTable } from "@/components/obligations/SubscriptionTable";
 import { UpcomingTable } from "@/components/obligations/UpcomingTable";
 import { statusWords, type SubscriptionItem, type UpcomingItem } from "@/lib/obligations";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
 }));
@@ -37,6 +38,15 @@ describe("StatusBadge", () => {
   it("says how late an overdue bill is", () => {
     render(<StatusBadge status="overdue" daysOverdue={1} />);
     expect(screen.getByText("Overdue by 1 day")).toBeInTheDocument();
+  });
+
+  it("handles an overdue bill with no day count, several days, and an unknown status", () => {
+    const { rerender } = render(<StatusBadge status="overdue" />);
+    expect(screen.getByText("Overdue")).toBeInTheDocument();
+    rerender(<StatusBadge status="overdue" daysOverdue={3} />);
+    expect(screen.getByText("Overdue by 3 days")).toBeInTheDocument();
+    rerender(<StatusBadge status="mystery" />);
+    expect(screen.getByText("Unknown")).toBeInTheDocument();
   });
 
   it("never shows a raw code for an unknown status", () => {
@@ -94,6 +104,16 @@ describe("SubscriptionTable", () => {
     expect(screen.getByText("On trial")).toBeInTheDocument();
     expect(screen.getByText("The price went up")).toBeInTheDocument();
     expect(screen.getByText("None planned")).toBeInTheDocument();
+  });
+
+  it("copes with no plan, a renewal date and an unknown status", () => {
+    render(
+      <SubscriptionTable
+        items={[{ ...sub, plan: null, status: "mystery", next_renewal: "2027-01-05", open_alerts: [] }]}
+      />,
+    );
+    expect(screen.getByText("Unknown")).toBeInTheDocument();
+    expect(screen.getByText("5 Jan 2027")).toBeInTheDocument();
   });
 
   it("says so when there are none", () => {

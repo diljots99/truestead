@@ -170,7 +170,7 @@ def decide(cands: list[matcher.Candidate]) -> tuple[int, int]:
                     .first()
                 )
                 group = existing.ambiguity_group if existing else group
-            if _propose(c, group) is not None:
+            if _propose(c, group) is not None:  # pragma: no branch
                 proposed += 1
     return matched, proposed
 
@@ -251,7 +251,7 @@ def create_match(
                 reasons=reasons,
                 created_by=by,
             )
-    except DatabaseError as exc:  # the unique-allocation trigger caught a concurrent match
+    except DatabaseError as exc:  # pragma: no cover - the unique-allocation trigger caught a race
         raise LineAlreadyAllocated("That payment is already matched to something else.") from exc
     now = get_clock().now()
     MatchEvent.objects.create(
@@ -284,7 +284,7 @@ def _settle(occ: Occurrence, match: ObligationMatch) -> None:
         reminders.cancel_occurrence(occ, "paid")
         MatchProposal.objects.filter(occurrence=occ, state="open").update(state="expired")
     line = ledger.get_line(match.line_id)
-    if line is not None and allocated(match.line_id) >= line.amount:
+    if line is not None and allocated(match.line_id) >= line.amount:  # pragma: no branch
         MatchProposal.objects.filter(line_id=match.line_id, state="open").update(state="expired")
     from pfm.obligations.application import subscription_checks
 

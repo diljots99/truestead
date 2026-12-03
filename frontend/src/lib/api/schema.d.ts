@@ -4,6 +4,1979 @@
  */
 
 export interface paths {
+    "/upcoming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Upcoming and overdue occurrences for a horizon (FR-010, FR-011) */
+        get: {
+            parameters: {
+                query?: {
+                    horizon_days?: number;
+                    status?: components["schemas"]["DisplayStatus"][];
+                    account_id?: string;
+                    category_id?: string;
+                    source?: components["schemas"]["ObligationSource"];
+                    responsible_person_id?: string;
+                    property?: string;
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Overdue first, then by due date; totals cover known amounts only */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UpcomingPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/upcoming/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Occurrences grouped by day for one month */
+        get: {
+            parameters: {
+                query: {
+                    month: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Days with their occurrences */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CalendarMonth"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/obligations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List obligations visible to the caller */
+        get: {
+            parameters: {
+                query?: {
+                    state?: "active" | "ended" | "archived";
+                    kind?: components["schemas"]["ObligationKind"];
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ObligationPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create an obligation (recurring or one-off) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ObligationCreate"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Obligation"];
+                    };
+                };
+                /** @description Probable duplicate; body lists candidates */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/obligations/{obligationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                obligationId: components["parameters"]["ObligationId"];
+            };
+            cookie?: never;
+        };
+        /** One obligation with its terms history */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    obligationId: components["parameters"]["ObligationId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Obligation"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change future terms (appends a version; history untouched) or non-term fields */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    obligationId: components["parameters"]["ObligationId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ObligationUpdate"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Obligation"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/obligations/{obligationId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End the series; past occurrences are kept */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    obligationId: components["parameters"]["ObligationId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        ended_on: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Obligation"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/obligations/{obligationId}/occurrences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Occurrences of one obligation */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path: {
+                    obligationId: components["parameters"]["ObligationId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OccurrencePage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/obligations/{obligationId}/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Probable duplicates of this obligation (FR-002) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    obligationId: components["parameters"]["ObligationId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Candidates */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DuplicateCandidate"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/duplicate-candidates/{candidateId}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge duplicates; the externally owned obligation is kept */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    candidateId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Merged */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Obligation"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/duplicate-candidates/{candidateId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say these are not duplicates */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    candidateId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Dismissed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/occurrences/{occurrenceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                occurrenceId: components["parameters"]["OccurrenceId"];
+            };
+            cookie?: never;
+        };
+        /** One occurrence with bill, matches, proposals and coverage */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    occurrenceId: components["parameters"]["OccurrenceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OccurrenceDetail"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/occurrences/{occurrenceId}/bill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Record the received bill for this occurrence only (FR-004, FR-004b); optionally attach a vault document */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    occurrenceId: components["parameters"]["OccurrenceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BillInput"];
+                };
+            };
+            responses: {
+                /** @description Occurrence is now received */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OccurrenceDetail"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/occurrences/{occurrenceId}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Skip this occurrence only */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    occurrenceId: components["parameters"]["OccurrenceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OccurrenceDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/occurrences/{occurrenceId}/waive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Waive or cancel with a reason; reminders stop (FR-013) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    occurrenceId: components["parameters"]["OccurrenceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        outcome: "waived" | "cancelled";
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OccurrenceDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/occurrences/{occurrenceId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore a skipped, waived or cancelled occurrence */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    occurrenceId: components["parameters"]["OccurrenceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OccurrenceDetail"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/occurrences/{occurrenceId}/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Link a posted ledger line (including a cash entry) to this occurrence; never marks paid without it */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    occurrenceId: components["parameters"]["OccurrenceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MatchCreate"];
+                };
+            };
+            responses: {
+                /** @description Matched */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Match"];
+                    };
+                };
+                /** @description Line already allocated or occurrence owned by another feature */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/matches/{matchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Un-match (voids the match; the row is kept) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    matchId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Voided */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Match"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/match-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open proposals, ambiguous ones grouped */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MatchProposalPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/match-proposals/{proposalId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a proposal (creates the match) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    proposalId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Matched */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Match"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/match-proposals/{proposalId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a proposal */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    proposalId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Rejected */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payment-credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Excess payments waiting to be assigned (FR-006) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaymentCredit"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payment-credits/{creditId}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign a credit to another occurrence of the same obligation, or dismiss it */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    creditId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        occurrence_id?: string;
+                        dismiss?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaymentCredit"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/obligations/{obligationId}/advance-coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record one payment covering several consecutive occurrences, with an optional offer (FR-004c) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    obligationId: components["parameters"]["ObligationId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdvanceCoverageCreate"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdvanceCoverage"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/advance-coverage/{coverageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Void a coverage; covered occurrences return to their computed status */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    coverageId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Voided */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdvanceCoverage"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/obligations/{obligationId}/mandates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mandates on an obligation */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    obligationId: components["parameters"]["ObligationId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Mandate"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Record an auto-debit mandate (information only; no bank connection) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    obligationId: components["parameters"]["ObligationId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MandateInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Mandate"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mandates/{mandateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change or end a mandate */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    mandateId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MandateInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Mandate"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/autopay-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Current low-balance picture for auto-debits due soon (read-only preview of FR-026) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AutopayCheck"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Subscriptions with annualised cost and the household total */
+        get: {
+            parameters: {
+                query?: {
+                    status?: components["schemas"]["SubscriptionStatus"];
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SubscriptionPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a subscription (creates its obligation); accepts a detected proposal via proposal_id */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SubscriptionCreate"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Subscription"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscriptions/{subscriptionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subscriptionId: string;
+            };
+            cookie?: never;
+        };
+        /** One subscription with price history and open alerts */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    subscriptionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Subscription"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change price, status (trial, active, paused, cancelled with date), trial end or plan */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    subscriptionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SubscriptionUpdate"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Subscription"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/subscription-alerts/{alertId}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer a missing-renewal question or acknowledge a price change or post-cancellation charge */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    alertId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        answer: "cancelled" | "moved" | "acknowledged" | "ignored";
+                        new_price?: components["schemas"]["Money"];
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Subscription"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/settings/obligations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Household obligation settings (owner only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ObligationSettings"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Choose automatic matching for fixed single-candidate payments, or proposals only */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ObligationSettings"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ObligationSettings"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/reminder-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Effective rules (household, per kind, per obligation) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReminderRule"][];
+                    };
+                };
+            };
+        };
+        /** Set a rule for a scope; future reminders follow it */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReminderRule"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReminderRule"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notification-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's channels, alert types, amount opt-ins and quiet hours (own settings only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NotificationSettings"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change quiet hours */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example 22:00 */
+                        quiet_start?: string;
+                        /** @example 08:00 */
+                        quiet_end?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NotificationSettings"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/me/channels/{channel}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: components["parameters"]["Channel"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Enable or disable, set the address, opt in to amounts, choose alert types
+         * @description In-app cannot be disabled; coming-soon channels are refused. Changing an address makes the channel unverified.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channel: components["parameters"]["Channel"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChannelUpdate"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NotificationChannel"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/me/channels/{channel}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: components["parameters"]["Channel"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Complete verification */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channel: components["parameters"]["Channel"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Verified */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NotificationChannel"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        /** Start verification (email link, Telegram code, web push subscription test) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    channel: components["parameters"]["Channel"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Challenge issued; the response never contains the secret code */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VerificationStarted"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/web-push-subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Register the browser's push subscription after permission is granted */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uri */
+                        endpoint: string;
+                        keys: {
+                            [key: string]: string;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Stored (encrypted); channel still needs verification */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** In-app notifications, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    unread?: boolean;
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NotificationPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/alerts/{notificationId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark read */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    notificationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Marked */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/delivery-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Per-channel delivery status of the caller's reminders (FR-022, US6 AS3) */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeliveryHistoryPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notification-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owner view of channel failures per member (no addresses) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChannelHealth"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connector/pending-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Changes proposed by the assistant, awaiting the owner */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PendingChange"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Propose a change; takes effect only after the owner confirms (FR-004d) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PendingChangeCreate"];
+                };
+            };
+            responses: {
+                /** @description Recorded as pending */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PendingChange"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connector/pending-changes/{changeId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Owner confirms (runs the same service as the UI; audited) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    changeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Executed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PendingChange"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connector/pending-changes/{changeId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Owner rejects */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    changeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Rejected */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PendingChange"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ledger-accounts": {
         parameters: {
             query?: never;
@@ -6499,7 +8472,49 @@ export interface paths {
             };
         };
         put?: never;
-        post?: never;
+        /**
+         * Give an assistant scoped, redacted, expiring access (owner only). The token is shown once.
+         * @description The bearer-token form of the connector authorisation (assistant-connector.md, "Fallback"). The
+         *     token is returned in this response only; it is stored as a hash and carries the household id.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        client_name: string;
+                        scopes: ("readers:read" | "statements:read_for_review" | "readers:validate" | "readers:submit" | "imports:rerun")[];
+                        /**
+                         * @default standard
+                         * @enum {string}
+                         */
+                        redaction?: "standard" | "strict";
+                        /** @default 30 */
+                        days?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The grant and its token (shown once) */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssistantGrant"] & {
+                            /** @description Shown once; never returned again */
+                            token?: string;
+                        };
+                    };
+                };
+                403: components["responses"]["Problem"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -6960,16 +8975,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        Money: {
-            /** @example 450.00 */
-            amount: string;
-            /** @example INR */
-            currency: string;
-        };
-        /** @enum {string} */
-        AccountType: "asset" | "liability" | "equity" | "income" | "expense";
-        /** @enum {string} */
-        FactStatus: "Verified" | "Derived" | "Inferred" | "Unknown";
         Problem: {
             /** Format: uri */
             type: string;
@@ -6991,6 +8996,494 @@ export interface components {
                 message?: string;
             }[];
         };
+        Money: {
+            /** @example 450.00 */
+            amount: string;
+            /** @example INR */
+            currency: string;
+        };
+        /** @enum {string} */
+        ObligationKind: "bill" | "emi" | "card_bill" | "premium" | "tax" | "fee" | "maintenance" | "subscription" | "other";
+        /** @enum {string} */
+        ObligationSource: "manual" | "ledger_recurring" | "loan_emi" | "card_bill" | "subscription_proposal" | "document_expiry" | "bill_email";
+        /** @enum {string} */
+        ScheduleKind: "one_off" | "weekly" | "monthly" | "quarterly" | "half_yearly" | "yearly" | "every_n_months";
+        /** @enum {string} */
+        PaymentMethod: "manual" | "nach" | "upi_autopay" | "card_si";
+        /** @enum {string} */
+        DisplayStatus: "expected" | "received" | "paid" | "partly_paid" | "paid_in_advance" | "overdue" | "waived" | "cancelled" | "skipped";
+        /** @enum {string} */
+        SubscriptionStatus: "trial" | "active" | "paused" | "cancelled";
+        /** @enum {string} */
+        ChannelKind: "in_app" | "email" | "web_push" | "telegram" | "whatsapp" | "sms";
+        /** @enum {string} */
+        AlertType: "bill_reminder" | "overdue" | "low_balance" | "renewal_trial" | "subscription" | "budget" | "unusual_spending" | "import_result";
+        Terms: {
+            /** Format: date */
+            effective_from: string;
+            /** @description null means the amount varies */
+            amount?: components["schemas"]["Money"] | null;
+            estimate?: components["schemas"]["Money"] | null;
+            amount_is_fixed?: boolean;
+            schedule_kind: components["schemas"]["ScheduleKind"];
+            interval_n?: number | null;
+            /** Format: date */
+            anchor_date: string;
+            /** Format: uuid */
+            paying_account_id?: string | null;
+            payment_method: components["schemas"]["PaymentMethod"];
+            /** Format: uuid */
+            responsible_person_id: string;
+            reminder_offsets?: number[] | null;
+        };
+        Obligation: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ObligationKind"];
+            payee_label: string;
+            /** Format: uuid */
+            category_id?: string | null;
+            source: components["schemas"]["ObligationSource"];
+            /** @description EMI or card bill; status follows the owning feature */
+            owned_by_other_feature?: boolean;
+            linked?: {
+                type?: string;
+                /** Format: uuid */
+                id?: string;
+            } | null;
+            property_label?: string | null;
+            notify_owner_when_overdue?: boolean;
+            watched_sender?: string | null;
+            /** @enum {string} */
+            state: "active" | "ended" | "archived";
+            terms: components["schemas"]["Terms"][];
+            has_subscription?: boolean;
+        };
+        ObligationSettings: {
+            /** @enum {string} */
+            auto_match_mode: "auto_fixed_single" | "proposals_only";
+        };
+        ObligationCreate: {
+            kind: components["schemas"]["ObligationKind"];
+            payee_label: string;
+            payee_counterparty?: string;
+            /** Format: uuid */
+            category_id?: string;
+            linked?: {
+                type?: string;
+                /** Format: uuid */
+                id?: string;
+            };
+            property_label?: string;
+            /** @default true */
+            notify_owner_when_overdue: boolean;
+            /** @default false */
+            confirm_duplicate: boolean;
+            /** @description sender address whose bill emails are read for this obligation */
+            watched_sender?: string;
+            /** @description stored as a blind index for routing bills; never returned */
+            consumer_number?: string;
+            terms: components["schemas"]["Terms"];
+        };
+        ObligationUpdate: {
+            payee_label?: string;
+            /** Format: uuid */
+            category_id?: string;
+            property_label?: string;
+            notify_owner_when_overdue?: boolean;
+            watched_sender?: string;
+            consumer_number?: string;
+            new_terms?: components["schemas"]["Terms"];
+        };
+        ObligationPage: {
+            items: components["schemas"]["Obligation"][];
+            next_cursor?: string | null;
+        };
+        OccurrenceSummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            obligation_id: string;
+            payee_label: string;
+            /** Format: date */
+            due_date: string;
+            /** @description null renders as "amount not yet known" */
+            amount?: components["schemas"]["Money"] | null;
+            /** @enum {string} */
+            amount_basis?: "expected" | "estimated" | "received";
+            recent_range?: {
+                low?: components["schemas"]["Money"];
+                high?: components["schemas"]["Money"];
+            } | null;
+            status: components["schemas"]["DisplayStatus"];
+            days_overdue?: number | null;
+            remainder?: components["schemas"]["Money"] | null;
+            paying_account_label?: string | null;
+            payment_method?: components["schemas"]["PaymentMethod"];
+            /** Format: uuid */
+            responsible_person_id?: string;
+            above_mandate_limit?: boolean;
+            /** Format: uuid */
+            paid_in_advance_coverage_id?: string | null;
+        };
+        UpcomingPage: {
+            items: components["schemas"]["OccurrenceSummary"][];
+            known_total: components["schemas"]["Money"];
+            /** @description total states it excludes these */
+            unknown_amount_count: number;
+            next_cursor?: string | null;
+        };
+        OccurrencePage: {
+            items: components["schemas"]["OccurrenceSummary"][];
+            next_cursor?: string | null;
+        };
+        CalendarMonth: {
+            month: string;
+            days: {
+                /** Format: date */
+                date: string;
+                occurrences: components["schemas"]["OccurrenceSummary"][];
+            }[];
+        };
+        BillInput: {
+            /** Format: uuid */
+            document_id?: string;
+            bill_number?: string;
+            /** @description stored encrypted; responses return masked only */
+            consumer_number?: string;
+            /** Format: date */
+            period_start?: string;
+            /** Format: date */
+            period_end?: string;
+            units_used?: string;
+            reading_previous?: string;
+            reading_current?: string;
+            previous_balance?: components["schemas"]["Money"];
+            current_charges?: components["schemas"]["Money"];
+            taxes?: components["schemas"]["Money"];
+            rebates?: components["schemas"]["Money"];
+            late_fees?: components["schemas"]["Money"];
+            amount_due: components["schemas"]["Money"];
+            /** Format: date */
+            due_date?: string;
+            amount_after_due?: components["schemas"]["Money"];
+            components?: {
+                label: string;
+                amount: components["schemas"]["Money"];
+                /** @enum {string} */
+                kind: "charge" | "tax" | "rebate" | "fee";
+            }[];
+            extras?: {
+                [key: string]: string;
+            };
+        };
+        Bill: components["schemas"]["BillInput"] & {
+            /** @enum {string} */
+            origin: "email_reader" | "manual" | "assistant";
+            reader?: string | null;
+            /** @enum {string} */
+            status: "read" | "needs_review" | "confirmed";
+            consumer_number_masked?: string | null;
+        };
+        Match: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            occurrence_id: string;
+            /** Format: uuid */
+            entry_id: string;
+            /** Format: uuid */
+            line_id?: string;
+            amount: components["schemas"]["Money"];
+            /** @enum {string} */
+            how: "auto" | "confirmed_proposal" | "manual" | "cash_link";
+            reasons?: string[];
+            /** @enum {string} */
+            state: "active" | "voided";
+        };
+        MatchCreate: {
+            /** Format: uuid */
+            entry_id: string;
+            /** Format: uuid */
+            line_id: string;
+            amount: components["schemas"]["Money"];
+        };
+        MatchProposal: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            occurrence_id: string;
+            /** Format: uuid */
+            entry_id: string;
+            /** Format: uuid */
+            line_id: string;
+            proposed_amount: components["schemas"]["Money"];
+            reasons: string[];
+            /** Format: uuid */
+            ambiguity_group?: string | null;
+        };
+        MatchProposalPage: {
+            items: components["schemas"]["MatchProposal"][];
+            next_cursor?: string | null;
+        };
+        PaymentCredit: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            obligation_id: string;
+            payee_label?: string;
+            amount: components["schemas"]["Money"];
+            /** @enum {string} */
+            state: "open" | "assigned" | "dismissed";
+        };
+        OccurrenceDetail: components["schemas"]["OccurrenceSummary"] & {
+            bill?: components["schemas"]["Bill"] | null;
+            matches?: components["schemas"]["Match"][];
+            proposals?: components["schemas"]["MatchProposal"][];
+            coverage?: components["schemas"]["AdvanceCoverage"] | null;
+            documents?: string[];
+            reminders?: {
+                /** Format: date-time */
+                due_at?: string;
+                state?: string;
+            }[];
+        };
+        AdvanceCoverageCreate: {
+            /** Format: uuid */
+            match_id: string;
+            /** Format: uuid */
+            first_occurrence_id: string;
+            periods_covered: number;
+            offer_text?: string;
+            offer_paid_periods?: number;
+            offer_free_periods?: number;
+        };
+        AdvanceCoverage: {
+            /** Format: uuid */
+            id: string;
+            total_paid: components["schemas"]["Money"];
+            periods_covered: number;
+            offer_text?: string | null;
+            effective_per_period: components["schemas"]["Money"];
+            /** @enum {string} */
+            state: "active" | "voided";
+            items: {
+                /** Format: uuid */
+                occurrence_id?: string;
+                /** Format: date */
+                due_date?: string;
+                allocated?: components["schemas"]["Money"];
+                is_free_period?: boolean;
+            }[];
+        };
+        MandateInput: {
+            /** @enum {string} */
+            type: "nach" | "upi_autopay" | "card_si";
+            payee_label?: string;
+            /** Format: uuid */
+            paying_account_id: string;
+            max_amount?: components["schemas"]["Money"];
+            frequency: components["schemas"]["ScheduleKind"];
+            reference?: string;
+            /** Format: date */
+            ended_on?: string;
+        };
+        Mandate: components["schemas"]["MandateInput"] & {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            state: "active" | "ended";
+            reference_masked?: string | null;
+        };
+        AutopayCheck: {
+            /** Format: uuid */
+            paying_account_id: string;
+            /** Format: date */
+            due_date: string;
+            balance?: components["schemas"]["Money"] | null;
+            /** Format: date */
+            balance_as_of?: string | null;
+            balance_may_be_out_of_date?: boolean;
+            amount_due_total: components["schemas"]["Money"];
+            unknown_amount_count?: number;
+            shortfall: components["schemas"]["Money"];
+        };
+        SubscriptionCreate: {
+            /** Format: uuid */
+            proposal_id?: string;
+            provider: string;
+            plan?: string;
+            price: components["schemas"]["Money"];
+            status?: components["schemas"]["SubscriptionStatus"];
+            /** Format: date */
+            started_on?: string;
+            /** Format: date */
+            trial_ends_on?: string;
+            payment_method_label?: string;
+            /** Format: uuid */
+            category_id?: string;
+            terms: components["schemas"]["Terms"];
+        };
+        SubscriptionUpdate: {
+            plan?: string;
+            price?: components["schemas"]["Money"];
+            status?: components["schemas"]["SubscriptionStatus"];
+            /** Format: date */
+            cancelled_on?: string;
+            /** Format: date */
+            trial_ends_on?: string;
+        };
+        Subscription: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            obligation_id: string;
+            provider: string;
+            plan?: string | null;
+            status: components["schemas"]["SubscriptionStatus"];
+            price: components["schemas"]["Money"];
+            price_history?: {
+                /** Format: date */
+                effective_from?: string;
+                price?: components["schemas"]["Money"];
+                source?: string;
+            }[];
+            frequency?: components["schemas"]["ScheduleKind"];
+            /** Format: date */
+            next_renewal?: string | null;
+            /** Format: date */
+            trial_ends_on?: string | null;
+            /** Format: date */
+            cancelled_on?: string | null;
+            payment_method_label?: string | null;
+            annualised_cost: components["schemas"]["Money"];
+            open_alerts?: {
+                /** Format: uuid */
+                id?: string;
+                /** @enum {string} */
+                kind?: "price_change" | "charged_after_cancel" | "renewal_missing";
+                detail?: string;
+            }[];
+        };
+        SubscriptionPage: {
+            items: components["schemas"]["Subscription"][];
+            yearly_total: components["schemas"]["Money"];
+            next_cursor?: string | null;
+        };
+        DuplicateCandidate: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            obligation_a: string;
+            /** Format: uuid */
+            obligation_b: string;
+            reasons: string[];
+        };
+        ReminderRule: {
+            /** @enum {string} */
+            scope: "household" | "kind" | "obligation";
+            scope_ref?: string | null;
+            /**
+             * @example [
+             *       7,
+             *       2,
+             *       0
+             *     ]
+             */
+            offsets_before: number[];
+            /**
+             * @example [
+             *       1
+             *     ]
+             */
+            overdue_offsets_after?: number[];
+            annual_renewal_days?: number | null;
+            trial_days?: number | null;
+        };
+        NotificationChannel: {
+            channel: components["schemas"]["ChannelKind"];
+            /** @enum {string} */
+            availability: "available" | "coming_soon";
+            enabled: boolean;
+            verified: boolean;
+            address_hint?: string | null;
+            include_amounts: boolean;
+            alert_types: components["schemas"]["AlertType"][];
+            failing?: boolean;
+        };
+        ChannelUpdate: {
+            enabled?: boolean;
+            address?: string;
+            include_amounts?: boolean;
+            alert_types?: components["schemas"]["AlertType"][];
+        };
+        NotificationSettings: {
+            channels: components["schemas"]["NotificationChannel"][];
+            quiet_start: string;
+            quiet_end: string;
+        };
+        VerificationStarted: {
+            /** @enum {string} */
+            method?: "email_link" | "telegram_code" | "push_test";
+            /** @description Telegram deep link; the code is inside the link, never echoed separately */
+            deep_link?: string | null;
+            /** Format: date-time */
+            expires_at?: string;
+        };
+        Notification: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            body: string;
+            deep_link: string;
+            read?: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        NotificationPage: {
+            items: components["schemas"]["Notification"][];
+            next_cursor?: string | null;
+        };
+        DeliveryHistoryPage: {
+            items: {
+                /** Format: uuid */
+                alert_id?: string;
+                alert_type?: components["schemas"]["AlertType"];
+                channel?: components["schemas"]["ChannelKind"];
+                /** @enum {string} */
+                status?: "queued" | "sent" | "delivered" | "failed" | "skipped_preference" | "skipped_unverified" | "cancelled" | "deferred_cap";
+                attempts?: number;
+                /** Format: date-time */
+                at?: string;
+                preview?: string;
+            }[];
+            next_cursor?: string | null;
+        };
+        ChannelHealth: {
+            /** Format: uuid */
+            member_id?: string;
+            channel?: components["schemas"]["ChannelKind"];
+            consecutive_failures?: number;
+            /** Format: date-time */
+            last_success_at?: string | null;
+        };
+        PendingChangeCreate: {
+            /** @enum {string} */
+            kind: "create_obligation" | "update_obligation" | "create_coverage";
+            payload: Record<string, never>;
+        };
+        PendingChange: components["schemas"]["PendingChangeCreate"] & {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            state: "pending" | "confirmed" | "rejected" | "expired";
+            /** Format: uuid */
+            result_ref?: string | null;
+        };
+        /** @enum {string} */
+        AccountType: "asset" | "liability" | "equity" | "income" | "expense";
+        /** @enum {string} */
+        FactStatus: "Verified" | "Derived" | "Inferred" | "Unknown";
         LedgerAccountCreate: {
             code: string;
             name: string;
@@ -7340,7 +9833,7 @@ export interface components {
             results?: components["schemas"]["Person"][];
         };
         /** @enum {string} */
-        FinancialAccountType: "savings" | "current" | "salary" | "cash_wallet" | "prepaid_wallet" | "credit_card" | "fixed_deposit" | "recurring_deposit";
+        FinancialAccountType: "savings" | "current" | "salary" | "cash_wallet" | "prepaid_wallet" | "credit_card" | "fixed_deposit" | "recurring_deposit" | "loan" | "loan_receivable";
         /** @enum {string} */
         LifecycleState: "open" | "active" | "dormant" | "closed" | "replaced";
         ShareInput: {
@@ -8602,8 +11095,11 @@ export interface components {
         };
     };
     parameters: {
-        IdempotencyKey: string;
         Cursor: string;
+        IdempotencyKey: string;
+        ObligationId: string;
+        OccurrenceId: string;
+        Channel: components["schemas"]["ChannelKind"];
         AccountId: string;
         EntryId: string;
         Month: string;

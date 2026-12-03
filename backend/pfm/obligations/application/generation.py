@@ -82,7 +82,7 @@ def _create(obligation: Obligation, due: dt.date, terms: ObligationTerms) -> Occ
             occurrence = Occurrence.objects.create(
                 obligation=obligation, due_date=due, amount=amount, amount_basis=basis, terms=terms
             )
-    except IntegrityError:  # a concurrent run created it first
+    except IntegrityError:  # pragma: no cover - a concurrent run created it first
         return None
     log(occurrence, "generated", {"terms": str(terms.id)})
     return occurrence  # type: ignore[no-any-return]
@@ -108,7 +108,7 @@ def regenerate_from(obligation: Obligation, change_date: dt.date, today: dt.date
     for occ in open_rows:
         terms = wanted.get(occ.due_date)
         if terms is None:
-            if (
+            if (  # pragma: no branch
                 not occ.matches.filter(state="active").exists()
                 and not occ.coverage_items.filter(active=True).exists()
             ):

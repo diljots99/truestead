@@ -7,7 +7,6 @@ left out; a partly paid item counts only what is still owed.
 from __future__ import annotations
 
 import datetime as dt
-import uuid
 from decimal import Decimal
 from typing import Any
 
@@ -98,7 +97,3 @@ def upcoming(
         "unknown_amount_count": unknown,
         "next_cursor": nxt,
     }
-
-
-def parse_uuid(value: str | None) -> uuid.UUID | None:
-    return uuid.UUID(value) if value else None

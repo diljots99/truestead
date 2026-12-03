@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AlertsList, type BudgetAlertView } from "@/components/alerts/AlertsList";
+import { ReminderRuleForm } from "@/components/obligations/ReminderRuleForm";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverGet } from "@/lib/bff";
@@ -48,9 +49,13 @@ export default function AlertsPage() {
       <h1 className="font-serif text-3xl font-semibold">Alerts</h1>
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">Reminders</h2>
+        <Link href="/alerts/history" className="text-sm underline">
+          What was sent
+        </Link>
         <Suspense fallback={<Skeleton label="Loading your reminders" rows={3} />}>
           <Reminders />
         </Suspense>
+        <ReminderRuleForm />
       </section>
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">Budget alerts</h2>
