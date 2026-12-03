@@ -1,0 +1,66 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0
+django: version: 5.2.19, settings: config.settings (from ini)
+rootdir: D:\DiljotSingh\PersonalFinanceTools\finance-platform\.claude\worktrees\007-loan-management-a91134\backend
+configfile: pyproject.toml
+testpaths: tests
+plugins: xdist-3.8.0, anyio-4.16.0, hypothesis-6.170.27, platformdirs-4.14.9, cov-7.1.0, django-4.14.0, schemathesis-4.34.4
+created: 4/4 workers
+4 workers [1624 items]
+
+........................................................................ [  4%]
+........................................................................ [  8%]
+........................................................................ [ 13%]
+........................................................................ [ 17%]
+........................................................................ [ 22%]
+........................................................................ [ 26%]
+........................................................................ [ 31%]
+........................................................................ [ 35%]
+........................................................................ [ 39%]
+........................................................................ [ 44%]
+........................................................................ [ 48%]
+........................................................................ [ 53%]
+........................................................................ [ 57%]
+........................................................................ [ 62%]
+........................................................................ [ 66%]
+........................................................................ [ 70%]
+.F...................................................................... [ 75%]
+........................................................................ [ 79%]
+........................................................................ [ 84%]
+........................................................................ [ 88%]
+........................................................................ [ 93%]
+........................................................................ [ 97%]
+........................................                                 [100%]
+================================== FAILURES ===================================
+_________________ test_a_vpa_local_part_keeps_two_characters __________________
+[gw0] win32 -- Python 3.13.5 C:\Users\DeeJay-Laptop\AppData\Local\uv\cache\builds-v0\.tmpP0V1JE\Scripts\python.exe
+
+    @given(st.from_regex(r"[a-z]{3,12}", fullmatch=True), st.from_regex(r"[a-z]{3,8}", fullmatch=True))
+>   def test_a_vpa_local_part_keeps_two_characters(local: str, bank: str) -> None:
+                   ^^^
+E   hypothesis.errors.FailedHealthCheck: Input generation is slow: Hypothesis only generated 2 valid inputs after 1.14 seconds.
+E   
+E             count | fraction |    slowest draws (seconds)
+E     local |    2  |    100%  |      --      --      --   0.001,  1.142
+E     bank  |    2  |      0%  |      --      --      --      --   0.001
+E   
+E   This could be for a few reasons:
+E   1. This strategy could be generating too much data per input. Try decreasing the amount of data generated, for example by decreasing the minimum size of collection strategies like st.lists().
+E   2. Some other expensive computation could be running during input generation. For example, if @st.composite or st.data() is interspersed with an expensive computation, HealthCheck.too_slow is likely to trigger. If this computation is unrelated to input generation, move it elsewhere. Otherwise, try making it more efficient, or disable this health check if that is not possible.
+E   
+E   If you expect input generation to take this long, you can disable this health check with @settings(suppress_health_check=[HealthCheck.too_slow]). See https://hypothesis.readthedocs.io/en/latest/reference/api.html#hypothesis.HealthCheck for details.
+
+tests\property\categorisation\test_redact_properties.py:24: FailedHealthCheck
+--------------------------------- Hypothesis ----------------------------------
+You can reproduce this failure by adding @seed(213852981204696683455674233458756868530) to this test, or by running pytest with --hypothesis-seed=213852981204696683455674233458756868530.
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.13.5-final-0 _______________
+
+Name    Stmts   Miss Branch BrPart  Cover   Missing
+---------------------------------------------------
+TOTAL   22749      0   4836      0   100%
+
+452 files skipped due to complete coverage.
+=========================== short test summary info ===========================
+FAILED tests/property/categorisation/test_redact_properties.py::test_a_vpa_local_part_keeps_two_characters
+================= 1 failed, 1623 passed in 191.73s (0:03:11) ==================
