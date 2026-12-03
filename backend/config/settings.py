@@ -207,6 +207,9 @@ BACKUP_AGE_RECIPIENT = env("BACKUP_AGE_RECIPIENT", "")
 
 # Accounts (F02): how many times a person may reveal a full account number per hour (research R4).
 REVEAL_RATE_LIMIT_PER_HOUR = int(env("REVEAL_RATE_LIMIT_PER_HOUR", "5"))
+# F06 price files: "source=https://host/file,source2=https://..." (sources: amfi, exchange, nps,
+# bullion, crypto, foreign). Empty means no live fetch; only these hosts are ever contacted.
+INVESTMENT_PRICE_URLS = env("INVESTMENT_PRICE_URLS", "")
 ACCOUNT_NUMBER_KEY_VERSION = int(env("ACCOUNT_NUMBER_KEY_VERSION", "1"))
 
 # Short-lived server-side state (unlock grants, wrong-password counters). Redis in production

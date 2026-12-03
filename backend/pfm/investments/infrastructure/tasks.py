@@ -23,3 +23,26 @@ def nightly() -> int:
     from pfm.identity.application.membership import all_tenant_ids
 
     return sum(nightly_for(str(t)) for t in all_tenant_ids())
+
+
+@shared_task(  # type: ignore[untyped-decorator]
+    name="investments.fetch_prices", autoretry_for=(OSError,), retry_backoff=True, max_retries=3
+)
+def fetch_prices() -> dict[str, int]:
+    """Fetch the configured published price files (after the publishers' usual posting time)."""
+    from django.conf import settings
+    from django.db import connection
+
+    from pfm.common.clock import get_clock
+    from pfm.investments.application import price_load
+
+    sources = price_load.parse_sources(settings.INVESTMENT_PRICE_URLS)
+    if not sources:
+        return {}
+    with connection.cursor() as cursor:
+        cursor.execute("RESET ROLE")
+    try:
+        return price_load.refresh(sources, get_clock().now())
+    finally:
+        with connection.cursor() as cursor:
+            cursor.execute(f"SET ROLE {settings.APP_DB_ROLE}")

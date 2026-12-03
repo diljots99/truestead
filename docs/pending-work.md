@@ -63,14 +63,14 @@ Known gaps inside ticked tasks: T012 added no new index (the existing line/versi
 | F03 breakdown | F03's real card hook carries only totals (previous balance, purchases, payments, total due), so statements it records have no due date, no minimum and no fee, interest or GST split: the bill shows "Due date unknown" until the owner enters it, and only purchases and payments are compared with the posted lines. The F03 card readers need to read the full summary, due date and minimum, and call `cards.application.public.record_statement` with a `CardSummary` | F03 reader work |
 | F03 gate | F03 does not yet call `card_summary.check` before posting, so a statement whose figures do not add up is recorded with no summary (the hook returns the failure) rather than held for review | F03 posting change |
 
-## 009 Investment portfolio (F06): 64 of 145 tasks ticked
+## 009 Investment portfolio (F06): 95 of 145 tasks ticked
 
 The backend core is built and tested: the domain (replay with FIFO lots, valuation, XIRR, CAGR, gates,
 dedup, allocation, FX split, retirement, SIP, metals), 18 tenant and 7 shared tables with RLS and
 append-only triggers, the ledger templates and system accounts, the application services, the REST API
 under `/api/v1/investments`, statement-kind registration with F03 (gates and posting adapters), the
-reference loaders and a minimal portfolio screen. The whole backend suite (1480 tests, run with `-n 4`) is at 100.00% line and branch coverage (T138), and
-the frontend has the portfolio, returns and allocation screens with Vitest tests. The tasks listed below
+reference loaders and a minimal portfolio screen. The whole backend suite (1717 tests, run with `-n 4`) is at 100.00% line and branch coverage (T138), and
+the frontend has the portfolio, holding detail (lots and a stated-value form), returns (with a period picker), allocation chart and table, SIPs, retirement, gold, discrepancies and cash-leg screens, each with Vitest tests. T032 is a separate `seed_investments --email` command (the identity module may not import investments). The response-body check against the OpenAPI (T030, schemathesis) is not run. The first row below still lists some ids that are now ticked; `tasks.md` is the source of truth for what is open. The tasks listed below
 are the ones still open in `specs/009-investment-portfolio/tasks.md`.
 
 | Task | What | Needs |
@@ -81,14 +81,11 @@ are the ones still open in `specs/009-investment-portfolio/tasks.md`.
 | T011, T018, T021, T022, T023, T028, T030, T033, T036, T037, T038, T041, T042, T045 to T047, T049 to T053, T055, T059 to T062, T064 to T066, T068 to T071, T074, T076, T077, T078, T082, T084, T085, T087, T089, T093, T094, T096, T098, T100, T101, T103, T105, T106, T110, T111, T114, T115, T120, T122, T124 to T127, T129, T131, T133, T135 to T137, T139 | The remaining tests, readers, price adapters, screens and acceptance scenarios. The engine, services and API behind them exist and are covered by `tests/unit/investments` and `tests/integration/investments` (81 tests); the rows below name what is blocked, not just unwritten | See below |
 | T041, T042, T070, T096, T100 | Reader definitions for `cas_mf`, `cas_demat`, `epf_passbook` and `nps_statement`. The kinds are registered with their gates and posting adapters (`application/imports/`), with no reader (`service.READERS` is empty) | Real or anonymised CAS, depository, EPF and NPS PDFs to build and verify the readers against |
 | T033, T065, T049, T084 | Golden-file tests for readers and price adapters. The AMFI NAV parser is built (`infrastructure/price_sources/amfi.py`) and tested on a synthetic sample | Real fixtures |
-| T053, T089, T129 | Price adapters: exchange end-of-day, NPS, bullion, crypto, foreign stocks, and live fetching of any of them (the plan's source spike, O-02 and O-04), plus `load_prices` | Network and a decision on the bullion and crypto sources |
+| T053, T089, T129 (live part) | The price adapters (AMFI, exchange EOD with BSE fallback, NPS, bullion, crypto, foreign) parse stored sample files and are tested; `load_prices` and the `investments.fetch_prices` Celery job fetch only the allow-listed HTTPS hosts named in `INVESTMENT_PRICE_URLS`. Not done: choosing and verifying the real publisher URLs and file layouts against live downloads (plan O-02, O-04, O-14) | Network and the owner's choice of publishers |
 | T048, T063, T075, T083, T095, T104, T112, T121 | Playwright flows with axe in light and dark for each screen | Running full stack |
 | T031, T046, T047, T059 to T062, T074, T082, T093, T094, T103, T110, T111, T120 | Frontend screens beyond the portfolio page and `HoldingValueCell` (import, discrepancies, cash legs, holding detail, holding form, returns, gold, retirement, allocation, SIPs) and the generated API client | Frontend work and a browser check |
-| T032 | `seed_dev_household` F06 portfolio | Fixtures only; not started |
 | T037, T064, T140 | Performance runs (CAS import, portfolio of 150 holdings and 15,000 transactions, XIRR) and the full quickstart with estimate against actual | A quiet machine and the full stack |
 | T036, T068, T078, T087, T098, T106, T115, T131, T135 | Acceptance scenarios 1 to 11 as automated tests. Unit and integration tests cover FIFO, charges, dividends, switches, transfers, splits, re-allocation, SGB interest, pledges, retirement, allocation and SIPs | Writing them against the scenarios in `quickstart.md` |
-| T030, T137 | schemathesis against the F06 contract and the "no identifier in any response" contract test. The served paths and methods match the contract (the existing drift test now includes F06); the response bodies are the implemented shapes and need reconciling with `contracts/openapi.yaml` as F19 did | A decision on which side moves |
-| T136 | The isolation suite for every endpoint (one cross-household test exists) | More tests |
 
 Design choices and gaps to know about:
 
