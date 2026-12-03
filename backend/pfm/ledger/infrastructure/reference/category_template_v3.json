@@ -1,0 +1,262 @@
+{
+  "version": 3,
+  "description": "Shared, versioned India starter category tree (FR-015), version 3: adds investment income, investment gains and investment charges (F06), and earlier: deposit interest, transfer fees, premature closure penalty, currency exchange charges and the two 'Unrecorded' categories for cash counts and reconciliation. Copied into each household; households may rename, move or deactivate their copies.",
+  "income": [
+    {
+      "ref": "inc.salary",
+      "name": "Salary"
+    },
+    {
+      "ref": "inc.business",
+      "name": "Business income"
+    },
+    {
+      "ref": "inc.rent",
+      "name": "Rental income"
+    },
+    {
+      "ref": "inc.interest",
+      "name": "Interest",
+      "children": [
+        {
+          "ref": "inc.interest.deposit",
+          "name": "Deposit interest"
+        }
+      ]
+    },
+    {
+      "ref": "inc.dividends",
+      "name": "Dividends"
+    },
+    {
+      "ref": "inc.refunds",
+      "name": "Refunds and cashback"
+    },
+    {
+      "ref": "inc.gifts",
+      "name": "Gifts received"
+    },
+    {
+      "ref": "inc.other",
+      "name": "Other income"
+    },
+    {
+      "ref": "inc.unrecorded",
+      "name": "Unrecorded income"
+    },
+    {
+      "ref": "inc.investment",
+      "name": "Investment income",
+      "children": [
+        {
+          "ref": "inc.investment.dividend",
+          "name": "Dividend"
+        },
+        {
+          "ref": "inc.investment.interest",
+          "name": "Investment interest"
+        },
+        {
+          "ref": "inc.investment.distribution",
+          "name": "Distribution"
+        }
+      ]
+    },
+    {
+      "ref": "inc.gains",
+      "name": "Investment gains",
+      "children": [
+        {
+          "ref": "inc.gains.realised",
+          "name": "Realised gain"
+        }
+      ]
+    }
+  ],
+  "expense": [
+    {
+      "ref": "exp.groceries",
+      "name": "Groceries"
+    },
+    {
+      "ref": "exp.food",
+      "name": "Food and dining",
+      "children": [
+        {
+          "ref": "exp.food.restaurants",
+          "name": "Restaurants"
+        },
+        {
+          "ref": "exp.food.delivery",
+          "name": "Food delivery"
+        }
+      ]
+    },
+    {
+      "ref": "exp.housing",
+      "name": "Housing",
+      "children": [
+        {
+          "ref": "exp.housing.rent",
+          "name": "Rent"
+        },
+        {
+          "ref": "exp.housing.maintenance",
+          "name": "Maintenance and society charges"
+        },
+        {
+          "ref": "exp.housing.property_tax",
+          "name": "Property tax"
+        }
+      ]
+    },
+    {
+      "ref": "exp.utilities",
+      "name": "Utilities",
+      "children": [
+        {
+          "ref": "exp.utilities.electricity",
+          "name": "Electricity"
+        },
+        {
+          "ref": "exp.utilities.water",
+          "name": "Water"
+        },
+        {
+          "ref": "exp.utilities.gas",
+          "name": "Gas"
+        },
+        {
+          "ref": "exp.utilities.internet_mobile",
+          "name": "Internet and mobile"
+        }
+      ]
+    },
+    {
+      "ref": "exp.transport",
+      "name": "Transport",
+      "children": [
+        {
+          "ref": "exp.transport.fuel",
+          "name": "Fuel"
+        },
+        {
+          "ref": "exp.transport.cab",
+          "name": "Cab and auto"
+        },
+        {
+          "ref": "exp.transport.public",
+          "name": "Public transport"
+        },
+        {
+          "ref": "exp.transport.vehicle",
+          "name": "Vehicle service and repairs"
+        }
+      ]
+    },
+    {
+      "ref": "exp.health",
+      "name": "Health",
+      "children": [
+        {
+          "ref": "exp.health.doctor",
+          "name": "Doctor and hospital"
+        },
+        {
+          "ref": "exp.health.medicines",
+          "name": "Medicines"
+        }
+      ]
+    },
+    {
+      "ref": "exp.education",
+      "name": "Education"
+    },
+    {
+      "ref": "exp.shopping",
+      "name": "Shopping",
+      "children": [
+        {
+          "ref": "exp.shopping.clothing",
+          "name": "Clothing"
+        },
+        {
+          "ref": "exp.shopping.electronics",
+          "name": "Electronics"
+        },
+        {
+          "ref": "exp.shopping.household",
+          "name": "Household items"
+        }
+      ]
+    },
+    {
+      "ref": "exp.household_help",
+      "name": "Household help"
+    },
+    {
+      "ref": "exp.insurance",
+      "name": "Insurance premiums"
+    },
+    {
+      "ref": "exp.entertainment",
+      "name": "Entertainment and subscriptions"
+    },
+    {
+      "ref": "exp.travel",
+      "name": "Travel"
+    },
+    {
+      "ref": "exp.personal_care",
+      "name": "Personal care"
+    },
+    {
+      "ref": "exp.gifts",
+      "name": "Gifts and festivals"
+    },
+    {
+      "ref": "exp.donations",
+      "name": "Donations"
+    },
+    {
+      "ref": "exp.fees",
+      "name": "Bank charges and fees",
+      "children": [
+        {
+          "ref": "exp.fees.transfer",
+          "name": "Transfer fees"
+        },
+        {
+          "ref": "exp.fees.premature_closure",
+          "name": "Premature closure penalty"
+        },
+        {
+          "ref": "exp.fees.currency_exchange",
+          "name": "Currency exchange charges"
+        }
+      ]
+    },
+    {
+      "ref": "exp.interest",
+      "name": "Interest paid"
+    },
+    {
+      "ref": "exp.taxes",
+      "name": "Taxes"
+    },
+    {
+      "ref": "exp.unrecorded",
+      "name": "Unrecorded spending"
+    },
+    {
+      "ref": "exp.investment_charges",
+      "name": "Investment charges",
+      "children": [
+        {
+          "ref": "exp.investment_charges.not_capitalised",
+          "name": "Charges not capitalised"
+        }
+      ]
+    }
+  ]
+}

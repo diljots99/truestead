@@ -337,3 +337,147 @@ def split(
             )
     lines.append(_line(money_account, total_side, total))
     return tuple(lines)
+
+
+# ------------------------------------------------------------------ investments (F06)
+# H = a holding's asset account (holds cost), T = Investment cash in transit, G = realised gains.
+
+
+def _need(account: AccountRef, kinds: tuple[str, ...], what: str) -> None:
+    if account.type not in kinds:
+        raise ValueError(f"{what} must be on a {' or '.join(kinds)} account")
+
+
+def _gain_lines(
+    gain_account: AccountRef,
+    gain: Money,
+) -> tuple[Line, ...]:
+    zero = gain.amount == 0
+    if zero:
+        return ()
+    if gain.amount > 0:
+        return (_line(gain_account, Side.CREDIT, gain),)
+    loss = Money(-gain.amount, gain.currency)
+    return (_line(gain_account, Side.DEBIT, loss),)
+
+
+@template("investment_purchase")
+def investment_purchase(
+    *, cost: Money, holding: AccountRef, transit: AccountRef
+) -> tuple[Line, ...]:
+    """D holding (cost including capitalised charges) / C investment cash in transit."""
+    _need(holding, ("asset",), "A holding")
+    return (_line(holding, Side.DEBIT, cost), _line(transit, Side.CREDIT, cost))
+
+
+@template("investment_sale")
+def investment_sale(
+    *,
+    proceeds: Money,
+    cost: Money,
+    holding: AccountRef,
+    transit: AccountRef,
+    gain_account: AccountRef,
+) -> tuple[Line, ...]:
+    """D transit (net proceeds) / C holding (FIFO cost) / C realised gain, or D it for a loss."""
+    _need(holding, ("asset",), "A holding")
+    gain = Money(proceeds.amount - cost.amount, proceeds.currency)
+    return (
+        _line(transit, Side.DEBIT, proceeds),
+        *_gain_lines(gain_account, gain),
+        _line(holding, Side.CREDIT, cost),
+    )
+
+
+@template("investment_income")
+def investment_income(
+    *,
+    net: Money,
+    tds: Money | None,
+    transit: AccountRef,
+    tds_account: AccountRef,
+    income_account: AccountRef,
+    category_id: uuid.UUID | None = None,
+) -> tuple[Line, ...]:
+    """D transit (net received) / D tax deducted at source / C income (gross, with its category)."""
+    _need(income_account, ("income",), "Investment income")
+    gross = Money(net.amount + (tds.amount if tds else 0), net.currency)
+    lines = [_line(transit, Side.DEBIT, net)]
+    if tds is not None and tds.amount > 0:
+        lines.append(_line(tds_account, Side.DEBIT, tds))
+    lines.append(_line(income_account, Side.CREDIT, gross, category_id=category_id))
+    return tuple(lines)
+
+
+@template("investment_switch")
+def investment_switch(
+    *,
+    redeemed: Money,
+    cost: Money,
+    old_holding: AccountRef,
+    new_holding: AccountRef,
+    gain_account: AccountRef,
+) -> tuple[Line, ...]:
+    """Redeem one scheme and buy another with no cash: D new / C old (cost) and the gain."""
+    _need(old_holding, ("asset",), "A holding")
+    _need(new_holding, ("asset",), "A holding")
+    gain = Money(redeemed.amount - cost.amount, redeemed.currency)
+    return (
+        _line(new_holding, Side.DEBIT, redeemed),
+        *_gain_lines(gain_account, gain),
+        _line(old_holding, Side.CREDIT, cost),
+    )
+
+
+@template("investment_capital_repayment")
+def investment_capital_repayment(
+    *, amount: Money, holding: AccountRef, transit: AccountRef
+) -> tuple[Line, ...]:
+    """Cash comes back as capital (REIT/InvIT repayment, part redemption): D transit / C holding."""
+    return (_line(transit, Side.DEBIT, amount), _line(holding, Side.CREDIT, amount))
+
+
+@template("investment_transfer_between_holdings")
+def investment_transfer_between_holdings(
+    *, cost: Money, source: AccountRef, destination: AccountRef
+) -> tuple[Line, ...]:
+    """Move lots between own holdings at their cost: D destination / C source. No gain."""
+    return (_line(destination, Side.DEBIT, cost), _line(source, Side.CREDIT, cost))
+
+
+@template("investment_write_off")
+def investment_write_off(
+    *, amount: Money, holding: AccountRef, gain_account: AccountRef
+) -> tuple[Line, ...]:
+    """A default or write-off: D realised gain (a loss) / C holding."""
+    return (_line(gain_account, Side.DEBIT, amount), _line(holding, Side.CREDIT, amount))
+
+
+@template("investment_opening")
+def investment_opening(
+    *, amount: Money, holding: AccountRef, equity: AccountRef
+) -> tuple[Line, ...]:
+    """A holding that existed before the ledger started: D holding / C opening-balance equity."""
+    return (_line(holding, Side.DEBIT, amount), _line(equity, Side.CREDIT, amount))
+
+
+@template("investment_untracked_funding")
+def investment_untracked_funding(
+    *, amount: Money, transit: AccountRef, equity: AccountRef, outflow: bool = True
+) -> tuple[Line, ...]:
+    """The cash leg is outside what the platform tracks. For money that left (a purchase): D transit
+    / C equity. For money that came in (a sale or income): D equity / C transit."""
+    if outflow:
+        return (_line(transit, Side.DEBIT, amount), _line(equity, Side.CREDIT, amount))
+    return (_line(equity, Side.DEBIT, amount), _line(transit, Side.CREDIT, amount))
+
+
+@template("investment_cost_adjustment")
+def investment_cost_adjustment(
+    *, amount: Money, holding: AccountRef, gain_account: AccountRef, cost_increased: bool
+) -> tuple[Line, ...]:
+    """A re-allocation changed the cost taken by sales. More cost taken: D realised gain / C holding
+    (less gain). Less cost taken: D holding / C realised gain (more gain)."""
+    if cost_increased:
+        return (_line(gain_account, Side.DEBIT, amount), _line(holding, Side.CREDIT, amount))
+    return (_line(holding, Side.DEBIT, amount), _line(gain_account, Side.CREDIT, amount))

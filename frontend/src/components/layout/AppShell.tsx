@@ -20,6 +20,7 @@ import {
   PlusCircle,
   Scale,
   SlidersHorizontal,
+  TrendingUp,
   Users,
 } from "lucide-react";
 
@@ -28,6 +29,7 @@ import { ThemeToggle } from "./ThemeToggle";
 const NAV = [
   { href: "/accounts", label: "Accounts", icon: Landmark },
   { href: "/cards", label: "Credit cards", icon: CreditCard },
+  { href: "/investments", label: "Investments", icon: TrendingUp },
   { href: "/dues", label: "What is due", icon: CalendarCheck },
   { href: "/documents", label: "Documents", icon: FolderOpen },
   { href: "/imports", label: "Statements", icon: FileText },

@@ -198,3 +198,10 @@ Result: **Pass**, no new deviations.
 ## Complexity Tracking
 
 No violations to justify.
+
+## Amendment from F06 (Investment Portfolio)
+
+F06 defines `ObligationsPort` (`pfm.investments.application.ports`): `upsert_sip(plan)`,
+`cancel_sip(plan_id)` and a callback to read paid and missed status. F10 provides the real adapter
+that turns an active SIP into a recurring obligation and reports each month paid or missed; until
+then F06 uses a no-op adapter and derives made and missed months from its own transactions.

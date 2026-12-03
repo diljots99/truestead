@@ -293,3 +293,11 @@ Full text in [research.md](research.md#open-questions). All fourteen were resolv
 | Deviation | Why needed | Simpler alternative rejected because |
 |---|---|---|
 | A declarative rule-set interpreter (JSON schema plus engine) instead of Python code per year | FR-019/019a require rules to be data, versioned, drafted by an assistant, approved by the owner and reproducible; tax code in Python would need a deploy per budget and could not be owner-approved | Per-year Python modules fail the "drafted by assistant, approved by owner" workflow and mix rules with code |
+
+## Amendment from F06 (Investment Portfolio)
+
+F14 reads investment tax inputs from `pfm.investments.application.public` only:
+`realised_gains(fy_start_year)`, `income_summary(fy_start_year)`,
+`foreign_asset_statement(calendar_year)` and `section_80c_contributions(fy_start_year)`. F06 supplies
+facts (acquisition date and cost, sale date and proceeds, the holding-period days); F14 owns every
+tax rule, rate and classification.

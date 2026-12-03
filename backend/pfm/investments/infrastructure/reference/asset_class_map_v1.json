@@ -1,0 +1,21 @@
+{
+  "dataset_version": "asset_class_map_v1",
+  "maps": [
+    ["Equity Scheme - Large Cap Fund", "equity"],
+    ["Equity Scheme - Mid Cap Fund", "equity"],
+    ["Equity Scheme - Small Cap Fund", "equity"],
+    ["Equity Scheme - Flexi Cap Fund", "equity"],
+    ["Equity Scheme - ELSS", "equity"],
+    ["Equity Scheme - Sectoral/Thematic", "equity"],
+    ["Equity Scheme - Index Fund", "equity"],
+    ["Debt Scheme - Liquid Fund", "debt"],
+    ["Debt Scheme - Short Duration Fund", "debt"],
+    ["Debt Scheme - Gilt Fund", "debt"],
+    ["Debt Scheme - Corporate Bond Fund", "debt"],
+    ["Hybrid Scheme - Aggressive Hybrid Fund", "hybrid"],
+    ["Hybrid Scheme - Balanced Advantage", "hybrid"],
+    ["Hybrid Scheme - Arbitrage Fund", "hybrid"],
+    ["Other Scheme - Gold ETF", "gold"],
+    ["Other Scheme - Index Funds", "equity"]
+  ]
+}
