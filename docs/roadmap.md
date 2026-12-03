@@ -39,7 +39,7 @@ Know where the money goes and what is owed.
 | F04 Categorisation & budgets | [005](../specs/005-categorisation-budgets/) | Specified |
 | F19 Credit cards | [006](../specs/006-credit-cards/) | Specified |
 | F05 Loans | [007](../specs/007-loan-management/) | Specified |
-| F10 Bills, obligations & subscriptions | [008](../specs/008-bills-obligations/) | Specified |
+| F10 Bills, obligations & subscriptions | [008](../specs/008-bills-obligations/) | Backend built, essentials of the screens built; open items in [pending work](pending-work.md) |
 | F06 Investment portfolio | [009](../specs/009-investment-portfolio/) | Specified |
 
 ### Stage 3: Insight
@@ -93,3 +93,13 @@ already records and proves.
 - Watch the repository for new specs, plans and pull requests.
 - Each feature's folder under [`specs/`](../specs/) shows how far it has progressed: a `plan.md`
   means it is designed, a `tasks.md` means it is ready to build.
+
+## Amendments other features must make for F08 (bills and obligations)
+
+F08 defines ports; these features plug into them when they are built. Nothing in their spec folders was edited.
+
+- **Loans (007) and credit cards (006)** implement `ObligationFeed` (`pfm.obligations.application.feed`): register the EMI or card bill once, then push the amount and paid status for each period. F08 never matches payments for obligations they own.
+- **Categorisation (005)** implements `RecurringProposalFeed` (subscription suggestions) and publishes `budget` and `unusual_spending` alerts through `pfm.notifications.application.publish.publish_alert`.
+- **Ingestion (004)** emits `BillRead` to `bill_reader.receive_bill` and publishes `import_result` alerts the same way.
+- **The assistant connector** proposes changes through `/connector/pending-changes`; nothing it proposes applies until the owner confirms.
+- Until those features exist, F08 runs on null adapters and the contract fakes in `backend/tests/fakes/`.

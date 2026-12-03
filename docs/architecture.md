@@ -66,6 +66,8 @@ pfm/<module>/
 | `documents` | The document vault: encrypted, de-duplicated, scanned file storage; links to records; multi-language search; viewing, bin, export and backup | F01, grown in F09 |
 | `ingestion` | Statement and email ingestion: reads a statement with a declarative reader, proves it against its own balances (the gate), catches duplicates, posts all-or-nothing through the ledger port, collects mail, and serves the assistant connector. A leaf: nothing imports it except its `application` layer (statement kinds, line facts, document readings, mail routes) | F03 |
 | `ledger` | Accounts, journal entries, templates, categories, recurring items, periods | F01 |
+| `obligations` | Bills, EMIs, rent, insurance and subscriptions as schedules with occurrences, matching of posted payments, advance coverage, reminder rules, autopay low-balance warnings. Never initiates a payment | F08 |
+| `notifications` | Alerts, channels (in-app, email, browser push, Telegram), verification, quiet hours, delivery retries and history. Allow-listed message templates carry no account numbers | F08 |
 | `accounts`, `budgets`, `cards`, `loans`, `investments`, … | One module per later feature | F02 onward |
 
 ## The ledger

@@ -9,5 +9,7 @@ urlpatterns = [
     path("api/v1/", include("pfm.accounts.api.urls")),
     path("api/v1/", include("pfm.ingestion.api.urls")),
     path("api/v1/", include("pfm.cards.api.urls")),
+    path("api/v1/", include("pfm.notifications.api.urls")),
+    path("api/v1/", include("pfm.obligations.api.urls")),
     path("accounts/", include("allauth.urls")),
 ]

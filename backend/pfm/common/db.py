@@ -34,6 +34,10 @@ APPEND_ONLY_TABLES = (
     "card_emi_instalment",
     "card_emi_mismatch",
     "card_line_classification",
+    "ob_obligation_terms",
+    "ob_occurrence_event",
+    "ob_match_event",
+    "ob_subscription_price",
 )
 
 

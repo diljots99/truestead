@@ -26,6 +26,8 @@ containers =
     pfm.accounts
     pfm.ingestion
     pfm.cards
+    pfm.notifications
+    pfm.obligations
 exhaustive = False
 ignore_imports =
     pfm.*.infrastructure.apps -> pfm.**
@@ -44,6 +46,8 @@ source_modules =
     pfm.accounts.domain
     pfm.ingestion.domain
     pfm.cards.domain
+    pfm.notifications.domain
+    pfm.obligations.domain
 forbidden_modules =
     django
     rest_framework
@@ -201,4 +205,91 @@ source_modules =
     pfm.ingestion
 forbidden_modules =
     pfm.cards
+allow_indirect_imports = True
+
+[importlinter:contract:notifications-is-a-base-module]
+name = Notifications imports only common, audit.application and identity.application (F08)
+type = forbidden
+source_modules =
+    pfm.notifications
+forbidden_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.documents
+    pfm.ingestion
+    pfm.cards
+    pfm.obligations
+    pfm.identity.domain
+    pfm.identity.infrastructure
+    pfm.identity.api
+    pfm.audit.domain
+    pfm.audit.infrastructure
+    pfm.audit.api
+allow_indirect_imports = True
+ignore_imports =
+    pfm.notifications.infrastructure.apps -> pfm.**
+
+[importlinter:contract:notifications-is-a-leaf]
+name = No other module imports notifications except through its application layer (F08)
+type = forbidden
+source_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.documents
+    pfm.identity
+    pfm.audit
+    pfm.ingestion
+    pfm.cards
+forbidden_modules =
+    pfm.notifications
+allow_indirect_imports = True
+
+[importlinter:contract:obligations-through-application]
+name = Obligations reaches other modules only through their application layer (F08)
+type = forbidden
+source_modules =
+    pfm.obligations
+forbidden_modules =
+    pfm.ledger.domain
+    pfm.ledger.infrastructure
+    pfm.ledger.api
+    pfm.accounts.domain
+    pfm.accounts.infrastructure
+    pfm.accounts.api
+    pfm.documents.domain
+    pfm.documents.infrastructure
+    pfm.documents.api
+    pfm.identity.domain
+    pfm.identity.infrastructure
+    pfm.identity.api
+    pfm.audit.domain
+    pfm.audit.infrastructure
+    pfm.audit.api
+    pfm.ingestion.domain
+    pfm.ingestion.infrastructure
+    pfm.ingestion.api
+    pfm.cards.domain
+    pfm.cards.infrastructure
+    pfm.cards.api
+    pfm.notifications.domain
+    pfm.notifications.infrastructure
+    pfm.notifications.api
+allow_indirect_imports = True
+ignore_imports =
+    pfm.obligations.infrastructure.apps -> pfm.**
+
+[importlinter:contract:obligations-is-a-leaf]
+name = No other module imports obligations; it registers hooks and ports instead (F08)
+type = forbidden
+source_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.documents
+    pfm.identity
+    pfm.audit
+    pfm.ingestion
+    pfm.cards
+    pfm.notifications
+forbidden_modules =
+    pfm.obligations
 allow_indirect_imports = True

@@ -48,3 +48,29 @@ stack or people, not more code. Each row names the task in the feature's `tasks.
 | OQ-6 ledger treatment | An outside payment is recorded with its payer and treatment and counts for bill status once confirmed, but the gift treatment does not yet post a "gift received" income entry and the loan treatment waits for F05 (it stays unconfirmed, with a note) | F04 categories and F05 |
 | F03 breakdown | F03's real card hook carries only totals (previous balance, purchases, payments, total due), so statements it records have no due date, no minimum and no fee, interest or GST split: the bill shows "Due date unknown" until the owner enters it, and only purchases and payments are compared with the posted lines. The F03 card readers need to read the full summary, due date and minimum, and call `cards.application.public.record_statement` with a `CardSummary` | F03 reader work |
 | F03 gate | F03 does not yet call `card_summary.check` before posting, so a statement whose figures do not add up is recorded with no summary (the hook returns the failure) rather than held for review | F03 posting change |
+
+## 008 Bills and obligations (F08)
+
+Backend (`pfm.obligations`, `pfm.notifications`) is built and tested; the screens are partly built. Siblings
+005 (categorisation) and 007 (loans) are not in this tree, and ingestion's bill readers (004) do not read
+bills yet, so F08 runs on null adapters and the contract fakes in `backend/tests/fakes/`. The rows below are
+the rest.
+
+| Task | What | Needs |
+|---|---|---|
+| T039, T064, T079, T094, T109, T139 | Playwright flows with axe, light and dark, for upcoming, obligations, matching, reminders, notification settings and subscriptions | Running full stack |
+| T037, T038 | The Upcoming page lists what is coming up with totals; the horizon and filter controls and the calendar page (`/upcoming/calendar`) are not built (the API is built and tested) | Frontend work and a browser check |
+| T060 to T063, T078, T093, T108, T119, T128, T138 | Screens that write or drill down: the obligation form, occurrence detail (`/occurrences/[id]`), advance-payment dialog, duplicate merge dialog, proposal inbox and credit assignment, alert timing settings, delivery history (`/alerts/history`), mandate form and subscription alert answers. Built: Coming up, Bills and payments (list), Subscriptions (list and yearly total), Alerts (inbox), Reminders (channel settings), the shared status badge | Frontend work and a browser check |
+| T026, T032 | Shared occurrence row and Vitest tests for the calendar. The upcoming table, status badge, subscription table and channel settings have Vitest tests | Frontend work |
+| T005, T153 | Anonymised reference bills (two or more billers, email and PDF, a failing-total bill, an unreadable bill) and the 100% exactness test over them. The tests use synthetic `BillRead` values; the folder `tests/fixtures/anonymised/bills/` has a README only | The owner's anonymised bills, and the ingestion bill readers (004) |
+| T008 | `pnpm generate:api` runs, but `backend/tools/bundle_openapi.py` does not include the F08 contract (nor F19's), so the pages type their responses by hand in `frontend/src/lib/obligations.ts` | Rename colliding schemas, then add F08 to the bundle |
+| T142 | Performance runs: Upcoming for 200 occurrences under 500 ms and matching under 5 s after commit | A quiet machine and a seeded household |
+| T143 | Schemathesis run and the OpenAPI drift check in CI. The served operations equal the contract (a test enforces it); response bodies are not checked against the contract's schemas | CI access |
+| T145 | Accessibility and design-token pass with axe and a copy review of the new screens | Running stack |
+| T146 | Walk quickstart scenarios 1 to 22 on the running stack and record results in `quickstart.md`. The scenarios run as automated tests | Running full stack |
+| T147 | Coverage is below the 100% gate on the two new modules (see the figures in the hand-over note); the gap is edge branches in `pfm.obligations.application` (generation clipping and race paths, mandate and match error branches, `parse`, `reminders` resolvers) and the delivery task wrappers. Frontend Vitest thresholds were not checked | More tests |
+| T149 | Wire `obligations.application.export` and `notifications.application.export` into the F01 household export (the functions are built and tested) | F01 export registration point |
+| Acceptance files | The acceptance scenarios US1 to US8 (T030, T046, T068, T084, T098, T121, T131) are exercised by the integration tests, not by dedicated `tests/acceptance` files (only the match-rate test, T150, is there) | Reorganise or add tests |
+| T031, T082 | A dedicated unit test for the Upcoming totals and a property test that no alert is scheduled for a closed occurrence. Both behaviours are asserted in the integration tests | More tests |
+| 005 and 007 adapters | `RecurringProposalFeed` and card and loan `ObligationFeed` implementers do not exist yet; null adapters are used | Features 005, 006 wiring and 007 |
+| Providers | Real email, Telegram and web-push sending was tested only against stub transports. Needs a bot token and a VAPID key pair in the deployment environment | Credentials and a deployment |
