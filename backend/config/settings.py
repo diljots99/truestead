@@ -84,6 +84,9 @@ INSTALLED_APPS = [
     "pfm.ledger.infrastructure",
     "pfm.accounts.infrastructure",
     "pfm.ingestion.infrastructure",
+    "pfm.categorisation.infrastructure",
+    "pfm.budgets.infrastructure",
+    "pfm.insights.infrastructure",
     "pfm.cards.infrastructure",
     "pfm.loans.infrastructure",
 ]
