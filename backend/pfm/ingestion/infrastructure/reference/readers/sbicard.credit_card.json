@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "dataset_version": "readers_v1",
+  "definition": {
+    "schema_version": 1,
+    "key": "sbicard.credit_card.pdf",
+    "name": "Sbi Card Statement",
+    "institution_code": "SBICARD",
+    "statement_type": "credit_card",
+    "input": "pdf",
+    "detect": {
+      "min_score": 60,
+      "markers": [
+        {
+          "pattern": "SBI CARD STATEMENT",
+          "weight": 60,
+          "region": "first_page"
+        },
+        {
+          "pattern": "Statement Period",
+          "weight": 20,
+          "region": "first_page"
+        }
+      ]
+    },
+    "fields": {
+      "period_start": {
+        "pattern": "Statement Period: (?P<value>.+) to ",
+        "type": "date",
+        "region": "first_page"
+      },
+      "period_end": {
+        "pattern": "Statement Period: .+ to (?P<value>.+)$",
+        "type": "date",
+        "region": "first_page"
+      },
+      "account_last4": {
+        "pattern": "Account No: [X0-9]+(?P<value>[0-9]{4})$",
+        "type": "last4",
+        "region": "first_page"
+      },
+      "holder_name": {
+        "pattern": "Customer: (?P<value>.+)$",
+        "type": "text",
+        "region": "first_page"
+      },
+      "previous_balance": {
+        "pattern": "Previous Balance: (?P<value>[\\d,\\.]+)",
+        "type": "amount",
+        "region": "first_page"
+      },
+      "total_amount_due": {
+        "pattern": "Total Amount Due: (?P<value>[\\d,\\.]+)",
+        "type": "amount",
+        "region": "last_page"
+      }
+    },
+    "table": {
+      "mode": "line_regex",
+      "start": {
+        "pattern": "Transaction details"
+      },
+      "end": {
+        "pattern": "Total Amount Due"
+      },
+      "skip_lines": [
+        {
+          "pattern": "^Page \\d+ of \\d+$"
+        }
+      ],
+      "line_regex": "^(?P<date>\\d{2}\\-\\d{2}\\-\\d{4}) (?P<narration>.+?) (?P<amount>[\\d,]+\\.\\d{2} (?:Dr|Cr))$"
+    },
+    "conventions": {
+      "date_formats": [
+        "DD-MM-YYYY"
+      ],
+      "amount": {
+        "thousands": ",",
+        "decimal": ".",
+        "negative": "drcr_suffix",
+        "debit_marker": "Dr",
+        "credit_marker": "Cr"
+      },
+      "balance_sign": "owed_positive"
+    },
+    "gate": {
+      "kind": "card_totals"
+    },
+    "narration": []
+  }
+}

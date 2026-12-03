@@ -7,7 +7,9 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "pfm"
-MONEY_PACKAGES = ("ledger", "common")
+MONEY_PACKAGES = ("ledger", "common", "ingestion")
+# Page positions and OCR confidence are not money: geometry modules may use float (F03).
+NOT_MONEY = {"readings.py", "layout.py", "layouts.py", "port.py", "fake.py", "rest.py", "imap.py"}
 
 
 def problems_in(path: pathlib.Path) -> list[str]:
@@ -19,6 +21,7 @@ def problems_in(path: pathlib.Path) -> list[str]:
         if isinstance(node, ast.Name) and node.id == "FloatField":
             found.append(f"{path}:{node.lineno}: FloatField is not allowed; use DecimalField")
         in_money = any(f"pfm{sep}{pkg}" in str(path) for pkg in MONEY_PACKAGES for sep in "/\\")
+        in_money = in_money and path.name not in NOT_MONEY
         annotation = getattr(node, "annotation", None) if in_money else None
         if isinstance(annotation, ast.Name) and annotation.id == "float":
             found.append(f"{path}:{node.lineno}: float annotation in a money package")

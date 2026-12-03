@@ -1,0 +1,520 @@
+"""The reader engine: interprets a declarative reader definition over a layout (research R4, R5).
+
+Pure Python on RE2 (linear-time) patterns. The same layout and definition always give the same
+extraction. Amounts are `Decimal` built from strings and never rounded. Anything the engine cannot
+read exactly is reported in `problems` or left None, never guessed (FR-009).
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+import re2  # type: ignore[import-untyped]
+
+from pfm.ingestion.domain.layout import Layout, Line, Word
+
+_MONTHS = {
+    m: i
+    for i, names in enumerate(
+        [
+            ("jan", "january"),
+            ("feb", "february"),
+            ("mar", "march"),
+            ("apr", "april"),
+            ("may",),
+            ("jun", "june"),
+            ("jul", "july"),
+            ("aug", "august"),
+            ("sep", "sept", "september"),
+            ("oct", "october"),
+            ("nov", "november"),
+            ("dec", "december"),
+        ],
+        start=1,
+    )
+    for m in names
+}
+_CURRENCY = re.compile(r"(?i)(₹|rs\.?|inr)")
+
+
+@dataclass
+class ParsedLine:
+    ordinal: int
+    date: dt.date | None
+    date_ambiguous: bool
+    narration: str
+    amount: Decimal | None
+    direction: str | None  # debit | credit
+    balance: Decimal | None = None
+    reference: str | None = None
+    page: int | None = None
+    bbox: tuple[float, float, float, float] | None = None
+    sheet_row: int | None = None
+
+
+@dataclass
+class Extraction:
+    reader_key: str
+    fields: dict[str, Any] = field(default_factory=dict)
+    lines: list[ParsedLine] = field(default_factory=list)
+    problems: list[str] = field(default_factory=list)
+
+
+# ------------------------------------------------------------------ dates and amounts
+
+
+def _date_regex(fmt: str) -> re.Pattern[str]:
+    out = []
+    for token in re.findall(r"YYYY|YY|MMM|MM|DD|[^A-Za-z]+", fmt):
+        out.append(
+            {
+                "YYYY": r"(?P<Y>\d{4})",
+                "YY": r"(?P<y>\d{2})",
+                "MMM": r"(?P<b>[A-Za-z]{3,9})",
+                "MM": r"(?P<m>\d{1,2})",
+                "DD": r"(?P<d>\d{1,2})",
+            }.get(token, re.escape(token))
+        )
+    return re.compile("".join(out))
+
+
+def parse_date(text: str, formats: Sequence[str]) -> tuple[dt.date | None, bool]:
+    """(date, ambiguous). Ambiguous: two formats fit the text and give different dates."""
+    text = text.strip()
+    iso = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})(?: 00:00:00)?", text)
+    if iso:  # a real date cell from a spreadsheet: unambiguous whatever the formats say
+        try:
+            return dt.date(int(iso[1]), int(iso[2]), int(iso[3])), False
+        except ValueError:
+            return None, False
+    found: set[dt.date] = set()
+    for fmt in formats:
+        m = _date_regex(fmt).fullmatch(text)
+        if not m:
+            continue
+        parts = m.groupdict()
+        try:
+            year = int(parts["Y"]) if parts.get("Y") else 2000 + int(parts["y"])
+            if parts.get("b"):
+                month = _MONTHS.get(parts["b"].lower())
+                if month is None:
+                    continue
+            else:
+                month = int(parts["m"])
+            found.add(dt.date(year, month, int(parts["d"])))
+        except (ValueError, KeyError):
+            continue
+    if len(found) == 1:
+        return next(iter(found)), False
+    return None, len(found) > 1
+
+
+def parse_amount(text: str, conv: dict[str, Any]) -> tuple[Decimal, str | None] | None:
+    """(absolute amount, hint) where hint is 'reduces' (minus, brackets, Dr/Cr), or None."""
+    t = _CURRENCY.sub("", text).strip()
+    if not t:
+        return None
+    negative = False
+    marker = None
+    debit_m = str(conv.get("debit_marker") or "Dr").lower()
+    credit_m = str(conv.get("credit_marker") or "Cr").lower()
+    lower = t.lower()
+    for mark, tag in ((debit_m, "debit"), (credit_m, "credit")):
+        if lower.endswith(mark) and len(lower) > len(mark) and not lower[-len(mark) - 1].isalpha():
+            marker = tag
+            t = t[: -len(mark)].strip()
+            break
+    if t.startswith("(") and t.endswith(")"):
+        negative, t = True, t[1:-1].strip()
+    if t.startswith("-"):
+        negative, t = True, t[1:].strip()
+    elif t.endswith("-"):
+        negative, t = True, t[:-1].strip()
+    thousands = conv.get("thousands", ",")
+    if thousands:
+        t = t.replace(thousands, "")
+    if conv.get("decimal", ".") != ".":
+        t = t.replace(conv["decimal"], ".")
+    if not re.fullmatch(r"\d+(\.\d+)?|\.\d+", t):
+        return None
+    try:
+        value = Decimal(t)
+    except InvalidOperation:  # pragma: no cover  (regex above already guarantees a number)
+        return None
+    return value, (marker or ("minus" if negative else None))
+
+
+def signed_balance(text: str, conv: dict[str, Any], owed_positive: bool) -> Decimal | None:
+    parsed = parse_amount(text, conv)
+    if parsed is None:
+        return None
+    value, hint = parsed
+    if hint == "minus":
+        return -value
+    if hint == "debit":  # Dr suffix on a bank balance means overdrawn; on a card, owed
+        return value if owed_positive else -value
+    if hint == "credit":
+        return -value if owed_positive else value
+    return value
+
+
+def _direction(hint: str | None, owed_positive: bool) -> str | None:
+    if hint is None:
+        return None
+    if hint in ("debit", "credit"):
+        return hint
+    return "credit" if owed_positive else "debit"  # minus or brackets: reduces the balance
+
+
+# ------------------------------------------------------------------ regions and fields
+
+
+def _search(pattern: str, text: str) -> Any:
+    return re2.search(pattern, text)
+
+
+def _region_lines(lines: Sequence[Line], region: str) -> list[Line]:
+    if not lines or region == "any":
+        return list(lines)
+    pages = [ln.page for ln in lines if ln.page is not None]
+    if region == "first_page":
+        first = min(pages) if pages else None
+        return [ln for ln in lines if ln.page == first] if pages else list(lines)
+    if region == "last_page":
+        last = max(pages) if pages else None
+        return [ln for ln in lines if ln.page == last] if pages else list(lines)
+    if region in ("header", "sheet_header"):
+        return list(lines[:20])
+    return list(lines[-20:])  # footer
+
+
+def _context(lines: list[Line], after: str | None, before: str | None) -> list[Line]:
+    out = lines
+    if after:
+        idx = next((i for i, ln in enumerate(out) if _search(after, ln.text)), None)
+        out = [] if idx is None else out[idx + 1 :]
+    if before:
+        idx = next((i for i, ln in enumerate(out) if _search(before, ln.text)), None)
+        out = out if idx is None else out[:idx]
+    return out
+
+
+def _marker_hits(marker: dict[str, Any], lines: Sequence[Line]) -> bool:
+    scoped = _context(
+        _region_lines(lines, marker.get("region", "any")),
+        marker.get("after"),
+        marker.get("before"),
+    )
+    return any(_search(marker["pattern"], ln.text) for ln in scoped)
+
+
+def detect_score(definition: dict[str, Any], layout: Layout) -> int:
+    """Weighted marker score; the reader is selected when it reaches `min_score` (R4)."""
+    score = 0
+    for marker in definition["detect"]["markers"]:
+        hit = _marker_hits(marker, layout.lines)
+        weight = int(marker.get("weight", 10))
+        if marker.get("negate"):
+            score -= weight if hit else 0
+        elif hit:
+            score += weight
+    return score
+
+
+def detects(definition: dict[str, Any], layout: Layout) -> bool:
+    return detect_score(definition, layout) >= int(definition["detect"]["min_score"])
+
+
+def _convert(spec: dict[str, Any], raw: str, definition: dict[str, Any]) -> Any:
+    conv = definition["conventions"]
+    kind = spec["type"]
+    raw = raw.strip()
+    if kind == "date":
+        formats = [spec["format"]] if spec.get("format") else conv["date_formats"]
+        day, _ambiguous = parse_date(raw, formats)
+        return day
+    if kind == "amount":
+        owed = conv.get("balance_sign") == "owed_positive"
+        return signed_balance(raw, conv["amount"], owed)
+    if kind == "digits":
+        return re.sub(r"\D", "", raw) or None
+    if kind == "last4":
+        digits = re.sub(r"\D", "", raw)
+        return digits[-4:] if len(digits) >= 4 else None
+    return raw or None
+
+
+def read_field(spec: dict[str, Any], layout: Layout, definition: dict[str, Any]) -> Any:
+    scoped = _context(
+        _region_lines(layout.lines, spec.get("region", "any")),
+        spec.get("after"),
+        spec.get("before"),
+    )
+    hits: list[str] = []
+    for i, ln in enumerate(scoped):
+        if spec.get("next_line"):  # the value sits on the line after the label
+            if i + 1 < len(scoped) and _search(spec["pattern"], ln.text):
+                hits.append(scoped[i + 1].text)
+            continue
+        m = _search(spec["pattern"], ln.text)
+        if m is not None and m.groupdict().get("value") is not None:
+            hits.append(m.groupdict()["value"])
+    if not hits:
+        return None
+    pick = hits[-1] if spec.get("occurrence") == "last" else hits[0]
+    return _convert(spec, pick, definition)
+
+
+# ------------------------------------------------------------------ table rows
+
+
+def _row(
+    definition: dict[str, Any],
+    parts: dict[str, str],
+    where: Line,
+) -> tuple[ParsedLine, list[str]]:
+    conv = definition["conventions"]
+    amount_conv = conv["amount"]
+    owed = conv.get("balance_sign") == "owed_positive"
+    problems: list[str] = []
+    day, ambiguous = parse_date(parts.get("date", ""), conv["date_formats"])
+    if day is None and not ambiguous:
+        problems.append("date")
+    amount: Decimal | None = None
+    direction: str | None = None
+    debit = parse_amount(parts["debit"], amount_conv) if parts.get("debit", "").strip() else None
+    credit = parse_amount(parts["credit"], amount_conv) if parts.get("credit", "").strip() else None
+    if debit and debit[0] and not (credit and credit[0]):
+        amount, direction = debit[0], "debit"
+    elif credit and credit[0] and not (debit and debit[0]):
+        amount, direction = credit[0], "credit"
+    elif parts.get("amount", "").strip():
+        parsed = parse_amount(parts["amount"], amount_conv)
+        if parsed is not None:
+            amount = parsed[0]
+            hint = parsed[1]
+            flag = parts.get("drcr", "").strip().lower()
+            if hint is None and flag:
+                if flag == str(amount_conv.get("debit_marker") or "Dr").lower():
+                    hint = "debit"
+                elif flag == str(amount_conv.get("credit_marker") or "Cr").lower():
+                    hint = "credit"
+            direction = _direction(hint, owed)
+    if amount is None:
+        problems.append("amount")
+    balance = (
+        signed_balance(parts["balance"], amount_conv, owed)
+        if parts.get("balance", "").strip()
+        else None
+    )
+    bbox = where.bbox
+    return (
+        ParsedLine(
+            ordinal=0,
+            date=day,
+            date_ambiguous=ambiguous,
+            narration=" ".join(parts.get("narration", "").split()),
+            amount=amount,
+            direction=direction,
+            balance=balance,
+            reference=(parts.get("reference") or "").strip() or None,
+            page=where.page,
+            bbox=bbox,
+            sheet_row=where.row,
+        ),
+        problems,
+    )
+
+
+def _slice(table: dict[str, Any], lines: Sequence[Line]) -> list[Line]:
+    out = list(lines)
+    if table.get("start"):
+        idx = next(
+            (i for i, ln in enumerate(out) if _search(table["start"]["pattern"], ln.text)), None
+        )
+        out = [] if idx is None else out[idx + 1 :]
+    if table.get("end"):
+        idx = next(
+            (i for i, ln in enumerate(out) if _search(table["end"]["pattern"], ln.text)), None
+        )
+        out = out if idx is None else out[:idx]
+    skips = [s["pattern"] for s in table.get("skip_lines", [])]
+    return [ln for ln in out if not any(_search(p, ln.text) for p in skips)]
+
+
+def _starts_like_row(definition: dict[str, Any], text: str) -> bool:
+    for fmt in definition["conventions"]["date_formats"]:
+        pattern = _date_regex(fmt).pattern
+        if re.match(pattern + r"(\s|$)", text.strip()):
+            return True
+    return False
+
+
+def _read_regex(definition: dict[str, Any], lines: Sequence[Line], out: Extraction) -> None:
+    table = definition["table"]
+    regex = table.get("line_regex")
+    cont = table.get("continuation") or {}
+    join = cont.get("join_with", " ")
+    last: ParsedLine | None = None
+    for ln in lines:
+        m = _search(regex, ln.text) if regex else None
+        if m is not None:
+            parts = {k: v for k, v in m.groupdict().items() if v is not None}
+            row, problems = _row(definition, parts, ln)
+            out.lines.append(row)
+            last = row
+            for p in problems:
+                out.problems.append(f"unreadable_{p}:{ln.text[:40]}")
+        elif cont.get("when") and last is not None and _search(cont["when"], ln.text):
+            last.narration = (last.narration + join + ln.text.strip()).strip()
+        elif _starts_like_row(definition, ln.text):
+            out.problems.append(f"unread_line:{ln.text[:40]}")
+
+
+def _read_columns(definition: dict[str, Any], lines: Sequence[Line], out: Extraction) -> None:
+    table = definition["table"]
+    cols = [(c["role"], c["x0"], c["x1"]) for c in table["columns"]]
+    start = table.get("row_starts_when") or r"\d"
+    last: ParsedLine | None = None
+    for ln in lines:
+        if not ln.words:
+            continue
+        cells: dict[str, list[Word]] = {}
+        for word in ln.words:
+            for role, x0, x1 in cols:
+                if x0 <= word.xc < x1:
+                    cells.setdefault(role, []).append(word)
+                    break
+        texts = {role: " ".join(w.text for w in ws) for role, ws in cells.items()}
+        if _search(start, texts.get("date", "")):
+            parts = {
+                "date": texts.get("date", ""),
+                "narration": texts.get("narration", ""),
+                "debit": texts.get("debit", ""),
+                "credit": texts.get("credit", ""),
+                "amount": texts.get("amount", ""),
+                "balance": texts.get("balance", ""),
+                "reference": texts.get("reference", ""),
+            }
+            row, problems = _row(definition, parts, ln)
+            out.lines.append(row)
+            last = row
+            for p in problems:
+                out.problems.append(f"unreadable_{p}:{ln.text[:40]}")
+        elif last is not None and texts.get("narration") and not texts.get("date"):
+            last.narration = (last.narration + " " + texts["narration"]).strip()
+        elif texts.get("date"):
+            out.problems.append(f"unread_line:{ln.text[:40]}")
+
+
+def column_index(header_cells: Sequence[str], wanted: str) -> int | None:
+    target = " ".join(wanted.lower().split())
+    for i, cell in enumerate(header_cells):
+        if " ".join(cell.lower().split()) == target:
+            return i
+    return None
+
+
+def _read_sheet(definition: dict[str, Any], layout: Layout, out: Extraction) -> None:
+    spec = definition["table"].get("sheet") or {}
+    header_no = int(spec.get("header_row", 1))
+    header = next((ln for ln in layout.lines if ln.row == header_no), None)
+    if header is None:
+        out.problems.append("header_row_missing")
+        return
+    index = {
+        role: column_index(header.cells, name) for role, name in (spec.get("headers") or {}).items()
+    }
+    if index.get("date") is None:
+        out.problems.append("header_date_missing")
+        return
+
+    def cell(ln: Line, role: str) -> str:
+        i = index.get(role)
+        return ln.cells[i] if i is not None and i < len(ln.cells) else ""
+
+    for ln in layout.lines:
+        if ln.row is None or ln.row <= header_no:
+            continue
+        parts = {
+            "date": cell(ln, "date"),
+            "narration": cell(ln, "description"),
+            "debit": cell(ln, "debit"),
+            "credit": cell(ln, "credit"),
+            "amount": cell(ln, "amount"),
+            "balance": cell(ln, "balance"),
+            "reference": cell(ln, "reference"),
+        }
+        if not any(parts[k].strip() for k in ("date", "debit", "credit", "amount")):
+            continue
+        row, problems = _row(definition, parts, ln)
+        out.lines.append(row)
+        for p in problems:
+            out.problems.append(f"unreadable_{p}:row {ln.row}")
+
+
+def _infer_directions(definition: dict[str, Any], out: Extraction) -> None:
+    owed = definition["conventions"].get("balance_sign") == "owed_positive"
+    previous = out.fields.get("opening_balance")
+    if owed and previous is None:
+        previous = out.fields.get("previous_balance")
+    for row in out.lines:
+        if (
+            row.direction is None
+            and row.amount is not None
+            and row.balance is not None
+            and previous is not None
+        ):
+            delta = row.balance - previous
+            if abs(delta) == row.amount:
+                up = delta > 0
+                row.direction = (
+                    ("debit" if up else "credit") if owed else ("credit" if up else "debit")
+                )
+        previous = row.balance  # None when the line shows no balance: the chain restarts
+        if row.direction is None:
+            out.problems.append(f"direction_unknown:{row.narration[:40]}")
+
+
+def run(definition: dict[str, Any], layout: Layout) -> Extraction:
+    """Read one layout with one reader definition."""
+    out = Extraction(reader_key=definition["key"])
+    for name, spec in (definition.get("fields") or {}).items():
+        out.fields[name] = read_field(spec, layout, definition)
+    table = definition.get("table")
+    if table is None:
+        return out
+    mode = table["mode"]
+    if mode == "sheet_columns":
+        _read_sheet(definition, layout, out)
+    else:
+        lines = _slice(table, layout.lines)
+        if mode == "line_regex":
+            _read_regex(definition, lines, out)
+        else:
+            _read_columns(definition, lines, out)
+    for i, row in enumerate(out.lines, start=1):
+        row.ordinal = i
+    _infer_directions(definition, out)
+    return out
+
+
+def read_alert(definition: dict[str, Any], layout: Layout) -> dict[str, Any]:
+    """An alert email: one transaction from the message text (FR-029)."""
+    spec = definition["alert"]
+    result: dict[str, Any] = {}
+    for name in ("amount", "account_last4", "date", "reference", "merchant", "narration_text"):
+        if name in spec:
+            value = read_field(spec[name], layout, definition)
+            if name == "amount" and isinstance(value, Decimal):
+                value = abs(value)
+            result[name] = value
+    raw = read_field(spec["direction"], layout, definition) if "direction" in spec else None
+    mapping = spec.get("direction_map") or {}
+    result["direction"] = mapping.get(str(raw)) or mapping.get(str(raw).lower()) if raw else None
+    return result

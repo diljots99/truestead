@@ -24,6 +24,8 @@ APPEND_ONLY_TABLES = (
     "holding_share",
     "statement_event",
     "transfer_match_event",
+    "ingest_extraction_correction",
+    "ingest_reader_version",
 )
 
 

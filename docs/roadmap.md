@@ -28,7 +28,7 @@ Record everything, prove everything.
 | F01 Ledger core | [001](../specs/001-ledger-core/) | Planned and tasked |
 | F02 Accounts & reconciliation | [002](../specs/002-account-management/) | Specified |
 | F09 Document vault | [003](../specs/003-document-vault/) | Specified |
-| F03 Statement & email ingestion | [004](../specs/004-statement-ingestion/) | Specified |
+| F03 Statement & email ingestion | [004](../specs/004-statement-ingestion/) | Essentials built; open items in [pending work](pending-work.md) |
 
 ### Stage 2: Control
 

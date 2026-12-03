@@ -24,6 +24,7 @@ containers =
     pfm.documents
     pfm.ledger
     pfm.accounts
+    pfm.ingestion
 exhaustive = False
 ignore_imports =
     pfm.*.infrastructure.apps -> pfm.**
@@ -40,6 +41,7 @@ source_modules =
     pfm.documents.domain
     pfm.ledger.domain
     pfm.accounts.domain
+    pfm.ingestion.domain
 forbidden_modules =
     django
     rest_framework
@@ -117,4 +119,42 @@ forbidden_modules =
     pfm.documents.domain
     pfm.documents.infrastructure
     pfm.documents.api
+allow_indirect_imports = True
+
+[importlinter:contract:ingestion-through-application]
+name = Ingestion reaches other modules only through their application layer (F03)
+type = forbidden
+source_modules =
+    pfm.ingestion
+forbidden_modules =
+    pfm.ledger.domain
+    pfm.ledger.infrastructure
+    pfm.ledger.api
+    pfm.accounts.domain
+    pfm.accounts.infrastructure
+    pfm.accounts.api
+    pfm.documents.domain
+    pfm.documents.infrastructure
+    pfm.documents.api
+    pfm.identity.domain
+    pfm.identity.infrastructure
+    pfm.identity.api
+    pfm.audit.domain
+    pfm.audit.infrastructure
+    pfm.audit.api
+allow_indirect_imports = True
+ignore_imports =
+    pfm.ingestion.infrastructure.apps -> pfm.**
+
+[importlinter:contract:ingestion-is-a-leaf]
+name = No other module imports ingestion except its application layer (F03)
+type = forbidden
+source_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.documents
+    pfm.identity
+    pfm.audit
+forbidden_modules =
+    pfm.ingestion
 allow_indirect_imports = True

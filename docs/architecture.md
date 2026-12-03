@@ -64,8 +64,9 @@ pfm/<module>/
 | `identity` | Households (tenants), members, people, sign-in with MFA | F01 |
 | `audit` | Append-only, hash-chained audit records and chain verification | F01 |
 | `documents` | The document vault: encrypted, de-duplicated, scanned file storage; links to records; multi-language search; viewing, bin, export and backup | F01, grown in F09 |
+| `ingestion` | Statement and email ingestion: reads a statement with a declarative reader, proves it against its own balances (the gate), catches duplicates, posts all-or-nothing through the ledger port, collects mail, and serves the assistant connector. A leaf: nothing imports it except its `application` layer (statement kinds, line facts, document readings, mail routes) | F03 |
 | `ledger` | Accounts, journal entries, templates, categories, recurring items, periods | F01 |
-| `accounts`, `ingestion`, `budgets`, `cards`, `loans`, `investments`, … | One module per later feature | F02 onward |
+| `accounts`, `budgets`, `cards`, `loans`, `investments`, … | One module per later feature | F02 onward |
 
 ## The ledger
 

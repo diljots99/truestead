@@ -1,0 +1,587 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://truestead.invalid/reader-spec.schema.json",
+  "title": "Truestead reader definition (schema version 1)",
+  "description": "A reader is data, never code (FR-009a). The platform's own engine interprets it deterministically over a layout model: words with page positions for a PDF, cells with row numbers for a sheet, or lines from an email. Patterns use RE2 syntax (linear time; no backreferences and no look-around). Limits: the definition is at most 200 KB and has at most 500 patterns. A reader is saved only if every sample passes the verification gate exactly (FR-009d).",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "key",
+    "name",
+    "statement_type",
+    "input",
+    "detect",
+    "conventions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.-]{3,80}$"
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "institution_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "An Institution.code from F02 reference data, when known"
+    },
+    "statement_type": {
+      "enum": [
+        "bank_account",
+        "credit_card",
+        "alert",
+        "document"
+      ],
+      "description": "`document` is for other kinds of document (tax forms, invoices, reports) read through the same engine; it needs fields but no transaction table."
+    },
+    "input": {
+      "enum": [
+        "pdf",
+        "sheet",
+        "email"
+      ]
+    },
+    "detect": {
+      "type": "object",
+      "description": "Weighted markers; the reader is selected when its score reaches min_score (research R4).",
+      "required": [
+        "markers",
+        "min_score"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "min_score": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "markers": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {
+            "$ref": "#/$defs/marker"
+          }
+        },
+        "sender_hints": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "email"
+          },
+          "description": "For alert and email readers: exact sender addresses"
+        }
+      }
+    },
+    "fields": {
+      "type": "object",
+      "description": "Statement-level values read from the header or footer.",
+      "additionalProperties": false,
+      "properties": {
+        "period_start": {
+          "$ref": "#/$defs/field"
+        },
+        "period_end": {
+          "$ref": "#/$defs/field"
+        },
+        "opening_balance": {
+          "$ref": "#/$defs/field"
+        },
+        "closing_balance": {
+          "$ref": "#/$defs/field"
+        },
+        "previous_balance": {
+          "$ref": "#/$defs/field"
+        },
+        "total_amount_due": {
+          "$ref": "#/$defs/field"
+        },
+        "account_number": {
+          "$ref": "#/$defs/field",
+          "description": "Read in memory only: matched through the blind index, never stored (FR-036)"
+        },
+        "account_last4": {
+          "$ref": "#/$defs/field"
+        },
+        "holder_name": {
+          "$ref": "#/$defs/field"
+        },
+        "statement_date": {
+          "$ref": "#/$defs/field"
+        }
+      }
+    },
+    "table": {
+      "type": "object",
+      "description": "Where and how to read transaction lines. Required unless statement_type is alert.",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "line_regex",
+            "columns",
+            "sheet_columns"
+          ]
+        },
+        "start": {
+          "$ref": "#/$defs/marker"
+        },
+        "end": {
+          "$ref": "#/$defs/marker"
+        },
+        "skip_lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/marker"
+          },
+          "description": "Page headers, footers and repeated column headings"
+        },
+        "line_regex": {
+          "type": "string",
+          "description": "mode line_regex: one RE2 pattern per transaction line with named groups date, narration, amount (or debit and credit), balance, reference"
+        },
+        "continuation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "when": {
+              "type": "string",
+              "description": "A line matching this (and not line_regex) continues the previous narration"
+            },
+            "join_with": {
+              "type": "string",
+              "default": " "
+            }
+          }
+        },
+        "columns": {
+          "type": "array",
+          "description": "mode columns: PDF word positions as fractions of page width, by column role",
+          "items": {
+            "type": "object",
+            "required": [
+              "role",
+              "x0",
+              "x1"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "role": {
+                "enum": [
+                  "date",
+                  "value_date",
+                  "narration",
+                  "debit",
+                  "credit",
+                  "amount",
+                  "balance",
+                  "reference"
+                ]
+              },
+              "x0": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "x1": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        },
+        "row_starts_when": {
+          "type": "string",
+          "description": "mode columns: a row begins when the date column matches this pattern"
+        },
+        "sheet": {
+          "type": "object",
+          "description": "mode sheet_columns",
+          "additionalProperties": false,
+          "properties": {
+            "sheet_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "header_row": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "headers": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "date": {
+                  "type": "string"
+                },
+                "value_date": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "debit": {
+                  "type": "string"
+                },
+                "credit": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "string"
+                },
+                "balance": {
+                  "type": "string"
+                },
+                "reference": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "conventions": {
+      "type": "object",
+      "required": [
+        "date_formats",
+        "amount"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "date_formats": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "examples": [
+              "DD/MM/YYYY",
+              "DD/MM/YY",
+              "DD-MMM-YYYY",
+              "DD MMM YYYY"
+            ]
+          },
+          "description": "An ambiguous date (one that fits two formats differently) sends the statement to review (FR-009)"
+        },
+        "amount": {
+          "type": "object",
+          "required": [
+            "decimal",
+            "negative"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "thousands": {
+              "type": "string",
+              "enum": [
+                ",",
+                ".",
+                " ",
+                ""
+              ]
+            },
+            "decimal": {
+              "type": "string",
+              "enum": [
+                ".",
+                ","
+              ]
+            },
+            "negative": {
+              "enum": [
+                "minus",
+                "brackets",
+                "drcr_suffix",
+                "separate_columns",
+                "debit_credit_flag"
+              ]
+            },
+            "debit_marker": {
+              "type": "string",
+              "examples": [
+                "Dr",
+                "DR",
+                "D"
+              ]
+            },
+            "credit_marker": {
+              "type": "string",
+              "examples": [
+                "Cr",
+                "CR",
+                "C"
+              ]
+            }
+          }
+        },
+        "balance_sign": {
+          "enum": [
+            "natural",
+            "owed_positive"
+          ],
+          "default": "natural",
+          "description": "Cards usually show what is owed as a positive number"
+        }
+      }
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "chain",
+            "totals",
+            "card_totals"
+          ],
+          "description": "A hint; the engine chooses chain when every line has a running balance, otherwise totals, and card_totals for cards (research R6)"
+        }
+      }
+    },
+    "narration": {
+      "type": "array",
+      "maxItems": 40,
+      "description": "Ordered UPI narration rules; the first that matches the whole narration wins, otherwise the line is unparsed (FR-025).",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "pattern"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "pattern": {
+            "type": "string",
+            "description": "Must match the whole narration; named groups payee, vpa, rrn, direction, bank"
+          },
+          "direction_map": {
+            "type": "object",
+            "additionalProperties": {
+              "enum": [
+                "debit",
+                "credit"
+              ]
+            },
+            "description": "For example { \"DR\": \"debit\", \"CR\": \"credit\" }"
+          }
+        }
+      }
+    },
+    "alert": {
+      "type": "object",
+      "description": "Required when statement_type is alert",
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/field"
+        },
+        "direction": {
+          "$ref": "#/$defs/field"
+        },
+        "direction_map": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "debit",
+              "credit"
+            ]
+          }
+        },
+        "account_last4": {
+          "$ref": "#/$defs/field"
+        },
+        "date": {
+          "$ref": "#/$defs/field"
+        },
+        "reference": {
+          "$ref": "#/$defs/field"
+        },
+        "merchant": {
+          "$ref": "#/$defs/field"
+        },
+        "narration_text": {
+          "$ref": "#/$defs/field"
+        }
+      }
+    },
+    "hooks": {
+      "type": "array",
+      "description": "Built-in readers only: names from the reviewed hook registry. Household readers and mappings MUST NOT use hooks (FR-009a); the platform rejects them.",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]+$"
+      }
+    },
+    "document_kind": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z0-9_]{2,40}$",
+      "description": "For statement_type `document`: the kind key a module registered (for example `form16`, `invoice`)"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "statement_type": {
+            "const": "alert"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "alert"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "statement_type": {
+            "enum": [
+              "bank_account",
+              "credit_card"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "table",
+          "fields"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "statement_type": {
+            "const": "document"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "fields",
+          "document_kind"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "region": {
+      "enum": [
+        "any",
+        "first_page",
+        "last_page",
+        "header",
+        "footer",
+        "sheet_header"
+      ],
+      "description": "Where the marker or field is looked for"
+    },
+    "marker": {
+      "type": "object",
+      "required": [
+        "pattern"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "RE2 pattern over a line of text"
+        },
+        "region": {
+          "$ref": "#/$defs/region",
+          "default": "any"
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 10
+        },
+        "negate": {
+          "type": "boolean",
+          "default": false,
+          "description": "Detection: this marker must NOT appear (subtract its weight when present)"
+        },
+        "after": {
+          "type": "string",
+          "description": "RE2 'context': only lines after the first line matching this (replaces look-behind)"
+        },
+        "before": {
+          "type": "string",
+          "description": "RE2 'context': only lines before the first line matching this (replaces look-ahead)"
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "required": [
+        "pattern",
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "RE2 pattern with a group named value"
+        },
+        "region": {
+          "$ref": "#/$defs/region",
+          "default": "any"
+        },
+        "type": {
+          "enum": [
+            "date",
+            "amount",
+            "text",
+            "digits",
+            "last4"
+          ]
+        },
+        "occurrence": {
+          "enum": [
+            "first",
+            "last"
+          ],
+          "default": "first"
+        },
+        "after": {
+          "type": "string"
+        },
+        "before": {
+          "type": "string"
+        },
+        "next_line": {
+          "type": "boolean",
+          "default": false,
+          "description": "Read the value from the line after the label"
+        },
+        "format": {
+          "type": "string",
+          "description": "For dates, overrides conventions.date_formats for this field"
+        }
+      }
+    }
+  }
+}

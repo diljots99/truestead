@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "dataset_version": "readers_v1",
+  "definition": {
+    "schema_version": 1,
+    "key": "hdfc.bank_account.pdf",
+    "name": "Hdfc Bank Limited",
+    "institution_code": "HDFC",
+    "statement_type": "bank_account",
+    "input": "pdf",
+    "detect": {
+      "min_score": 60,
+      "markers": [
+        {
+          "pattern": "HDFC BANK LIMITED",
+          "weight": 60,
+          "region": "first_page"
+        },
+        {
+          "pattern": "Statement Period",
+          "weight": 20,
+          "region": "first_page"
+        }
+      ]
+    },
+    "fields": {
+      "period_start": {
+        "pattern": "Statement Period: (?P<value>.+) to ",
+        "type": "date",
+        "region": "first_page"
+      },
+      "period_end": {
+        "pattern": "Statement Period: .+ to (?P<value>.+)$",
+        "type": "date",
+        "region": "first_page"
+      },
+      "account_last4": {
+        "pattern": "Account No: [X0-9]+(?P<value>[0-9]{4})$",
+        "type": "last4",
+        "region": "first_page"
+      },
+      "holder_name": {
+        "pattern": "Customer: (?P<value>.+)$",
+        "type": "text",
+        "region": "first_page"
+      },
+      "opening_balance": {
+        "pattern": "Opening Balance: (?P<value>[\\d,\\.]+)",
+        "type": "amount",
+        "region": "first_page"
+      },
+      "closing_balance": {
+        "pattern": "Closing Balance: (?P<value>[\\d,\\.]+)",
+        "type": "amount",
+        "region": "last_page"
+      }
+    },
+    "table": {
+      "mode": "columns",
+      "start": {
+        "pattern": "^Date Narration Debit Credit Balance$"
+      },
+      "end": {
+        "pattern": "Closing Balance"
+      },
+      "skip_lines": [
+        {
+          "pattern": "^Page \\d+ of \\d+$"
+        },
+        {
+          "pattern": "^Date Narration"
+        }
+      ],
+      "columns": [
+        {
+          "role": "date",
+          "x0": 0.0504,
+          "x1": 0.1681
+        },
+        {
+          "role": "narration",
+          "x0": 0.1765,
+          "x1": 0.5546
+        },
+        {
+          "role": "debit",
+          "x0": 0.563,
+          "x1": 0.6723
+        },
+        {
+          "role": "credit",
+          "x0": 0.6807,
+          "x1": 0.7899
+        },
+        {
+          "role": "balance",
+          "x0": 0.7983,
+          "x1": 0.9412
+        }
+      ],
+      "row_starts_when": "^[0-9]"
+    },
+    "conventions": {
+      "date_formats": [
+        "DD/MM/YY"
+      ],
+      "amount": {
+        "thousands": ",",
+        "decimal": ".",
+        "negative": "separate_columns",
+        "debit_marker": "Dr",
+        "credit_marker": "Cr"
+      }
+    },
+    "gate": {
+      "kind": "chain"
+    },
+    "narration": []
+  }
+}

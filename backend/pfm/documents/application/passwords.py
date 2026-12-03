@@ -224,3 +224,28 @@ def retry_auto_unlock(document: Document, audit: AuditActor) -> None:
         from pfm.documents.application import extraction
 
         extraction.retry(document.id)
+
+
+def try_unlock(
+    document: Document, audit: AuditActor, issuer_hint: str | None, doc_type: str | None
+) -> bool:
+    """Open a locked document with a saved password, using the sender or file name as the issuer.
+
+    The hint and type are recorded as the document's details when it has none, so the saved
+    password lookup (issuer and type) can match (F03 R10).
+    """
+    from pfm.documents.application import details
+
+    if not document.is_locked:
+        return True
+    if _grant(document.id) is not None:
+        return True
+    detail = DocumentDetail.objects.filter(document=document).first()
+    values: dict[str, Any] = {}
+    if issuer_hint and (detail is None or not detail.issuer_key):
+        values["issuer_name"] = issuer_hint
+    if doc_type and (detail is None or not detail.doc_type):
+        values["doc_type"] = doc_type
+    if values:
+        details.set_initial(document, values, audit)
+    return auto_unlock(document, audit)

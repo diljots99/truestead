@@ -83,6 +83,7 @@ INSTALLED_APPS = [
     "pfm.documents.infrastructure",
     "pfm.ledger.infrastructure",
     "pfm.accounts.infrastructure",
+    "pfm.ingestion.infrastructure",
 ]
 
 MIDDLEWARE = [
@@ -213,3 +214,10 @@ CACHES = {
         else {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
     )
 }
+
+# --- Statement ingestion (F03): mailbox OAuth clients (read-only mail) and collection interval.
+GMAIL_CLIENT_ID = env("GMAIL_CLIENT_ID", "")
+GMAIL_CLIENT_SECRET = env("GMAIL_CLIENT_SECRET", "")
+OUTLOOK_CLIENT_ID = env("OUTLOOK_CLIENT_ID", "")
+OUTLOOK_CLIENT_SECRET = env("OUTLOOK_CLIENT_SECRET", "")
+MAIL_COLLECTION_INTERVAL_MINUTES = int(env("MAIL_COLLECTION_INTERVAL_MINUTES", "") or 15)

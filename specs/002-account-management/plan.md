@@ -207,3 +207,12 @@ Result: **Pass**, with no new deviations.
 ## Complexity Tracking
 
 No violations to justify.
+
+## Update from F03 (statement ingestion, 2 Dec 2026)
+
+F03 uses two F02 behaviours recorded here: a statement created from a document for a **trimmed
+period** (the part of the statement not already covered, so F02's no-overlap rule holds) and
+`Statement.source = import`. F02 gained `accounts.application.ingestion_support` (account lookup by
+blind index or institution plus last four, statement creation, bulk cleared marks, retiring the
+statement of an undone import, creating a bank account from what a statement said). See
+`specs/004-statement-ingestion/plan.md`.

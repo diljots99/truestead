@@ -1,4 +1,4 @@
-"""Join the F01, F02 and F09 OpenAPI contracts into one file for client generation (T005, T008).
+"""Join the F01, F02, F09 and F03 OpenAPI contracts into one file for client generation (T005, T008).
 
 F02's contract refers to F01's shared components (Money, Problem, ...) by relative file path. This
 rewrites those to local references and merges the two documents, so `openapi-typescript` sees one
@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 F01 = ROOT / "specs" / "001-ledger-core" / "contracts" / "openapi.yaml"
 F02 = ROOT / "specs" / "002-account-management" / "contracts" / "openapi.yaml"
 F09 = ROOT / "specs" / "003-document-vault" / "contracts" / "openapi.yaml"
+F03 = ROOT / "specs" / "004-statement-ingestion" / "contracts" / "openapi.yaml"
 EXTERNAL = "../../001-ledger-core/contracts/openapi.yaml#/"
 
 
@@ -47,7 +48,8 @@ def bundle() -> dict[str, Any]:
     first: dict[str, Any] = yaml.safe_load(F01.read_text(encoding="utf-8"))
     second: dict[str, Any] = yaml.safe_load(F02.read_text(encoding="utf-8").replace(EXTERNAL, "#/"))
     third: dict[str, Any] = yaml.safe_load(F09.read_text(encoding="utf-8").replace(EXTERNAL, "#/"))
-    return _merge(_merge(first, second), third)
+    fourth: dict[str, Any] = yaml.safe_load(F03.read_text(encoding="utf-8").replace(EXTERNAL, "#/"))
+    return _merge(_merge(_merge(first, second), third), fourth)
 
 
 def main() -> None:

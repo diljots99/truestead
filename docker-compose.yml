@@ -40,6 +40,15 @@ services:
     env_file: .env
     command: celery -A config worker -B -l info
     depends_on: [api, redis]
+  assistant-mcp:
+    # The connector adapter (F03): an MCP server that only calls the platform's own API.
+    build: ./backend
+    environment:
+      TRUESTEAD_API_URL: http://api:8000/api/v1
+      ASSISTANT_TOKEN: ${ASSISTANT_TOKEN:-}
+    command: python -m pfm.ingestion.mcp_server
+    ports: ["8765:8000"]
+    depends_on: [api]
   web:
     build: ./frontend
     environment:

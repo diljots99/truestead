@@ -51,7 +51,8 @@ def deactivate_tenant(token: contextvars.Token[uuid.UUID | None] | None = None) 
         _current_tenant.reset(token)
     else:
         _current_tenant.set(None)
-    _set_db_tenant("")
+    current = _current_tenant.get()  # whatever was active before (nested use, tests)
+    _set_db_tenant(str(current) if current else "")
 
 
 @contextmanager
