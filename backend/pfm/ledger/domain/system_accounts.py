@@ -12,5 +12,8 @@ SYSTEM_ACCOUNTS: tuple[tuple[str, str, str], ...] = (
     ("SYS-HOUSEHOLD-EXPENSES", "Household expenses", "expense"),
     ("SYS-TDS", "Tax deducted at source", "asset"),
     ("SYS-FX-RESULT", "Exchange gains and revaluation", "equity"),
+    ("SYS-REALISED-GAIN", "Realised investment gains", "income"),
+    ("SYS-INVEST-TRANSIT", "Investment cash in transit", "asset"),
+    ("SYS-UNTRACKED-FUNDING", "Funded from untracked source", "equity"),
     ("SYS-LOAN-PURCHASE-PENDING", "Loan-funded purchases pending asset", "asset"),
 )

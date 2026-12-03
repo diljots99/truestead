@@ -16,8 +16,7 @@ from pfm.accounts.application import loan_port
 from pfm.audit.application.services import SYSTEM
 from pfm.common.problems import Problem
 from pfm.ingestion.application import kinds
-from pfm.ingestion.application.kinds import GateResult
-from pfm.ingestion.domain.engine import Extraction
+from pfm.ingestion.application.kinds import Extraction, GateResult
 from pfm.loans.application import soa
 from pfm.loans.domain import soa as domain
 from pfm.loans.domain.soa import SoaRowFact

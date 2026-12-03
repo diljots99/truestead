@@ -188,3 +188,9 @@ plan.md (its Technical Context records none). Owner decision 2 Dec 2026: accept 
 plan's stated defaults (R13 per-entry posting unless measured too slow; R18 spikes with fallbacks).
 No constitution conflicts. Remaining coverage: SC-001 (T040), SC-002 and SC-009 (T066), SC-007 (T047),
 SC-010 (isolation tests T013, T027, T031, T051, T054).
+
+## Amendment from F06
+
+- [x] T-F06 `register_statement_kind` and the pluggable per-kind gate exist and are used by
+  `pfm.investments` (`application/imports/registration.py`). The investment reader definitions are
+  still to be added once anonymised CAS, passbook and broker statements are available.

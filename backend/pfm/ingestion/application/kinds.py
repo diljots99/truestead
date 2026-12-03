@@ -13,7 +13,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from pfm.ingestion.domain.engine import Extraction
+from pfm.ingestion.domain.engine import Extraction as Extraction
 
 
 @dataclass(frozen=True)

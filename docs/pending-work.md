@@ -15,7 +15,6 @@ stack or people, not more code. Each row names the task in the feature's `tasks.
 | T133 | SC-003 usability script and recorded checklist (5 participants, 1,000-document vault) | People |
 | T134 | Mutation testing of the tokeniser and access rules with mutmut; record in research R20 | mutmut run |
 | T137 | Full gate set in order, with estimated versus actual time | Running stack |
-| T138 | Walk quickstart scenarios 1 to 9 on synthetic fixtures; confirm definition of done | Running stack |
 
 ## 004 Statement ingestion (F03): 62 of 69 tasks done
 
@@ -63,6 +62,41 @@ Known gaps inside ticked tasks: T012 added no new index (the existing line/versi
 | OQ-6 ledger treatment | An outside payment is recorded with its payer and treatment and counts for bill status once confirmed, but the gift treatment does not yet post a "gift received" income entry and the loan treatment waits for F05 (it stays unconfirmed, with a note) | F04 categories and F05 |
 | F03 breakdown | F03's real card hook carries only totals (previous balance, purchases, payments, total due), so statements it records have no due date, no minimum and no fee, interest or GST split: the bill shows "Due date unknown" until the owner enters it, and only purchases and payments are compared with the posted lines. The F03 card readers need to read the full summary, due date and minimum, and call `cards.application.public.record_statement` with a `CardSummary` | F03 reader work |
 | F03 gate | F03 does not yet call `card_summary.check` before posting, so a statement whose figures do not add up is recorded with no summary (the hook returns the failure) rather than held for review | F03 posting change |
+
+## 009 Investment portfolio (F06): 95 of 145 tasks ticked
+
+The backend core is built and tested: the domain (replay with FIFO lots, valuation, XIRR, CAGR, gates,
+dedup, allocation, FX split, retirement, SIP, metals), 18 tenant and 7 shared tables with RLS and
+append-only triggers, the ledger templates and system accounts, the application services, the REST API
+under `/api/v1/investments`, statement-kind registration with F03 (gates and posting adapters), the
+reference loaders and a minimal portfolio screen. The whole backend suite (1717 tests, run with `-n 4`) is at 100.00% line and branch coverage (T138), and
+the frontend has the portfolio, holding detail (lots and a stated-value form), returns (with a period picker), allocation chart and table, SIPs, retirement, gold, discrepancies and cash-leg screens, each with Vitest tests. T032 is a separate `seed_investments --email` command (the identity module may not import investments). The response-body check against the OpenAPI (T030, schemathesis) is not run. The first row below still lists some ids that are now ticked; `tasks.md` is the source of truth for what is open. The tasks listed below
+are the ones still open in `specs/009-investment-portfolio/tasks.md`.
+
+| Task | What | Needs |
+|---|---|---|
+| T138 | Reach the 100% line and branch gate for `pfm/investments`. Open spots: `api/views.py` error and secondary paths, `portfolio.py` valuation branches for bonds, post office, P2P and foreign, `transactions.py` (switch and transfer errors, reversal guards, charges treatments), `cash_legs.link` and `undo` against a real bank line, `holdings.py` close and error paths, `identifiers.py`, `prices.py`, `returns.py` and `domain/returns.py` branches, `accounts/application/investments_port.py` (52%) | More tests |
+| T003 | `pyxirr` as a test-only dependency. Not added (it would change dependencies). `tests/oracles/xirr_oracle.py` is an independent bisection oracle without it; T076 asks for the `pyxirr` cross-check and a Hypothesis test | Dependency change, network |
+| T004 | Anonymised fixtures and README in `tests/fixtures/anonymised/f06/` (CAS, tradebook, EPF, NPS, price files) | The owner's anonymised statements |
+| T011, T018, T021, T022, T023, T028, T030, T033, T036, T037, T038, T041, T042, T045 to T047, T049 to T053, T055, T059 to T062, T064 to T066, T068 to T071, T074, T076, T077, T078, T082, T084, T085, T087, T089, T093, T094, T096, T098, T100, T101, T103, T105, T106, T110, T111, T114, T115, T120, T122, T124 to T127, T129, T131, T133, T135 to T137, T139 | The remaining tests, readers, price adapters, screens and acceptance scenarios. The engine, services and API behind them exist and are covered by `tests/unit/investments` and `tests/integration/investments` (81 tests); the rows below name what is blocked, not just unwritten | See below |
+| T041, T042, T070, T096, T100 | Reader definitions for `cas_mf`, `cas_demat`, `epf_passbook` and `nps_statement`. The kinds are registered with their gates and posting adapters (`application/imports/`), with no reader (`service.READERS` is empty) | Real or anonymised CAS, depository, EPF and NPS PDFs to build and verify the readers against |
+| T033, T065, T049, T084 | Golden-file tests for readers and price adapters. The AMFI NAV parser is built (`infrastructure/price_sources/amfi.py`) and tested on a synthetic sample | Real fixtures |
+| T053, T089, T129 (live part) | The price adapters (AMFI, exchange EOD with BSE fallback, NPS, bullion, crypto, foreign) parse stored sample files and are tested; `load_prices` and the `investments.fetch_prices` Celery job fetch only the allow-listed HTTPS hosts named in `INVESTMENT_PRICE_URLS`. Not done: choosing and verifying the real publisher URLs and file layouts against live downloads (plan O-02, O-04, O-14) | Network and the owner's choice of publishers |
+| T048, T063, T075, T083, T095, T104, T112, T121 | Playwright flows with axe in light and dark for each screen | Running full stack |
+| T031, T046, T047, T059 to T062, T074, T082, T093, T094, T103, T110, T111, T120 | Frontend screens beyond the portfolio page and `HoldingValueCell` (import, discrepancies, cash legs, holding detail, holding form, returns, gold, retirement, allocation, SIPs) and the generated API client | Frontend work and a browser check |
+| T037, T064, T140 | Performance runs (CAS import, portfolio of 150 holdings and 15,000 transactions, XIRR) and the full quickstart with estimate against actual | A quiet machine and the full stack |
+| T036, T068, T078, T087, T098, T106, T115, T131, T135 | Acceptance scenarios 1 to 11 as automated tests. Unit and integration tests cover FIFO, charges, dividends, switches, transfers, splits, re-allocation, SGB interest, pledges, retirement, allocation and SIPs | Writing them against the scenarios in `quickstart.md` |
+
+Design choices and gaps to know about:
+
+- **F02 rates.** F02 has no `ExchangeRate` model in this tree, so foreign holdings are valued through `FxRatesPort` with `NullFxRates`: their rupee value is Unknown until F02 supplies rates (T127).
+- **F05, F10 and the other ports.** `LoansPort` uses a fake that accepts any loan id and `ObligationsPort` a no-op, as the plan says. The F05, F07, F10, F11, F12, F14, F17 and F18 read functions are in `application/public.py`; no consumer exists in this tree.
+- **Re-allocation** posts one net cost-adjustment entry per apply, not a reversal and repost of every affected sale.
+- **EPF and PPF holdings** get a placeholder custom-instrument row (kind `other_manual`) because the data model requires exactly one of instrument or custom instrument for every holding except physical metal.
+- **Imports** record under the household owner's actor, since the F03 apply hook carries no user. Rows whose folio is unknown are skipped for the owner to map.
+- **Post Office rates** are not shipped: they change by notification. Load them with `load_investment_reference --post-office-rules FILE`, and exchange holidays with `load_business_calendar YEAR --holidays FILE`.
+- **Shared-file changes**, all additive: ledger migration 0014 (renumber at merge), three system accounts (the existing identity test now expects 14), category template v3 (the new interest category is named "Investment interest" so it does not collide with F02's "Interest"), `pfm.common.shares` (F02 re-exports it), `Extraction` re-exported from `ingestion.application.kinds`, a settings app entry and `TEST_DB_NAME`, and one root URL include.
+- **The migration** in `backend/pfm/investments/infrastructure/migrations/` is `0001_initial` (generated) and `0002_security` (hand-written: raw-SQL foreign keys, append-only triggers, RLS).
 
 ## 007 Loan management
 

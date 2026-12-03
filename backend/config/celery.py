@@ -33,6 +33,8 @@ app.conf.beat_schedule = {
         "task": "cards.refresh_bill_statuses",
         "schedule": 24 * 60 * 60,
     },
+    "investments-nightly": {"task": "investments.nightly", "schedule": 24 * 60 * 60},
+    "investments-prices": {"task": "investments.fetch_prices", "schedule": 6 * 60 * 60},
     "accounts-sweep-transfer-matching": {
         "task": "accounts.sweep_transfer_matching",
         "schedule": 24 * 60 * 60,

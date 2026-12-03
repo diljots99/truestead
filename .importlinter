@@ -26,6 +26,7 @@ containers =
     pfm.accounts
     pfm.ingestion
     pfm.cards
+    pfm.investments
     pfm.loans
 exhaustive = False
 ignore_imports =
@@ -45,6 +46,7 @@ source_modules =
     pfm.accounts.domain
     pfm.ingestion.domain
     pfm.cards.domain
+    pfm.investments.domain
     pfm.loans.domain
 forbidden_modules =
     django
@@ -274,6 +276,37 @@ forbidden_modules =
     pfm.cards
 allow_indirect_imports = True
 
+[importlinter:contract:investments-through-application]
+name = Investments reaches other modules only through their application layer (F06)
+type = forbidden
+source_modules =
+    pfm.investments
+forbidden_modules =
+    pfm.ledger.domain
+    pfm.ledger.infrastructure
+    pfm.ledger.api
+    pfm.accounts.domain
+    pfm.accounts.infrastructure
+    pfm.accounts.api
+    pfm.documents.domain
+    pfm.documents.infrastructure
+    pfm.documents.api
+    pfm.identity.domain
+    pfm.identity.infrastructure
+    pfm.identity.api
+    pfm.audit.domain
+    pfm.audit.infrastructure
+    pfm.audit.api
+    pfm.ingestion.domain
+    pfm.ingestion.infrastructure
+    pfm.ingestion.api
+    pfm.cards
+    pfm.loans
+allow_indirect_imports = True
+ignore_imports =
+    pfm.investments.infrastructure.apps -> pfm.**
+    pfm.investments.infrastructure.migrations.** -> pfm.**
+
 [importlinter:contract:loans-through-application]
 name = Loans reaches other modules only through their application layer (F05)
 type = forbidden
@@ -298,6 +331,7 @@ forbidden_modules =
     pfm.ingestion.domain
     pfm.ingestion.infrastructure
     pfm.ingestion.api
+    pfm.investments
     pfm.cards.domain
     pfm.cards.infrastructure
     pfm.cards.api
@@ -319,4 +353,20 @@ source_modules =
     pfm.cards
 forbidden_modules =
     pfm.loans
+allow_indirect_imports = True
+
+[importlinter:contract:investments-is-a-leaf]
+name = No other module imports investments; they publish events or register hooks instead (F06)
+type = forbidden
+source_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.documents
+    pfm.identity
+    pfm.audit
+    pfm.ingestion
+    pfm.cards
+    pfm.loans
+forbidden_modules =
+    pfm.investments
 allow_indirect_imports = True

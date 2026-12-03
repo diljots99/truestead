@@ -439,3 +439,11 @@ confirm the projected figures, the label and the assumptions link.
 - **Coverage notes**: record types not yet built (vehicles, property, insurance cash values) are named as
   not covered until their features exist.
 - **Alerts**: the dashboard shows figures; any alerts come from F04 and F10.
+
+## Amendment from F06 (Investment Portfolio)
+
+F06 adds the income group "Investment gains" (category "Realised gain") beside "Investment income"
+(Dividend, Interest, Distribution) and the expense category "Charges not capitalised". Reports treat
+"Investment gains" separately from salary and other income and leave it out of the savings rate by
+default, because a realised gain is a change in the form of wealth, not earned income. The owner can
+include it with a switch.

@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "description": "Shared, versioned India starter category tree (FR-015), version 3: version 2 plus loan interest, loan charges (processing fee, bounce, penal interest, prepayment, foreclosure, late fee), tax on loan charges and interest from private loans (F05). Copied into each household; households may rename, move or deactivate their copies.",
+  "description": "Shared, versioned India starter category tree (FR-015), version 3: version 2 plus loan interest, loan charges (processing fee, bounce, penal interest, prepayment, foreclosure, late fee), tax on loan charges and interest from private loans (F05). Copied into each household; households may rename, move or deactivate their copies. Also (F06): investment income, investment gains and investment charges.",
   "income": [
     {
       "ref": "inc.salary",
@@ -47,6 +47,34 @@
     {
       "ref": "inc.unrecorded",
       "name": "Unrecorded income"
+    },
+    {
+      "ref": "inc.investment",
+      "name": "Investment income",
+      "children": [
+        {
+          "ref": "inc.investment.dividend",
+          "name": "Dividend"
+        },
+        {
+          "ref": "inc.investment.interest",
+          "name": "Investment interest"
+        },
+        {
+          "ref": "inc.investment.distribution",
+          "name": "Distribution"
+        }
+      ]
+    },
+    {
+      "ref": "inc.gains",
+      "name": "Investment gains",
+      "children": [
+        {
+          "ref": "inc.gains.realised",
+          "name": "Realised gain"
+        }
+      ]
     }
   ],
   "expense": [
@@ -261,6 +289,16 @@
     {
       "ref": "exp.unrecorded",
       "name": "Unrecorded spending"
+    },
+    {
+      "ref": "exp.investment_charges",
+      "name": "Investment charges",
+      "children": [
+        {
+          "ref": "exp.investment_charges.not_capitalised",
+          "name": "Charges not capitalised"
+        }
+      ]
     }
   ]
 }

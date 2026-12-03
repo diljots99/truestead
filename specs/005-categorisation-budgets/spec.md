@@ -538,3 +538,11 @@ UPI-marked lines, top payees are correct, and person-to-person payments are sepa
   suggested for goals or investing.
 - **Starter rules and category template** are shared reference data maintained centrally and
   versioned separately from household data.
+
+## Amendment from F06 (Investment Portfolio)
+
+F06 adds the income group "Investment gains" (category "Realised gain") beside "Investment income"
+(Dividend, Interest, Distribution) and the expense category "Charges not capitalised". Reports treat
+"Investment gains" separately from salary and other income and leave it out of the savings rate by
+default, because a realised gain is a change in the form of wealth, not earned income. The owner can
+include it with a switch.

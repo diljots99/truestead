@@ -427,3 +427,11 @@ statement line with its expected value.
 - **Scheduled reports** (for example a monthly pack generated automatically) are not in this version;
   the owner generates reports on demand.
 - **Report language and currency**: English, INR, with Indian digit grouping (lakhs and crores).
+
+## Amendment from F06 (Investment Portfolio)
+
+F06 adds the income group "Investment gains" (category "Realised gain") beside "Investment income"
+(Dividend, Interest, Distribution) and the expense category "Charges not capitalised". Reports treat
+"Investment gains" separately from salary and other income and leave it out of the savings rate by
+default, because a realised gain is a change in the form of wealth, not earned income. The owner can
+include it with a switch.
