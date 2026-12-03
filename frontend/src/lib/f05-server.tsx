@@ -6,9 +6,10 @@ import { type CategoryChoice, categoryChoices } from "@/lib/f05";
 
 /** The categories a person can pick, for page-level forms. Null when they could not be loaded. */
 export async function loadChoices(): Promise<CategoryChoice[] | null> {
-  const rows = await serverGet<{ id?: string; name?: string; active?: boolean; is_uncategorised?: boolean }[]>(
-    "/categories",
-  );
+  const rows =
+    await serverGet<{ id?: string; name?: string; active?: boolean; is_uncategorised?: boolean }[]>(
+      "/categories",
+    );
   return rows ? categoryChoices(rows) : null;
 }
 

@@ -12,9 +12,12 @@ app.autodiscover_tasks(
         "pfm.accounts.infrastructure",
         "pfm.documents.infrastructure",
         "pfm.ingestion.infrastructure",
+        "pfm.notifications.infrastructure",
+        "pfm.obligations.infrastructure",
         "pfm.categorisation.infrastructure",
         "pfm.budgets.infrastructure",
         "pfm.insights.infrastructure",
+        "pfm.networth.infrastructure",
     ]
 )
 
@@ -48,6 +51,17 @@ app.conf.beat_schedule = {
         "task": "ledger.generate_expected_entries",
         "schedule": 24 * 60 * 60,
     },
+    "notifications-dispatch-tick": {"task": "notifications.dispatch_tick", "schedule": 5 * 60},
+    "notifications-purge-old": {"task": "notifications.purge_old", "schedule": 24 * 60 * 60},
+    "obligations-generate-occurrences": {
+        "task": "obligations.generate_occurrences",
+        "schedule": 24 * 60 * 60,
+    },
+    "obligations-autopay-check": {"task": "obligations.autopay_check", "schedule": 24 * 60 * 60},
+    "obligations-subscription-check": {
+        "task": "obligations.subscription_check",
+        "schedule": 24 * 60 * 60,
+    },
     "categorisation-sweep-uncategorised": {
         "task": "categorisation.sweep_uncategorised",
         "schedule": 5 * 60,
@@ -57,6 +71,7 @@ app.conf.beat_schedule = {
         "schedule": 24 * 60 * 60,
     },
     "budgets-nightly-alert-pass": {"task": "budgets.nightly_alert_pass", "schedule": 24 * 60 * 60},
+    "networth-purge-view-marks": {"task": "networth.purge_view_marks", "schedule": 24 * 60 * 60},
     "insights-detect-recurring": {"task": "insights.detect_recurring", "schedule": 24 * 60 * 60},
     "insights-evaluate-spending-alerts": {
         "task": "insights.evaluate_spending_alerts",

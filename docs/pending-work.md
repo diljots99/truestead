@@ -63,14 +63,34 @@ Known gaps inside ticked tasks: T012 added no new index (the existing line/versi
 | F03 breakdown | F03's real card hook carries only totals (previous balance, purchases, payments, total due), so statements it records have no due date, no minimum and no fee, interest or GST split: the bill shows "Due date unknown" until the owner enters it, and only purchases and payments are compared with the posted lines. The F03 card readers need to read the full summary, due date and minimum, and call `cards.application.public.record_statement` with a `CardSummary` | F03 reader work |
 | F03 gate | F03 does not yet call `card_summary.check` before posting, so a statement whose figures do not add up is recorded with no summary (the hook returns the failure) rather than held for review | F03 posting change |
 
-## 009 Investment portfolio (F06): 95 of 145 tasks ticked
+## 008 Bills and obligations (F08)
+
+Backend (`pfm.obligations`, `pfm.notifications`) is built and tested; the screens are partly built. Siblings
+005 (categorisation) and 007 (loans) are now in the tree but do not implement F08's ports yet, and ingestion's bill readers (004) do not read
+bills yet, so F08 runs on null adapters and the contract fakes in `backend/tests/fakes/`. The rows below are
+the rest.
+
+| Task | What | Needs |
+|---|---|---|
+| T039, T064, T079, T094, T109, T139 | Playwright flows with axe, light and dark, for upcoming, obligations, matching, reminders, notification settings and subscriptions | Running full stack |
+| T078 | The "choose payment" dialog on the bill page (pick a ledger payment by hand). The proposal inbox and credit assignment are built (`MatchPanel.tsx`); a payment picker needs a ledger entry search that the F08 contract does not define | A contract addition for listing candidate payments |
+| Real reference bills | T005 and T153 are done with synthetic fixtures (`tests/fixtures/anonymised/bills/`, `test_reference_bills.py`). The owner's own anonymised bills (email and PDF) and a reader that parses them are still to come | The owner's bills and the ingestion bill readers (004) |
+| T143 (response bodies) | CI now builds the bundle, runs the F08 performance budgets and runs Schemathesis (non-blocking, unauthenticated reads). Authenticated Schemathesis checks of response bodies against the schemas need a seeded login in CI | A CI seed user |
+| T145 | Accessibility and design-token pass with axe and a copy review of the new screens | Running stack |
+| T146 | Walk quickstart scenarios 1 to 22 on the running stack and record results in `quickstart.md`. The scenarios run as automated tests | Running full stack |
+| T149 | Wire `obligations.application.export` and `notifications.application.export` into the F01 household export (the functions are built and tested) | F01 export registration point |
+| Coverage | Backend coverage of `pfm.obligations` and `pfm.notifications` is 100% line and branch (a few defensive race branches carry `pragma: no cover` or `no branch`). The repo-wide gate is still below 100% because two F03 test files cannot be collected on this Windows venv (`pywintypes`), and the frontend Vitest global threshold is held below 100% by other features' files (ColumnMapper, PostedToday, ReaderList, imports.ts); all F08 frontend files are at 100% | Fixing the F03 environment and those files |
+| Acceptance files | T030 has its own file. T046, T068, T121 and T131 are met by the consolidated integration tests that name them; T084 (reminders, `test_delivery.py`) and T098 (channels, `test_channels.py`) are exercised there too but have no `test_us4_reminders.py` or `test_us5_channels.py` of their own | Optional reorganisation |
+| 005 and 007 adapters | `RecurringProposalFeed` (005) and the card (006) and loan (007) `ObligationFeed` implementers are not written; null adapters are used | Features 005, 006 wiring and 007 |
+| Providers | Real email, Telegram and web-push sending was tested only against stub transports. Needs a bot token and a VAPID key pair in the deployment environment | Credentials and a deployment |
+## 009 Investment portfolio (F06): 105 of 145 tasks ticked
 
 The backend core is built and tested: the domain (replay with FIFO lots, valuation, XIRR, CAGR, gates,
 dedup, allocation, FX split, retirement, SIP, metals), 18 tenant and 7 shared tables with RLS and
 append-only triggers, the ledger templates and system accounts, the application services, the REST API
 under `/api/v1/investments`, statement-kind registration with F03 (gates and posting adapters), the
-reference loaders and a minimal portfolio screen. The whole backend suite (1717 tests, run with `-n 4`) is at 100.00% line and branch coverage (T138), and
-the frontend has the portfolio, holding detail (lots and a stated-value form), returns (with a period picker), allocation chart and table, SIPs, retirement, gold, discrepancies and cash-leg screens, each with Vitest tests. T032 is a separate `seed_investments --email` command (the identity module may not import investments). The response-body check against the OpenAPI (T030, schemathesis) is not run. The first row below still lists some ids that are now ticked; `tasks.md` is the source of truth for what is open. The tasks listed below
+reference loaders and a minimal portfolio screen. The whole backend suite (1830 tests, run with `-n 4`) is at 100.00% line and branch coverage (T138), and
+the frontend has the portfolio, holding detail (lots and a stated-value form), returns (with a period picker), allocation chart and table, SIPs, retirement, gold, discrepancies and cash-leg screens, each with Vitest tests. T032 is a separate `seed_investments --email` command (the identity module may not import investments). The response-body check against the OpenAPI (T030, schemathesis) is not run. Forms now exist for adding a holding (with an instrument search at `GET /investments/instruments`), gold and silver items, transactions, corporate actions, stated values and the allocation target, and the discrepancy and cash-leg screens have their resolve and match buttons. Not built: the holding detail tabs, the re-allocation proposal dialog, the pledge action on the gold screen and the drift table. The statement readers (T033, T041, T042, T065, T070, T096, T100) are not written: a reader definition has to be fitted to a real statement layout, and inventing a layout would only look like it works. The first row below still lists some ids that are now ticked; `tasks.md` is the source of truth for what is open. The tasks listed below
 are the ones still open in `specs/009-investment-portfolio/tasks.md`.
 
 | Task | What | Needs |
@@ -135,3 +155,24 @@ grants and the reports and public share screens. Items below need external tooli
 
 Other deviations: cash flow is unavailable for member scope; a `resave` service exists but has no endpoint
 (the contract has only regenerate); loans, cards and retirement details use null or ledger adapters.
+## 010 Net worth dashboard (F07)
+
+Backend and frontend are built and tested. `TEST_DB_NAME=test_truestead_010 uv run --with pytest-xdist pytest -n 4 --cov=pfm --cov-branch -m 'not performance' -p no:cacheprovider` covers the networth tests at 100% line and branch. Frontend: `pnpm lint`, `pnpm typecheck` and `pnpm test` pass, and every file under `components/networth/` and `lib/networth.ts` is at 100%.
+
+| Tasks | What | Needs |
+|---|---|---|
+| T027, T033, T041, T049, T062, T070, T078, T082, T088 | Playwright flows for each screen (home, balance sheet, liquidity, history, cash flow, forecast tile, sharing) | A running full stack |
+| T093 | axe scan of every dashboard screen in light and dark | A running full stack |
+| T092 | The 10-second, five-person usability test (SC-001). The script is in `docs/networth-usability-check.md` | People |
+| T075 (part) | A real two-connection test that a write during a dashboard read does not appear in it (REPEATABLE READ). The unit test checks that `read_transaction` sets the isolation level; the property test checks reproducibility | A second database connection in the test harness (the test database role cannot TRUNCATE inside a transaction) |
+| T004 (part) | The generated client is not used: like F05 to F06, the dashboard has hand-typed shapes in `frontend/src/lib/networth.ts`, because the bundle script only merges the F01 to F03 contracts. The schema-drift check includes the 010 contract | Adding 005 to 010 to `bundle_openapi.py` |
+
+Design choices and gaps to know about:
+
+- **Contributors not written.** Only accounts has a contributor and a share resolver. Cards, loans, investments, obligations (what is due), investment flows, payroll contributions and the forecast headline have no module registering them, so those kinds show under "Not yet tracked", dues are empty, contributions are Unknown and the "In six months" tile says no forecast is available. Each is one `registry.register_contributor(...)` or `register_source(...)` call in the owning module (see `specs/010-net-worth-dashboard/plan.md`); the payroll hand-over is in `docs/networth-payroll-handover.md`.
+- **Exchange rates.** No rate table exists in this tree, so a foreign-currency account is Unknown ("no exchange rate"), never converted at a guess. `AccountsContributor(rates=...)` accepts a lookup when one exists.
+- **Q1 (member attribution of income and expense)** stays open. The plan default is used: the cash-side account's shares on the entry date, through `AccountShareResolver`. Q2 to Q9 are at their defaults.
+- **Chart.** No library: plain SVG with token classes (research R19).
+- **Contract file.** `specs/010-net-worth-dashboard/contracts/openapi.yaml` was adjusted to match the built API: savings-use fields and history points may be null, a `contributions_not_in_cash` cause, `nothing_recorded`, and `GET/PATCH /dashboard/settings`.
+- **Shared-file changes**, all additive: settings app entry, root URL include, celery autodiscover and beat entry (`networth.purge_view_marks`), `pfm.common.db` append-only table, `.importlinter` (two contracts), `test_schema.py`, the accounts `ready()` hook, the home page (`app/page.tsx` is now the dashboard), and nav items in `AppShell.tsx`.
+- **Cross-feature changes for the PR description:** `pfm.ledger.application.reporting_port`, `pfm.accounts.application.networth_adapter` (contributor and share resolver), `pfm.common.networth_contract` and `pfm.common.registry`.

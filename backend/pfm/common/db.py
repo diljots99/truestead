@@ -45,6 +45,10 @@ APPEND_ONLY_TABLES = (
     "card_emi_instalment",
     "card_emi_mismatch",
     "card_line_classification",
+    "ob_obligation_terms",
+    "ob_occurrence_event",
+    "ob_match_event",
+    "ob_subscription_price",
     "invest_holding_instrument_version",
     "invest_holder_share",
     "invest_keyring",
@@ -65,6 +69,7 @@ APPEND_ONLY_TABLES = (
     "report_guest_access_event",
     "report_share_link_access_event",
     "report_public_access_log",
+    "nw_dashboard_share",
 )
 
 
