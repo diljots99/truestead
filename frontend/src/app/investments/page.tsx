@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { HoldingValueCell } from "@/components/investments/HoldingValueCell";
@@ -79,6 +80,17 @@ export default function InvestmentsPage() {
   return (
     <main className="space-y-4 p-6">
       <h1 className="text-2xl">Investments</h1>
+      <nav aria-label="Investments sections" className="flex flex-wrap gap-4 text-sm underline">
+        <Link href="/investments/holdings/new">Add an investment</Link>
+        <Link href="/investments/import">Import a statement</Link>
+        <Link href="/investments/returns">Returns</Link>
+        <Link href="/investments/allocation">Allocation</Link>
+        <Link href="/investments/gold">Gold and silver</Link>
+        <Link href="/investments/sips">SIPs</Link>
+        <Link href="/investments/retirement">Retirement</Link>
+        <Link href="/investments/discrepancies">Differences</Link>
+        <Link href="/investments/cash-legs">Unmatched payments</Link>
+      </nav>
       <Suspense fallback={<Skeleton label="Loading your investments" rows={4} />}>
         <PortfolioView />
       </Suspense>

@@ -1,3 +1,4 @@
+import { ResolveButtons } from "@/components/investments/ResolveButtons";
 import type { DiscrepancyRow } from "@/lib/investments";
 
 /** Where a statement and the platform disagree on units held. Nothing is changed for you. */
@@ -13,6 +14,7 @@ export function DiscrepancyList({ rows }: { rows: DiscrepancyRow[] }) {
           <p className="text-sm">
             Statement says {r.statement_quantity} units; this platform has {r.platform_quantity}.
           </p>
+          <ResolveButtons discrepancyId={r.id} />
         </li>
       ))}
     </ul>

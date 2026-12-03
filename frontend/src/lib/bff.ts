@@ -30,7 +30,10 @@ export async function serverApi() {
   client.use({
     async onResponse({ response }) {
       if (response.status === 403 || response.status === 401) {
-        const problem = (await response.clone().json().catch(() => null)) as { code?: string } | null;
+        const problem = (await response
+          .clone()
+          .json()
+          .catch(() => null)) as { code?: string } | null;
         if (problem?.code === "not_authenticated") redirect(SIGN_IN_PATH);
       }
       return response;
@@ -55,7 +58,10 @@ export async function serverGet<T>(path: string): Promise<T | null> {
     cache: "no-store",
   });
   if (response.status === 401 || response.status === 403) {
-    const problem = (await response.clone().json().catch(() => null)) as { code?: string } | null;
+    const problem = (await response
+      .clone()
+      .json()
+      .catch(() => null)) as { code?: string } | null;
     if (problem?.code === "not_authenticated") redirect(SIGN_IN_PATH);
   }
   return response.ok ? ((await response.json()) as T) : null;

@@ -28,6 +28,8 @@ export function checkPercentTotal(values: string[]): PercentCheck {
   return {
     ok: false,
     total,
-    text: gap.gt(0) ? `adds up to ${total}%: add ${gap.toString()}%` : `adds up to ${total}%: take off ${gap.abs().toString()}%`,
+    text: gap.gt(0)
+      ? `adds up to ${total}%: add ${gap.toString()}%`
+      : `adds up to ${total}%: take off ${gap.abs().toString()}%`,
   };
 }
