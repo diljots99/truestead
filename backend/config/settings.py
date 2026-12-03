@@ -84,6 +84,7 @@ INSTALLED_APPS = [
     "pfm.ledger.infrastructure",
     "pfm.accounts.infrastructure",
     "pfm.ingestion.infrastructure",
+    "pfm.cards.infrastructure",
 ]
 
 MIDDLEWARE = [

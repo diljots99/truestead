@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 
 from django.db import transaction
 
+from pfm.accounts.application import events as account_events
 from pfm.accounts.application import holdings
 from pfm.accounts.application.errors import OwnerOnly
 from pfm.accounts.domain.numbers import (
@@ -24,6 +25,7 @@ from pfm.accounts.domain.numbers import (
 from pfm.accounts.infrastructure import crypto, repositories
 from pfm.accounts.infrastructure.models import CreditCardDetails, FinancialAccount
 from pfm.audit.application.services import AuditActor, record_audit
+from pfm.common import events
 from pfm.common.ids import uuid7
 from pfm.common.money import Money
 from pfm.common.problems import Conflict, Problem
@@ -218,6 +220,16 @@ def register(actor: Actor, audit: AuditActor, reg: Registration, ctx: PostingCon
             "opening_balance_known": known,
             "currency": reg.currency,
         },
+    )
+    events.publish(
+        account_events.AccountRegistered(
+            current_tenant().id,
+            account.id,
+            reg.type,
+            reg.open_date,
+            reg.credit_limit.amount if reg.credit_limit is not None else None,
+            reg.currency,
+        )
     )
     warnings = [{"code": "possible_duplicate", "account_id": str(d.id)} for d in duplicates]
     return Registered(account, warnings)

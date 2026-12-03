@@ -109,7 +109,7 @@ Other plans were written against F03, so `pfm.ingestion.application` MUST expose
 
 - [X] T037 [P] [US4] Implement the reader loader `infrastructure/reference/loader.py` (versioned JSON, `dataset_version`, start-up validation) and `application/readers.py` read side, with tests
 - [X] T038 [US4] Author built-in reader definitions as JSON in `backend/pfm/ingestion/infrastructure/reference/readers/` for HDFC Bank, SBI, ICICI Bank, IDFC FIRST Bank, Union Bank of India, slice, OneCard and SBI Card, built on **synthetic** layouts only (`BuiltinReader.reader_key`, `BuiltinReader.statement_type`, `BuiltinReader.input`), each with a synthetic golden fixture and golden JSON in tests/fixtures/anonymised/f03/ and golden-file tests in backend/tests/acceptance/ingestion/test_goldens.py
-- [X] T039 [US4] Card statements: the three card readers emit the F19 summary DTO and call `card_summary` hooks (`card_totals` gate); test with a fake F19 hook
+- [X] T039 [US4] Card statements: the three card readers emit the F19 summary DTO and call `card_summary` hooks (`card_totals` gate); test with a fake F19 hook (F19 now registers the real hooks in `backend/pfm/cards/application/ingestion_hook.py`; F19 task T115)
 - [ ] T040 [US4] Replace synthetic fixtures with owner-supplied anonymised reference statements for the eight formats and measure SC-001 (needs the owner)
 
 ## Phase 7: User Story 7 - Understand UPI payments (P2)

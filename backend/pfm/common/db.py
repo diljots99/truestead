@@ -26,6 +26,14 @@ APPEND_ONLY_TABLES = (
     "transfer_match_event",
     "ingest_extraction_correction",
     "ingest_reader_version",
+    "card_limit_version",
+    "card_cycle_version",
+    "card_line_holder",
+    "card_statement_points",
+    "card_summary_mismatch",
+    "card_emi_instalment",
+    "card_emi_mismatch",
+    "card_line_classification",
 )
 
 

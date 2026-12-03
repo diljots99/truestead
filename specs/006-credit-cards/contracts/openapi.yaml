@@ -157,7 +157,7 @@ paths:
       - $ref: '#/components/parameters/StatementId'
     get:
       tags: [Bills]
-      summary: One bill: status, each payment applied, unconfirmed payments, credits received, interest estimate and actual-versus-estimate
+      summary: "One bill: status, each payment applied, unconfirmed payments, credits received, interest estimate and actual-versus-estimate"
       parameters: [ { in: query, name: as_of, schema: { type: string, format: date } } ]
       responses:
         '200': { description: Bill, content: { application/json: { schema: { $ref: '#/components/schemas/Bill' } } } }
@@ -312,6 +312,18 @@ paths:
       responses:
         '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/AddOn' } } } }
         '422': { $ref: '#/components/responses/Problem' }
+
+  /cards/{accountId}/add-ons/{addOnId}/close:
+    parameters:
+      - { $ref: '#/components/parameters/AccountId' }
+      - { in: path, name: addOnId, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [AddOns]
+      summary: Close an add-on card; its holder no longer sees the whole card
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      responses:
+        '200': { description: Closed, content: { application/json: { schema: { $ref: '#/components/schemas/AddOn' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
 
   /cards/{accountId}/disputes:
     parameters: [ { $ref: '#/components/parameters/AccountId' } ]

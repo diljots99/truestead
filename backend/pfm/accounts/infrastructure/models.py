@@ -189,6 +189,26 @@ class CreditCardDetails(TenantOwnedModel):
         ]
 
 
+class AdditionalViewer(TenantOwnedModel):
+    """A person who may see a whole account without holding it, for example an add-on card
+    holder (party source `add_on_viewer`, F19 OQ-5)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    account = models.ForeignKey(
+        FinancialAccount, on_delete=models.PROTECT, related_name="additional_viewers"
+    )
+    person_id = models.UUIDField()  # foreign key to person(id) is added in the migration
+    source = models.CharField(max_length=16, default="add_on_viewer")
+
+    class Meta:
+        db_table = "account_additional_viewer"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant_id", "account", "person_id"], name="additional_viewer_unique"
+            )
+        ]
+
+
 class HoldingVersion(TenantOwnedModel):
     """The share set for an account from a date. Append-only: a change adds a new version."""
 
