@@ -26,6 +26,7 @@ dependencies = [
     "httpx>=0.29.0",
     "beautifulsoup4>=4.15.0",
     "mcp>=2.3.0",
+    "pywebpush>=2.5.0",
 ]
 
 [dependency-groups]
@@ -109,7 +110,7 @@ plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 exclude = ["migrations/", "tests/"]
 
 [[tool.mypy.overrides]]
-module = ["allauth.*", "celery.*", "testcontainers.*", "pgserver", "tzdata", "yaml"]
+module = ["allauth.*", "celery.*", "testcontainers.*", "pgserver", "tzdata", "yaml", "pywebpush", "py_vapid"]
 ignore_missing_imports = true
 
 [tool.django-stubs]

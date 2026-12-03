@@ -21,9 +21,11 @@ class Problem(Exception):
     code = "invalid"
     title = "The request could not be processed"
 
-    def __init__(self, detail: str, **extra: Any) -> None:
+    def __init__(self, detail: str, *, code: Any = None, **extra: Any) -> None:
         super().__init__(detail)
         self.detail = detail
+        if code is not None:  # a one-off code for this instance (additive; subclasses set theirs)
+            self.code = code
         self.extra = extra
 
 

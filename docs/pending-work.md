@@ -63,6 +63,26 @@ Known gaps inside ticked tasks: T012 added no new index (the existing line/versi
 | F03 breakdown | F03's real card hook carries only totals (previous balance, purchases, payments, total due), so statements it records have no due date, no minimum and no fee, interest or GST split: the bill shows "Due date unknown" until the owner enters it, and only purchases and payments are compared with the posted lines. The F03 card readers need to read the full summary, due date and minimum, and call `cards.application.public.record_statement` with a `CardSummary` | F03 reader work |
 | F03 gate | F03 does not yet call `card_summary.check` before posting, so a statement whose figures do not add up is recorded with no summary (the hook returns the failure) rather than held for review | F03 posting change |
 
+## 008 Bills and obligations (F08)
+
+Backend (`pfm.obligations`, `pfm.notifications`) is built and tested; the screens are partly built. Siblings
+005 (categorisation) and 007 (loans) are now in the tree but do not implement F08's ports yet, and ingestion's bill readers (004) do not read
+bills yet, so F08 runs on null adapters and the contract fakes in `backend/tests/fakes/`. The rows below are
+the rest.
+
+| Task | What | Needs |
+|---|---|---|
+| T039, T064, T079, T094, T109, T139 | Playwright flows with axe, light and dark, for upcoming, obligations, matching, reminders, notification settings and subscriptions | Running full stack |
+| T078 | The "choose payment" dialog on the bill page (pick a ledger payment by hand). The proposal inbox and credit assignment are built (`MatchPanel.tsx`); a payment picker needs a ledger entry search that the F08 contract does not define | A contract addition for listing candidate payments |
+| Real reference bills | T005 and T153 are done with synthetic fixtures (`tests/fixtures/anonymised/bills/`, `test_reference_bills.py`). The owner's own anonymised bills (email and PDF) and a reader that parses them are still to come | The owner's bills and the ingestion bill readers (004) |
+| T143 (response bodies) | CI now builds the bundle, runs the F08 performance budgets and runs Schemathesis (non-blocking, unauthenticated reads). Authenticated Schemathesis checks of response bodies against the schemas need a seeded login in CI | A CI seed user |
+| T145 | Accessibility and design-token pass with axe and a copy review of the new screens | Running stack |
+| T146 | Walk quickstart scenarios 1 to 22 on the running stack and record results in `quickstart.md`. The scenarios run as automated tests | Running full stack |
+| T149 | Wire `obligations.application.export` and `notifications.application.export` into the F01 household export (the functions are built and tested) | F01 export registration point |
+| Coverage | Backend coverage of `pfm.obligations` and `pfm.notifications` is 100% line and branch (a few defensive race branches carry `pragma: no cover` or `no branch`). The repo-wide gate is still below 100% because two F03 test files cannot be collected on this Windows venv (`pywintypes`), and the frontend Vitest global threshold is held below 100% by other features' files (ColumnMapper, PostedToday, ReaderList, imports.ts); all F08 frontend files are at 100% | Fixing the F03 environment and those files |
+| Acceptance files | T030 has its own file. T046, T068, T121 and T131 are met by the consolidated integration tests that name them; T084 (reminders, `test_delivery.py`) and T098 (channels, `test_channels.py`) are exercised there too but have no `test_us4_reminders.py` or `test_us5_channels.py` of their own | Optional reorganisation |
+| 005 and 007 adapters | `RecurringProposalFeed` (005) and the card (006) and loan (007) `ObligationFeed` implementers are not written; null adapters are used | Features 005, 006 wiring and 007 |
+| Providers | Real email, Telegram and web-push sending was tested only against stub transports. Needs a bot token and a VAPID key pair in the deployment environment | Credentials and a deployment |
 ## 009 Investment portfolio (F06): 105 of 145 tasks ticked
 
 The backend core is built and tested: the domain (replay with FIFO lots, valuation, XIRR, CAGR, gates,
