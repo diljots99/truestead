@@ -17,7 +17,7 @@ stack or people, not more code. Each row names the task in the feature's `tasks.
 | T137 | Full gate set in order, with estimated versus actual time | Running stack |
 | T138 | Walk quickstart scenarios 1 to 9 on synthetic fixtures; confirm definition of done | Running stack |
 
-## 004 Statement ingestion (F03): 61 of 69 tasks done
+## 004 Statement ingestion (F03): 62 of 69 tasks done
 
 | Task | What | Needs |
 |---|---|---|
@@ -28,4 +28,3 @@ stack or people, not more code. Each row names the task in the feature's `tasks.
 | T067 | Connector authorisation spike: the OAuth 2.1 authorisation server with PKCE and dynamic client registration (`django-oauth-toolkit`), per-caller token passthrough in the MCP adapter, the Gmail and Microsoft consent redirects (`/mailboxes/oauth/callback`), and Gmail token lifetime for a personal project (R18). Built now: revocable bearer grants, scopes, redaction, audit, the MCP adapter and the app-password mailbox path | The owner's assistant and Google and Microsoft apps |
 | T068 | Mutation testing of the gate, matching and trimming with mutmut; record in research R18 | Long mutmut run |
 | T069 | Walk quickstart scenarios 1 to 12 on synthetic fixtures against the full stack and confirm the definition of done | Running full stack |
-| T062 | Close the coverage gap: the F03 code is at 94% line and branch (124 tests) against the 100% gate. Open spots: engine edge branches (bracket and Cr/Dr amounts, odd date formats, flagged continuation rows), pipeline and posting error paths, reader fix paths for existing samples, assistant and mail adapter error branches, `tasks.collect_mail` with a connected mailbox, the document layout for xls and unreadable sheets. Then run the whole backend suite once with `--cov` | More tests, then a full run of about 20 minutes |
