@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "description": "Shared, versioned India starter category tree (FR-015), version 3: adds investment income, investment gains and investment charges (F06), and earlier: deposit interest, transfer fees, premature closure penalty, currency exchange charges and the two 'Unrecorded' categories for cash counts and reconciliation. Copied into each household; households may rename, move or deactivate their copies.",
+  "description": "Shared, versioned India starter category tree (FR-015), version 3: version 2 plus loan interest, loan charges (processing fee, bounce, penal interest, prepayment, foreclosure, late fee), tax on loan charges and interest from private loans (F05). Copied into each household; households may rename, move or deactivate their copies. Also (F06): investment income, investment gains and investment charges.",
   "income": [
     {
       "ref": "inc.salary",
@@ -39,6 +39,10 @@
     {
       "ref": "inc.other",
       "name": "Other income"
+    },
+    {
+      "ref": "inc.interest.private_loans",
+      "name": "Interest from private loans"
     },
     {
       "ref": "inc.unrecorded",
@@ -243,6 +247,44 @@
     {
       "ref": "exp.taxes",
       "name": "Taxes"
+    },
+    {
+      "ref": "exp.loan_interest",
+      "name": "Loan interest"
+    },
+    {
+      "ref": "exp.loan_charges",
+      "name": "Loan charges",
+      "children": [
+        {
+          "ref": "exp.loan_charges.processing_fee",
+          "name": "Processing fee"
+        },
+        {
+          "ref": "exp.loan_charges.bounce",
+          "name": "Bounce charge"
+        },
+        {
+          "ref": "exp.loan_charges.penal_interest",
+          "name": "Penal interest"
+        },
+        {
+          "ref": "exp.loan_charges.prepayment",
+          "name": "Prepayment charge"
+        },
+        {
+          "ref": "exp.loan_charges.foreclosure",
+          "name": "Foreclosure charge"
+        },
+        {
+          "ref": "exp.loan_charges.late_fee",
+          "name": "Late fee"
+        }
+      ]
+    },
+    {
+      "ref": "exp.loan_charges_tax",
+      "name": "Tax on loan charges"
     },
     {
       "ref": "exp.unrecorded",

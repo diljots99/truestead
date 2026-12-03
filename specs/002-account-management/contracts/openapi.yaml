@@ -776,7 +776,7 @@ components:
 
     FinancialAccountType:
       type: string
-      enum: [savings, current, salary, cash_wallet, prepaid_wallet, credit_card, fixed_deposit, recurring_deposit]
+      enum: [savings, current, salary, cash_wallet, prepaid_wallet, credit_card, fixed_deposit, recurring_deposit, loan, loan_receivable]
     LifecycleState:
       type: string
       enum: [open, active, dormant, closed, replaced]

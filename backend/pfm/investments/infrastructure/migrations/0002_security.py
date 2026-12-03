@@ -97,7 +97,7 @@ APPEND_ONLY = (
 class Migration(migrations.Migration):
     dependencies = [
         ("investments", "0001_initial"),
-        ("ledger", "0014_f06_investment_accounts_categories"),
+        ("ledger", "0015_f06_investment_accounts_categories"),
         ("identity", "0004_person_f02"),
         ("documents", "0001_documents"),
     ]

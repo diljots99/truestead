@@ -54,6 +54,13 @@ APPEND_ONLY_TABLES = (
     "invest_pledge_link",
     "invest_target_allocation",
     "invest_allocation_split",
+    "loan_term_version",
+    "loan_repayment",
+    "loan_charge",
+    "loan_link",
+    "loan_soa_row",
+    "loan_soa_match",
+    "loan_pledge_history",
 )
 
 

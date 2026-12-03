@@ -208,6 +208,16 @@ def emi_instalment(
     return (_line(emi_principal, Side.DEBIT, principal), _line(card, Side.CREDIT, principal))
 
 
+@dataclass(frozen=True)
+class ChargePart:
+    """An extra line of a loan payment: a fee or the tax on it, posted to an expense account."""
+
+    amount: Money
+    account: AccountRef
+    category_id: uuid.UUID | None = None
+    memo: str = ""
+
+
 @template("loan_payment")
 def loan_payment(
     *,
@@ -217,23 +227,162 @@ def loan_payment(
     loan: AccountRef,
     interest_account: AccountRef,
     interest_category_id: uuid.UUID | None = None,
+    charges: tuple[ChargePart, ...] = (),
+    untracked_payer: AccountRef | None = None,
 ) -> tuple[Line, ...]:
-    """D loan (principal) + D interest expense / C the paying account (FR-019)."""
+    """D loan (principal) + D interest expense + D charges and tax / C the paying account (FR-019).
+
+    When the payer's account is not tracked, `untracked_payer` (Payables to persons) takes the
+    credit instead of `from_account`, so the loan falls and no owned account moves.
+    """
     if loan.type != "liability":
         raise ValueError("A loan payment goes to a loan (liability) account")
-    if from_account.type != "asset":
-        raise ValueError("A loan is paid from an asset account")
-    lines = [_line(loan, Side.DEBIT, principal)]
-    total = principal
+    if untracked_payer is not None:
+        if untracked_payer.type != "liability":
+            raise ValueError("An untracked payer is recorded as a payable to a person")
+        payer = untracked_payer
+    else:
+        if from_account.type != "asset":
+            raise ValueError("A loan is paid from an asset account")
+        payer = from_account
+    lines = []
+    total = Money(0, principal.currency)
+    if not principal.is_zero():
+        lines.append(_line(loan, Side.DEBIT, principal))
+        total = principal
     if interest is not None and not interest.is_zero():
         if interest_account.type != "expense":
             raise ValueError("Loan interest posts to an expense account")
         lines.append(
             _line(interest_account, Side.DEBIT, interest, category_id=interest_category_id)
         )
-        total = principal + interest
-    lines.append(_line(from_account, Side.CREDIT, total))
+        total = total + interest
+    for part in charges:
+        if part.account.type != "expense":
+            raise ValueError("Loan charges post to an expense account")
+        if part.amount.is_zero():
+            continue
+        lines.append(
+            _line(
+                part.account, Side.DEBIT, part.amount, category_id=part.category_id, memo=part.memo
+            )
+        )
+        total = total + part.amount
+    if not lines:
+        raise ValueError("A loan payment needs an amount")
+    lines.append(_line(payer, Side.CREDIT, total))
     return tuple(lines)
+
+
+@template("loan_disbursal_to_account")
+def loan_disbursal_to_account(
+    *, amount: Money, bank: AccountRef, loan: AccountRef
+) -> tuple[Line, ...]:
+    """The lender paid the owner's own account: D bank / C loan liability."""
+    if loan.type != "liability" or bank.type != "asset":
+        raise ValueError("A disbursal moves a loan liability into an asset account")
+    return (_line(bank, Side.DEBIT, amount), _line(loan, Side.CREDIT, amount))
+
+
+@template("loan_disbursal_to_party")
+def loan_disbursal_to_party(
+    *, amount: Money, pending: AccountRef, loan: AccountRef
+) -> tuple[Line, ...]:
+    """The lender paid a seller or builder: D loan-funded purchases pending / C loan liability.
+    No money reached the owner, so it is not income and not spending."""
+    if loan.type != "liability" or pending.type != "asset":
+        raise ValueError("A party disbursal moves a loan liability into the pending-asset account")
+    return (_line(pending, Side.DEBIT, amount), _line(loan, Side.CREDIT, amount))
+
+
+@template("loan_disbursal_refinance")
+def loan_disbursal_refinance(
+    *,
+    cleared: Money,
+    topup: Money | None,
+    fees: Money | None,
+    old_loan: AccountRef,
+    new_loan: AccountRef,
+    bank: AccountRef | None,
+    fee_account: AccountRef | None = None,
+    fee_category_id: uuid.UUID | None = None,
+) -> tuple[Line, ...]:
+    """A new loan clears an old one: D old loan (cleared) + D bank (top-up) [+ D fees expense /
+    C bank] / C new loan (gross = cleared + top-up). Only the fees are an expense."""
+    if old_loan.type != "liability" or new_loan.type != "liability":
+        raise ValueError("A refinance moves a balance between two loan (liability) accounts")
+    topup = topup or Money(0, cleared.currency)
+    fees = fees or Money(0, cleared.currency)
+    if (topup.is_positive() or fees.is_positive()) and (bank is None or bank.type != "asset"):
+        raise ValueError("A top-up or fee needs the owner's asset account")
+    lines = [_line(old_loan, Side.DEBIT, cleared)]
+    if topup.is_positive():
+        assert bank is not None
+        lines.append(_line(bank, Side.DEBIT, topup))
+    lines.append(_line(new_loan, Side.CREDIT, cleared + topup))
+    if fees.is_positive():
+        if fee_account is None or fee_account.type != "expense":
+            raise ValueError("Refinance fees post to an expense account")
+        assert bank is not None
+        lines.append(_line(fee_account, Side.DEBIT, fees, category_id=fee_category_id))
+        lines.append(_line(bank, Side.CREDIT, fees))
+    return tuple(lines)
+
+
+@template("loan_receivable_advance")
+def loan_receivable_advance(
+    *, amount: Money, receivable: AccountRef, bank: AccountRef
+) -> tuple[Line, ...]:
+    """The owner lent money: D loan receivable asset / C the account paid from."""
+    if receivable.type != "asset" or bank.type != "asset":
+        raise ValueError("Lending moves money between two asset accounts")
+    return (_line(receivable, Side.DEBIT, amount), _line(bank, Side.CREDIT, amount))
+
+
+@template("loan_receivable_repayment")
+def loan_receivable_repayment(
+    *,
+    principal: Money,
+    interest: Money | None,
+    bank: AccountRef,
+    receivable: AccountRef,
+    income_account: AccountRef | None = None,
+    income_category_id: uuid.UUID | None = None,
+) -> tuple[Line, ...]:
+    """A borrower repaid: D bank / C loan receivable (principal) + C interest income."""
+    if receivable.type != "asset" or bank.type != "asset":
+        raise ValueError("A repayment moves money between two asset accounts")
+    lines = []
+    total = Money(0, principal.currency)
+    if principal.is_positive():
+        lines.append(_line(receivable, Side.CREDIT, principal))
+        total = principal
+    if interest is not None and interest.is_positive():
+        if income_account is None or income_account.type != "income":
+            raise ValueError("Interest received posts to an income account")
+        lines.append(_line(income_account, Side.CREDIT, interest, category_id=income_category_id))
+        total = total + interest
+    if not lines:
+        raise ValueError("A repayment needs an amount")
+    lines.append(_line(bank, Side.DEBIT, total))
+    return tuple(lines)
+
+
+@template("loan_capitalised_interest")
+def loan_capitalised_interest(
+    *,
+    amount: Money,
+    interest_account: AccountRef,
+    loan: AccountRef,
+    category_id: uuid.UUID | None = None,
+) -> tuple[Line, ...]:
+    """Interest the lender added to the loan: D interest expense / C loan liability."""
+    if loan.type != "liability" or interest_account.type != "expense":
+        raise ValueError("Capitalised interest is an expense added to a loan liability")
+    return (
+        _line(interest_account, Side.DEBIT, amount, category_id=category_id),
+        _line(loan, Side.CREDIT, amount),
+    )
 
 
 @template("interest_credit")

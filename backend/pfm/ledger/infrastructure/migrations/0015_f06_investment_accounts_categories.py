@@ -18,5 +18,5 @@ def add(apps, schema_editor):  # type: ignore[no-untyped-def]
 
 
 class Migration(migrations.Migration):
-    dependencies = [("ledger", "0013_attachments_to_vault")]
+    dependencies = [("ledger", "0014_loan_reference")]
     operations = [migrations.RunPython(add, migrations.RunPython.noop)]

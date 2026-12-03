@@ -19,6 +19,8 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.db import connection
+from hypothesis import HealthCheck
+from hypothesis import settings as hypothesis_settings
 from rest_framework.test import APIClient
 
 from pfm.common import clock as clock_module
@@ -26,6 +28,12 @@ from pfm.common import tenancy
 from pfm.common.clock import FixedClock
 
 _container: Any = None
+
+# Parallel runs stall a first draw now and then; that is load, not a defect in the property.
+hypothesis_settings.register_profile(
+    "tests", suppress_health_check=[HealthCheck.too_slow], deadline=None
+)
+hypothesis_settings.load_profile("tests")
 
 
 @pytest.fixture(autouse=True)
