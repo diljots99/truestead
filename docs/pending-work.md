@@ -15,7 +15,6 @@ stack or people, not more code. Each row names the task in the feature's `tasks.
 | T133 | SC-003 usability script and recorded checklist (5 participants, 1,000-document vault) | People |
 | T134 | Mutation testing of the tokeniser and access rules with mutmut; record in research R20 | mutmut run |
 | T137 | Full gate set in order, with estimated versus actual time | Running stack |
-| T138 | Walk quickstart scenarios 1 to 9 on synthetic fixtures; confirm definition of done | Running stack |
 
 ## 004 Statement ingestion (F03): 62 of 69 tasks done
 
@@ -49,15 +48,15 @@ stack or people, not more code. Each row names the task in the feature's `tasks.
 | F03 breakdown | F03's real card hook carries only totals (previous balance, purchases, payments, total due), so statements it records have no due date, no minimum and no fee, interest or GST split: the bill shows "Due date unknown" until the owner enters it, and only purchases and payments are compared with the posted lines. The F03 card readers need to read the full summary, due date and minimum, and call `cards.application.public.record_statement` with a `CardSummary` | F03 reader work |
 | F03 gate | F03 does not yet call `card_summary.check` before posting, so a statement whose figures do not add up is recorded with no summary (the hook returns the failure) rather than held for review | F03 posting change |
 
-## 009 Investment portfolio (F06): 60 of 145 tasks ticked
+## 009 Investment portfolio (F06): 64 of 145 tasks ticked
 
 The backend core is built and tested: the domain (replay with FIFO lots, valuation, XIRR, CAGR, gates,
 dedup, allocation, FX split, retirement, SIP, metals), 18 tenant and 7 shared tables with RLS and
 append-only triggers, the ledger templates and system accounts, the application services, the REST API
 under `/api/v1/investments`, statement-kind registration with F03 (gates and posting adapters), the
-reference loaders and a minimal portfolio screen. `pfm.investments` is at about 87% line and branch
-coverage against the 100% gate (the rest is listed below). Everything here is unticked in
-`specs/009-investment-portfolio/tasks.md`.
+reference loaders and a minimal portfolio screen. The whole backend suite (1480 tests, run with `-n 4`) is at 100.00% line and branch coverage (T138), and
+the frontend has the portfolio, returns and allocation screens with Vitest tests. The tasks listed below
+are the ones still open in `specs/009-investment-portfolio/tasks.md`.
 
 | Task | What | Needs |
 |---|---|---|

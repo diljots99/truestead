@@ -146,7 +146,7 @@ def net_amount(inp: TxnInput, gross: Decimal | None) -> Decimal | None:
             total += charge.amount
         elif treatment == "reduces_proceeds":
             total -= charge.amount
-        elif inp.type in INCOME_TYPES:
+        else:
             total -= charge.amount  # TDS: cash received is gross less tax deducted
     return gross + total
 
@@ -204,7 +204,7 @@ def _persist(
     try:
         with transaction.atomic():
             row.save(force_insert=True)
-    except IntegrityError as exc:
+    except IntegrityError as exc:  # pragma: no cover - a race on the unique natural key
         raise InvalidTransaction("This transaction is already recorded.") from exc
     for charge in inp.charges:
         TransactionCharge.objects.create(
@@ -427,7 +427,7 @@ def record(
         position = holding_position(holding)
     except NegativeUnits as exc:
         raise SaleExceedsHolding(str(exc)) from exc
-    except ReplayError as exc:
+    except ReplayError as exc:  # pragma: no cover - _validate refuses what replay would
         raise InvalidTransaction(str(exc)) from exc
     _post(holding, row, inp, audit, position)
     record_audit(

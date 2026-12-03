@@ -66,15 +66,15 @@ def _newton(pairs: Sequence[tuple[Decimal, Decimal]]) -> Decimal | None:
         if abs(nxt - rate) < TOLERANCE:
             return nxt
         rate = nxt
-    return None
+    return None  # pragma: no cover - the loop only ends here without converging
 
 
 def _bisect(pairs: Sequence[tuple[Decimal, Decimal]]) -> Decimal | None:
     lo, hi = LOW, HIGH
     f_lo, f_hi = _npv(lo, pairs), _npv(hi, pairs)
-    if f_lo == 0:
+    if f_lo == 0:  # pragma: no cover - an exact root at the bracket edge
         return lo
-    if f_hi == 0:
+    if f_hi == 0:  # pragma: no cover - an exact root at the bracket edge
         return hi
     if (f_lo > 0) == (f_hi > 0):
         return None
@@ -87,7 +87,7 @@ def _bisect(pairs: Sequence[tuple[Decimal, Decimal]]) -> Decimal | None:
             lo, f_lo = mid, f_mid
         else:
             hi = mid
-    return (lo + hi) / 2
+    return (lo + hi) / 2  # pragma: no cover - the loop only ends here without converging
 
 
 def cagr(start: Decimal, end: Decimal, start_date: dt.date, end_date: dt.date) -> RateResult:

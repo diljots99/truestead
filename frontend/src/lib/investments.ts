@@ -47,3 +47,36 @@ export const SOURCE_WORDS: Record<string, string> = {
 export function sourceWords(source: string | null): string {
   return source ? (SOURCE_WORDS[source] ?? source.replace(/_/g, " ")) : "No source";
 }
+
+export interface ReturnsResult {
+  period: string;
+  start: string | null;
+  end: string;
+  basis: string;
+  xirr: string | null;
+  xirr_reason: string | null;
+  cagr: string | null;
+  absolute: string | null;
+  label: string;
+}
+
+export interface AllocationView {
+  as_of: string;
+  view: string;
+  total: ApiMoney;
+  classes: { asset_class: string; value: ApiMoney; percent: string }[];
+  unvalued: unknown[];
+  target: Record<string, string>;
+  drift: { asset_class: string; actual_percent: string; target_percent?: string }[];
+}
+
+/** A rate shown with its % sign, or the word Unknown: never 0% for a rate that couldn't be worked out. */
+export function percentWords(rate: string | null): string {
+  return rate === null ? "Unknown" : `${rate}%`;
+}
+
+/** Asset-class codes in plain words. */
+export function classWords(code: string): string {
+  const words = code.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}

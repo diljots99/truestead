@@ -24,7 +24,7 @@ from pfm.investments.infrastructure.models import (
     Instrument,
     InvestmentTransaction,
 )
-from pfm.investments.infrastructure.models.holdings import CUSTOM_KINDS, HOLDING_KINDS
+from pfm.investments.infrastructure.models.holdings import HOLDING_KINDS
 from pfm.ledger.application import investments_port as ledger
 
 KIND_INSTRUMENTS = {
@@ -111,8 +111,6 @@ def _resolve_instrument(spec: HoldingSpec) -> tuple[Instrument | None, CustomIns
         return instrument, None
     if spec.custom is None or spec.custom.kind not in CUSTOM_FOR_KIND.get(spec.kind, set()):
         raise InvalidHolding("Describe the instrument for this kind of holding.")
-    if spec.custom.kind not in CUSTOM_KINDS:
-        raise InvalidHolding("Unknown custom instrument kind.")
     custom, _ = CustomInstrument.objects.get_or_create(
         name=spec.custom.name,
         defaults={"kind": spec.custom.kind, "currency": spec.currency, "terms": spec.custom.terms},

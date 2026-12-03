@@ -302,22 +302,27 @@ class ValuationView(InvestView):
     def get(self, request: Request, holding_id: uuid.UUID) -> Response:
         holding = holdings.get_holding(request_actor(request), holding_id)
         day = _as_of(request)
-        return Response(portfolio.holding_json(portfolio.view_of(holding, day), day)["valuation"])
+        detail = portfolio.holding_json(portfolio.view_of(holding, day), day)
+        keys = ("value", "value_status", "value_source", "value_date", "value_note", "stale")
+        return Response({k: detail[k] for k in keys} | {"as_of": detail["as_of"]})
+
+
+def _shares_response(holding: Any, code: int = status.HTTP_200_OK) -> Response:
+    rows = [
+        {
+            "person_id": str(s.person_id),
+            "legal_pct": f"{s.legal_pct:f}",
+            "responsibility_pct": f"{s.responsibility_pct:f}",
+        }
+        for s in shares.shares_for(holding, _today())
+    ]
+    return Response({"results": rows, "next_cursor": None}, status=code)
 
 
 class SharesView(InvestView):
     def get(self, request: Request, holding_id: uuid.UUID) -> Response:
         holding = holdings.get_holding(request_actor(request), holding_id)
-        return _page(
-            [
-                {
-                    "person_id": str(s.person_id),
-                    "legal_pct": f"{s.legal_pct:f}",
-                    "responsibility_pct": f"{s.responsibility_pct:f}",
-                }
-                for s in shares.shares_for(holding, _today())
-            ]
-        )
+        return _shares_response(holding)
 
     @idempotent
     def post(self, request: Request, holding_id: uuid.UUID) -> Response:
@@ -337,7 +342,7 @@ class SharesView(InvestView):
             _raw_shares(d["shares"]),
             d.get("reason"),
         )
-        return Response(status=status.HTTP_201_CREATED)
+        return _shares_response(holding, status.HTTP_201_CREATED)
 
 
 class RevealIdentifierView(APIView):
@@ -505,7 +510,7 @@ class AllocationTargetView(InvestView):
     def put(self, request: Request) -> Response:
         d = _body(TargetIn, request)
         allocation.set_target(audit_actor(request), d["effective_from"], d["parts"])
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        return Response(allocation.allocation_view(request_actor(request), _today()))
 
 
 class RetirementView(InvestView):

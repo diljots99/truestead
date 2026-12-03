@@ -12,6 +12,7 @@ from typing import Any
 
 from pfm.audit.application.services import AuditActor
 from pfm.common.money import Money
+from pfm.common.problems import NotVisible
 from pfm.identity.application.membership import Actor
 from pfm.ledger.application import accounts_port, corrections, posting
 from pfm.ledger.application.accounts_port import create_backing_account
@@ -19,7 +20,7 @@ from pfm.ledger.application.posting import PostingContext
 from pfm.ledger.domain.entries import EntryDraft
 from pfm.ledger.domain.templates import AccountRef, get_template
 from pfm.ledger.infrastructure import repositories
-from pfm.ledger.infrastructure.models import Category, JournalEntry, JournalLine
+from pfm.ledger.infrastructure.models import Category, JournalEntry, JournalLine, LedgerAccount
 
 ENTRY_KIND = {
     "investment_income": JournalEntry.Kind.INCOME,
@@ -41,9 +42,27 @@ ACCOUNT_ARGS = (
 __all__ = ["create_backing_account", "derived_context", "post_event", "reverse_entry"]
 
 
-def _ref(account: uuid.UUID | str) -> AccountRef:
+def _system_in(code: str, currency: str | None) -> LedgerAccount:
+    """A system account, or its sibling in another currency (made on first use) for a foreign
+    holding: an entry's lines must all be in their account's currency."""
+    base = repositories.system_account(code)
+    if currency is None or currency == base.currency:
+        return base
+    sibling = LedgerAccount.objects.filter(code=f"{code}-{currency}", is_system=True).first()
+    if sibling is None:
+        sibling = LedgerAccount.objects.create(
+            code=f"{code}-{currency}",
+            name=f"{base.name} ({currency})",
+            type=base.type,
+            currency=currency,
+            is_system=True,
+        )
+    return sibling  # type: ignore[no-any-return]
+
+
+def _ref(account: uuid.UUID | str, currency: str | None = None) -> AccountRef:
     row = (
-        repositories.system_account(account)
+        _system_in(account, currency)
         if isinstance(account, str)
         else repositories.get_account(account)
     )
@@ -73,7 +92,8 @@ def post_event(
     **named: Any,
 ) -> uuid.UUID:
     """Post one investment event. Account arguments are ids or system codes; amounts are Money."""
-    args = {k: (_ref(v) if k in ACCOUNT_ARGS else v) for k, v in named.items()}
+    currency = next((v.currency for v in named.values() if isinstance(v, Money)), None)
+    args = {k: (_ref(v, currency) if k in ACCOUNT_ARGS else v) for k, v in named.items()}
     lines = get_template(template_name)(**args)
     kind = ENTRY_KIND.get(template_name, JournalEntry.Kind.JOURNAL)
     entry = posting.post(EntryDraft(on, description, kind, lines), ctx)
@@ -107,7 +127,9 @@ def reclassify_to_invest_transit(
     """Move a bank line's other side onto Investment cash in transit (a linked, Derived entry)."""
     from pfm.ledger.application import reclassification
 
-    entry = JournalEntry.objects.get(id=entry_id)
+    entry = JournalEntry.objects.filter(id=entry_id).first()
+    if entry is None:
+        raise NotVisible("No such bank entry.")
     transit = repositories.system_account("SYS-INVEST-TRANSIT")
     return reclassification.reclassify(entry, line_no, transit.id, reason, actor, ctx).id
 
