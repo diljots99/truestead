@@ -194,3 +194,7 @@ SC-010 (isolation tests T013, T027, T031, T051, T054).
 - [x] T-F06 `register_statement_kind` and the pluggable per-kind gate exist and are used by
   `pfm.investments` (`application/imports/registration.py`). The investment reader definitions are
   still to be added once anonymised CAS, passbook and broker statements are available.
+
+## Cross-feature follow-up (from F07, `specs/010-net-worth-dashboard`)
+
+- [ ] T900 Register a `PayrollContributionSource` (`pfm.common.networth_contract`) from salary-slip and EPF/NPS statement parsing, via `registry.register_source("payroll", ...)`, so the dashboard's savings rate can count contributions. See `docs/networth-payroll-handover.md`

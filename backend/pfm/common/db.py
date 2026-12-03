@@ -61,6 +61,7 @@ APPEND_ONLY_TABLES = (
     "loan_soa_row",
     "loan_soa_match",
     "loan_pledge_history",
+    "nw_dashboard_share",
 )
 
 

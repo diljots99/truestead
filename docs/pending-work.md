@@ -109,3 +109,25 @@ Needs real lender fixtures: T054 (golden-file test of the InCred reader) and T06
 Needs a running full stack or people: T039, T052, T068, T084 (the Playwright flows; their Vitest parts are done), T117 (axe scan in light and dark), T125 (timed import and reconcile flow), T118 (quickstart scenarios 1 to 24 end to end with timings and the run-time estimate). T120 is done (roadmap status updated; Q1 to Q14 are recorded as resolved in the plan).
 
 Merge notes: the loans module is registered in `config/settings.py`, `config/urls.py` and `config/celery.py` (`loans.nightly`). New migrations are `accounts/0009_loan_types` and `ledger/0014_loan_reference` (renumber if 005 adds its own). Shared files extended: `pfm/common/db.py` (append-only tables), `.importlinter`, `tests/contract/test_schema.py`, the system-account count in `tests/integration/common/test_identity.py` (now 12), and `AppShell.tsx` (Loans nav item). Running several pytest sessions at once on one machine can leave `test_truestead` held by a hung run; drop it before rerunning.
+
+## 010 Net worth dashboard (F07)
+
+Backend and frontend are built and tested. `TEST_DB_NAME=test_truestead_010 uv run --with pytest-xdist pytest -n 4 --cov=pfm --cov-branch -m 'not performance' -p no:cacheprovider` covers the networth tests at 100% line and branch. Frontend: `pnpm lint`, `pnpm typecheck` and `pnpm test` pass, and every file under `components/networth/` and `lib/networth.ts` is at 100%.
+
+| Tasks | What | Needs |
+|---|---|---|
+| T027, T033, T041, T049, T062, T070, T078, T082, T088 | Playwright flows for each screen (home, balance sheet, liquidity, history, cash flow, forecast tile, sharing) | A running full stack |
+| T093 | axe scan of every dashboard screen in light and dark | A running full stack |
+| T092 | The 10-second, five-person usability test (SC-001). The script is in `docs/networth-usability-check.md` | People |
+| T075 (part) | A real two-connection test that a write during a dashboard read does not appear in it (REPEATABLE READ). The unit test checks that `read_transaction` sets the isolation level; the property test checks reproducibility | A second database connection in the test harness (the test database role cannot TRUNCATE inside a transaction) |
+| T004 (part) | The generated client is not used: like F05 to F06, the dashboard has hand-typed shapes in `frontend/src/lib/networth.ts`, because the bundle script only merges the F01 to F03 contracts. The schema-drift check includes the 010 contract | Adding 005 to 010 to `bundle_openapi.py` |
+
+Design choices and gaps to know about:
+
+- **Contributors not written.** Only accounts has a contributor and a share resolver. Cards, loans, investments, obligations (what is due), investment flows, payroll contributions and the forecast headline have no module registering them, so those kinds show under "Not yet tracked", dues are empty, contributions are Unknown and the "In six months" tile says no forecast is available. Each is one `registry.register_contributor(...)` or `register_source(...)` call in the owning module (see `specs/010-net-worth-dashboard/plan.md`); the payroll hand-over is in `docs/networth-payroll-handover.md`.
+- **Exchange rates.** No rate table exists in this tree, so a foreign-currency account is Unknown ("no exchange rate"), never converted at a guess. `AccountsContributor(rates=...)` accepts a lookup when one exists.
+- **Q1 (member attribution of income and expense)** stays open. The plan default is used: the cash-side account's shares on the entry date, through `AccountShareResolver`. Q2 to Q9 are at their defaults.
+- **Chart.** No library: plain SVG with token classes (research R19).
+- **Contract file.** `specs/010-net-worth-dashboard/contracts/openapi.yaml` was adjusted to match the built API: savings-use fields and history points may be null, a `contributions_not_in_cash` cause, `nothing_recorded`, and `GET/PATCH /dashboard/settings`.
+- **Shared-file changes**, all additive: settings app entry, root URL include, celery autodiscover and beat entry (`networth.purge_view_marks`), `pfm.common.db` append-only table, `.importlinter` (two contracts), `test_schema.py`, the accounts `ready()` hook, the home page (`app/page.tsx` is now the dashboard), and nav items in `AppShell.tsx`.
+- **Cross-feature changes for the PR description:** `pfm.ledger.application.reporting_port`, `pfm.accounts.application.networth_adapter` (contributor and share resolver), `pfm.common.networth_contract` and `pfm.common.registry`.

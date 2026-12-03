@@ -90,6 +90,7 @@ INSTALLED_APPS = [
     "pfm.cards.infrastructure",
     "pfm.investments.infrastructure",
     "pfm.loans.infrastructure",
+    "pfm.networth.infrastructure",
 ]
 
 MIDDLEWARE = [
