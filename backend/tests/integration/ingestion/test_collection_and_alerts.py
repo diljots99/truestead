@@ -86,9 +86,6 @@ def test_only_listed_senders_since_the_start_date_are_fetched(
         item("m3", SENDER, 22),
     ]
     fake.items.append(item("old", SENDER, 1))
-    object.__setattr__(
-        fake.items[-1].ref, "received_at", dt.datetime(2026, 9, 1, tzinfo=dt.UTC)
-    ) if False else None
     imports = collection.collect(__import__("uuid").UUID(mailbox["id"]), AUDIT, actor)
     assert fake.fetched == ["m1", "m3", "old"] or fake.fetched == ["m1", "m3"]
     assert "m2" not in fake.fetched
@@ -105,9 +102,7 @@ def test_collected_statement_is_read_and_posted(
     mailbox: Any, fake: Any, actor: Any, hdfc: Any
 ) -> None:
     posting.post_import(
-        collection.collect_and_process(__import__("uuid").UUID(mailbox["id"]), AUDIT, actor)[0].id
-        if False
-        else _first_import(fake, mailbox, actor, hdfc).id,
+        _first_import(fake, mailbox, actor, hdfc).id,
         actor,
         AUDIT,
     )

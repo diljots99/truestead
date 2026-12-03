@@ -257,14 +257,11 @@ def read_field(spec: dict[str, Any], layout: Layout, definition: dict[str, Any])
     )
     hits: list[str] = []
     for i, ln in enumerate(scoped):
-        target = ln
-        if spec.get("next_line"):
-            if not _search(spec["pattern"], ln.text) or i + 1 >= len(scoped):
-                continue
-            target = scoped[i + 1]
-            m = re2.search(r"(?P<value>.+)", target.text)
-        else:
-            m = _search(spec["pattern"], target.text)
+        if spec.get("next_line"):  # the value sits on the line after the label
+            if i + 1 < len(scoped) and _search(spec["pattern"], ln.text):
+                hits.append(scoped[i + 1].text)
+            continue
+        m = _search(spec["pattern"], ln.text)
         if m is not None and m.groupdict().get("value") is not None:
             hits.append(m.groupdict()["value"])
     if not hits:
@@ -308,8 +305,6 @@ def _row(
                 elif flag == str(amount_conv.get("credit_marker") or "Cr").lower():
                     hint = "credit"
             direction = _direction(hint, owed)
-    elif debit or credit:
-        amount, direction = (debit or credit)[0], "debit" if debit else "credit"  # type: ignore[index]
     if amount is None:
         problems.append("amount")
     balance = (

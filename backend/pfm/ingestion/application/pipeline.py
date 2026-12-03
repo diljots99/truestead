@@ -24,7 +24,6 @@ from pfm.common.tenancy import current_tenant_id
 from pfm.documents.application import layout as vault_layout
 from pfm.documents.application import passwords
 from pfm.documents.application import services as documents
-from pfm.identity.application.membership import owner_actor
 from pfm.ingestion.application import ai_reading, alerts, kinds, layouts, mappings, readers, reviews
 from pfm.ingestion.domain import duplicates, engine, gate, matching, upi
 from pfm.ingestion.domain.layout import Layout
@@ -62,7 +61,9 @@ def fail(imp: Import, message: str, audit: AuditActor) -> Import:
 
 
 def current_lines(imp: Import) -> list[ExtractedLine]:
-    st = ExtractedStatement.objects.get(import_obj=imp)
+    st = ExtractedStatement.objects.filter(import_obj=imp).first()
+    if st is None:  # a module kind keeps no staged lines
+        return []
     return list(
         ExtractedLine.objects.filter(
             import_obj=imp, extraction_version=st.extraction_version
@@ -79,8 +80,6 @@ def read_import(import_id: uuid.UUID, audit: AuditActor = SYSTEM) -> Import:
     imp: Import = Import.objects.select_for_update().get(id=import_id)
     if imp.state not in ("received", "needs_review", "failed"):
         return imp
-    if imp.state == "failed":
-        imp.error = None
     set_stage(imp, "reading", 10, "reading")
     document = documents.get_document(imp.document_id)
     try:
@@ -588,7 +587,3 @@ def auto_post_allowed(imp: Import) -> bool:
     if not accounts_support.live_statement_periods(imp.account_id):
         return False  # the first statement for an account is always looked at
     return not LineMatch.objects.filter(import_obj=imp, state="proposed").exists()
-
-
-def owner() -> Any:
-    return owner_actor()
