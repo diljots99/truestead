@@ -11,7 +11,12 @@ FORBIDDEN = re.compile(
     r"(^|[/_-])(pay|payments?|checkout|charge|disburse|remit|transfer-funds)($|[/_-])"
 )
 # These only record a payment already made elsewhere: no money moves.
-ALLOWED = {"/payment-credits", "/payment-credits/{}/assign", "/cards/{}/outside-payments"}
+ALLOWED = {
+    "/payment-credits",
+    "/payment-credits/{}/assign",
+    "/cards/{}/outside-payments",
+    "/calculators/part-payment",
+}  # a calculator: it moves no money
 
 
 def test_no_operation_initiates_a_payment() -> None:

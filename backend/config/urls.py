@@ -14,5 +14,6 @@ urlpatterns = [
     path("api/v1/", include("pfm.cards.api.urls")),
     path("api/v1/", include("pfm.notifications.api.urls")),
     path("api/v1/", include("pfm.obligations.api.urls")),
+    path("api/v1/", include("pfm.loans.api.urls")),
     path("accounts/", include("allauth.urls")),
 ]

@@ -38,6 +38,13 @@ APPEND_ONLY_TABLES = (
     "ob_occurrence_event",
     "ob_match_event",
     "ob_subscription_price",
+    "loan_term_version",
+    "loan_repayment",
+    "loan_charge",
+    "loan_link",
+    "loan_soa_row",
+    "loan_soa_match",
+    "loan_pledge_history",
 )
 
 

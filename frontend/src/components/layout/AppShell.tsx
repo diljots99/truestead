@@ -14,6 +14,7 @@ import {
   CalendarClock,
   CalendarRange,
   CreditCard,
+  HandCoins,
   FileText,
   FolderOpen,
   Mail,
@@ -38,6 +39,7 @@ import { ThemeToggle } from "./ThemeToggle";
 const NAV = [
   { href: "/accounts", label: "Accounts", icon: Landmark },
   { href: "/cards", label: "Credit cards", icon: CreditCard },
+  { href: "/loans", label: "Loans", icon: HandCoins },
   { href: "/dues", label: "What is due", icon: CalendarCheck },
   { href: "/upcoming", label: "Coming up", icon: CalendarClock },
   { href: "/obligations", label: "Bills and payments", icon: Receipt },

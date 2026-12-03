@@ -67,7 +67,7 @@ Known gaps inside ticked tasks: T012 added no new index (the existing line/versi
 ## 008 Bills and obligations (F08)
 
 Backend (`pfm.obligations`, `pfm.notifications`) is built and tested; the screens are partly built. Siblings
-005 (categorisation) and 007 (loans) are not in this tree, and ingestion's bill readers (004) do not read
+005 (categorisation) and 007 (loans) are now in the tree but do not implement F08's ports yet, and ingestion's bill readers (004) do not read
 bills yet, so F08 runs on null adapters and the contract fakes in `backend/tests/fakes/`. The rows below are
 the rest.
 
@@ -87,5 +87,16 @@ the rest.
 | T149 | Wire `obligations.application.export` and `notifications.application.export` into the F01 household export (the functions are built and tested) | F01 export registration point |
 | Acceptance files | The acceptance scenarios US1 to US8 (T030, T046, T068, T084, T098, T121, T131) are exercised by the integration tests, not by dedicated `tests/acceptance` files (only the match-rate test, T150, is there) | Reorganise or add tests |
 | T031, T082 | A dedicated unit test for the Upcoming totals and a property test that no alert is scheduled for a closed occurrence. Both behaviours are asserted in the integration tests | More tests |
-| 005 and 007 adapters | `RecurringProposalFeed` and card and loan `ObligationFeed` implementers do not exist yet; null adapters are used | Features 005, 006 wiring and 007 |
+| 005 and 007 adapters | `RecurringProposalFeed` (005) and the card (006) and loan (007) `ObligationFeed` implementers are not written; null adapters are used | Features 005, 006 wiring and 007 |
 | Providers | Real email, Telegram and web-push sending was tested only against stub transports. Needs a bot token and a VAPID key pair in the deployment environment | Credentials and a deployment |
+## 007 Loan management
+
+119 of 128 tasks are ticked, and each ticked task has passing tests. Backend: `TEST_DB_NAME=test_truestead_007 uv run --with pytest-xdist pytest -n 4 --cov=pfm --cov-branch -m 'not performance' -p no:cacheprovider` passes all 1,624 tests after merging main and 005 (total coverage 100%). Two property tests (cards EMI, categorisation redaction) had failed intermittently on Hypothesis's input-speed health check under parallel load, with no code defect: `tests/conftest.py` now loads a Hypothesis profile that suppresses that check, and `config/settings.py` reads `TEST_DB_NAME`. `pfm.loans` and the loan ledger and accounts ports are at 100% line and branch coverage; ruff, ruff format, mypy on the loans code and import-linter (13 contracts) are clean. Frontend: `pnpm exec vitest run --coverage` passes 338 tests, `pnpm exec eslint .` and `pnpm exec tsc --noEmit` are clean, and every loans file is at 100%. The frontend global coverage threshold still fails (99.2% statements, 97.1% branches) only because of gaps in other features' files, all already on main: documents (`DeletionImpactDialog`, `DocumentDetailView`, `UploadDropzone`, `VaultSettings`, `ExtractionStatusBadge`), imports (`AiReadingSettings`, `ColumnMapper`, `ConnectorConsent`, `GateResultPanel`, `ImportActions`, `ImportStatusBadge`, `MailboxSettings`, `MonthOverview`, `ReviewReasonCard`, `ReviewSplitView`, `UploadStatements`, `PostedToday`, `ReaderList`) and `lib/imports.ts`.
+
+Deviations from the plan: the loan number reuses F02's encrypted account number (no separate columns on `Loan`); all loan tables are in one migration `loans/0001_initial`; the SOA overlap guard is an advisory-lock trigger (no `btree_gist`); routes follow the 007 OpenAPI contract; `adapters.py` lives in the application layer; the `loan_soa` ingestion kind takes already-extracted rows (`fields["rows"]`, or `fields["loans"]` for a statement covering several loans).
+
+Needs real lender fixtures: T054 (golden-file test of the InCred reader) and T061 (the InCred reader definition itself) need real anonymised InCred statements made anonymous by the owner.
+
+Needs a running full stack or people: T039, T052, T068, T084 (the Playwright flows; their Vitest parts are done), T117 (axe scan in light and dark), T125 (timed import and reconcile flow), T118 (quickstart scenarios 1 to 24 end to end with timings and the run-time estimate). T120 is done (roadmap status updated; Q1 to Q14 are recorded as resolved in the plan).
+
+Merge notes: the loans module is registered in `config/settings.py`, `config/urls.py` and `config/celery.py` (`loans.nightly`). New migrations are `accounts/0009_loan_types` and `ledger/0014_loan_reference` (renumber if 005 adds its own). Shared files extended: `pfm/common/db.py` (append-only tables), `.importlinter`, `tests/contract/test_schema.py`, the system-account count in `tests/integration/common/test_identity.py` (now 12), and `AppShell.tsx` (Loans nav item). Running several pytest sessions at once on one machine can leave `test_truestead` held by a hung run; drop it before rerunning.
