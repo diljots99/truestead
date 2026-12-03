@@ -97,6 +97,11 @@ ignore = ["S101", "RUF012"]
 "tests/**" = ["S105", "S106", "S608", "SIM117"]
 # Migration SQL built only from constant table and role names, never from input.
 "pfm/common/db.py" = ["S608"]
+# F11 reporting: long prose in docstrings and plain-words messages; the formatter handles code.
+"pfm/reporting/**" = ["E501"]
+"pfm/ledger/application/report_queries.py" = ["E501"]
+"pfm/ledger/application/categories.py" = ["E501"]
+"tests/**/reporting/**" = ["E501", "RUF001", "RUF005"]
 
 # Money packages must never use floats (research R5).
 [tool.ruff.lint.flake8-tidy-imports.banned-api]

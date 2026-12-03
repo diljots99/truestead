@@ -1,0 +1,6 @@
+{
+  "period": {"kind": "fy_quarter", "start": "2026-04-01", "end": "2026-06-30"},
+  "income_expense": {"income": "300000.00", "expenses": "93500.00", "net_savings": "206500.00"},
+  "balance_sheet": {"assets": "256500.00", "liabilities": "0.00", "net_worth": "256500.00"},
+  "accounts": {"Salary account": "216500.00", "Savings account": "40000.00"}
+}

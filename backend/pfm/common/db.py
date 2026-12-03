@@ -65,6 +65,10 @@ APPEND_ONLY_TABLES = (
     "loan_soa_row",
     "loan_soa_match",
     "loan_pledge_history",
+    "category_version",
+    "report_guest_access_event",
+    "report_share_link_access_event",
+    "report_public_access_log",
     "nw_dashboard_share",
 )
 

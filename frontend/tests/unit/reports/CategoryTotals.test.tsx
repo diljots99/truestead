@@ -22,7 +22,12 @@ describe("CategoryTotals", () => {
       <CategoryTotals
         rows={[
           row({ category_id: "1" }),
-          row({ category_id: "2", name: "Uncategorised", is_uncategorised: true, total: { amount: "300.00", currency: "INR" } }),
+          row({
+            category_id: "2",
+            name: "Uncategorised",
+            is_uncategorised: true,
+            total: { amount: "300.00", currency: "INR" },
+          }),
           row({ category_id: "3", name: "Salary", kind: "income" }),
           row({ category_id: "4", name: "Uncategorised", kind: "income" }),
           row({ category_id: "5", name: "Uncategorised", kind: "income", is_uncategorised: false }),

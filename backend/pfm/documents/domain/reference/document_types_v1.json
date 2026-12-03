@@ -135,6 +135,13 @@
       "has_expiry": false
     },
     {
+      "code": "generated_report",
+      "label": "Generated report",
+      "group": "financial",
+      "sensitive_default": true,
+      "has_expiry": false
+    },
+    {
       "code": "other",
       "label": "Other",
       "group": "personal",

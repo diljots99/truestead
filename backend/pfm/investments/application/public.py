@@ -18,6 +18,7 @@ __all__ = [
     "HoldingValuationInputsChanged",
     "allocation",
     "foreign_asset_statement",
+    "holder_shares",
     "holding_valuations",
     "income_summary",
     "pledge_items",
@@ -25,6 +26,7 @@ __all__ = [
     "pledged_items_value",
     "realised_gains",
     "release_pledge",
+    "report_holdings",
     "retirement_totals",
     "returns_for",
     "section_80c_contributions",
@@ -41,9 +43,13 @@ pledge_status = metals_service.pledge_status
 
 
 def holding_valuations(
-    actor: Actor, as_of: dt.date, view: str = "responsibility"
+    actor: Actor,
+    as_of: dt.date,
+    view: str = "responsibility",
+    knowledge: dt.datetime | None = None,
 ) -> dict[str, Any]:
-    summary = portfolio.portfolio_summary(actor, as_of, view=view)
+    """Holdings valued as of a date; `knowledge` ignores prices published after that moment."""
+    summary = portfolio.portfolio_summary(actor, as_of, view=view, knowledge=knowledge)
     return {
         "holdings": summary["holdings"],
         "unvalued": summary["unvalued"],
@@ -76,3 +82,34 @@ def pledged_items_value(actor: Actor, loan_id: uuid.UUID, as_of: dt.date) -> lis
 
 def sip_status(as_of: dt.date) -> list[dict[str, Any]]:
     return [sips.plan_json(p, as_of) for p in SipPlan.objects.exclude(status="ended")]
+
+
+def report_holdings() -> list[dict[str, Any]]:
+    """Active holdings as facts for financial reports (F11): ledger account, kind, name, last4."""
+    from pfm.investments.infrastructure.models import Holding
+
+    return [
+        {
+            "id": h.id,
+            "ledger_account_id": h.ledger_account_id,
+            "kind": h.kind,
+            "name": h.display_name,
+            "last4": h.account_ref_last4,
+            "currency": h.currency,
+        }
+        for h in Holding.objects.filter(state="active")
+    ]
+
+
+def holder_shares(ledger_account_id: uuid.UUID, day: dt.date) -> list[tuple[uuid.UUID, Any, Any]]:
+    """(person, legal %, responsibility %) holding an investment's ledger account on a date."""
+    from pfm.investments.application import shares as share_service
+    from pfm.investments.infrastructure.models import Holding
+
+    holding = Holding.objects.filter(ledger_account_id=ledger_account_id).first()
+    if holding is None:
+        return []
+    return [
+        (s.person_id, s.legal_pct, s.responsibility_pct)
+        for s in share_service.shares_for(holding, day)
+    ]

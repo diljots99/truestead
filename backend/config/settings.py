@@ -92,6 +92,7 @@ INSTALLED_APPS = [
     "pfm.obligations.infrastructure",
     "pfm.investments.infrastructure",
     "pfm.loans.infrastructure",
+    "pfm.reporting.infrastructure",
     "pfm.networth.infrastructure",
 ]
 
@@ -139,6 +140,9 @@ ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 MFA_SUPPORTED_TYPES = ["totp", "webauthn", "recovery_codes"]
 MFA_PASSKEY_LOGIN_ENABLED = True
+REPORTS_REAUTH_WINDOW_SECONDS = int(os.environ.get("REPORTS_REAUTH_WINDOW_SECONDS", "300"))
+# Render exports in the request when no Celery worker is configured (single-user installs, tests).
+REPORTS_RENDER_INLINE = os.environ.get("REPORTS_RENDER_INLINE", "1") == "1"
 ACCOUNT_REAUTHENTICATION_TIMEOUT = 300  # seconds a re-authentication counts as "recent"
 
 # Sessions and CSRF: same-site BFF, cookies never readable by scripts (research R10).
