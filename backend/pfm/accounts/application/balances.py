@@ -27,7 +27,7 @@ def money_json(money: Money | None) -> dict[str, str] | None:
 
 def nature_of(account: FinancialAccount, balance: Money) -> str:
     """Owned or owed, in plain words. A card with money in credit is `owed_to_me` (FR-005)."""
-    if account.type == CARD:
+    if account.type in (CARD, FinancialAccount.Type.LOAN):
         return "owed" if balance.amount >= 0 else "owed_to_me"
     return "owned" if balance.amount >= 0 else "owed"
 
@@ -125,7 +125,7 @@ def totals(rows: Sequence[tuple[FinancialAccount, Figures]]) -> dict[str, Any]:
                 excluded.append(str(account.id))
             continue
         amount = figures.my_inr_value.amount
-        if account.type == CARD:
+        if account.type in (CARD, FinancialAccount.Type.LOAN):
             liabilities += amount
         else:
             assets += amount

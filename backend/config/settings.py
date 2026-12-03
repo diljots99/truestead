@@ -54,7 +54,7 @@ def database_from_url(url: str) -> dict[str, object]:
         "HOST": parsed.hostname or "",
         "PORT": str(parsed.port or ""),
         "CONN_MAX_AGE": 0,
-        "TEST": {"NAME": "test_truestead"},
+        "TEST": {"NAME": os.environ.get("TEST_DB_NAME", "test_truestead")},
     }
 
 
@@ -85,6 +85,7 @@ INSTALLED_APPS = [
     "pfm.accounts.infrastructure",
     "pfm.ingestion.infrastructure",
     "pfm.cards.infrastructure",
+    "pfm.loans.infrastructure",
 ]
 
 MIDDLEWARE = [

@@ -37,6 +37,8 @@ NO_STATEMENTS = {
     FinancialAccount.Type.CASH_WALLET,
     FinancialAccount.Type.FIXED_DEPOSIT,
     FinancialAccount.Type.RECURRING_DEPOSIT,
+    FinancialAccount.Type.LOAN,  # a loan has statements of account (F05), not bank statements
+    FinancialAccount.Type.LOAN_RECEIVABLE,
 }
 
 
@@ -170,7 +172,9 @@ def register(actor: Actor, audit: AuditActor, reg: Registration, ctx: PostingCon
 
     backing = accounts_port.create_backing_account(
         name=nickname,
-        type="liability" if reg.type == FinancialAccount.Type.CREDIT_CARD else "asset",
+        type="liability"
+        if reg.type in (FinancialAccount.Type.CREDIT_CARD, FinancialAccount.Type.LOAN)
+        else "asset",
         currency=reg.currency,
         external_ref=account_id,
     )

@@ -24,7 +24,7 @@ TEMPLATE_PATH = (
     Path(__file__).resolve().parent.parent
     / "infrastructure"
     / "reference"
-    / "category_template_v2.json"
+    / "category_template_v3.json"
 )
 UNCATEGORISED_NAME = {"income": "Uncategorised income", "expense": "Uncategorised expense"}
 CATEGORY_KINDS = {LedgerAccount.Type.INCOME, LedgerAccount.Type.EXPENSE}
