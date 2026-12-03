@@ -23,6 +23,7 @@ from pfm.common.problems import NotVisible, Problem
 from pfm.documents.application import layout as vault_layout
 from pfm.documents.application import services as documents
 from pfm.identity.application.membership import Actor
+from pfm.identity.application.scopes import CATEGORISATION_SCOPES
 from pfm.ingestion.application import layouts, posting, readers
 from pfm.ingestion.domain import redaction
 from pfm.ingestion.infrastructure.models import (
@@ -40,6 +41,7 @@ SCOPES = (
     "readers:validate",
     "readers:submit",
     "imports:rerun",
+    *CATEGORISATION_SCOPES,
 )
 RATE_PER_MINUTE = 60
 TOKEN_PREFIX = "tsa_"  # noqa: S105  (a public prefix, not a secret)
