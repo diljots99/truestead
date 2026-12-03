@@ -336,6 +336,20 @@ catalogue number in brackets where the spec does. The mapping is in `docs/roadma
 - **Rationale**: DESIGN_RULES §2 allows a new component only with a written reason.
 - **Alternatives considered**: a third-party chart dashboard kit (introduces tokens outside the design
   system, against Principle XII). The chart library is chosen by spike T096 (Q6, resolved) and recorded here.
+- **Spike result (T096): no chart library.** One line on one axis is the only chart this feature
+  draws, so `TrendChart` is plain SVG (a `polyline` and `circle`s). Compared on the three criteria:
+  - *100% coverage gate*: a library renders through canvas or generated SVG that jsdom cannot assert
+    on and adds branches we do not own; plain SVG is covered by ordinary component tests.
+  - *Token-only styling*: Tailwind's `stroke-series-1`, `fill-surface` and `stroke-axis` map straight
+    to the design tokens; the candidates style through their own option objects, which means hex or
+    `var()` strings repeated in code.
+  - *Built-in table view*: none of the small candidates provides one; ours is a `details` table of
+    the same points, which is also where "why is this point incomplete" lives.
+  A gap in the data is a real gap (`runs()` splits the line), never a drop to zero. Files:
+  `frontend/src/components/networth/TrendChart.tsx` and the pure `plot`/`runs` helpers in
+  `frontend/src/lib/networth.ts`. If a later feature needs bars or several series, revisit with a
+  library then; this choice does not block it. Dashboard components live in `components/networth/`
+  (not `components/dashboard/` as the task list first named it) to match the module's name.
 
 ## R20. Alerts and notifications
 

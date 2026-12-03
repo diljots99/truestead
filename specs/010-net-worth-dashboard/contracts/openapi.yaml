@@ -200,6 +200,21 @@ paths:
       responses:
         '200': { description: Shared headlines, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SharedHeadline' } } } } }
 
+  /dashboard/settings:
+    get:
+      tags: [Dashboard]
+      summary: The household's dashboard setting (days without a statement before an account is stale)
+      responses:
+        '200': { description: Settings, content: { application/json: { schema: { $ref: '#/components/schemas/DashboardSettings' } } } }
+    patch:
+      tags: [Dashboard]
+      summary: Change the staleness threshold (owner only; audited)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DashboardSettings' } } } }
+      responses:
+        '200': { description: Settings, content: { application/json: { schema: { $ref: '#/components/schemas/DashboardSettings' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
 components:
   securitySchemes:
     sessionCookie:
@@ -433,9 +448,9 @@ components:
       type: object
       required: [net_invested, loan_principal_repaid, change_in_cash, difference, difference_causes]
       properties:
-        net_invested: { $ref: '#/components/schemas/Money' }
-        loan_principal_repaid: { $ref: '#/components/schemas/Money' }
-        change_in_cash: { $ref: '#/components/schemas/Money' }
+        net_invested: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: 'Null (Unknown) when no investment source is registered' }
+        loan_principal_repaid: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: 'Null (Unknown) until a loans source registers' }
+        change_in_cash: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
         difference: { $ref: '#/components/schemas/Money' }
         difference_causes:
           type: array
@@ -443,7 +458,7 @@ components:
             type: object
             required: [cause, amount]
             properties:
-              cause: { type: string, enum: [uncategorised_items, unreconciled_accounts, unknown_contributions, receivables_and_card_movements, not_explained] }
+              cause: { type: string, enum: [contributions_not_in_cash, uncategorised_items, unreconciled_accounts, unknown_contributions, receivables_and_card_movements, not_explained] }
               amount: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
               link: { type: [string, 'null'] }
 
@@ -460,7 +475,7 @@ components:
         net_savings: { $ref: '#/components/schemas/Money' }
         savings_rate: { oneOf: [ { $ref: '#/components/schemas/Decimal' }, { type: 'null' } ], description: 'Null = not applicable (zero income)' }
         savings_rate_take_home_only: { oneOf: [ { $ref: '#/components/schemas/Decimal' }, { type: 'null' } ] }
-        where_it_went: { $ref: '#/components/schemas/SavingsUse' }
+        where_it_went: { oneOf: [ { $ref: '#/components/schemas/SavingsUse' }, { type: 'null' } ], description: 'Present on the month detail; null in the series' }
         includes_uncategorised: { $ref: '#/components/schemas/Money' }
         triage_link: { type: [string, 'null'] }
         unknown_contribution_notice: { type: [string, 'null'], description: 'Names the missing slip or statement' }
@@ -477,9 +492,10 @@ components:
       required: [period_end, assets, liabilities, net_worth, incomplete, changed_since_viewed]
       properties:
         period_end: { type: string, format: date }
-        assets: { $ref: '#/components/schemas/Money' }
-        liabilities: { $ref: '#/components/schemas/Money' }
-        net_worth: { $ref: '#/components/schemas/Money' }
+        assets: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ], description: 'Null when nothing was recorded on this date' }
+        liabilities: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        net_worth: { oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ] }
+        nothing_recorded: { type: boolean, description: 'True when the scope has no records yet on this date (not a zero net worth)' }
         incomplete: { type: boolean }
         incomplete_reason: { type: [string, 'null'], examples: ['Accounts that start later: HDFC Savings'] }
         changed_since_viewed: { type: boolean }
@@ -534,6 +550,12 @@ components:
         horizon_date: { type: [string, 'null'], format: date }
         forecast_as_of: { type: [string, 'null'], format: date }
         assumptions_link: { type: [string, 'null'] }
+
+    DashboardSettings:
+      type: object
+      required: [stale_after_days]
+      properties:
+        stale_after_days: { type: integer, minimum: 1, maximum: 365, default: 35 }
 
     ShareCreate:
       type: object
