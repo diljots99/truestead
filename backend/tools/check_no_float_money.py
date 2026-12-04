@@ -7,7 +7,7 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "pfm"
-MONEY_PACKAGES = ("ledger", "common", "ingestion")
+MONEY_PACKAGES = ("ledger", "common", "ingestion", "optimizer")
 # Page positions and OCR confidence are not money: geometry modules may use float (F03).
 NOT_MONEY = {"readings.py", "layout.py", "layouts.py", "port.py", "fake.py", "rest.py", "imap.py"}
 

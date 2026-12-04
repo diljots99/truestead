@@ -102,6 +102,9 @@ ignore = ["S101", "RUF012"]
 "pfm/reporting/**" = ["E501"]
 "pfm/ledger/application/report_queries.py" = ["E501"]
 "pfm/ledger/application/categories.py" = ["E501"]
+# F13 optimizer: plain-words messages are single strings.
+"pfm/optimizer/**" = ["E501"]
+"tests/unit/optimizer/fakes.py" = ["B008"]
 "tests/**/reporting/**" = ["E501", "RUF001", "RUF005"]
 
 # Money packages must never use floats (research R5).
