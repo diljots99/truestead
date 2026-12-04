@@ -29,6 +29,9 @@ containers =
     pfm.investments
     pfm.loans
     pfm.networth
+    pfm.obligations
+    pfm.notifications
+    pfm.reporting
 exhaustive = False
 ignore_imports =
     pfm.*.infrastructure.apps -> pfm.**
@@ -50,6 +53,9 @@ source_modules =
     pfm.investments.domain
     pfm.loans.domain
     pfm.networth.domain
+    pfm.obligations.domain
+    pfm.notifications.domain
+    pfm.reporting.domain
 forbidden_modules =
     django
     rest_framework
@@ -419,3 +425,240 @@ source_modules =
 forbidden_modules =
     pfm.networth
 allow_indirect_imports = True
+
+[importlinter:contract:notifications-is-a-base-module]
+name = Notifications imports only common, audit.application and identity.application (F08)
+type = forbidden
+source_modules =
+    pfm.notifications
+forbidden_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.documents
+    pfm.ingestion
+    pfm.cards
+    pfm.obligations
+    pfm.loans
+    pfm.identity.domain
+    pfm.identity.infrastructure
+    pfm.identity.api
+    pfm.audit.domain
+    pfm.audit.infrastructure
+    pfm.audit.api
+allow_indirect_imports = True
+ignore_imports =
+    pfm.notifications.infrastructure.apps -> pfm.**
+
+[importlinter:contract:notifications-is-a-leaf]
+name = No other module imports notifications except through its application layer (F08)
+type = forbidden
+source_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.documents
+    pfm.identity
+    pfm.audit
+    pfm.ingestion
+    pfm.cards
+    pfm.loans
+forbidden_modules =
+    pfm.notifications
+allow_indirect_imports = True
+
+[importlinter:contract:obligations-through-application]
+name = Obligations reaches other modules only through their application layer (F08)
+type = forbidden
+source_modules =
+    pfm.obligations
+forbidden_modules =
+    pfm.ledger.domain
+    pfm.ledger.infrastructure
+    pfm.ledger.api
+    pfm.accounts.domain
+    pfm.accounts.infrastructure
+    pfm.accounts.api
+    pfm.documents.domain
+    pfm.documents.infrastructure
+    pfm.documents.api
+    pfm.identity.domain
+    pfm.identity.infrastructure
+    pfm.identity.api
+    pfm.audit.domain
+    pfm.audit.infrastructure
+    pfm.audit.api
+    pfm.ingestion.domain
+    pfm.ingestion.infrastructure
+    pfm.ingestion.api
+    pfm.cards.domain
+    pfm.cards.infrastructure
+    pfm.cards.api
+    pfm.notifications.domain
+    pfm.notifications.infrastructure
+    pfm.notifications.api
+allow_indirect_imports = True
+ignore_imports =
+    pfm.obligations.infrastructure.apps -> pfm.**
+
+[importlinter:contract:obligations-is-a-leaf]
+name = No other module imports obligations; it registers hooks and ports instead (F08)
+type = forbidden
+source_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.documents
+    pfm.identity
+    pfm.audit
+    pfm.ingestion
+    pfm.cards
+    pfm.notifications
+    pfm.loans
+forbidden_modules =
+    pfm.obligations
+allow_indirect_imports = True
+
+[importlinter:contract:reporting-through-application]
+name = Reporting reads other modules only through their application layer (F11)
+type = forbidden
+source_modules =
+    pfm.reporting
+forbidden_modules =
+    pfm.ledger.domain
+    pfm.ledger.infrastructure
+    pfm.ledger.api
+    pfm.accounts.domain
+    pfm.accounts.infrastructure
+    pfm.accounts.api
+    pfm.documents.domain
+    pfm.documents.infrastructure
+    pfm.documents.api
+    pfm.identity.domain
+    pfm.identity.infrastructure
+    pfm.identity.api
+    pfm.audit.domain
+    pfm.audit.infrastructure
+    pfm.audit.api
+    pfm.ingestion
+    pfm.categorisation
+    pfm.budgets
+    pfm.insights
+    pfm.cards.domain
+    pfm.cards.infrastructure
+    pfm.cards.api
+    pfm.loans.domain
+    pfm.loans.infrastructure
+    pfm.loans.api
+    pfm.investments.domain
+    pfm.investments.infrastructure
+    pfm.investments.api
+allow_indirect_imports = True
+ignore_imports =
+    pfm.reporting.infrastructure.apps -> pfm.**
+    pfm.reporting.infrastructure.migrations.** -> pfm.**
+
+[importlinter:contract:reporting-is-a-leaf]
+name = No other module imports reporting; they publish events or register hooks instead (F11)
+type = forbidden
+source_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.documents
+    pfm.identity
+    pfm.audit
+    pfm.ingestion
+    pfm.cards
+    pfm.loans
+    pfm.investments
+    pfm.obligations
+    pfm.notifications
+    pfm.networth
+forbidden_modules =
+    pfm.reporting
+allow_indirect_imports = True
+
+[importlinter:contract:health-layers]
+name = Health layers point one way: api -> application -> infrastructure -> domain (F13)
+type = layers
+layers =
+    api
+    application
+    infrastructure
+    domain
+containers =
+    pfm.health
+exhaustive = False
+ignore_imports =
+    pfm.health.infrastructure.management.** -> pfm.**
+    pfm.health.infrastructure.adapters.** -> pfm.health.application.ports
+    pfm.health.infrastructure.adapters -> pfm.health.application.ports
+    pfm.health.infrastructure.fixture_ports -> pfm.health.application.ports
+    pfm.health.infrastructure.tasks -> pfm.**
+    pfm.health.infrastructure.migrations.** -> pfm.**
+
+[importlinter:contract:health-domain-pure]
+name = Health domain code never imports Django or DRF (F13)
+type = forbidden
+source_modules =
+    pfm.health.domain
+forbidden_modules =
+    django
+    rest_framework
+
+[importlinter:contract:health-through-application]
+name = Health reaches other modules only through their application layer (F13)
+type = forbidden
+source_modules =
+    pfm.health
+forbidden_modules =
+    pfm.ledger.domain
+    pfm.ledger.infrastructure
+    pfm.ledger.api
+    pfm.accounts.domain
+    pfm.accounts.infrastructure
+    pfm.accounts.api
+    pfm.identity.domain
+    pfm.identity.infrastructure
+    pfm.identity.api
+    pfm.audit.domain
+    pfm.audit.infrastructure
+    pfm.audit.api
+    pfm.cards.domain
+    pfm.cards.infrastructure
+    pfm.cards.api
+    pfm.loans.domain
+    pfm.loans.infrastructure
+    pfm.loans.api
+    pfm.investments.domain
+    pfm.investments.infrastructure
+    pfm.investments.api
+    pfm.networth.domain
+    pfm.networth.infrastructure
+    pfm.networth.api
+    pfm.categorisation
+    pfm.budgets
+    pfm.insights
+    pfm.reporting
+allow_indirect_imports = True
+ignore_imports =
+    pfm.health.infrastructure.migrations.** -> pfm.**
+
+[importlinter:contract:health-is-a-leaf]
+name = No other module imports health; the dashboard tile calls its public API (F13)
+type = forbidden
+source_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.documents
+    pfm.identity
+    pfm.audit
+    pfm.ingestion
+    pfm.cards
+    pfm.loans
+    pfm.investments
+    pfm.obligations
+    pfm.notifications
+    pfm.networth
+    pfm.reporting
+forbidden_modules =
+    pfm.health
+allow_indirect_imports = True
+

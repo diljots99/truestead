@@ -12,7 +12,7 @@ from pfm.common.ids import uuid7
 from pfm.common.tenancy import current_tenant_id, tenant_context
 from pfm.identity.infrastructure.models import Membership, Person, Tenant
 
-__all__ = ["Actor", "Membership", "actor_for", "add_member", "create_household"]
+__all__ = ["Actor", "Membership", "Person", "actor_for", "add_member", "create_household"]
 
 
 @dataclass(frozen=True)

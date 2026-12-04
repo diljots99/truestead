@@ -64,6 +64,27 @@ Known gaps inside ticked tasks: T012 added no new index (the existing line/versi
 | F03 gate | F03 does not yet call `card_summary.check` before posting, so a statement whose figures do not add up is recorded with no summary (the hook returns the failure) rather than held for review | F03 posting change |
 
 ## 009 Investment portfolio (F06): 127 of 145 tasks ticked
+## 008 Bills and obligations (F08)
+
+Backend (`pfm.obligations`, `pfm.notifications`) is built and tested; the screens are partly built. Siblings
+005 (categorisation) and 007 (loans) are now in the tree but do not implement F08's ports yet, and ingestion's bill readers (004) do not read
+bills yet, so F08 runs on null adapters and the contract fakes in `backend/tests/fakes/`. The rows below are
+the rest.
+
+| Task | What | Needs |
+|---|---|---|
+| T039, T064, T079, T094, T109, T139 | Playwright flows with axe, light and dark, for upcoming, obligations, matching, reminders, notification settings and subscriptions | Running full stack |
+| T078 | The "choose payment" dialog on the bill page (pick a ledger payment by hand). The proposal inbox and credit assignment are built (`MatchPanel.tsx`); a payment picker needs a ledger entry search that the F08 contract does not define | A contract addition for listing candidate payments |
+| Real reference bills | T005 and T153 are done with synthetic fixtures (`tests/fixtures/anonymised/bills/`, `test_reference_bills.py`). The owner's own anonymised bills (email and PDF) and a reader that parses them are still to come | The owner's bills and the ingestion bill readers (004) |
+| T143 (response bodies) | CI now builds the bundle, runs the F08 performance budgets and runs Schemathesis (non-blocking, unauthenticated reads). Authenticated Schemathesis checks of response bodies against the schemas need a seeded login in CI | A CI seed user |
+| T145 | Accessibility and design-token pass with axe and a copy review of the new screens | Running stack |
+| T146 | Walk quickstart scenarios 1 to 22 on the running stack and record results in `quickstart.md`. The scenarios run as automated tests | Running full stack |
+| T149 | Wire `obligations.application.export` and `notifications.application.export` into the F01 household export (the functions are built and tested) | F01 export registration point |
+| Coverage | Backend coverage of `pfm.obligations` and `pfm.notifications` is 100% line and branch (a few defensive race branches carry `pragma: no cover` or `no branch`). The repo-wide gate is still below 100% because two F03 test files cannot be collected on this Windows venv (`pywintypes`), and the frontend Vitest global threshold is held below 100% by other features' files (ColumnMapper, PostedToday, ReaderList, imports.ts); all F08 frontend files are at 100% | Fixing the F03 environment and those files |
+| Acceptance files | T030 has its own file. T046, T068, T121 and T131 are met by the consolidated integration tests that name them; T084 (reminders, `test_delivery.py`) and T098 (channels, `test_channels.py`) are exercised there too but have no `test_us4_reminders.py` or `test_us5_channels.py` of their own | Optional reorganisation |
+| 005 and 007 adapters | `RecurringProposalFeed` (005) and the card (006) and loan (007) `ObligationFeed` implementers are not written; null adapters are used | Features 005, 006 wiring and 007 |
+| Providers | Real email, Telegram and web-push sending was tested only against stub transports. Needs a bot token and a VAPID key pair in the deployment environment | Credentials and a deployment |
+## 009 Investment portfolio (F06): 105 of 145 tasks ticked
 
 The backend core is built and tested: the domain (replay with FIFO lots, valuation, XIRR, CAGR, gates,
 dedup, allocation, FX split, retirement, SIP, metals), 18 tenant and 7 shared tables with RLS and
@@ -135,6 +156,31 @@ Needs a running full stack or people: T039, T052, T068, T084 (the Playwright flo
 
 Merge notes: the loans module is registered in `config/settings.py`, `config/urls.py` and `config/celery.py` (`loans.nightly`). New migrations are `accounts/0009_loan_types` and `ledger/0014_loan_reference` (renumber if 005 adds its own). Shared files extended: `pfm/common/db.py` (append-only tables), `.importlinter`, `tests/contract/test_schema.py`, the system-account count in `tests/integration/common/test_identity.py` (now 12), and `AppShell.tsx` (Loans nav item). Running several pytest sessions at once on one machine can leave `test_truestead` held by a hung run; drop it before rerunning.
 
+## 011 Financial reports (F11)
+
+Built: domain statements, checks, differences, saved reports, XLSX export to the vault, share links, guest
+grants and the reports and public share screens. Items below need external tooling, other features or people.
+
+| Task | What | Needs |
+|---|---|---|
+| T002 | Add `weasyprint` and `argon2-cffi` to `pyproject.toml`; Pango and a Noto font in Docker (openpyxl is already present) | Dependency change approved by the owner |
+| T059 | Real PDF rendering tests (the HTML build, the fake-engine path and the failure path are tested) | WeasyPrint installed |
+| T066 | Share-link and guest passwords use Django `make_password`, not Argon2 | `argon2-cffi` |
+| T063 | Guest MFA enrolment and sign-in flow (invitation accept creates a guest user with an unusable password) | Identity MFA work |
+| T023 | Schemathesis harness and generated TypeScript client (the contract test in `tests/contract/test_schema.py` covers the 011 contract) | schemathesis, client generator |
+| T034, T069, T070, T081, T086 | Period picker (dates are typed in), exports list, owner sharing screen, field-by-field difference view (the saved list at `/reports/saved` re-runs and shows the outcome only), schedule views (the annual pack option is in the builder) | UI work (the backend for each is done) |
+| T035, T048, T052, T072, T075, T095 | Playwright flows and axe accessibility checks | Playwright and the full stack |
+| T028 | EPF and NPS lines (port returns null) | F07 retirement data |
+| T043 | Foreign-currency handling per Q5 (no `ExchangeRate` in the tree) | F02 rates |
+| T005, T088, T089 | Households B and C (multi-member, loans, cards, edge cases); only A is done | Loans and cards ports, and a person to check the hand calculations |
+| T092 | Performance run on the 5-year fixture | Performance environment |
+| T093 | Dedicated `tests/isolation/` file (isolation is covered inside the integration tests) | Owner decision |
+| T094 | Cross-feature notes: F06 `published_at`, F14 tax pack, F07 positions (Q7), F02 rate date | Owner of those features |
+| T097 | Dashboard consistency test. F07 (merged) computes its balance sheet in `pfm.networth` and does not call `reporting.positions`, so the two can differ | Owner decision on which is the single source, then F07 to call `positions` |
+| T098 | Full quickstart run, including the browser scenarios | Full stack |
+
+Other deviations: cash flow is unavailable for member scope; a `resave` service exists but has no endpoint
+(the contract has only regenerate); loans, cards and retirement details use null or ledger adapters.
 ## 010 Net worth dashboard (F07)
 
 Backend and frontend are built and tested. `TEST_DB_NAME=test_truestead_010 uv run --with pytest-xdist pytest -n 4 --cov=pfm --cov-branch -m 'not performance' -p no:cacheprovider` covers the networth tests at 100% line and branch. Frontend: `pnpm lint`, `pnpm typecheck` and `pnpm test` pass, and every file under `components/networth/` and `lib/networth.ts` is at 100%.
@@ -156,3 +202,19 @@ Design choices and gaps to know about:
 - **Contract file.** `specs/010-net-worth-dashboard/contracts/openapi.yaml` was adjusted to match the built API: savings-use fields and history points may be null, a `contributions_not_in_cash` cause, `nothing_recorded`, and `GET/PATCH /dashboard/settings`.
 - **Shared-file changes**, all additive: settings app entry, root URL include, celery autodiscover and beat entry (`networth.purge_view_marks`), `pfm.common.db` append-only table, `.importlinter` (two contracts), `test_schema.py`, the accounts `ready()` hook, the home page (`app/page.tsx` is now the dashboard), and nav items in `AppShell.tsx`.
 - **Cross-feature changes for the PR description:** `pfm.ledger.application.reporting_port`, `pfm.accounts.application.networth_adapter` (contributor and share resolver), `pfm.common.networth_contract` and `pfm.common.registry`.
+
+## 013 Financial health score (F13)
+
+Backend and frontend are built and tested. `TEST_DB_NAME=test_truestead_013 uv run --with pytest-xdist pytest -n 4 --cov=pfm --cov-branch -m 'not performance' -p no:cacheprovider` covers `pfm.health` at 100% line and branch. Frontend: `pnpm lint`, `pnpm typecheck` and `pnpm test` pass, and every file under `components/health/` and `lib/health.ts` is at 100%.
+
+| Tasks | What | Needs |
+|---|---|---|
+| T035, T051, T062 (e2e part) | Playwright and axe checks (light and dark) for overview, detail, settings and history | A running full stack |
+| T074 | SC-005 usability check: 5 people name the weakest component and why within 30 seconds | People |
+| T075 | Bind the real essential-spend, insurance-target, credit-score and goals adapters as those features land, and run the full quickstart with the real dashboard | Those features (005 has no essential marking on main; 011 insurance, credit score and goals are not built) |
+| T076 (part) | The summary is exposed (`score.summary_of`, `GET /health-score/summary`); confirming that the F07 dashboard tile consumes it | Owner of F07 |
+
+Design choices and gaps to know about:
+
+- **Stub providers.** Insurance targets, credit score and goals use `Unknown(provider_not_available)`, so those optional components are unknown, never zero.
+- **Shared-file changes**, all additive: settings app entry, root URL include, celery autodiscover and beat entry (`health-month-end-snapshots`), `pfm.common.db` append-only tables, `.importlinter` (four contracts), `test_schema.py`, and a nav item in `AppShell.tsx`.

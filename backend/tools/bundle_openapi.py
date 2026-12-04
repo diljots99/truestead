@@ -1,4 +1,4 @@
-"""Join the F01, F02, F09 and F03 OpenAPI contracts into one file for client generation (T005, T008).
+"""Join the F01, F02, F09, F03 and F08 OpenAPI contracts into one file for client generation (T005, T008).
 
 F02's contract refers to F01's shared components (Money, Problem, ...) by relative file path. This
 rewrites those to local references and merges the two documents, so `openapi-typescript` sees one
@@ -20,13 +20,20 @@ F01 = ROOT / "specs" / "001-ledger-core" / "contracts" / "openapi.yaml"
 F02 = ROOT / "specs" / "002-account-management" / "contracts" / "openapi.yaml"
 F09 = ROOT / "specs" / "003-document-vault" / "contracts" / "openapi.yaml"
 F03 = ROOT / "specs" / "004-statement-ingestion" / "contracts" / "openapi.yaml"
+F08 = ROOT / "specs" / "008-bills-obligations" / "contracts" / "openapi.yaml"
 EXTERNAL = "../../001-ledger-core/contracts/openapi.yaml#/"
 
 
-def _merge(base: dict[str, Any], extra: dict[str, Any]) -> dict[str, Any]:
-    """Add `extra`'s paths, components and tags to `base`; `extra` wins on a shared path."""
+def _merge(
+    base: dict[str, Any], extra: dict[str, Any], *, base_wins: bool = False
+) -> dict[str, Any]:
+    """Add `extra`'s paths, components and tags to `base`.
+
+    `extra` wins on a shared path or component, unless `base_wins` (F08 re-declares F01's Problem
+    and Money shapes in its own file; the earlier definitions must stay).
+    """
     merged = dict(base)
-    merged["paths"] = {**base["paths"], **extra["paths"]}
+    merged["paths"] = {**extra["paths"], **base["paths"]} if base_wins else {**base["paths"], **extra["paths"]}
     components = dict(base.get("components", {}))
     for kind, items in extra.get("components", {}).items():
         # A later contract re-declares F01's shared components as aliases; once merged they would
@@ -38,7 +45,8 @@ def _merge(base: dict[str, Any], extra: dict[str, Any]) -> dict[str, Any]:
                 isinstance(item, dict) and str(item.get("$ref", "")).endswith(f"/{kind}/{name}")
             )
         }
-        components[kind] = {**components.get(kind, {}), **own}
+        existing = components.get(kind, {})
+        components[kind] = {**own, **existing} if base_wins else {**existing, **own}
     merged["components"] = components
     merged["tags"] = [*base.get("tags", []), *extra.get("tags", [])]
     return merged
@@ -49,7 +57,8 @@ def bundle() -> dict[str, Any]:
     second: dict[str, Any] = yaml.safe_load(F02.read_text(encoding="utf-8").replace(EXTERNAL, "#/"))
     third: dict[str, Any] = yaml.safe_load(F09.read_text(encoding="utf-8").replace(EXTERNAL, "#/"))
     fourth: dict[str, Any] = yaml.safe_load(F03.read_text(encoding="utf-8").replace(EXTERNAL, "#/"))
-    return _merge(_merge(_merge(first, second), third), fourth)
+    fifth: dict[str, Any] = yaml.safe_load(F08.read_text(encoding="utf-8").replace(EXTERNAL, "#/"))
+    return _merge(_merge(_merge(_merge(first, second), third), fourth), fifth, base_wins=True)
 
 
 def main() -> None:

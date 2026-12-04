@@ -88,9 +88,13 @@ INSTALLED_APPS = [
     "pfm.budgets.infrastructure",
     "pfm.insights.infrastructure",
     "pfm.cards.infrastructure",
+    "pfm.notifications.infrastructure",
+    "pfm.obligations.infrastructure",
     "pfm.investments.infrastructure",
     "pfm.loans.infrastructure",
+    "pfm.reporting.infrastructure",
     "pfm.networth.infrastructure",
+    "pfm.health.infrastructure",
 ]
 
 MIDDLEWARE = [
@@ -137,6 +141,9 @@ ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 MFA_SUPPORTED_TYPES = ["totp", "webauthn", "recovery_codes"]
 MFA_PASSKEY_LOGIN_ENABLED = True
+REPORTS_REAUTH_WINDOW_SECONDS = int(os.environ.get("REPORTS_REAUTH_WINDOW_SECONDS", "300"))
+# Render exports in the request when no Celery worker is configured (single-user installs, tests).
+REPORTS_RENDER_INLINE = os.environ.get("REPORTS_RENDER_INLINE", "1") == "1"
 ACCOUNT_REAUTHENTICATION_TIMEOUT = 300  # seconds a re-authentication counts as "recent"
 
 # Sessions and CSRF: same-site BFF, cookies never readable by scripts (research R10).
@@ -231,3 +238,13 @@ GMAIL_CLIENT_SECRET = env("GMAIL_CLIENT_SECRET", "")
 OUTLOOK_CLIENT_ID = env("OUTLOOK_CLIENT_ID", "")
 OUTLOOK_CLIENT_SECRET = env("OUTLOOK_CLIENT_SECRET", "")
 MAIL_COLLECTION_INTERVAL_MINUTES = int(env("MAIL_COLLECTION_INTERVAL_MINUTES", "") or 15)
+
+# --- Bills, obligations and reminders (F08): channel providers. Credentials are deployment
+# configuration, never stored in the database. Development uses MailHog and a fake Telegram.
+EMAIL_HOST = env("EMAIL_HOST", "localhost")
+EMAIL_PORT = int(env("EMAIL_PORT", "") or 1025)
+EMAIL_FROM = env("EMAIL_FROM", "reminders@truestead.invalid")
+TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_BOT_NAME = env("TELEGRAM_BOT_NAME", "")
+VAPID_PRIVATE_KEY = env("VAPID_PRIVATE_KEY", "")
+VAPID_PUBLIC_KEY = env("VAPID_PUBLIC_KEY", "")

@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "expected": {"amount_due": "1179.82", "due_date": "2026-12-15"},
+  "read": {
+    "reader_id": "broadband-a", "reader_version": "1",
+    "sender": "billing@netlink.example", "consumer_number": "NL-5550001",
+    "amount_due": "1179.82", "due_date": "2026-12-15", "bill_number": "NL-77",
+    "current_charges": "999.85", "taxes": "179.97"
+  }
+}

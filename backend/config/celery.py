@@ -12,15 +12,22 @@ app.autodiscover_tasks(
         "pfm.accounts.infrastructure",
         "pfm.documents.infrastructure",
         "pfm.ingestion.infrastructure",
+        "pfm.notifications.infrastructure",
+        "pfm.obligations.infrastructure",
         "pfm.categorisation.infrastructure",
         "pfm.budgets.infrastructure",
         "pfm.insights.infrastructure",
         "pfm.networth.infrastructure",
+        "pfm.health.infrastructure",
     ]
 )
 
 app.conf.task_routes = {"documents.extract_text": {"queue": "extraction"}}
 app.conf.beat_schedule = {
+    "health-month-end-snapshots": {
+        "task": "health.month_end_snapshots",
+        "schedule": 24 * 60 * 60,
+    },
     "ingestion-collect-mail": {
         "task": "ingestion.collect_mail",
         "schedule": int(os.environ.get("MAIL_COLLECTION_INTERVAL_MINUTES") or 15) * 60,
@@ -47,6 +54,17 @@ app.conf.beat_schedule = {
     "documents-orphan-sweep": {"task": "documents.orphan_sweep", "schedule": 24 * 60 * 60},
     "ledger-generate-expected-entries": {
         "task": "ledger.generate_expected_entries",
+        "schedule": 24 * 60 * 60,
+    },
+    "notifications-dispatch-tick": {"task": "notifications.dispatch_tick", "schedule": 5 * 60},
+    "notifications-purge-old": {"task": "notifications.purge_old", "schedule": 24 * 60 * 60},
+    "obligations-generate-occurrences": {
+        "task": "obligations.generate_occurrences",
+        "schedule": 24 * 60 * 60,
+    },
+    "obligations-autopay-check": {"task": "obligations.autopay_check", "schedule": 24 * 60 * 60},
+    "obligations-subscription-check": {
+        "task": "obligations.subscription_check",
         "schedule": 24 * 60 * 60,
     },
     "categorisation-sweep-uncategorised": {

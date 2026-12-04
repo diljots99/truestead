@@ -45,6 +45,10 @@ APPEND_ONLY_TABLES = (
     "card_emi_instalment",
     "card_emi_mismatch",
     "card_line_classification",
+    "ob_obligation_terms",
+    "ob_occurrence_event",
+    "ob_match_event",
+    "ob_subscription_price",
     "invest_holding_instrument_version",
     "invest_holder_share",
     "invest_keyring",
@@ -61,7 +65,17 @@ APPEND_ONLY_TABLES = (
     "loan_soa_row",
     "loan_soa_match",
     "loan_pledge_history",
+    "category_version",
+    "report_guest_access_event",
+    "report_share_link_access_event",
+    "report_public_access_log",
     "nw_dashboard_share",
+    "health_settings_version",
+    "health_component_setting",
+    "health_band_point",
+    "health_snapshot",
+    "health_component_result",
+    "health_component_input",
 )
 
 

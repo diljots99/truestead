@@ -130,7 +130,7 @@ def test_detail_get_patch_and_conflicts(owner_client: APIClient) -> None:
 
 def test_the_type_list(owner_client: APIClient) -> None:
     types = owner_client.get("/api/v1/document-types").json()
-    assert len(types) == 20
+    assert len(types) == 21
     assert {"code", "label", "group", "sensitive_default", "has_expiry"} == set(types[0])
 
 

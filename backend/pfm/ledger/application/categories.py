@@ -6,6 +6,7 @@ with no tag reports under its kind's Uncategorised category and appears in the r
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import uuid
 from collections.abc import Callable
@@ -21,7 +22,13 @@ from pfm.common.clock import get_clock
 from pfm.common.problems import Conflict, Problem
 from pfm.ledger.application import periods
 from pfm.ledger.application.events import CategoryTagged
-from pfm.ledger.infrastructure.models import Category, CategoryTag, JournalLine, LedgerAccount
+from pfm.ledger.infrastructure.models import (
+    Category,
+    CategoryTag,
+    CategoryVersion,
+    JournalLine,
+    LedgerAccount,
+)
 
 TEMPLATE_PATH = (
     Path(__file__).resolve().parent.parent
@@ -205,6 +212,34 @@ def _check_unique(
         raise Conflict(f"There is already a category called {name} here.")
 
 
+def _record_version(category: Category, before: dict[str, Any] | None = None) -> None:
+    """Append the category's state to its history (decision Q8).
+
+    With `before`, the state before a first change is written first, dated at the category's creation,
+    so a cut-off before the change still sees the old name and parent."""
+    last = category.versions.order_by("-version").first()
+    if before is not None:
+        if last is not None:
+            return
+        CategoryVersion.objects.create(
+            category=category,
+            version=1,
+            name=before["name"],
+            parent_id=before["parent_id"],
+            active=before["active"],
+            recorded_at=dt.datetime.min.replace(tzinfo=dt.UTC),  # stands for "from the start"
+        )
+        return
+    CategoryVersion.objects.create(
+        category=category,
+        version=(last.version if last else 0) + 1,
+        name=category.name,
+        parent_id=category.parent_id,
+        active=category.active,
+        recorded_at=get_clock().now(),
+    )
+
+
 @transaction.atomic
 def create_category(
     name: str, kind: str, parent_id: uuid.UUID | None, actor: AuditActor
@@ -212,6 +247,7 @@ def create_category(
     parent = _check_parent(parent_id, kind)
     _check_unique(name, parent, kind)
     category: Category = Category.objects.create(name=name, kind=kind, parent=parent)
+    _record_version(category)
     record_audit(actor, "create", "category", category.id, after=snapshot(category))
     return category
 
@@ -234,7 +270,9 @@ def update_category(category: Category, changes: dict[str, Any], actor: AuditAct
                     "This category is still used by: " + ", ".join(uses) + ". Change those first."
                 )
         category.active = changes["active"]
+    _record_version(category, before=before)
     category.save()
+    _record_version(category)
     action = "deactivate" if before["active"] and not category.active else "update"
     record_audit(actor, action, "category", category.id, before=before, after=snapshot(category))
     return category

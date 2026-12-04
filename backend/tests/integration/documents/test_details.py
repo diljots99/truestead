@@ -55,7 +55,7 @@ def test_update_audits_before_and_after_and_bumps_the_version(household: Any) ->
     unchanged = details.update_details(owner(household), AUDIT, d.id, {"doc_type": "receipt"})
     assert unchanged.details_version == 2
     assert details.needs_details(unchanged) is False
-    assert len(details.types()) == 20
+    assert len(details.types()) == 21
 
 
 @pytest.mark.parametrize(

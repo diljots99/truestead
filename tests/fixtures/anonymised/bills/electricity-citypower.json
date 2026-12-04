@@ -1,0 +1,11 @@
+{
+  "synthetic": true,
+  "expected": {"amount_due": "1840.00", "due_date": "2026-12-09"},
+  "read": {
+    "reader_id": "electricity-a", "reader_version": "1",
+    "sender": "bills@citypower.example", "consumer_number": "123456789012",
+    "amount_due": "1840.00", "due_date": "2026-12-09", "bill_number": "CP-1001",
+    "period_start": "2026-11-01", "period_end": "2026-11-30", "units_used": "230",
+    "current_charges": "1700.00", "taxes": "140.00"
+  }
+}

@@ -30,6 +30,7 @@ def test_the_fr008_list_is_complete() -> None:
         "warranty_card",
         "bureau_report",
         "property_paper",
+        "generated_report",
     }
     personal = {
         "identity_document",
@@ -47,7 +48,7 @@ def test_the_fr008_list_is_complete() -> None:
 
 def test_sensitive_defaults() -> None:
     sensitive = {c for c, t in TYPES.items() if t["sensitive_default"]}
-    assert sensitive == {"identity_document", "medical_record"}
+    assert sensitive == {"identity_document", "medical_record", "generated_report"}
 
 
 @pytest.mark.parametrize(

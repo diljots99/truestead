@@ -11,6 +11,9 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U truestead"]
       interval: 5s
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    ports: ["1025:1025", "8025:8025"]
   redis:
     image: redis:7-alpine
     ports: ["6379:6379"]
