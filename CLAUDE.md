@@ -52,6 +52,9 @@ tokens only, reuse components, voice rules, banned patterns, and the pre-ship UI
 ## Project map
 
 - `specs/NNN-feature/`: spec, plan, research, data model, API contract, quickstart and tasks per
-  feature. F01 Ledger core (`specs/001-ledger-core/`) is planned and ready to implement.
-- `docs/`: architecture, roadmap, building with AI, requirements register and feature catalogue.
+  feature. Features 001 to 013 are implemented in part and on `main`; 014 to 022 are planned and
+  tasked. **Start with [`docs/handoff.md`](docs/handoff.md)** for the current status and how to
+  continue, and `docs/roadmap.md` for the per-feature table.
+- `docs/`: architecture, roadmap, handoff, pending work, building with AI, requirements register
+  and feature catalogue.
 - `.specify/`: constitution, templates and helper scripts for the Spec Kit commands.
