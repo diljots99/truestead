@@ -23,7 +23,17 @@ section or `docs/building-with-ai.md`) is allowed: that is documentation, not au
 ## Working rules
 
 - **Commit or push only when asked.** Never force-push or rewrite published history unless the owner
-  says so.
+  says so. The owner has asked for the workflow below on all feature work, so follow it without
+  asking again.
+- **Live PR, small commits** (constitution 1.8.0): open a draft pull request with the first commit
+  of any piece of work and keep it open and current until it merges. Commit small and often (one
+  coherent change per commit, short message with a type prefix such as `feat(loans):` or
+  `docs(specs):`), push after each, merge `origin/main` into the branch often, and keep the PR
+  description up to date (done, not done, tested, deferred). Branch names do not contain "claude".
+  Never commit test output, logs or caches; write them under the system temp directory.
+- **Check where you are before git commands.** Run `git branch --show-current` and confirm the
+  directory is the intended worktree before `git add` or `git commit`. Never `git add -A` in the main
+  checkout, which holds the owner's uncommitted work.
 - **No real financial data, ever.** Real statements, exports, account numbers, PANs and real names
   never enter the repository. Test data goes only in `tests/fixtures/anonymised/`.
 - **No secrets.** `.env` and `.claude/settings.local.json` stay untracked; update `.env.example`
