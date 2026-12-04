@@ -18,11 +18,16 @@ app.autodiscover_tasks(
         "pfm.budgets.infrastructure",
         "pfm.insights.infrastructure",
         "pfm.networth.infrastructure",
+        "pfm.health.infrastructure",
     ]
 )
 
 app.conf.task_routes = {"documents.extract_text": {"queue": "extraction"}}
 app.conf.beat_schedule = {
+    "health-month-end-snapshots": {
+        "task": "health.month_end_snapshots",
+        "schedule": 24 * 60 * 60,
+    },
     "ingestion-collect-mail": {
         "task": "ingestion.collect_mail",
         "schedule": int(os.environ.get("MAIL_COLLECTION_INTERVAL_MINUTES") or 15) * 60,

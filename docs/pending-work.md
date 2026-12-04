@@ -176,3 +176,19 @@ Design choices and gaps to know about:
 - **Contract file.** `specs/010-net-worth-dashboard/contracts/openapi.yaml` was adjusted to match the built API: savings-use fields and history points may be null, a `contributions_not_in_cash` cause, `nothing_recorded`, and `GET/PATCH /dashboard/settings`.
 - **Shared-file changes**, all additive: settings app entry, root URL include, celery autodiscover and beat entry (`networth.purge_view_marks`), `pfm.common.db` append-only table, `.importlinter` (two contracts), `test_schema.py`, the accounts `ready()` hook, the home page (`app/page.tsx` is now the dashboard), and nav items in `AppShell.tsx`.
 - **Cross-feature changes for the PR description:** `pfm.ledger.application.reporting_port`, `pfm.accounts.application.networth_adapter` (contributor and share resolver), `pfm.common.networth_contract` and `pfm.common.registry`.
+
+## 013 Financial health score (F13)
+
+Backend and frontend are built and tested. `TEST_DB_NAME=test_truestead_013 uv run --with pytest-xdist pytest -n 4 --cov=pfm --cov-branch -m 'not performance' -p no:cacheprovider` covers `pfm.health` at 100% line and branch. Frontend: `pnpm lint`, `pnpm typecheck` and `pnpm test` pass, and every file under `components/health/` and `lib/health.ts` is at 100%.
+
+| Tasks | What | Needs |
+|---|---|---|
+| T035, T051, T062 (e2e part) | Playwright and axe checks (light and dark) for overview, detail, settings and history | A running full stack |
+| T074 | SC-005 usability check: 5 people name the weakest component and why within 30 seconds | People |
+| T075 | Bind the real essential-spend, insurance-target, credit-score and goals adapters as those features land, and run the full quickstart with the real dashboard | Those features (005 has no essential marking on main; 011 insurance, credit score and goals are not built) |
+| T076 (part) | The summary is exposed (`score.summary_of`, `GET /health-score/summary`); confirming that the F07 dashboard tile consumes it | Owner of F07 |
+
+Design choices and gaps to know about:
+
+- **Stub providers.** Insurance targets, credit score and goals use `Unknown(provider_not_available)`, so those optional components are unknown, never zero.
+- **Shared-file changes**, all additive: settings app entry, root URL include, celery autodiscover and beat entry (`health-month-end-snapshots`), `pfm.common.db` append-only tables, `.importlinter` (four contracts), `test_schema.py`, and a nav item in `AppShell.tsx`.

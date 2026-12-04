@@ -70,6 +70,12 @@ APPEND_ONLY_TABLES = (
     "report_share_link_access_event",
     "report_public_access_log",
     "nw_dashboard_share",
+    "health_settings_version",
+    "health_component_setting",
+    "health_band_point",
+    "health_snapshot",
+    "health_component_result",
+    "health_component_input",
 )
 
 

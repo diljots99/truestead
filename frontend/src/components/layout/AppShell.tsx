@@ -44,6 +44,7 @@ import { ThemeToggle } from "./ThemeToggle";
 const NAV = [
   { href: "/", label: "At a glance", icon: Gauge },
   { href: "/net-worth", label: "Net worth", icon: Wallet },
+  { href: "/health-score", label: "Health score", icon: Gauge },
   { href: "/cash-flow", label: "What you saved", icon: Coins },
   { href: "/accounts", label: "Accounts", icon: Landmark },
   { href: "/cards", label: "Credit cards", icon: CreditCard },
