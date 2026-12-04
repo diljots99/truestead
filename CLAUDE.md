@@ -23,7 +23,17 @@ section or `docs/building-with-ai.md`) is allowed: that is documentation, not au
 ## Working rules
 
 - **Commit or push only when asked.** Never force-push or rewrite published history unless the owner
-  says so.
+  says so. The owner has asked for the workflow below on all feature work, so follow it without
+  asking again.
+- **Live PR, small commits** (constitution 1.8.0): open a draft pull request with the first commit
+  of any piece of work and keep it open and current until it merges. Commit small and often (one
+  coherent change per commit, short message with a type prefix such as `feat(loans):` or
+  `docs(specs):`), push after each, merge `origin/main` into the branch often, and keep the PR
+  description up to date (done, not done, tested, deferred). Branch names do not contain "claude".
+  Never commit test output, logs or caches; write them under the system temp directory.
+- **Check where you are before git commands.** Run `git branch --show-current` and confirm the
+  directory is the intended worktree before `git add` or `git commit`. Never `git add -A` in the main
+  checkout, which holds the owner's uncommitted work.
 - **No real financial data, ever.** Real statements, exports, account numbers, PANs and real names
   never enter the repository. Test data goes only in `tests/fixtures/anonymised/`.
 - **No secrets.** `.env` and `.claude/settings.local.json` stay untracked; update `.env.example`
@@ -42,6 +52,9 @@ tokens only, reuse components, voice rules, banned patterns, and the pre-ship UI
 ## Project map
 
 - `specs/NNN-feature/`: spec, plan, research, data model, API contract, quickstart and tasks per
-  feature. F01 Ledger core (`specs/001-ledger-core/`) is planned and ready to implement.
-- `docs/`: architecture, roadmap, building with AI, requirements register and feature catalogue.
+  feature. Features 001 to 013 are implemented in part and on `main`; 014 to 022 are planned and
+  tasked. **Start with [`docs/handoff.md`](docs/handoff.md)** for the current status and how to
+  continue, and `docs/roadmap.md` for the per-feature table.
+- `docs/`: architecture, roadmap, handoff, pending work, building with AI, requirements register
+  and feature catalogue.
 - `.specify/`: constitution, templates and helper scripts for the Spec Kit commands.

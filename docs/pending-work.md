@@ -3,6 +3,9 @@
 Tasks deliberately deferred while building the essentials of each feature. They need tooling, a running
 stack or people, not more code. Each row names the task in the feature's `tasks.md`.
 
+The task counts in section headings were written when each slice merged and can lag; the ticked and
+total counts in each feature's `tasks.md` are authoritative (see [roadmap.md](roadmap.md)).
+
 ## 003 Document vault (F09): 129 of 138 tasks done
 
 | Task | What | Needs |
