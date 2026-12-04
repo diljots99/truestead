@@ -19,8 +19,8 @@ in [pending-work.md](pending-work.md); the rules are in [CLAUDE.md](../CLAUDE.md
   - **002 Accounts is only partly built (93/132).** Not built: cash counts (US6), account
     lifecycle (US7), foreign-currency rates from the ECB (US1 and US3), and the isolation,
     acceptance and polish tasks T119 to T132. Finish these before relying on multi-currency.
-- **Features 014 to 022 are not on `main`.** 014 (goals) and 015 (EMI optimizer) were started by
-  agent sessions and are not merged (see section 2). 016 to 022 are not started.
+- **Features 014 to 022 are not on `main`.** 014 (goals, 96/116 ticked) and 015 (EMI optimizer,
+  80/93 ticked) have draft PRs 53 and 54 (see section 2). 016 to 022 are not started.
 - Test and coverage status: the session reports behind each PR claimed backend suites of about 2,800
   tests passing with 100% coverage on each new feature, and frontend suites of about 675 tests.
   **These were not independently re-run.** The repo-wide backend coverage was reported as 99% (below
@@ -29,15 +29,19 @@ in [pending-work.md](pending-work.md); the rules are in [CLAUDE.md](../CLAUDE.md
 
 ## 2. Work in flight (not merged)
 
-Agent sessions work in git worktrees under `.claude/worktrees/`. They may have died or been resumed;
-check `git status` and the ticked tasks before trusting any report.
+At handoff **no agent session was running**: all three below had stopped (usage limit or a died
+session) and their work is committed on branches with draft PRs. Tests and gates were **not** re-run
+after the stop; do that before marking a PR ready. Worktrees live under `.claude/worktrees/`.
 
-| Work | Branch and worktree | State at handoff |
-|---|---|---|
-| Repo-wide coverage gaps (backend 99%, frontend gate) | `feat/012-cash-flow-forecast`, worktree `012-cash-flow-forecast-0ba240` | Adding tests only; uncommitted. Session died once and was resumed. |
-| 014 Financial goals | `claude/014-financial-goals-8b9817`, worktree `014-financial-goals-8b9817` | Implementing; nothing committed. Rename the branch (no "claude" in names) when committing. |
-| 015 EMI optimizer | `claude/015-emi-optimizer-aa08c0`, worktree `015-emi-optimizer-aa08c0` | Implementing; nothing committed. |
-| Docs, roadmap, handoff | `docs/handoff-status` (PR 52) | This change. |
+| Work | Branch | Draft PR | State |
+|---|---|---|---|
+| 014 Financial goals | `feat/014-financial-goals` (worktree `014-financial-goals-8b9817`) | 53 | 96 of 116 tasks ticked; checkpoint commit |
+| 015 EMI optimizer | `feat/015-emi-optimizer` (worktree `015-emi-optimizer-aa08c0`) | 54 | 80 of 93 tasks ticked; checkpoint commit |
+| Repo-wide coverage gaps (backend 99%, frontend gate) | `feat/012-cash-flow-forecast` (worktree `012-cash-flow-forecast-0ba240`) | 55 | Tests only; incomplete |
+| Docs, roadmap, handoff | `docs/handoff-status` | 52 | This change |
+
+Merge `origin/main` into each branch first (see the shared-file notes in section 6), then run the
+gates, finish the remaining tasks and mark the PR ready.
 
 Leftover worktrees from planning and earlier slices (`docs/decisions-*` branches and the
 `00N-*` worktrees) are merged and can be removed with `git worktree remove`.
@@ -125,7 +129,7 @@ Everything else was decided on 2 Dec 2026 (the plan defaults were accepted; see 
 
 ## 7. Merge history on `main` (PR numbers)
 
-Planning and decisions for 005 to 021: 1 to 34. Then: 35 local work sync, 36 003 vault, 37
+Planning and decisions for 005 to 021: 1 to 34. Open draft PRs: 52 (docs), 53 (014), 54 (015), 55 (coverage tests). Then: 35 local work sync, 36 003 vault, 37
 `TEST_DB_NAME`, 38 004 ingestion, 39 006 cards, 40 005 categorisation, 41 007 loans, 42 and 44
 cleanups, 43 009 investments (first slice), 45 010 net worth, 46 009 plus fixtures, 47 008 bills, 48
 011 reports, 49 013 health score, 50 009 readers, 51 012 forecast, 52 this handoff.
