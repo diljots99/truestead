@@ -23,10 +23,11 @@ owes, earns and spends, kept in one honest book of record.*
 ---
 
 > [!IMPORTANT]
-> **Truestead is in the design phase.** All 21 feature specifications and the first implementation plan
-> (F01 Ledger core, 106 tasks) are written and reviewed; application code starts next. Everything in
-> this repository, from the constitution to the API contract, was produced in the open with an AI
-> pair and a human owner making every decision. Follow along in the [roadmap](docs/roadmap.md).
+> **Truestead is under active development (pre-alpha).** All feature specifications, plans and task
+> lists are written; features 001 to 013 are built in part and on `main`, and 014 onward are in
+> progress or not started. Everything in this repository, from the constitution to the API contract,
+> was produced in the open with an AI pair and a human owner making every decision. See the
+> [roadmap](docs/roadmap.md) for status and the [handoff](docs/handoff.md) to continue the work.
 
 ## What Truestead is
 
