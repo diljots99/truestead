@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -481,26 +481,36 @@ def _infer_directions(definition: dict[str, Any], out: Extraction) -> None:
             out.problems.append(f"direction_unknown:{row.narration[:40]}")
 
 
+Hook = Callable[[dict[str, Any], Layout, Extraction], None]
+HOOKS: dict[str, Hook] = {}
+
+
+def register_hook(name: str, hook: Hook) -> None:
+    """Add a reviewed hook (built-in readers only; a household reader may not name one)."""
+    HOOKS[name] = hook
+
+
 def run(definition: dict[str, Any], layout: Layout) -> Extraction:
     """Read one layout with one reader definition."""
     out = Extraction(reader_key=definition["key"])
     for name, spec in (definition.get("fields") or {}).items():
         out.fields[name] = read_field(spec, layout, definition)
     table = definition.get("table")
-    if table is None:
-        return out
-    mode = table["mode"]
-    if mode == "sheet_columns":
-        _read_sheet(definition, layout, out)
-    else:
-        lines = _slice(table, layout.lines)
-        if mode == "line_regex":
-            _read_regex(definition, lines, out)
+    if table is not None:
+        mode = table["mode"]
+        if mode == "sheet_columns":
+            _read_sheet(definition, layout, out)
         else:
-            _read_columns(definition, lines, out)
-    for i, row in enumerate(out.lines, start=1):
-        row.ordinal = i
-    _infer_directions(definition, out)
+            lines = _slice(table, layout.lines)
+            if mode == "line_regex":
+                _read_regex(definition, lines, out)
+            else:
+                _read_columns(definition, lines, out)
+        for i, row in enumerate(out.lines, start=1):
+            row.ordinal = i
+        _infer_directions(definition, out)
+    for hook in definition.get("hooks") or []:
+        HOOKS[hook](definition, layout, out)
     return out
 
 

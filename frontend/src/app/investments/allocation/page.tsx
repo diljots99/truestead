@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { DriftTable } from "@/components/investments/DriftTable";
 import { AllocationChart } from "@/components/investments/AllocationChart";
 import { TargetEditor } from "@/components/investments/TargetEditor";
 import { householdToday } from "@/lib/dates";
@@ -17,6 +18,7 @@ export default async function AllocationPage() {
       {allocation ? (
         <>
           <AllocationChart allocation={allocation} />
+          <DriftTable drift={allocation.drift} />
           <TargetEditor today={householdToday()} current={allocation.target} />
         </>
       ) : (

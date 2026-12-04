@@ -136,9 +136,7 @@ def test_the_restore_test_verifies_every_old_enough_document(household: Any, sec
     _, tools = second
     docs = [services.upload(f"doc {i}".encode(), f"{i}.txt", AUDIT).document for i in range(3)]
     backup.run_backup()
-    clock_module.set_clock(
-        clock_module.FixedClock(clock_module.get_clock().now() + dt.timedelta(days=5))
-    )
+    clock_module.set_clock(clock_module.FixedClock(dt.datetime.now(dt.UTC) + dt.timedelta(days=5)))
     tools.snapshot = snapshot_of(docs)
     run = backup.restore_test("age-private-key-file")
     assert run.status == "succeeded" and run.documents_checked == 3 and run.failures == 0
@@ -166,9 +164,7 @@ def test_a_corrupted_object_a_missing_detail_or_no_backup_fails_the_run(
     doc = services.upload(b"fragile doc", "f.txt", AUDIT).document
     assert backup.restore_test("x").reason  # no backup yet
     backup.run_backup()
-    clock_module.set_clock(
-        clock_module.FixedClock(clock_module.get_clock().now() + dt.timedelta(days=5))
-    )
+    clock_module.set_clock(clock_module.FixedClock(dt.datetime.now(dt.UTC) + dt.timedelta(days=5)))
     tools.snapshot = snapshot_of([doc], has_detail=False)
     missing = backup.restore_test("age-private-key-file")
     assert missing.status == "failed" and missing.failures == 1

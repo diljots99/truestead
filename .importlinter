@@ -32,16 +32,12 @@ containers =
     pfm.obligations
     pfm.notifications
     pfm.reporting
-    pfm.forecast
 exhaustive = False
 ignore_imports =
     pfm.*.infrastructure.apps -> pfm.**
     pfm.*.infrastructure.management.** -> pfm.**
     pfm.*.infrastructure.tasks -> pfm.**
     pfm.*.infrastructure.migrations.** -> pfm.**
-    pfm.forecast.infrastructure.wiring -> pfm.**
-    pfm.forecast.infrastructure.adapters.** -> pfm.**
-    pfm.forecast.infrastructure.adapters -> pfm.**
 
 [importlinter:contract:domain-pure]
 name = Domain code never imports Django or DRF
@@ -60,7 +56,6 @@ source_modules =
     pfm.obligations.domain
     pfm.notifications.domain
     pfm.reporting.domain
-    pfm.forecast.domain
 forbidden_modules =
     django
     rest_framework
@@ -580,7 +575,93 @@ forbidden_modules =
     pfm.reporting
 allow_indirect_imports = True
 
-; ---------------------------------------------------------------- F11 cash flow forecast
+[importlinter:contract:health-layers]
+name = Health layers point one way: api -> application -> infrastructure -> domain (F13)
+type = layers
+layers =
+    api
+    application
+    infrastructure
+    domain
+containers =
+    pfm.health
+exhaustive = False
+ignore_imports =
+    pfm.health.infrastructure.management.** -> pfm.**
+    pfm.health.infrastructure.adapters.** -> pfm.health.application.ports
+    pfm.health.infrastructure.adapters -> pfm.health.application.ports
+    pfm.health.infrastructure.fixture_ports -> pfm.health.application.ports
+    pfm.health.infrastructure.tasks -> pfm.**
+    pfm.health.infrastructure.migrations.** -> pfm.**
+
+[importlinter:contract:health-domain-pure]
+name = Health domain code never imports Django or DRF (F13)
+type = forbidden
+source_modules =
+    pfm.health.domain
+forbidden_modules =
+    django
+    rest_framework
+
+[importlinter:contract:health-through-application]
+name = Health reaches other modules only through their application layer (F13)
+type = forbidden
+source_modules =
+    pfm.health
+forbidden_modules =
+    pfm.ledger.domain
+    pfm.ledger.infrastructure
+    pfm.ledger.api
+    pfm.accounts.domain
+    pfm.accounts.infrastructure
+    pfm.accounts.api
+    pfm.identity.domain
+    pfm.identity.infrastructure
+    pfm.identity.api
+    pfm.audit.domain
+    pfm.audit.infrastructure
+    pfm.audit.api
+    pfm.cards.domain
+    pfm.cards.infrastructure
+    pfm.cards.api
+    pfm.loans.domain
+    pfm.loans.infrastructure
+    pfm.loans.api
+    pfm.investments.domain
+    pfm.investments.infrastructure
+    pfm.investments.api
+    pfm.networth.domain
+    pfm.networth.infrastructure
+    pfm.networth.api
+    pfm.categorisation
+    pfm.budgets
+    pfm.insights
+    pfm.reporting
+allow_indirect_imports = True
+ignore_imports =
+    pfm.health.infrastructure.migrations.** -> pfm.**
+
+[importlinter:contract:health-is-a-leaf]
+name = No other module imports health; the dashboard tile calls its public API (F13)
+type = forbidden
+source_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.documents
+    pfm.identity
+    pfm.audit
+    pfm.ingestion
+    pfm.cards
+    pfm.loans
+    pfm.investments
+    pfm.obligations
+    pfm.notifications
+    pfm.networth
+    pfm.reporting
+forbidden_modules =
+    pfm.health
+allow_indirect_imports = True
+
 [importlinter:contract:forecast-through-application]
 name = Forecast reads other modules only through their application layers (F11)
 type = forbidden

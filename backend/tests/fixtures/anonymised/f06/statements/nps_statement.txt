@@ -1,0 +1,6 @@
+NPS Transaction Statement
+PRAN: 110000000001
+Tier I Sample Equity Scheme E Opening Units: 100.0000
+02-Jan-2024 Contribution 5,000.00 50.0000 100.0000
+15-Jan-2024 Redemption (1,100.00) (10.0000) 110.0000
+Closing Units: 140.0000 as on 31-Jan-2024
