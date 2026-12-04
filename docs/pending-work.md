@@ -63,7 +63,6 @@ Known gaps inside ticked tasks: T012 added no new index (the existing line/versi
 | F03 breakdown | F03's real card hook carries only totals (previous balance, purchases, payments, total due), so statements it records have no due date, no minimum and no fee, interest or GST split: the bill shows "Due date unknown" until the owner enters it, and only purchases and payments are compared with the posted lines. The F03 card readers need to read the full summary, due date and minimum, and call `cards.application.public.record_statement` with a `CardSummary` | F03 reader work |
 | F03 gate | F03 does not yet call `card_summary.check` before posting, so a statement whose figures do not add up is recorded with no summary (the hook returns the failure) rather than held for review | F03 posting change |
 
-## 009 Investment portfolio (F06): 127 of 145 tasks ticked
 ## 008 Bills and obligations (F08)
 
 Backend (`pfm.obligations`, `pfm.notifications`) is built and tested; the screens are partly built. Siblings
@@ -84,66 +83,6 @@ the rest.
 | Acceptance files | T030 has its own file. T046, T068, T121 and T131 are met by the consolidated integration tests that name them; T084 (reminders, `test_delivery.py`) and T098 (channels, `test_channels.py`) are exercised there too but have no `test_us4_reminders.py` or `test_us5_channels.py` of their own | Optional reorganisation |
 | 005 and 007 adapters | `RecurringProposalFeed` (005) and the card (006) and loan (007) `ObligationFeed` implementers are not written; null adapters are used | Features 005, 006 wiring and 007 |
 | Providers | Real email, Telegram and web-push sending was tested only against stub transports. Needs a bot token and a VAPID key pair in the deployment environment | Credentials and a deployment |
-## 009 Investment portfolio (F06): 105 of 145 tasks ticked
-
-The backend core is built and tested: the domain (replay with FIFO lots, valuation, XIRR, CAGR, gates,
-dedup, allocation, FX split, retirement, SIP, metals), 18 tenant and 7 shared tables with RLS and
-append-only triggers, the ledger templates and system accounts, the application services, the REST API
-under `/api/v1/investments`, statement-kind registration with F03 (gates and posting adapters), the
-reference loaders and a minimal portfolio screen. The whole backend suite (2031 tests, run with `-n 4`) is at 100.00% line and branch coverage (T138), and
-the frontend has the portfolio, holding detail (lots and a stated-value form), returns (with a period picker), allocation chart and table, SIPs, retirement, gold, discrepancies and cash-leg screens, each with Vitest tests. T032 is a separate `seed_investments --email` command (the identity module may not import investments). The response-body check against the OpenAPI (T030, schemathesis) is not run. Forms now exist for adding a holding (with an instrument search at `GET /investments/instruments`), gold and silver items, transactions, corporate actions, stated values and the allocation target, and the discrepancy and cash-leg screens have their resolve and match buttons. Not built: the holding detail tabs, the re-allocation proposal dialog, the pledge action on the gold screen and the drift table. The statement readers (T033, T041, T042, T065, T070, T096, T100) are not written: a reader definition has to be fitted to a real statement layout, and inventing a layout would only look like it works. The first row below still lists some ids that are now ticked; `tasks.md` is the source of truth for what is open. The tasks listed below
-are the ones still open in `specs/009-investment-portfolio/tasks.md`.
-
-| Task | What | Needs |
-|---|---|---|
-| T138 | Reach the 100% line and branch gate for `pfm/investments`. Open spots: `api/views.py` error and secondary paths, `portfolio.py` valuation branches for bonds, post office, P2P and foreign, `transactions.py` (switch and transfer errors, reversal guards, charges treatments), `cash_legs.link` and `undo` against a real bank line, `holdings.py` close and error paths, `identifiers.py`, `prices.py`, `returns.py` and `domain/returns.py` branches, `accounts/application/investments_port.py` (52%) | More tests |
-| T003 | `pyxirr` as a test-only dependency. Not added (it would change dependencies). `tests/oracles/xirr_oracle.py` is an independent bisection oracle without it; T076 asks for the `pyxirr` cross-check and a Hypothesis test | Dependency change, network |
-| T004 | Anonymised fixtures and README in `tests/fixtures/anonymised/f06/` (CAS, tradebook, EPF, NPS, price files) | The owner's anonymised statements |
-| T011, T018, T021, T022, T023, T028, T030, T033, T036, T037, T038, T041, T042, T045 to T047, T049 to T053, T055, T059 to T062, T064 to T066, T068 to T071, T074, T076, T077, T078, T082, T084, T085, T087, T089, T093, T094, T096, T098, T100, T101, T103, T105, T106, T110, T111, T114, T115, T120, T122, T124 to T127, T129, T131, T133, T135 to T137, T139 | The remaining tests, readers, price adapters, screens and acceptance scenarios. The engine, services and API behind them exist and are covered by `tests/unit/investments` and `tests/integration/investments` (81 tests); the rows below name what is blocked, not just unwritten | See below |
-| T041, T042, T070, T096, T100 | Reader definitions for `cas_mf`, `cas_demat`, `epf_passbook` and `nps_statement`. The kinds are registered with their gates and posting adapters (`application/imports/`), with no reader (`service.READERS` is empty) | Real or anonymised CAS, depository, EPF and NPS PDFs to build and verify the readers against |
-| T033, T065, T049, T084 | Golden-file tests for readers and price adapters. The AMFI NAV parser is built (`infrastructure/price_sources/amfi.py`) and tested on a synthetic sample | Real fixtures |
-| T053, T089, T129 (live part) | The price adapters (AMFI, exchange EOD with BSE fallback, NPS, bullion, crypto, foreign) parse stored sample files and are tested; `load_prices` and the `investments.fetch_prices` Celery job fetch only the allow-listed HTTPS hosts named in `INVESTMENT_PRICE_URLS`. Not done: choosing and verifying the real publisher URLs and file layouts against live downloads (plan O-02, O-04, O-14) | Network and the owner's choice of publishers |
-| T048, T063, T075, T083, T095, T104, T112, T121 | Playwright flows with axe in light and dark for each screen | Running full stack |
-| T031, T046, T047, T059 to T062, T074, T082, T093, T094, T103, T110, T111, T120 | Frontend screens beyond the portfolio page and `HoldingValueCell` (import, discrepancies, cash legs, holding detail, holding form, returns, gold, retirement, allocation, SIPs) and the generated API client | Frontend work and a browser check |
-| T037, T064, T140 | Performance runs (CAS import, portfolio of 150 holdings and 15,000 transactions, XIRR) and the full quickstart with estimate against actual | A quiet machine and the full stack |
-| T036, T068, T078, T087, T098, T106, T115, T131, T135 | Acceptance scenarios 1 to 11 as automated tests. Unit and integration tests cover FIFO, charges, dividends, switches, transfers, splits, re-allocation, SGB interest, pledges, retirement, allocation and SIPs | Writing them against the scenarios in `quickstart.md` |
-
-Design choices and gaps to know about:
-
-- **F02 rates.** F02 has no `ExchangeRate` model in this tree, so foreign holdings are valued through `FxRatesPort` with `NullFxRates`: their rupee value is Unknown until F02 supplies rates (T127).
-- **F05, F10 and the other ports.** `LoansPort` uses a fake that accepts any loan id and `ObligationsPort` a no-op, as the plan says. The F05, F07, F10, F11, F12, F14, F17 and F18 read functions are in `application/public.py`; no consumer exists in this tree.
-- **Re-allocation** posts one net cost-adjustment entry per apply, not a reversal and repost of every affected sale.
-- **EPF and PPF holdings** get a placeholder custom-instrument row (kind `other_manual`) because the data model requires exactly one of instrument or custom instrument for every holding except physical metal.
-- **Imports** record under the household owner's actor, since the F03 apply hook carries no user. Rows whose folio is unknown are skipped for the owner to map.
-- **Post Office rates** are not shipped: they change by notification. Load them with `load_investment_reference --post-office-rules FILE`, and exchange holidays with `load_business_calendar YEAR --holidays FILE`.
-- **Shared-file changes**, all additive: ledger migration 0014 (renumber at merge), three system accounts (the existing identity test now expects 14), category template v3 (the new interest category is named "Investment interest" so it does not collide with F02's "Interest"), `pfm.common.shares` (F02 re-exports it), `Extraction` re-exported from `ingestion.application.kinds`, a settings app entry and `TEST_DB_NAME`, and one root URL include.
-- **The migration** in `backend/pfm/investments/infrastructure/migrations/` is `0001_initial` (generated) and `0002_security` (hand-written: raw-SQL foreign keys, append-only triggers, RLS).
-
-
-### 009 update: readers built, 18 tasks open
-
-- **Readers built.** `cas_mf`, `cas_demat`, `epf_passbook` and `nps_statement` now have built-in readers
-  (`pfm/investments/infrastructure/readers/`), run through F03's engine by a reviewed hook (a small additive
-  `engine.register_hook`). They are tested on tiny synthetic statements under
-  `tests/fixtures/anonymised/f06/statements/`. **Still to do by a person:** check each parser against the
-  owner's real anonymised statement (the line layouts follow the usual shape but are not verified), and add
-  the real files as fixtures.
-- **Open, needs people or a running stack:** Playwright runs with axe (T048, T063, T075, T083, T095, T104,
-  T112, T121; the specs are written under `frontend/tests/e2e/investments/` and have not been run), the
-  performance tests (T037, T064), the full quickstart (T140), the pre-ship checklist on a running app
-  (T139), schemathesis fuzzing (T030; the no-trade-route, no-credential and no-full-identifier checks are
-  done), the generated TypeScript client (T031).
-- **Open, held back on purpose:** the broker tradebook reader and its adapter (T065, T069) need a real
-  tradebook layout; the PPF manual flow and Tier I/II handling (T101); the seed files for Post Office rules
-  and purity factors (T014: purity factors live in code and Post Office rates are loaded from the published
-  circular on purpose).
-- **Frontend coverage gate.** F06's own files are at 100%. The global 100% threshold still fails because of
-  F03 import components (`AiReadingSettings`, `ConnectorConsent`, `MailboxSettings`, `ReviewSplitView`,
-  `UploadStatements`, `ReviewReasonCard`, `MonthOverview` and a few branches in four others) and F09
-  document components (`DocumentDetailView`, `UploadDropzone`, two dialogs). Those need tests from their own
-  features' owners.
-- **Not F06, fixed:** the two backup tests and one health test (documents) mixed real time with a fixed test clock and failed from 4 Dec 2026; the clock in those tests now starts from real time. `test_us2_reconcile` failed once under `-n 4` and passes alone and in the latest full run (flaky, accounts).
-
 ## 007 Loan management
 
 119 of 128 tasks are ticked, and each ticked task has passing tests. Backend: `TEST_DB_NAME=test_truestead_007 uv run --with pytest-xdist pytest -n 4 --cov=pfm --cov-branch -m 'not performance' -p no:cacheprovider` passes all 1,624 tests after merging main and 005 (total coverage 100%). Two property tests (cards EMI, categorisation redaction) had failed intermittently on Hypothesis's input-speed health check under parallel load, with no code defect: `tests/conftest.py` now loads a Hypothesis profile that suppresses that check, and `config/settings.py` reads `TEST_DB_NAME`. `pfm.loans` and the loan ledger and accounts ports are at 100% line and branch coverage; ruff, ruff format, mypy on the loans code and import-linter (13 contracts) are clean. Frontend: `pnpm exec vitest run --coverage` passes 338 tests, `pnpm exec eslint .` and `pnpm exec tsc --noEmit` are clean, and every loans file is at 100%. The frontend global coverage threshold still fails (99.2% statements, 97.1% branches) only because of gaps in other features' files, all already on main: documents (`DeletionImpactDialog`, `DocumentDetailView`, `UploadDropzone`, `VaultSettings`, `ExtractionStatusBadge`), imports (`AiReadingSettings`, `ColumnMapper`, `ConnectorConsent`, `GateResultPanel`, `ImportActions`, `ImportStatusBadge`, `MailboxSettings`, `MonthOverview`, `ReviewReasonCard`, `ReviewSplitView`, `UploadStatements`, `PostedToday`, `ReaderList`) and `lib/imports.ts`.
@@ -218,3 +157,63 @@ Design choices and gaps to know about:
 
 - **Stub providers.** Insurance targets, credit score and goals use `Unknown(provider_not_available)`, so those optional components are unknown, never zero.
 - **Shared-file changes**, all additive: settings app entry, root URL include, celery autodiscover and beat entry (`health-month-end-snapshots`), `pfm.common.db` append-only tables, `.importlinter` (four contracts), `test_schema.py`, and a nav item in `AppShell.tsx`.
+## 009 Investment portfolio (F06): 127 of 145 tasks ticked
+
+The backend core is built and tested: the domain (replay with FIFO lots, valuation, XIRR, CAGR, gates,
+dedup, allocation, FX split, retirement, SIP, metals), 18 tenant and 7 shared tables with RLS and
+append-only triggers, the ledger templates and system accounts, the application services, the REST API
+under `/api/v1/investments`, statement-kind registration with F03 (gates and posting adapters), the
+reference loaders and a minimal portfolio screen. The whole backend suite (2031 tests, run with `-n 4`) is at 100.00% line and branch coverage (T138), and
+the frontend has the portfolio, holding detail (lots and a stated-value form), returns (with a period picker), allocation chart and table, SIPs, retirement, gold, discrepancies and cash-leg screens, each with Vitest tests. T032 is a separate `seed_investments --email` command (the identity module may not import investments). The response-body check against the OpenAPI (T030, schemathesis) is not run. Forms now exist for adding a holding (with an instrument search at `GET /investments/instruments`), gold and silver items, transactions, corporate actions, stated values and the allocation target, and the discrepancy and cash-leg screens have their resolve and match buttons. Not built: the holding detail tabs, the re-allocation proposal dialog, the pledge action on the gold screen and the drift table. The statement readers (T033, T041, T042, T065, T070, T096, T100) are not written: a reader definition has to be fitted to a real statement layout, and inventing a layout would only look like it works. The first row below still lists some ids that are now ticked; `tasks.md` is the source of truth for what is open. The tasks listed below
+are the ones still open in `specs/009-investment-portfolio/tasks.md`.
+
+| Task | What | Needs |
+|---|---|---|
+| T138 | Reach the 100% line and branch gate for `pfm/investments`. Open spots: `api/views.py` error and secondary paths, `portfolio.py` valuation branches for bonds, post office, P2P and foreign, `transactions.py` (switch and transfer errors, reversal guards, charges treatments), `cash_legs.link` and `undo` against a real bank line, `holdings.py` close and error paths, `identifiers.py`, `prices.py`, `returns.py` and `domain/returns.py` branches, `accounts/application/investments_port.py` (52%) | More tests |
+| T003 | `pyxirr` as a test-only dependency. Not added (it would change dependencies). `tests/oracles/xirr_oracle.py` is an independent bisection oracle without it; T076 asks for the `pyxirr` cross-check and a Hypothesis test | Dependency change, network |
+| T004 | Anonymised fixtures and README in `tests/fixtures/anonymised/f06/` (CAS, tradebook, EPF, NPS, price files) | The owner's anonymised statements |
+| T011, T018, T021, T022, T023, T028, T030, T033, T036, T037, T038, T041, T042, T045 to T047, T049 to T053, T055, T059 to T062, T064 to T066, T068 to T071, T074, T076, T077, T078, T082, T084, T085, T087, T089, T093, T094, T096, T098, T100, T101, T103, T105, T106, T110, T111, T114, T115, T120, T122, T124 to T127, T129, T131, T133, T135 to T137, T139 | The remaining tests, readers, price adapters, screens and acceptance scenarios. The engine, services and API behind them exist and are covered by `tests/unit/investments` and `tests/integration/investments` (81 tests); the rows below name what is blocked, not just unwritten | See below |
+| T041, T042, T070, T096, T100 | Reader definitions for `cas_mf`, `cas_demat`, `epf_passbook` and `nps_statement`. The kinds are registered with their gates and posting adapters (`application/imports/`), with no reader (`service.READERS` is empty) | Real or anonymised CAS, depository, EPF and NPS PDFs to build and verify the readers against |
+| T033, T065, T049, T084 | Golden-file tests for readers and price adapters. The AMFI NAV parser is built (`infrastructure/price_sources/amfi.py`) and tested on a synthetic sample | Real fixtures |
+| T053, T089, T129 (live part) | The price adapters (AMFI, exchange EOD with BSE fallback, NPS, bullion, crypto, foreign) parse stored sample files and are tested; `load_prices` and the `investments.fetch_prices` Celery job fetch only the allow-listed HTTPS hosts named in `INVESTMENT_PRICE_URLS`. Not done: choosing and verifying the real publisher URLs and file layouts against live downloads (plan O-02, O-04, O-14) | Network and the owner's choice of publishers |
+| T048, T063, T075, T083, T095, T104, T112, T121 | Playwright flows with axe in light and dark for each screen | Running full stack |
+| T031, T046, T047, T059 to T062, T074, T082, T093, T094, T103, T110, T111, T120 | Frontend screens beyond the portfolio page and `HoldingValueCell` (import, discrepancies, cash legs, holding detail, holding form, returns, gold, retirement, allocation, SIPs) and the generated API client | Frontend work and a browser check |
+| T037, T064, T140 | Performance runs (CAS import, portfolio of 150 holdings and 15,000 transactions, XIRR) and the full quickstart with estimate against actual | A quiet machine and the full stack |
+| T036, T068, T078, T087, T098, T106, T115, T131, T135 | Acceptance scenarios 1 to 11 as automated tests. Unit and integration tests cover FIFO, charges, dividends, switches, transfers, splits, re-allocation, SGB interest, pledges, retirement, allocation and SIPs | Writing them against the scenarios in `quickstart.md` |
+
+Design choices and gaps to know about:
+
+- **F02 rates.** F02 has no `ExchangeRate` model in this tree, so foreign holdings are valued through `FxRatesPort` with `NullFxRates`: their rupee value is Unknown until F02 supplies rates (T127).
+- **F05, F10 and the other ports.** `LoansPort` uses a fake that accepts any loan id and `ObligationsPort` a no-op, as the plan says. The F05, F07, F10, F11, F12, F14, F17 and F18 read functions are in `application/public.py`; no consumer exists in this tree.
+- **Re-allocation** posts one net cost-adjustment entry per apply, not a reversal and repost of every affected sale.
+- **EPF and PPF holdings** get a placeholder custom-instrument row (kind `other_manual`) because the data model requires exactly one of instrument or custom instrument for every holding except physical metal.
+- **Imports** record under the household owner's actor, since the F03 apply hook carries no user. Rows whose folio is unknown are skipped for the owner to map.
+- **Post Office rates** are not shipped: they change by notification. Load them with `load_investment_reference --post-office-rules FILE`, and exchange holidays with `load_business_calendar YEAR --holidays FILE`.
+- **Shared-file changes**, all additive: ledger migration 0014 (renumber at merge), three system accounts (the existing identity test now expects 14), category template v3 (the new interest category is named "Investment interest" so it does not collide with F02's "Interest"), `pfm.common.shares` (F02 re-exports it), `Extraction` re-exported from `ingestion.application.kinds`, a settings app entry and `TEST_DB_NAME`, and one root URL include.
+- **The migration** in `backend/pfm/investments/infrastructure/migrations/` is `0001_initial` (generated) and `0002_security` (hand-written: raw-SQL foreign keys, append-only triggers, RLS).
+
+
+### 009 update: readers built, 18 tasks open
+
+- **Readers built.** `cas_mf`, `cas_demat`, `epf_passbook` and `nps_statement` now have built-in readers
+  (`pfm/investments/infrastructure/readers/`), run through F03's engine by a reviewed hook (a small additive
+  `engine.register_hook`). They are tested on tiny synthetic statements under
+  `tests/fixtures/anonymised/f06/statements/`. **Still to do by a person:** check each parser against the
+  owner's real anonymised statement (the line layouts follow the usual shape but are not verified), and add
+  the real files as fixtures.
+- **Open, needs people or a running stack:** Playwright runs with axe (T048, T063, T075, T083, T095, T104,
+  T112, T121; the specs are written under `frontend/tests/e2e/investments/` and have not been run), the
+  performance tests (T037, T064), the full quickstart (T140), the pre-ship checklist on a running app
+  (T139), schemathesis fuzzing (T030; the no-trade-route, no-credential and no-full-identifier checks are
+  done), the generated TypeScript client (T031).
+- **Open, held back on purpose:** the broker tradebook reader and its adapter (T065, T069) need a real
+  tradebook layout; the PPF manual flow and Tier I/II handling (T101); the seed files for Post Office rules
+  and purity factors (T014: purity factors live in code and Post Office rates are loaded from the published
+  circular on purpose).
+- **Frontend coverage gate.** F06's own files are at 100%. The global 100% threshold still fails because of
+  F03 import components (`AiReadingSettings`, `ConnectorConsent`, `MailboxSettings`, `ReviewSplitView`,
+  `UploadStatements`, `ReviewReasonCard`, `MonthOverview` and a few branches in four others) and F09
+  document components (`DocumentDetailView`, `UploadDropzone`, two dialogs). Those need tests from their own
+  features' owners.
+- **Not F06, fixed:** the two backup tests and one health test (documents) mixed real time with a fixed test clock and failed from 4 Dec 2026; the clock in those tests now starts from real time. `test_us2_reconcile` failed once under `-n 4` and passes alone and in the latest full run (flaky, accounts).
+
