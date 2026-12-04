@@ -216,3 +216,10 @@ period** (the part of the statement not already covered, so F02's no-overlap rul
 blind index or institution plus last four, statement creation, bulk cleared marks, retiring the
 statement of an undone import, creating a bank account from what a statement said). See
 `specs/004-statement-ingestion/plan.md`.
+
+
+## Interfaces the cash flow forecast reads (F11, T131)
+
+- `application.last_cash_count(account)`, `last_reconciled_through(account)`, `deposit_maturities(as_of, end)` and `exchange_rate(from, to, day)`.
+
+Recorded from `specs/012-cash-flow-forecast/research.md` R1. F11 reads these through `pfm.forecast.application.ports` and uses a null adapter until they exist; see `docs/pending-work.md` under "012 Cash flow forecast".

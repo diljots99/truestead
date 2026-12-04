@@ -311,3 +311,11 @@ Result: **Pass**, with the single recorded complexity item below.
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
 | Three modules (`categorisation`, `budgets`, `insights`) instead of one | The three have different change rates and data, and one module would exceed what 100% coverage and import-linter can keep clean: rules and payees, plans and rollover, and nightly detectors share no models | One module forces budgets to import payee and rule code they never use, and a detector change would touch the matching engine's tests |
+
+
+## Interfaces the cash flow forecast reads (F11, T131)
+
+- `application.spend_history(months)`: posted spending per category, account and funding (liquid or card).
+- `application.recurring_candidates()`: repeating payments that are not yet obligations.
+
+Recorded from `specs/012-cash-flow-forecast/research.md` R1. F11 reads these through `pfm.forecast.application.ports` and uses a null adapter until they exist; see `docs/pending-work.md` under "012 Cash flow forecast".

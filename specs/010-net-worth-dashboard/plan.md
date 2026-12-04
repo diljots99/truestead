@@ -229,3 +229,9 @@ Recorded rather than guessed. Q2–Q9 were resolved by the owner on 2 Dec 2026 (
 ## Complexity Tracking
 
 No violations to justify.
+
+
+## Amendment for F11 (T132)
+
+- `application` exposes `net_worth(as_of, basis)` and `savings_between(start, end, basis)` on the accrual basis: income minus expenses, card spending when it is made; principal repayments, SIPs and transfers are excluded (F11 plan Q8).
+- The six-month tile reads `pfm.forecast.application.public.six_month_position()` when the `forecast` source is registered (FR-016), and keeps saying "not yet available" otherwise.

@@ -251,3 +251,12 @@ F05 pledges gold against a loan through `pfm.investments.application.public`: `p
 loan_id, item_ids, from_date)`, `release_pledge(audit, loan_id, on)`, `pledge_status(loan_id)` and
 `pledged_items_value(actor, loan_id, as_of)`. A pledged item cannot be sold or moved. F05 provides
 `LoansPort.loan_summary(loan_id)` so a pledge can check the loan exists.
+
+
+## Interfaces the cash flow forecast reads (F11, T131)
+
+- `application.emi_schedule(as_of, end)`: dated EMI instalments with principal and interest parts.
+- `application.outstanding_projection(as_of, end)`: outstanding principal by date.
+- Event `LoanScheduleChanged`, so the forecast refreshes.
+
+Recorded from `specs/012-cash-flow-forecast/research.md` R1. F11 reads these through `pfm.forecast.application.ports` and uses a null adapter until they exist; see `docs/pending-work.md` under "012 Cash flow forecast".

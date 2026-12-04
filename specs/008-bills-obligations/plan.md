@@ -205,3 +205,12 @@ F06 defines `ObligationsPort` (`pfm.investments.application.ports`): `upsert_sip
 `cancel_sip(plan_id)` and a callback to read paid and missed status. F10 provides the real adapter
 that turns an active SIP into a recurring obligation and reports each month paid or missed; until
 then F06 uses a no-op adapter and derives made and missed months from its own transactions.
+
+
+## Interfaces the cash flow forecast reads (F11, T131)
+
+- `application.expected_obligations(as_of, end)`: dated expected payments with amount, account and commitment class.
+- `raise_low_balance_alert(...)` and `clear_low_balance_alert(...)`: how F11 raises and clears its flag alert.
+- Event `ObligationChanged`.
+
+Recorded from `specs/012-cash-flow-forecast/research.md` R1. F11 reads these through `pfm.forecast.application.ports` and uses a null adapter until they exist; see `docs/pending-work.md` under "012 Cash flow forecast".

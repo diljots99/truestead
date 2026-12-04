@@ -18,6 +18,7 @@ app.autodiscover_tasks(
         "pfm.budgets.infrastructure",
         "pfm.insights.infrastructure",
         "pfm.networth.infrastructure",
+        "pfm.forecast.infrastructure",
         "pfm.health.infrastructure",
     ]
 )
@@ -77,6 +78,10 @@ app.conf.beat_schedule = {
     },
     "budgets-nightly-alert-pass": {"task": "budgets.nightly_alert_pass", "schedule": 24 * 60 * 60},
     "networth-purge-view-marks": {"task": "networth.purge_view_marks", "schedule": 24 * 60 * 60},
+    "forecast-nightly": {"task": "forecast.nightly", "schedule": 24 * 60 * 60},
+    "forecast-checkpoint": {"task": "forecast.checkpoint", "schedule": 7 * 24 * 60 * 60},
+    "forecast-measure": {"task": "forecast.measure", "schedule": 24 * 60 * 60},
+    "forecast-retention": {"task": "forecast.retention", "schedule": 24 * 60 * 60},
     "insights-detect-recurring": {"task": "insights.detect_recurring", "schedule": 24 * 60 * 60},
     "insights-evaluate-spending-alerts": {
         "task": "insights.evaluate_spending_alerts",

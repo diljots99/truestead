@@ -217,3 +217,32 @@ Design choices and gaps to know about:
   features' owners.
 - **Not F06, fixed:** the two backup tests and one health test (documents) mixed real time with a fixed test clock and failed from 4 Dec 2026; the clock in those tests now starts from real time. `test_us2_reconcile` failed once under `-n 4` and passes alone and in the latest full run (flaky, accounts).
 
+## 012 Cash flow forecast
+
+Backend and frontend are built and tested. `TEST_DB_NAME=test_truestead_012 uv run --with pytest-xdist pytest -n 4 --cov=pfm --cov-branch -m 'not performance' -p no:cacheprovider` keeps `pfm.forecast` at 100% line and branch (domain, application, infrastructure, adapters and API). Frontend: `pnpm typecheck`, `pnpm lint` and `pnpm test` pass, and every file under `components/forecast/` and `lib/forecast.ts` is at 100%. The F11 reads use the real accounts, F01 recurring income, F10 obligations, F07 net worth and actual balances; the sources below do not exist yet and are null adapters ("not yet tracked", never zero).
+
+| Tasks | What | Needs |
+|---|---|---|
+| T045, T062, T069, T080, T089, T099, T109, T120 | Playwright flows for each screen, with axe in both themes | A running full stack |
+| T127, T128 | The full quickstart run (Scenarios 1 to 8) and the UI pre-ship checklist on every page | A running full stack and a person |
+| T121 | `seed_dev_household --with-forecast-history`: there is no `seed_dev_household` command in the identity module to extend. The generator it would call exists (`backend/tests/support/f11_fixture.py`) | A seed command that posts ledger history, then a first run |
+| T038, T039, T058 | Adapters for F04 categorisation, F19 cards, F05 loans, F06 investments and the F10 alert API. Their application interfaces do not exist yet (see the list below) | Those features' interfaces |
+| T130 (part) | `pfm.forecast.application.data_control` has `export_plans()` and `erase_all()`, tested. The identity module has no household export or verified-delete interface yet to call them | The identity export and delete interfaces |
+| CI Schemathesis | The Schemathesis step in CI runs only against F08; the F11 contract is checked in CI by the bundle build and `tests/contract/test_forecast_contract.py`, which validates every endpoint's response against the contract | Schemathesis against a running server |
+
+Built in the second pass: T003 (CI step), T004 and T122 (synthetic fixture generator), T006 (the F11 contract is merged by `bundle_openapi.py` and `schema.d.ts` regenerated), T030 and the other contract and isolation tasks (`tests/contract/test_forecast_contract.py`, `tests/isolation/test_forecast_isolation.py`, `tests/integration/forecast/test_public_interface.py`), T052 and T114 (planted-shortfall and back-test acceptance tests), T123 (`tests/performance/test_forecast_performance.py`, run with `-m performance`), T131 to T133 (recorded in the plans of the source features, F07 and F11).
+
+The contract was brought in line with the API as built (overview, balances, items, runs, assumptions and list shapes), since the frontend already reads those shapes.
+
+Cross-feature items (T131 to T133), all read through null adapters until they exist:
+
+- **F10 low-balance alert** (T058): there is no `raise_low_balance_alert` yet, so flags are stored and shown but no alert is sent (`NullAlerts`).
+- **F04** `spend_history` and `recurring_candidates` (T038): everyday-spending estimates and salary proposals have no source, so the forecast says spending history is not yet tracked and proposes nothing.
+- **F06** SIP schedules and deposit maturities, **F05** `outstanding_projection` (loan outstanding shows as not tracked) and the EMI principal and interest split (an EMI counts in full as an expense): T039.
+- **F02** reconciled-through date, cash count and exchange rates are not exposed: the date of the newest posting stands in, and a foreign-currency account is left out of the INR total with a warning.
+- **F07** (T132): `net_worth` and accrual `savings_between` are read from the existing dashboard functions; the cards-at-time-of-spending rule is as the dashboard has it.
+- **Bank holidays** (T133 area): suggestions treat Sundays and the 2nd and 4th Saturdays as non-working and say "assuming no bank holiday".
+- **`ProjectionChart`** is its own plain SVG; make it a variant of a shared chart when one exists (T133).
+
+Shared-file changes, all additive: settings app entry, root URL include, celery autodiscover and four beat entries, `pfm.common.db` append-only tables (`fc_accuracy_record`, `fc_accuracy_measurement`), `.importlinter` (two contracts plus ignore lines for `forecast.infrastructure.wiring` and `adapters`), the Forecast nav item in `AppShell.tsx`, and `forecastApi.ts` in the vitest coverage exclusions.
+

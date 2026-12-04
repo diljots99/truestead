@@ -4,6 +4,1350 @@
  */
 
 export interface paths {
+    "/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Headline projection, open flags, warnings (SC-005) */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Basis for "my" figures (FR-009) */
+                    basis?: components["parameters"]["Basis"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Overview */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ForecastOverview"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recent runs, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Runs */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": Record<string, never>;
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ask for a recomputation (coalesced; 6 per hour per household) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Run queued or already in progress */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RunRef"];
+                    };
+                };
+                429: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/runs/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runId: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        /** Status of a run */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    runId: components["parameters"]["RunId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Run */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RunRef"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/assumptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every input and assumption behind the current forecast (FR-007) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Assumptions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Assumptions"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Projected balances with range, daily to 6 months then month-end to 12 months */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Omit for the household total */
+                    account_id?: string;
+                    from?: string;
+                    to?: string;
+                    /** @description Basis for "my" figures (FR-009) */
+                    basis?: components["parameters"]["Basis"];
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page of points */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BalancePointPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Expected inflows and outflows, each with its source (FR-005) */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                    account_id?: string;
+                    source_kind?: components["schemas"]["SourceKind"];
+                    exactness?: "exact" | "estimated";
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page of items */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectedItemPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Projected breaches of zero or an owner-set minimum (FR-010) */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Default open */
+                    state?: "open" | "cleared";
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page of flags */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BalanceFlagPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/flags/{flagId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flagId: components["parameters"]["FlagId"];
+            };
+            cookie?: never;
+        };
+        /** One flag with cause, surplus accounts and the guidance suggestion (FR-010a) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    flagId: components["parameters"]["FlagId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Flag */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BalanceFlag"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/disposable-income": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Monthly expected income, committed outflows and disposable income (FR-014) */
+        get: {
+            parameters: {
+                query?: {
+                    from_month?: string;
+                    months?: number;
+                    view?: "actual_month" | "monthly_equivalent";
+                    /** @description Basis for "my" figures (FR-009) */
+                    basis?: components["parameters"]["Basis"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Months */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DisposableIncome"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/year-end-savings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Savings to 31 March, actual and projected parts separate (FR-015) */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Basis for "my" figures (FR-009) */
+                    basis?: components["parameters"]["Basis"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Year-end savings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["YearEndSavings"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/six-month-position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Projected net worth, liquid money and loan outstanding in six months (FR-016) */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Basis for "my" figures (FR-009) */
+                    basis?: components["parameters"]["Basis"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Position */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SixMonthPosition"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/income-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Expected income, late items and the effect if late income does not arrive in 7 days (FR-017) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Income status */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IncomeStatus"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/income-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detected salary and other recurring credits waiting for the owner */
+        get: {
+            parameters: {
+                query?: {
+                    state?: "proposed" | "confirmed" | "dismissed";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Proposals */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["IncomeProposal"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/income-proposals/{proposalId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposalId: components["parameters"]["ProposalId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm; creates the F01 recurring item and the income stream atomically */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    proposalId: components["parameters"]["ProposalId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ProposalConfirm"];
+                };
+            };
+            responses: {
+                /** @description Confirmed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IncomeProposal"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/income-proposals/{proposalId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposalId: components["parameters"]["ProposalId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss a proposal */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    proposalId: components["parameters"]["ProposalId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Dismissed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IncomeProposal"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/spending-estimates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Typical everyday spending per category with variation and outliers (FR-004) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Estimates */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SpendingEstimates"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/outliers/{entryId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: components["parameters"]["EntryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Include or exclude a listed outlier in everyday spending */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    entryId: components["parameters"]["EntryId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OutlierDecisionInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OutlierDecisionInput"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/account-minimums": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Current minimum balance per liquid account */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Minimums */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["AccountMinimum"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/account-minimums/{accountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: components["parameters"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the minimum from a date (adds a version; zero removes the minimum going forward) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accountId: components["parameters"]["AccountId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AccountMinimumInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountMinimum"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/planned-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owner-planned items in the base forecast (rent, a confirmed expense) */
+        get: {
+            parameters: {
+                query?: {
+                    state?: "active" | "ended";
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlannedItemPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a planned item to the base forecast (FR-019) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PlannedItemInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlannedItem"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/planned-items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: components["parameters"]["ItemId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change or end a planned item */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    itemId: components["parameters"]["ItemId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PlannedItemInput"];
+                };
+            };
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlannedItem"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/forecast/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saved scenarios */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Scenarios */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["Scenario"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a scenario (limit 20 active) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ScenarioInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Scenario"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/scenarios/{scenarioId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenarioId: components["parameters"]["ScenarioId"];
+            };
+            cookie?: never;
+        };
+        /** A scenario with its planned items and overrides */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    scenarioId: components["parameters"]["ScenarioId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Scenario */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ScenarioDetail"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename, add a note or archive */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    scenarioId: components["parameters"]["ScenarioId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ScenarioInput"];
+                };
+            };
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Scenario"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/forecast/scenarios/{scenarioId}/planned-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenarioId: components["parameters"]["ScenarioId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an inflow or outflow to the scenario only */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    scenarioId: components["parameters"]["ScenarioId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PlannedItemInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlannedItem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/scenarios/{scenarioId}/overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenarioId: components["parameters"]["ScenarioId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause or change an existing item or income in the scenario only */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    scenarioId: components["parameters"]["ScenarioId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ScenarioOverrideInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ScenarioOverride"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/scenarios/{scenarioId}/overrides/{overrideId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenarioId: components["parameters"]["ScenarioId"];
+                overrideId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a change from the scenario (a plan, not a fact) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    scenarioId: components["parameters"]["ScenarioId"];
+                    overrideId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/scenarios/{scenarioId}/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenarioId: components["parameters"]["ScenarioId"];
+            };
+            cookie?: never;
+        };
+        /** Scenario against base by date and horizon, with new flags; computed now, base unchanged (FR-018) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    scenarioId: components["parameters"]["ScenarioId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Comparison */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ScenarioComparison"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/accuracy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How close past 30-day projections were (FR-021); "not enough history yet" below 8 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Accuracy */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccuracySummary"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/accuracy/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Individual comparisons, with causes for large misses */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccuracyRecordPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Forecast settings */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Settings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ForecastSettings"];
+                    };
+                };
+            };
+        };
+        /** Change settings (audited) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ForecastSettings"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ForecastSettings"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/upcoming": {
         parameters: {
             query?: never;
@@ -8975,6 +10319,514 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description Present on every forecast object (SC-006); the UI shows it and an assumptions link
+         * @constant
+         */
+        Label: "projection";
+        /** @description Low is the cautious end (least in, most out); high the generous end */
+        Range: {
+            expected: components["schemas"]["Money"];
+            low: components["schemas"]["Money"];
+            high: components["schemas"]["Money"];
+        };
+        Provenance: {
+            label: components["schemas"]["Label"];
+            /** Format: uuid */
+            run_id: string;
+            /** Format: date */
+            as_of: string;
+            /** Format: date-time */
+            computed_at: string;
+            assumptions_url: string;
+            /**
+             * @description stale = the last refresh failed; shows the last good run
+             * @enum {string}
+             */
+            status?: "current" | "stale";
+            stale_reason?: string | null;
+        };
+        /** @enum {string} */
+        SourceKind: "recurring" | "emi" | "card_bill" | "card_emi" | "obligation" | "sip" | "deposit_maturity" | "owner_planned" | "owner_rent" | "variable_spend";
+        /** @enum {string} */
+        CommitmentClass: "committed" | "investing" | "everyday" | "other";
+        Warning: {
+            /** @enum {string} */
+            code: "stale_balance" | "not_tracked" | "missing_rate" | "no_history" | "unknown_amount" | "late_income" | "source_missing";
+            text: string;
+            account_ids?: string[];
+        };
+        RunRef: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            role: "current" | "superseded" | "checkpoint" | "failed";
+            trigger?: string;
+            /** Format: date */
+            as_of: string;
+            /** Format: date-time */
+            computed_at: string;
+            engine_version: string;
+            input_hash: string;
+            failure_reason?: string | null;
+            /** @description the stored horizon figures */
+            headline?: Record<string, never> | null;
+            /** @description true when the stored inputs reproduce the same figures */
+            replays?: boolean;
+        };
+        Horizon: {
+            /** @enum {string} */
+            key: "d30" | "d60" | "d90" | "m6" | "m12";
+            /** Format: date */
+            date: string;
+            expected: components["schemas"]["Money"];
+            low: components["schemas"]["Money"];
+            high: components["schemas"]["Money"];
+            /** @enum {string} */
+            granularity?: "day" | "month_end";
+        };
+        ForecastOverview: components["schemas"]["Provenance"] & {
+            starting?: {
+                total?: components["schemas"]["Money"];
+                status?: components["schemas"]["FactStatus"];
+                /** Format: date */
+                as_of?: string;
+            };
+            horizons: components["schemas"]["Horizon"][];
+            /** @description how many flags are open and visible to the viewer */
+            open_flags: number;
+            flags?: components["schemas"]["BalanceFlag"][];
+            warnings: components["schemas"]["Warning"][];
+            excludes_hidden_accounts?: boolean;
+        };
+        Assumption: {
+            key: string;
+            /** @enum {string} */
+            kind: "starting_balance" | "income" | "obligation" | "spending_method" | "held_constant" | "excluded" | "not_tracked" | "warning";
+            text: string;
+            /** @description decimal INR */
+            value?: string | null;
+            source_ref?: string | null;
+            /** Format: date */
+            as_of?: string | null;
+        };
+        Assumptions: components["schemas"]["Provenance"] & {
+            engine_version?: string;
+            /** @description SHA-256 of the inputs; the same hash always gives the same figures */
+            input_hash?: string;
+            assumptions: components["schemas"]["Assumption"][];
+        };
+        BalancePoint: {
+            /** Format: date */
+            date: string;
+            series?: string | null;
+            account_id?: string | null;
+            /** @enum {string} */
+            granularity: "day" | "month_end";
+            balance: components["schemas"]["Range"];
+            lowest_in_period?: components["schemas"]["Money"] | null;
+        };
+        BalancePointPage: {
+            label: components["schemas"]["Label"];
+            /** Format: uuid */
+            run_id?: string;
+            /** Format: date */
+            as_of?: string;
+            status?: string;
+            points: components["schemas"]["BalancePoint"][];
+        };
+        ProjectedItem: {
+            /** Format: date */
+            date: string;
+            account_id: string;
+            /** @enum {string} */
+            direction: "in" | "out";
+            amount: components["schemas"]["Range"];
+            /** @enum {string} */
+            exactness: "exact" | "estimated";
+            /** @enum {string} */
+            status: "expected" | "late" | "overdue";
+            source_kind: components["schemas"]["SourceKind"];
+            source_ref?: string;
+            name?: string;
+            commitment_class?: components["schemas"]["CommitmentClass"];
+        };
+        ProjectedItemPage: {
+            label: components["schemas"]["Label"];
+            provenance?: components["schemas"]["Provenance"];
+            results: components["schemas"]["ProjectedItem"][];
+            next?: string | null;
+        };
+        Suggestion: {
+            /** @enum {string} */
+            field: "doc_type" | "document_date" | "issuer" | "expires_on";
+            value: string;
+            /** @enum {string} */
+            confidence: "high" | "medium" | "low";
+            source?: string;
+        };
+        SurplusAccount: {
+            /** Format: uuid */
+            account_id?: string;
+            surplus?: components["schemas"]["Money"];
+        };
+        ScenarioFlag: {
+            /** Format: uuid */
+            account_id: string;
+            /** @enum {string} */
+            kind: "negative" | "below_minimum";
+            /** Format: date */
+            first_breach_date: string;
+            shortfall?: components["schemas"]["Money"];
+        };
+        BalanceFlag: {
+            /** Format: uuid */
+            id: string;
+            label: components["schemas"]["Label"];
+            /** Format: uuid */
+            account_id: string;
+            /** @enum {string} */
+            kind: "negative" | "below_minimum";
+            /** Format: date */
+            first_breach_date: string;
+            /** Format: date */
+            last_breach_date?: string;
+            lowest_balance?: components["schemas"]["Money"];
+            threshold?: components["schemas"]["Money"];
+            shortfall: components["schemas"]["Money"];
+            cause?: {
+                source_ref?: string;
+                name?: string;
+                amount?: components["schemas"]["Money"];
+            };
+            surplus_accounts?: components["schemas"]["SurplusAccount"][];
+            suggestion?: components["schemas"]["Suggestion"];
+            /** @enum {string} */
+            state: "open" | "cleared";
+            /** Format: date-time */
+            cleared_at?: string | null;
+        };
+        BalanceFlagPage: {
+            results: components["schemas"]["BalanceFlag"][];
+            next?: string | null;
+        };
+        DisposableMonth: {
+            month: string;
+            income: components["schemas"]["Range"];
+            committed: {
+                total: components["schemas"]["Money"];
+                items: {
+                    name?: string;
+                    source_kind?: components["schemas"]["SourceKind"];
+                    source_ref?: string;
+                    amount?: components["schemas"]["Money"];
+                    annual_equivalent_of?: string | null;
+                }[];
+            };
+            disposable_income: components["schemas"]["Range"];
+            planned_investing?: {
+                name?: string;
+                amount?: components["schemas"]["Money"];
+            }[];
+        };
+        DisposableIncome: components["schemas"]["Provenance"] & {
+            /** @enum {string} */
+            view: "actual_month" | "monthly_equivalent";
+            months: components["schemas"]["DisposableMonth"][];
+        };
+        YearEndSavings: components["schemas"]["Provenance"] & {
+            /** @example 2026-27 */
+            financial_year: string;
+            /** Format: date */
+            ends_on?: string;
+            actual_to_date: components["schemas"]["Money"];
+            projected_remaining: components["schemas"]["Range"];
+            expected_total: components["schemas"]["Range"];
+            /** @enum {string} */
+            basis?: "responsibility" | "legal";
+        };
+        SixMonthPosition: components["schemas"]["Provenance"] & {
+            /** Format: date */
+            on: string;
+            net_worth: components["schemas"]["Range"];
+            liquid_money: components["schemas"]["Range"];
+            loan_outstanding: components["schemas"]["Money"];
+            projected_savings?: components["schemas"]["Range"];
+            assumptions?: components["schemas"]["Assumption"][];
+        };
+        ExpectedIncome: {
+            name?: string;
+            /** Format: uuid */
+            account_id?: string;
+            /** Format: date */
+            expected_date?: string;
+            amount?: components["schemas"]["Range"];
+            /** @enum {string} */
+            status?: "expected" | "late";
+            source_kind?: components["schemas"]["SourceKind"];
+            owner_entered?: boolean;
+        };
+        /** @description The forecast if the late income arrives 7 days after it was expected (FR-017) */
+        LateIncomeEffect: {
+            income_name?: string;
+            /** Format: date */
+            assumed_arrival?: string;
+            balance_difference_by_horizon?: {
+                key?: string;
+                difference?: components["schemas"]["Money"];
+            }[];
+            new_flags?: components["schemas"]["BalanceFlag"][];
+        };
+        IncomeStatus: components["schemas"]["Provenance"] & {
+            expected?: components["schemas"]["ExpectedIncome"][];
+            late_effects?: components["schemas"]["LateIncomeEffect"][];
+        };
+        IncomeProposal: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "salary" | "other_recurring";
+            /** Format: uuid */
+            account_id: string;
+            proposed_amount: components["schemas"]["Money"];
+            range_low?: components["schemas"]["Money"];
+            range_high?: components["schemas"]["Money"];
+            day_of_month: number;
+            sample_count?: number;
+            /** @enum {string} */
+            state: "proposed" | "confirmed" | "dismissed";
+            /** Format: uuid */
+            recurring_item_id?: string | null;
+        };
+        ProposalConfirm: {
+            amount?: components["schemas"]["Money"];
+            day_of_month?: number;
+            /** @enum {string} */
+            role?: "salary" | "other_recurring";
+        };
+        SpendingEstimate: {
+            /** Format: uuid */
+            category_id?: string;
+            /** @enum {string} */
+            funding?: "liquid" | "card";
+            months_used?: number;
+            typical_monthly?: components["schemas"]["Money"];
+            low_monthly?: components["schemas"]["Money"];
+            high_monthly?: components["schemas"]["Money"];
+        };
+        Outlier: {
+            /** Format: uuid */
+            entry_id?: string;
+            /** Format: date */
+            date?: string;
+            /** Format: uuid */
+            category_id?: string;
+            amount?: components["schemas"]["Money"];
+            included?: boolean;
+        };
+        SpendingEstimates: components["schemas"]["Provenance"] & {
+            /** @example Median of the last 6 complete months per category, one-off items above 3 times the category median left out */
+            method?: string;
+            months_used?: number;
+            estimates?: components["schemas"]["SpendingEstimate"][];
+            outliers?: components["schemas"]["Outlier"][];
+        };
+        OutlierDecisionInput: {
+            include: boolean;
+        };
+        AccountMinimum: {
+            /** Format: uuid */
+            account_id?: string;
+            minimum?: components["schemas"]["Money"];
+            /** Format: date */
+            effective_from?: string;
+        };
+        AccountMinimumInput: {
+            minimum: components["schemas"]["Money"];
+            /** Format: date */
+            effective_from?: string;
+        };
+        PlannedItemInput: {
+            name: string;
+            /** @enum {string} */
+            direction: "in" | "out";
+            /** Format: uuid */
+            account_id: string;
+            amount: components["schemas"]["Money"];
+            low_amount?: components["schemas"]["Money"];
+            high_amount?: components["schemas"]["Money"];
+            /**
+             * @default owner_planned
+             * @enum {string}
+             */
+            source_kind: "owner_planned" | "owner_rent";
+            commitment_class?: components["schemas"]["CommitmentClass"];
+            /** @enum {string} */
+            recurrence: "one_off" | "weekly" | "monthly" | "quarterly" | "yearly";
+            /** Format: date */
+            first_date: string;
+            /** Format: date */
+            end_date?: string | null;
+            /** @enum {string} */
+            state?: "active" | "ended";
+        };
+        PlannedItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            scenario_id?: string | null;
+            label?: components["schemas"]["Label"];
+            name: string;
+            /** @enum {string} */
+            direction: "in" | "out";
+            /** Format: uuid */
+            account_id: string;
+            amount: components["schemas"]["Money"];
+            low_amount?: components["schemas"]["Money"] | null;
+            high_amount?: components["schemas"]["Money"] | null;
+            expense_amount?: components["schemas"]["Money"] | null;
+            source_kind?: string;
+            commitment_class?: string;
+            /** @enum {string} */
+            recurrence: "one_off" | "weekly" | "monthly" | "quarterly" | "yearly";
+            /** Format: date */
+            first_date: string;
+            /** Format: date */
+            end_date?: string | null;
+            /** @enum {string} */
+            state?: "active" | "ended";
+            currency?: string;
+        };
+        PlannedItemPage: {
+            results: components["schemas"]["PlannedItem"][];
+            next?: string | null;
+        };
+        ScenarioInput: {
+            name?: string;
+            note?: string | null;
+            /** @enum {string} */
+            state?: "active" | "archived";
+        };
+        Scenario: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            note?: string | null;
+            /** @enum {string} */
+            state: "active" | "archived";
+            /**
+             * @description Scenarios are what-ifs, not plans of record
+             * @constant
+             */
+            label?: "scenario";
+        };
+        ScenarioOverrideInput: {
+            /** @enum {string} */
+            kind: "pause_source" | "change_amount" | "shift_date" | "change_income";
+            source_ref: string;
+            /** Format: date */
+            from_date?: string;
+            /** Format: date */
+            to_date?: string | null;
+            new_amount?: components["schemas"]["Money"];
+            shift_days?: number;
+        };
+        ScenarioOverride: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            scenario_id?: string;
+            /** @enum {string} */
+            kind: "pause_source" | "change_amount" | "shift_date" | "change_income";
+            source_ref: string;
+            /** Format: date */
+            from_date?: string | null;
+            /** Format: date */
+            to_date?: string | null;
+            new_amount?: components["schemas"]["Money"] | null;
+            shift_days?: number | null;
+            /** @description false when the source no longer exists */
+            applies?: boolean;
+        };
+        ScenarioDetail: components["schemas"]["Scenario"] & {
+            planned_items?: components["schemas"]["PlannedItem"][];
+            overrides?: components["schemas"]["ScenarioOverride"][];
+        };
+        ScenarioComparison: components["schemas"]["Provenance"] & {
+            /** Format: uuid */
+            scenario_id: string;
+            /** @constant */
+            base_unchanged: true;
+            horizons: {
+                key?: string;
+                base?: components["schemas"]["Range"];
+                scenario?: components["schemas"]["Range"];
+                difference?: components["schemas"]["Money"];
+            }[];
+            series?: {
+                /** Format: date */
+                day?: string;
+                base?: components["schemas"]["Money"];
+                scenario?: components["schemas"]["Money"];
+                difference?: components["schemas"]["Money"];
+            }[];
+            new_flags: components["schemas"]["ScenarioFlag"][];
+            cleared_flags?: components["schemas"]["ScenarioFlag"][];
+        };
+        AccuracySummary: {
+            label: components["schemas"]["Label"];
+            comparisons: number;
+            /** @description false below 8 measured comparisons */
+            enough_history: boolean;
+            /** @example Not enough history yet */
+            message?: string | null;
+            typical_error?: components["schemas"]["Money"];
+            /** @description decimal string */
+            typical_error_pct?: string | null;
+            /** @description decimal string, 0 to 1 */
+            within_range_share?: string | null;
+        };
+        AccuracyRecord: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: date */
+            made_on?: string;
+            /** Format: date */
+            due_on?: string;
+            projected?: components["schemas"]["Range"];
+            actual?: components["schemas"]["Money"];
+            error?: components["schemas"]["Money"];
+            error_pct?: string | null;
+            within_range?: boolean | null;
+            /** @enum {string} */
+            status?: "pending" | "measured" | "unmeasurable";
+            reason?: string | null;
+            causes?: {
+                /** @enum {string} */
+                kind?: "unplanned_outflow" | "missing_expected_item" | "late_income";
+                text?: string;
+                amount?: components["schemas"]["Money"];
+                /** Format: uuid */
+                entry_id?: string | null;
+            }[];
+        };
+        AccuracyRecordPage: {
+            results: components["schemas"]["AccuracyRecord"][];
+            next?: string | null;
+        };
+        ForecastSettings: {
+            spend_history_months?: number;
+            /** @description decimal, greater than 1 */
+            outlier_multiple?: string;
+            salary_window_days?: number;
+            stale_days?: number;
+            late_income_sensitivity_days?: number;
+            alert_horizon_days?: number;
+            /** @description decimal INR, greater than 0; default 1000.0000 */
+            realert_shortfall_growth?: string;
+            /** @enum {string} */
+            disposable_income_view?: "actual_month" | "monthly_equivalent";
+        };
         Problem: {
             /** Format: uri */
             type: string;
@@ -10353,14 +12205,6 @@ export interface components {
             /** @description Plain-language reason for failed or partial */
             reason?: string | null;
         };
-        Suggestion: {
-            /** @enum {string} */
-            field: "doc_type" | "document_date" | "issuer" | "expires_on";
-            value: string;
-            /** @enum {string} */
-            confidence: "high" | "medium" | "low";
-            source?: string;
-        };
         DocumentSummary: {
             /** Format: uuid */
             id: string;
@@ -11095,23 +12939,27 @@ export interface components {
         };
     };
     parameters: {
-        Cursor: string;
         IdempotencyKey: string;
+        Cursor: string;
+        /** @description Basis for "my" figures (FR-009) */
+        Basis: "responsibility" | "legal";
+        RunId: string;
+        FlagId: string;
+        ProposalId: string;
+        ItemId: string;
+        ScenarioId: string;
+        AccountId: string;
+        EntryId: string;
         ObligationId: string;
         OccurrenceId: string;
         Channel: components["schemas"]["ChannelKind"];
-        AccountId: string;
-        EntryId: string;
         Month: string;
         FinancialAccountId: string;
         PersonId: string;
         StatementId: string;
-        ProposalId: string;
         MatchId: string;
         /** @description Defaults to household today */
         AsOf: string;
-        /** @description Basis for "my" figures (FR-009) */
-        Basis: "responsibility" | "legal";
         DocumentId: string;
         LinkId: string;
         ImportId: string;

@@ -223,3 +223,11 @@ Result: **Pass**, with no new deviations.
 ## Complexity Tracking
 
 No violations to justify.
+
+
+## Interfaces the cash flow forecast reads (F11, T131)
+
+- `application.bills_due(as_of, end)`, `unbilled_estimate(as_of)` and `card_emi_schedule(as_of, end)`.
+- Event `CardBillChanged`.
+
+Recorded from `specs/012-cash-flow-forecast/research.md` R1. F11 reads these through `pfm.forecast.application.ports` and uses a null adapter until they exist; see `docs/pending-work.md` under "012 Cash flow forecast".

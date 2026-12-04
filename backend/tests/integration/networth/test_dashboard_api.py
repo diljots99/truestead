@@ -338,7 +338,7 @@ def test_dashboard_composition_and_reproducibility(api: Any, register: Any, sour
     assert a["scope"] == "household" and a["basis"] == "responsibility" and not a["is_past"]
     assert a["forecast"] == {
         "available": False,
-        "reason": "forecast_not_built",
+        "reason": "no_forecast_yet",
         "projection": False,
     }
     assert "Mutual funds" in a["not_yet_tracked"] and "Bank accounts" not in a["not_yet_tracked"]

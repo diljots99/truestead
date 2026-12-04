@@ -73,6 +73,11 @@ jobs:
         run: uv run pytest tests/performance/obligations -m performance --no-cov
       - name: Bundled OpenAPI builds (F08 contract merges without clobbering F01)
         run: uv run python tools/bundle_openapi.py "$RUNNER_TEMP/openapi-bundle.yaml"
+      - name: F11 contract merges with F01 and F02 without drift
+        run: |
+          uv run python tools/bundle_openapi.py "$RUNNER_TEMP/openapi-bundle.yaml"
+          grep -q "/forecast/runs" "$RUNNER_TEMP/openapi-bundle.yaml"
+          uv run pytest tests/contract/test_schema.py --no-cov
       - name: Schemathesis against the F08 contract
         run: |
           uv run python manage.py runserver 8000 --noreload &
