@@ -246,3 +246,28 @@ Cross-feature items (T131 to T133), all read through null adapters until they ex
 
 Shared-file changes, all additive: settings app entry, root URL include, celery autodiscover and four beat entries, `pfm.common.db` append-only tables (`fc_accuracy_record`, `fc_accuracy_measurement`), `.importlinter` (two contracts plus ignore lines for `forecast.infrastructure.wiring` and `adapters`), the Forecast nav item in `AppShell.tsx`, and `forecastApi.ts` in the vitest coverage exclusions.
 
+
+## 014 Financial goals (F14)
+
+Backend, frontend components and pages are built and tested; the items below need external tooling, a running full stack, real services or people, or were not written as separate files.
+
+**Needs a running full stack (Playwright with axe):** T046 (create, link, earmark), T060 (emergency fund), T090 (spent and abandon), T104 (overview and reorder), and the axe and keyboard parts of T108. The pages exist and type-check; the Vitest suite covers every goals component and `lib/goals.ts` at 100%.
+
+**Needs people:** T114 (SC-005 usability measurement with at least 5 participants).
+
+**Needs upstream features or amendments:** T111 (re-run real-adapter scenarios, drop fakes from production wiring once they exist) and T116 (record the accepted port shapes as amendments in the upstream plans).
+
+**Adapters: real where an interface exists, otherwise Unavailable (shown as Unknown, never zero):**
+
+- Accounts values, shares, liquidity tier and contribution flows read the real accounts and ledger application functions.
+- **Holdings** values and share are read from the investments application layer; holding contribution flows are `Unavailable` (T073, no holding-level flow source yet).
+- **HoldingSold** (T088): the handler exists and is tested by publishing the event; the investments module does not publish it yet.
+- **Essential spending** has no essential-category flag, so the household's all-expense-category average is used and flagged `all_categories_fallback` (T058).
+- **Disposable income** (T102) has no source: the overview shows average monthly savings and leaves disposable income Unknown.
+- **Notifier** writes in-app notices only; there is no external channel yet (T085).
+
+**Not written as separate files (scenarios are exercised in `tests/integration/goals/`):** the acceptance files T029, T051, T065, T080, T092, T098 and the quickstart run record T105; the performance tests T076 and T113; T110 re-check write-up; T112 one-audit-record-per-change sweep (creation, achievement and earmark audits are asserted; not every state change).
+
+**Generated API client (T006):** the F14 contract is in the schema-diff test, but `pnpm generate:api` was not rerun; `lib/goals.ts` holds hand-written types like the health module.
+
+**Shared-file changes, all additive:** settings app entry, root URL include, celery autodiscover and two beat entries, `AccountClosed` event published from `close_account`, `pfm.common.db` append-only table list (five goal tables), `.importlinter` (four contracts, one ignore line for `fixture_ports`), the Goals nav item in `AppShell.tsx`, and the F14 contract in `tests/contract/test_schema.py`.
