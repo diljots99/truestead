@@ -1,6 +1,8 @@
 # Roadmap
 
-Last updated: 2026-12-01.
+Last updated: 2026-12-04. Source of truth for task counts: the `tasks.md` in each `specs/NNN-*/`
+folder on `main`. Deferred work is in [pending-work.md](pending-work.md); how to continue is in
+[handoff.md](handoff.md).
 
 Truestead is built in six stages. Each stage depends on the one before it: nothing can be categorised
 before it is recorded, and nothing can be forecast before it is categorised. Within a stage, features
@@ -10,12 +12,18 @@ are built in the order listed.
 
 | Phase | Status |
 |---|---|
-| Requirements (R-001 to R-067) | ✅ Captured |
-| Constitution | ✅ v1.6.0 (UI & Brand Consistency added) |
-| Specifications (21) | ✅ Written |
-| Clarification | ✅ 20 of 21 (F18 AI assistant pending) |
-| F01 plan, tasks and analysis | ✅ Done; 0 critical or high issues |
-| F01 implementation | ⏳ Next |
+| Requirements (R-001 to R-067) | Captured |
+| Constitution | v1.8.0 (live PR and small commits rule added) |
+| Specifications (22) | Written; clarification done for all except F18 AI assistant (021) |
+| Plans, tasks, analysis and owner decisions for 005 to 021 | Done and merged (PRs 1 to 34); 6 questions still open, listed in [handoff.md](handoff.md) |
+| Implementation 001 to 013 | On `main`: essentials built, tails deferred (table below) |
+| Implementation 014 and 015 | In progress on branches with draft PRs 53 and 54; not on `main` |
+| Implementation 016 to 022 | Not started |
+
+"Done" below means tasks ticked in `tasks.md` out of the total. Unticked tasks are mostly Playwright
+runs, usability and performance runs, live services and tooling that need a running stack or people;
+each is listed with what it needs in [pending-work.md](pending-work.md). A few are real feature gaps
+and are called out.
 
 ## Build order
 
@@ -23,65 +31,71 @@ are built in the order listed.
 
 Record everything, prove everything.
 
-| Feature | Spec | Status |
-|---|---|---|
-| F01 Ledger core | [001](../specs/001-ledger-core/) | Planned and tasked |
-| F02 Accounts & reconciliation | [002](../specs/002-account-management/) | Specified |
-| F09 Document vault | [003](../specs/003-document-vault/) | Specified |
-| F03 Statement & email ingestion | [004](../specs/004-statement-ingestion/) | Essentials built; open items in [pending work](pending-work.md) |
+| Feature | Spec | Tasks done | Status |
+|---|---|---|---|
+| F01 Ledger core | [001](../specs/001-ledger-core/) | 106 / 111 | Implemented. Open: T107 reverse a reversal, T108 and T109 two frontend pieces, T110 e2e, T111 run on PostgreSQL 17 and MinIO |
+| F02 Accounts & reconciliation | [002](../specs/002-account-management/) | 93 / 132 | **Partly built.** Not built: US6 cash counts, US7 account lifecycle, US1 and US3 foreign-currency rates (ECB), plus the isolation, acceptance and polish tasks T119 to T132 |
+| F09 Document vault | [003](../specs/003-document-vault/) | 129 / 138 | Essentials built (PR 36); open tasks in pending work |
+| F03 Statement & email ingestion | [004](../specs/004-statement-ingestion/) | 63 / 71 | Essentials built (PR 38); the other eight need tooling, a stack or the owner's accounts |
 
 ### Stage 2: Control
 
 Know where the money goes and what is owed.
 
-| Feature | Spec | Status |
-|---|---|---|
-| F04 Categorisation & budgets | [005](../specs/005-categorisation-budgets/) | Specified |
-| F19 Credit cards | [006](../specs/006-credit-cards/) | Specified |
-| F05 Loans | [007](../specs/007-loan-management/) | Implemented (backend and core screens; see pending work) |
-| F10 Bills, obligations & subscriptions | [008](../specs/008-bills-obligations/) | Backend built, essentials of the screens built; open items in [pending work](pending-work.md) |
-| F06 Investment portfolio | [009](../specs/009-investment-portfolio/) | Specified |
+| Feature | Spec | Tasks done | Status |
+|---|---|---|---|
+| F04 Categorisation & budgets | [005](../specs/005-categorisation-budgets/) | 139 / 150 | Essentials built (PR 40); open question Q1 |
+| F19 Credit cards | [006](../specs/006-credit-cards/) | 110 / 117 | Essentials built (PR 39) |
+| F05 Loans | [007](../specs/007-loan-management/) | 119 / 128 | Essentials built (PR 41) |
+| F10 Bills, obligations & subscriptions | [008](../specs/008-bills-obligations/) | 143 / 155 | Essentials built (PRs 47 and follow-ups); real email, Telegram and push untested against live services |
+| F06 Investment portfolio | [009](../specs/009-investment-portfolio/) | 127 / 145 | Built in three slices (PRs 43, 46, 50); live price feeds and some screens open |
 
 ### Stage 3: Insight
 
 See the whole picture.
 
-| Feature | Spec | Status |
-|---|---|---|
-| F07 Net worth dashboard | [010](../specs/010-net-worth-dashboard/) | Built (Q1 member attribution still open: the plan default is used; see [pending work](pending-work.md)) |
-| F17 Financial reports | [011](../specs/011-financial-reports/) | Implemented in part (see [pending work](pending-work.md#011-financial-reports)) |
-| F11 Cash flow forecast | [012](../specs/012-cash-flow-forecast/) | Implemented in part (see [pending work](pending-work.md#012-cash-flow-forecast)) |
-| F12 Financial health score | [013](../specs/013-financial-health-score/) | Specified |
+| Feature | Spec | Tasks done | Status |
+|---|---|---|---|
+| F07 Net worth dashboard | [010](../specs/010-net-worth-dashboard/) | 85 / 97 | Built (PR 45); Q1 member attribution open, plan default used |
+| F17 Financial reports | [011](../specs/011-financial-reports/) | 72 / 98 | Partly built (PR 48); see [pending work](pending-work.md#011-financial-reports-f11) |
+| F11 Cash flow forecast | [012](../specs/012-cash-flow-forecast/) | 118 / 133 | Built (PR 51); a draft PR (55) adds tests to close repo-wide coverage gaps |
+| F12 Financial health score | [013](../specs/013-financial-health-score/) | 70 / 76 | Built (PR 49); Q14 open, plan default used |
 
 ### Stage 4: Planning
 
 Decide what to do next.
 
-| Feature | Spec | Status |
-|---|---|---|
-| F08 Financial goals | [014](../specs/014-financial-goals/) | Specified |
-| F13 EMI optimizer | [015](../specs/015-emi-optimizer/) | Specified |
-| F14 Tax planner | [016](../specs/016-tax-planner/) | Specified |
+| Feature | Spec | Tasks done | Status |
+|---|---|---|---|
+| F08 Financial goals | [014](../specs/014-financial-goals/) | 96 / 116 on branch | **In progress**: draft PR 53, not on `main` |
+| F13 EMI optimizer | [015](../specs/015-emi-optimizer/) | 80 / 93 on branch | **In progress**: draft PR 54, not on `main` |
+| F14 Tax planner | [016](../specs/016-tax-planner/) | 0 / 147 | Planned and tasked; not started |
 
 ### Stage 5: Records & property
 
 Keep the paperwork of a household in one place.
 
-| Feature | Spec | Status |
-|---|---|---|
-| F15 Asset register & warranties | [017](../specs/017-asset-register-warranty/) | Specified |
-| F16 Insurance manager | [018](../specs/018-insurance-manager/) | Specified |
-| F22 Property management | [019](../specs/019-property-management/) | Specified |
-| F20 Credit score tracking | [020](../specs/020-credit-score-tracking/) | Specified |
+| Feature | Spec | Tasks done | Status |
+|---|---|---|---|
+| F15 Asset register & warranties | [017](../specs/017-asset-register-warranty/) | 0 / 86 | Planned and tasked; OQ1 gain basis open |
+| F16 Insurance manager | [018](../specs/018-insurance-manager/) | 0 / 114 | Planned and tasked; Q8 open |
+| F22 Property management | [019](../specs/019-property-management/) | 0 / 189 | Planned and tasked; OQ-14 interim rule |
+| F20 Credit score tracking | [020](../specs/020-credit-score-tracking/) | 0 / 118 | Planned and tasked; not started |
 
 ### Stage 6: Assistant
 
-| Feature | Spec | Status |
-|---|---|---|
-| F18 AI financial assistant | [021](../specs/021-ai-financial-assistant/) | Specified; clarification pending |
+| Feature | Spec | Tasks done | Status |
+|---|---|---|---|
+| F18 AI financial assistant | [021](../specs/021-ai-financial-assistant/) | 0 / 81 | Planned and tasked; clarification pending |
 
 The assistant comes last on purpose: it can only explain figures that the rest of the system
 already records and proves.
+
+### Throughout
+
+| Feature | Spec | Tasks done | Status |
+|---|---|---|---|
+| F22 Design system | [022](../specs/022-design-system/) | 0 / 32 | Planned and tasked; not started. Screens built so far follow `DESIGN_RULES.md` and use the tokens |
 
 ## Deferred
 
