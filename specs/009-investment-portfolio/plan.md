@@ -273,3 +273,12 @@ No constitution violations. Two choices add moderate complexity and are justifie
 |---|---|---|
 | Holding-side-only postings through an in-transit account, joined later by reclassification (R3) | The CAS is evidence of a holding even when the bank statement is missing, and the bank line is evidence of a payment; both must stay true without double counting | Posting the bank side from the CAS invents a bank transaction; waiting for the bank statement leaves holdings wrong |
 | Replay-derived lots plus persisted allocations only for posted sales (R5) | Remaining units must never be a second copy of a fact, yet posted realised gains need a stable record | Stored mutable lots drift on back-dated imports and need in-place edits that Principle II forbids |
+
+
+## Interfaces the cash flow forecast reads (F11, T131)
+
+- `application.sip_schedule(as_of, end)`: dated SIP debits.
+- `application.maturities(as_of, end)`: dated maturity proceeds.
+- Event `InvestmentScheduleChanged`.
+
+Recorded from `specs/012-cash-flow-forecast/research.md` R1. F11 reads these through `pfm.forecast.application.ports` and uses a null adapter until they exist; see `docs/pending-work.md` under "012 Cash flow forecast".

@@ -68,6 +68,7 @@ pfm/<module>/
 | `ledger` | Accounts, journal entries, templates, categories, recurring items, periods | F01 |
 | `obligations` | Bills, EMIs, rent, insurance and subscriptions as schedules with occurrences, matching of posted payments, advance coverage, reminder rules, autopay low-balance warnings. Never initiates a payment | F08 |
 | `notifications` | Alerts, channels (in-app, email, browser push, Telegram), verification, quiet hours, delivery retries and history. Allow-listed message templates carry no account numbers | F08 |
+| `forecast` | Cash-flow projections: a pure deterministic engine over a stored snapshot, runs that can be replayed, shortfall flags with guidance, disposable income, year-end savings, the six-month position, what-if scenarios and a record of how accurate past forecasts were. It never moves money | F11 |
 | `accounts`, `budgets`, `cards`, `loans`, `investments`, … | One module per later feature | F02 onward |
 
 ## The ledger
@@ -222,3 +223,26 @@ Three modules, each with `domain`, `application`, `infrastructure` and `api` lay
 - **Facts for matching:** the engine asks a `LineFactsProvider` port; its adapter uses
   `pfm.ingestion.application.facts.line_facts` (parsed UPI payee and UPI ID) and falls back to the entry
   description and a VPA pattern for hand-typed entries.
+
+## Cash flow forecast (F11)
+
+- **Engine.** `pfm.forecast.domain.engine.build_forecast(snapshot, parameters)` is pure and deterministic:
+  `Decimal` money only, one rounding boundary (`q2`), largest-remainder splitting. A snapshot serialises to
+  canonical JSON with a SHA-256 hash, so any stored run can be replayed to the same result.
+- **Runs.** A run stores its snapshot and result hash. Only one run per household is `current`; a failed run
+  is stored as `failed` and never replaces it, and the API then says the figures are stale and why. One run
+  per household at a time (a Postgres advisory lock). Refreshes are debounced (15 s) from `EntriesPosted`.
+- **Reading other modules.** Only through ports in `pfm.forecast.application.ports`. The real adapters read
+  accounts, F01 recurring income, F10 obligations (which already include loan EMIs and card bills), F07 net
+  worth and savings, and actual balances. Sources that do not exist yet are null adapters: the forecast says
+  "not yet tracked" rather than counting them as zero. `.importlinter` enforces the application-layer-only rule.
+- **Public interface.** `pfm.forecast.application.public` (`balance_projection`, `flags`, `six_month_position`,
+  `year_end_savings`) for F07, F12, F13 and the assistant. F07's six-month tile reads it through the registry
+  source `forecast`. Every DTO carries the label "projection" and its assumptions.
+- **Visibility.** Items, flags and series are reduced to the accounts the caller can see; a household total is
+  shown only to someone who can see every account in it.
+- **Accuracy.** A weekly checkpoint stores the 30-day projection; a daily job measures those that are due
+  against the real balance. The two accuracy tables are append-only.
+- **No money movement.** A suggestion is guidance text. The only writes are plans and settings, plus
+  creating an F01 recurring income item when the owner confirms a proposed salary.
+

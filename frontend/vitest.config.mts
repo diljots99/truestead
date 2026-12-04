@@ -21,6 +21,7 @@ export default defineConfig({
         "src/lib/obligationsApi.ts",
         "src/lib/investmentsApi.ts",
         "src/lib/networthApi.tsx",
+        "src/lib/forecastApi.ts",
         "src/lib/f05-server.tsx",
         "src/proxy.ts",
       ],

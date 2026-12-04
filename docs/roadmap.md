@@ -50,7 +50,7 @@ See the whole picture.
 |---|---|---|
 | F07 Net worth dashboard | [010](../specs/010-net-worth-dashboard/) | Built (Q1 member attribution still open: the plan default is used; see [pending work](pending-work.md)) |
 | F17 Financial reports | [011](../specs/011-financial-reports/) | Implemented in part (see [pending work](pending-work.md#011-financial-reports)) |
-| F11 Cash flow forecast | [012](../specs/012-cash-flow-forecast/) | Specified |
+| F11 Cash flow forecast | [012](../specs/012-cash-flow-forecast/) | Implemented in part (see [pending work](pending-work.md#012-cash-flow-forecast)) |
 | F12 Financial health score | [013](../specs/013-financial-health-score/) | Specified |
 
 ### Stage 4: Planning

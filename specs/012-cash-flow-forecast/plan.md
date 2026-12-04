@@ -266,3 +266,9 @@ Result: **Pass**, with no new deviations.
 ## Complexity Tracking
 
 No violations to justify.
+
+
+## Follow-ups recorded (T133)
+
+- When F07 or another feature adds a general chart component, `ProjectionChart` becomes a thin variant of it, keeping the dashed projection line, range band and table view (Q9).
+- A shared holiday calendar is a later shared reference dataset. It replaces the weekend-and-second/fourth-Saturday rule in `backend/pfm/forecast/domain/calendar.py` (Q5).

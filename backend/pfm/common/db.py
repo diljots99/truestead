@@ -67,6 +67,8 @@ APPEND_ONLY_TABLES = (
     "loan_pledge_history",
     "category_version",
     "report_guest_access_event",
+    "fc_accuracy_record",
+    "fc_accuracy_measurement",
     "report_share_link_access_event",
     "report_public_access_log",
     "nw_dashboard_share",
