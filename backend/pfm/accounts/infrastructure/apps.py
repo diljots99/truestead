@@ -25,7 +25,10 @@ class Config(AppConfig):
         events.register(EntriesPosted, transfer_events.on_entries_posted)
 
         # the dashboard reads accounts through the net-worth contributor port (F07)
-        from pfm.accounts.application.networth_adapter import AccountsContributor, AccountsShareResolver
+        from pfm.accounts.application.networth_adapter import (
+            AccountsContributor,
+            AccountsShareResolver,
+        )
         from pfm.common import registry
 
         registry.register_contributor(AccountsContributor())

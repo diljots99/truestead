@@ -54,8 +54,8 @@ The F01/F02 web-application layout from plan.md:
 
 - [X] T001 Create the `backend/pfm/investments/{domain,application,infrastructure,api}/` skeleton with `__init__.py` files and the module registration in `backend/config/settings.py`
 - [X] T002 Extend the import-linter contracts in `.importlinter` so `investments` may import only `ledger.application`, `accounts.application`, `identity.application`, `audit.application`, `documents.application` and `ingestion.application`, and so no other module imports `investments` except through `investments.application`
-- [ ] T003 [P] Add `pyxirr` as a test-only dependency in `backend/pyproject.toml` and create `backend/tests/oracles/__init__.py`; scope the float lint in `backend/pyproject.toml` to `pfm/` so `tests/oracles/` is exempt (research R8)
-- [ ] T004 [P] Create the anonymised fixture folders and README (sources, how each file was made, passwords) in `tests/fixtures/anonymised/f06/` for CAS, tradebook, EPF, NPS, prices and rates
+- [x] T003 [P] Add `pyxirr` as a test-only dependency in `backend/pyproject.toml` and create `backend/tests/oracles/__init__.py`; scope the float lint in `backend/pyproject.toml` to `pfm/` so `tests/oracles/` is exempt (research R8)
+- [x] T004 [P] Create the anonymised fixture folders and README (sources, how each file was made, passwords) in `tests/fixtures/anonymised/f06/` for CAS, tradebook, EPF, NPS, prices and rates
 - [X] T005 [P] Add `.env.example` entries (names only) for any new F06 settings and document that no price-source key is needed, in `.env.example`
 - [X] T006 [P] Add the frontend route and component folders `frontend/src/app/investments/` and `frontend/src/components/investments/` with empty barrel files, and wire the Investments entry into the sidebar in `frontend/src/components/layout/AppShell.tsx`
 
@@ -69,10 +69,10 @@ story can start before this phase is complete.
 ### Shared kernel and ledger extensions
 
 - [X] T007 Extract the share-set validation from `backend/pfm/accounts/domain/` into `backend/pfm/common/shares.py` and re-point F02 to it, with unit tests in `backend/tests/unit/common/test_shares.py` that prove F02 behaviour is unchanged (research R10)
-- [ ] T008 Add to F02 the two public functions `deposit_valuations(as_of)` and `match_candidates(...)` in `backend/pfm/accounts/application/investments_port.py`, with unit tests in `backend/tests/unit/accounts/test_investments_port.py` (contracts/ingestion-port.md section 2)
+- [x] T008 Add to F02 the two public functions `deposit_valuations(as_of)` and `match_candidates(...)` in `backend/pfm/accounts/application/investments_port.py`, with unit tests in `backend/tests/unit/accounts/test_investments_port.py` (contracts/ingestion-port.md section 2)
 - [X] T009 [P] Add system accounts `SYS-REALISED-GAIN`, `SYS-INVEST-TRANSIT` and `SYS-UNTRACKED-FUNDING` in `backend/pfm/ledger/domain/system_accounts.py` with a data migration for existing tenants in `backend/pfm/ledger/infrastructure/migrations/`
 - [X] T010 [P] Add `category_template_v3.json` (Investment income > Dividend, Interest, Distribution; Investment gains > Realised gain; Investment charges > Charges not capitalised) in `backend/pfm/ledger/infrastructure/reference/` with a node-adding data migration
-- [ ] T011 Write failing tests for the posting templates `investment_purchase`, `investment_sale`, `investment_income`, `investment_switch`, `investment_capital_repayment`, `investment_transfer_between_holdings`, `investment_write_off`, `investment_opening` and `investment_untracked_funding` (every posted state balances; lines per data-model.md "Posting templates") in `backend/tests/unit/ledger/test_investment_templates.py` and `backend/tests/property/ledger/test_investment_templates_balance.py`
+- [x] T011 Write failing tests for the posting templates `investment_purchase`, `investment_sale`, `investment_income`, `investment_switch`, `investment_capital_repayment`, `investment_transfer_between_holdings`, `investment_write_off`, `investment_opening` and `investment_untracked_funding` (every posted state balances; lines per data-model.md "Posting templates") in `backend/tests/unit/ledger/test_investment_templates.py` and `backend/tests/property/ledger/test_investment_templates_balance.py`
 - [X] T012 Implement those templates in `backend/pfm/ledger/domain/templates.py` and expose them through `backend/pfm/ledger/application/investments_port.py`
 
 ### Reference data and holdings tables
@@ -117,7 +117,7 @@ no double counting; the next month's overlapping CAS adds only new transactions.
 
 ### Tests for User Story 1 (write first)
 
-- [ ] T033 [P] [US1] Golden-file tests for the CAMS/KFintech CAS reader on the anonymised five-folio PDF (folios, schemes, purchases, SIPs, redemptions, switches, dividends, stamp duty, provenance page and row) in `backend/tests/integration/investments/test_cas_mf_reader.py`
+- [x] T033 [P] [US1] Golden-file tests for the CAMS/KFintech CAS reader on the anonymised five-folio PDF (folios, schemes, purchases, SIPs, redemptions, switches, dividends, stamp duty, provenance page and row) in `backend/tests/integration/investments/test_cas_mf_reader.py`
 - [X] T034 [P] [US1] Unit and property tests for the unit-balance gate (opening + added − removed = closing exactly at the stated decimals; any failure posts nothing) in `backend/tests/unit/investments/test_unit_gate.py`
 - [X] T035 [P] [US1] Tests for natural-key de-duplication across overlapping CAS files and for near-match-goes-to-review in `backend/tests/unit/investments/test_dedup.py`
 - [x] T036 [P] [US1] Acceptance test for quickstart scenario 1 including the tamper case (no holding, transaction or entry created) in `backend/tests/acceptance/investments/test_us1_cas_import.py`
@@ -128,8 +128,8 @@ no double counting; the next month's overlapping CAS adds only new transactions.
 
 - [X] T039 [US1] Implement the registrar-precision-aware unit gate in `backend/pfm/investments/domain/gates.py` (FR-006; uses `Instrument.quantity_decimals` per data-model.md)
 - [X] T040 [US1] Implement the natural-key builder and overlap de-duplication in `backend/pfm/investments/domain/dedup.py` (research R11)
-- [ ] T041 [US1] Implement the built-in `cas_mf` reader definition and version it in `backend/pfm/investments/infrastructure/readers/cas_mf/` using F03's PDF text layer and F09's saved or entered password
-- [ ] T042 [US1] Implement the `cas_mf` posting adapter (holding creation with stated holders proposed, transactions, charges, stamp duty into cost, CAS-stated value as a `StatedValue` with the NAV date, one-sided purchases against in-transit) in `backend/pfm/investments/application/imports/cas_mf.py`
+- [x] T041 [US1] Implement the built-in `cas_mf` reader definition and version it in `backend/pfm/investments/infrastructure/readers/cas_mf/` using F03's PDF text layer and F09's saved or entered password
+- [x] T042 [US1] Implement the `cas_mf` posting adapter (holding creation with stated holders proposed, transactions, charges, stamp duty into cost, CAS-stated value as a `StatedValue` with the NAV date, one-sided purchases against in-transit) in `backend/pfm/investments/application/imports/cas_mf.py`
 - [X] T043 [US1] Register the statement kinds with F03 per [contracts/ingestion-port.md](contracts/ingestion-port.md) in `backend/pfm/investments/infrastructure/ingestion_registration.py`, and implement import status, confirm (holders, responsibility defaults to legal until the owner confirms) and the review-queue hook in `backend/pfm/investments/application/imports/service.py`
 - [X] T044 [US1] Implement `HoldingDiscrepancy` creation from a CAS closing unit balance versus replayed quantity and the resolve endpoint (never an automatic adjustment) in `backend/pfm/investments/application/discrepancies.py`
 - [x] T045 [US1] Add the import and discrepancy endpoints (`/investments/imports*`, `/investments/discrepancies*`) in `backend/pfm/investments/api/imports.py` and `backend/pfm/investments/api/discrepancies.py`
@@ -164,7 +164,7 @@ unvalued holdings are excluded and counted; past-date valuation is reproducible.
 - [X] T057 [US2] Implement the stated-value endpoint (data-model.md `StatedValue.source_kind`; data-model.md `StatedValue.basis_note` required for an owner estimate; audited) in `backend/pfm/investments/application/stated_values.py`
 - [X] T058 [US2] Add the portfolio, holding detail, lots, valuation, prices and price-status endpoints in `backend/pfm/investments/api/portfolio.py` and `backend/pfm/investments/api/prices.py`
 - [x] T059 [P] [US2] Build `LotTable` and the Freshness line wiring with Vitest tests in `frontend/src/components/investments/LotTable.tsx` and `frontend/tests/investments/LotTable.test.tsx`
-- [ ] T060 [P] [US2] Build the Portfolio screen and the Holding detail screen (tabs Summary, Lots, Transactions, Documents; unvalued and stale alerts) in `frontend/src/app/investments/page.tsx` and `frontend/src/app/investments/holdings/[id]/page.tsx`
+- [x] T060 [P] [US2] Build the Portfolio screen and the Holding detail screen (tabs Summary, Lots, Transactions, Documents; unvalued and stale alerts) in `frontend/src/app/investments/page.tsx` and `frontend/src/app/investments/holdings/[id]/page.tsx`
 - [x] T061 [P] [US2] Build the manual Holding create and edit screen (kind, instrument picker, identifier entry, holders with `ShareEditor`) in `frontend/src/app/investments/holdings/new/page.tsx` and `frontend/src/components/investments/HoldingForm.tsx`
 - [x] T062 [P] [US2] Build the stated-value and owner-estimate form (basis note required for estimates; labelled "owner estimate") in `frontend/src/components/investments/StatedValueForm.tsx`
 - [ ] T063 [US2] Playwright test with axe for the portfolio and holding screens in `frontend/tests/e2e/investments/portfolio.spec.ts`
@@ -184,18 +184,18 @@ corporate actions; quantity differences become discrepancies.
 ### Tests for User Story 3 (write first)
 
 - [ ] T065 [P] [US3] Golden-file test for a household broker reader on the anonymised tradebook (buys, partial sell, 1:2 split, dividend with TDS) in `backend/tests/integration/investments/test_broker_reader.py`
-- [ ] T066 [P] [US3] Tests for charges treatment (purchase charges capitalised, sale charges reduce proceeds, TDS to `SYS-TDS`) and dividend posting (₹1,000.00 / ₹100.00 / ₹900.00) in `backend/tests/unit/investments/test_charges_dividends.py`
-- [ ] T067 [P] [US3] Tests for the re-allocation proposal after a back-dated purchase, including the locked-period block, in `backend/tests/integration/investments/test_reallocation.py`
+- [x] T066 [P] [US3] Tests for charges treatment (purchase charges capitalised, sale charges reduce proceeds, TDS to `SYS-TDS`) and dividend posting (₹1,000.00 / ₹100.00 / ₹900.00) in `backend/tests/unit/investments/test_charges_dividends.py`
+- [x] T067 [P] [US3] Tests for the re-allocation proposal after a back-dated purchase, including the locked-period block, in `backend/tests/integration/investments/test_reallocation.py`
 - [x] T068 [P] [US3] Acceptance test for quickstart scenario 3 in `backend/tests/acceptance/investments/test_us3_stocks.py`
 
 ### Implementation for User Story 3
 
 - [ ] T069 [US3] Implement the `broker_tradebook` and `broker_holdings` posting adapters in `backend/pfm/investments/application/imports/broker.py`, and create a sample household reader definition as a test fixture (household readers are stored per household and versioned by F03, not shipped in code) in `tests/fixtures/anonymised/f06/readers/broker_sample.json`
-- [ ] T070 [US3] Implement the `cas_demat` reader and adapter for depository statements in `backend/pfm/investments/infrastructure/readers/cas_demat/` and `backend/pfm/investments/application/imports/cas_demat.py`
+- [x] T070 [US3] Implement the `cas_demat` reader and adapter for depository statements in `backend/pfm/investments/infrastructure/readers/cas_demat/` and `backend/pfm/investments/application/imports/cas_demat.py`
 - [x] T071 [US3] Implement the holdings-statement comparison producing discrepancies (FR-007) in `backend/pfm/investments/application/imports/holdings_compare.py`
 - [X] T072 [US3] Implement corporate-action application across all holdings of an instrument (split, bonus, merger, name change, rights) in `backend/pfm/investments/application/corporate_actions.py`
 - [X] T073 [US3] Implement dividend, interest and distribution income recording (income template wiring, reinvestment as a same-day inflow and outflow) in `backend/pfm/investments/application/income.py`, reusing the charge and TDS treatment from T026 without duplicating it
-- [ ] T074 [P] [US3] Build the Transactions tab with manual entry forms and the corporate action form, and the re-allocation proposal dialog, in `frontend/src/app/investments/holdings/[id]/transactions/page.tsx` and `frontend/src/components/investments/ReallocationDialog.tsx`
+- [x] T074 [P] [US3] Build the Transactions tab with manual entry forms and the corporate action form, and the re-allocation proposal dialog, in `frontend/src/app/investments/holdings/[id]/transactions/page.tsx` and `frontend/src/components/investments/ReallocationDialog.tsx`
 - [ ] T075 [US3] Playwright test with axe for tradebook import, split and re-allocation in `frontend/tests/e2e/investments/stocks.spec.ts`
 
 ---
@@ -209,8 +209,8 @@ cash flows shown; unknown when any input is unknown.
 
 ### Tests for User Story 4 (write first)
 
-- [ ] T076 [P] [US4] Independent oracle in `backend/tests/oracles/xirr_oracle.py` (Fraction-exact bisection plus `pyxirr`) and a Hypothesis test that XIRR agrees within 0.01 percentage points and NPV(r) ≈ 0, in `backend/tests/property/investments/test_xirr_properties.py`
-- [ ] T077 [P] [US4] Unit tests for XIRR (24-instalment SIP), CAGR (11.87% over 1,095 days), absolute return, period returns with a missing start price, unknown on no sign change or non-convergence, aggregates excluding unvalued holdings, in `backend/tests/unit/investments/test_returns.py`
+- [x] T076 [P] [US4] Independent oracle in `backend/tests/oracles/xirr_oracle.py` (Fraction-exact bisection plus `pyxirr`) and a Hypothesis test that XIRR agrees within 0.01 percentage points and NPV(r) ≈ 0, in `backend/tests/property/investments/test_xirr_properties.py`
+- [x] T077 [P] [US4] Unit tests for XIRR (24-instalment SIP), CAGR (11.87% over 1,095 days), absolute return, period returns with a missing start price, unknown on no sign change or non-convergence, aggregates excluding unvalued holdings, in `backend/tests/unit/investments/test_returns.py`
 - [x] T078 [P] [US4] Acceptance test for quickstart scenario 4 in `backend/tests/acceptance/investments/test_us4_returns.py`
 
 ### Implementation for User Story 4
@@ -234,7 +234,7 @@ cash flows shown; unknown when any input is unknown.
 ### Tests for User Story 5 (write first)
 
 - [x] T084 [P] [US5] Golden-file test for the bullion adapter on a stored sample and a unit test of the purity-factor fallback in `backend/tests/integration/investments/test_bullion_adapter.py`
-- [ ] T085 [P] [US5] Unit tests: 40 g 22K at ₹7,150.00/g = ₹2,86,000.00 with making charges inside cost; purity unknown gives Unknown; inherited item has Unknown cost and gain; pledged item cannot be sold, in `backend/tests/unit/investments/test_metals.py`
+- [x] T085 [P] [US5] Unit tests: 40 g 22K at ₹7,150.00/g = ₹2,86,000.00 with making charges inside cost; purity unknown gives Unknown; inherited item has Unknown cost and gain; pledged item cannot be sold, in `backend/tests/unit/investments/test_metals.py`
 - [X] T086 [P] [US5] Tests for SGB expected interest generation and matching an arriving ₹750.00 credit by reclassification, in `backend/tests/unit/investments/test_sgb.py`
 - [x] T087 [P] [US5] Acceptance test for quickstart scenario 5 in `backend/tests/acceptance/investments/test_us5_gold.py`
 
@@ -245,8 +245,8 @@ cash flows shown; unknown when any input is unknown.
 - [X] T090 [US5] Implement metal item, digital gold and SGB services (terms, expected interest credits, interest match, redemption as a sale) in `backend/pfm/investments/application/metals.py` and `backend/pfm/investments/application/sgb.py`
 - [X] T091 [US5] Implement pledge, release and the guard on sale or transfer, plus the F05-facing `pledge_status` and `pledged_items_value` and the `LoansPort` fake, in `backend/pfm/investments/application/pledges.py`
 - [X] T092 [US5] Add the metal item and pledge endpoints in `backend/pfm/investments/api/metals.py`
-- [ ] T093 [P] [US5] Build the Gold and silver screen (items, value versus cost, pledge badge) in `frontend/src/app/investments/gold/page.tsx`
-- [ ] T094 [P] [US5] Build the metal item create and edit form (weight, purity, making charges, invoice link, pledge action) in `frontend/src/components/investments/MetalItemForm.tsx`
+- [x] T093 [P] [US5] Build the Gold and silver screen (items, value versus cost, pledge badge) in `frontend/src/app/investments/gold/page.tsx`
+- [x] T094 [P] [US5] Build the metal item create and edit form (weight, purity, making charges, invoice link, pledge action) in `frontend/src/components/investments/MetalItemForm.tsx`
 - [ ] T095 [US5] Playwright test with axe for the gold screen and pledge flow in `frontend/tests/e2e/investments/gold.spec.ts`
 
 ---
@@ -260,14 +260,14 @@ no unconfirmed interest in balances.
 
 ### Tests for User Story 6 (write first)
 
-- [ ] T096 [P] [US6] Golden-file tests for the EPF passbook and NPS statement readers in `backend/tests/integration/investments/test_epf_nps_readers.py`
+- [x] T096 [P] [US6] Golden-file tests for the EPF passbook and NPS statement readers in `backend/tests/integration/investments/test_epf_nps_readers.py`
 - [X] T097 [P] [US6] Unit tests for the EPF/PPF balance gate (opening + contributions + interest − withdrawals = closing) and the retirement summary (labelled projection never added to balance) in `backend/tests/unit/investments/test_retirement.py`
 - [x] T098 [P] [US6] Acceptance test for quickstart scenario 6 in `backend/tests/acceptance/investments/test_us6_retirement.py`
 
 ### Implementation for User Story 6
 
 - [X] T099 [US6] Create the `RetirementAccount` table (per data-model.md `RetirementAccount.maturity_or_vesting_date`, `RetirementAccount.last_statement_date`) in `backend/pfm/investments/infrastructure/models/retirement.py` and migration `0005_retirement.py`
-- [ ] T100 [US6] Implement the built-in `epf_passbook` and `nps_statement` readers and the balance gate in `backend/pfm/investments/infrastructure/readers/epf_passbook/`, `backend/pfm/investments/infrastructure/readers/nps_statement/` and `backend/pfm/investments/domain/gates.py`
+- [x] T100 [US6] Implement the built-in `epf_passbook` and `nps_statement` readers and the balance gate in `backend/pfm/investments/infrastructure/readers/epf_passbook/`, `backend/pfm/investments/infrastructure/readers/nps_statement/` and `backend/pfm/investments/domain/gates.py`
 - [ ] T101 [US6] Implement the EPF, PPF and NPS posting adapters, PPF manual flow and Tier I/II handling in `backend/pfm/investments/application/imports/epf_nps.py` and `backend/pfm/investments/application/ppf.py`
 - [X] T102 [US6] Implement `retirement_summary` (contributions this FY, interest, dates, projection) and the `/investments/retirement` endpoint in `backend/pfm/investments/application/retirement.py` and `backend/pfm/investments/api/retirement.py`
 - [x] T103 [P] [US6] Build the Retirement screen in `frontend/src/app/investments/retirement/page.tsx`
@@ -293,7 +293,7 @@ with drift as information.
 - [X] T108 [US7] Implement the allocation and drift services (responsibility and legal views, owner-share allocation with the common allocator) in `backend/pfm/investments/domain/allocation.py` and `backend/pfm/investments/application/allocation.py`
 - [X] T109 [US7] Add the allocation and target endpoints in `backend/pfm/investments/api/allocation.py`
 - [x] T110 [P] [US7] Build `AllocationChart` (four series plus "Other classes", direct labels and patterns, "View as table") with Vitest tests in `frontend/src/components/investments/AllocationChart.tsx` and `frontend/tests/investments/AllocationChart.test.tsx`
-- [ ] T111 [P] [US7] Build the Allocation screen with the target editor and drift table in `frontend/src/app/investments/allocation/page.tsx`
+- [x] T111 [P] [US7] Build the Allocation screen with the target editor and drift table in `frontend/src/app/investments/allocation/page.tsx`
 - [ ] T112 [US7] Playwright test with axe in light and dark for the allocation screen in `frontend/tests/e2e/investments/allocation.spec.ts`
 
 ---
@@ -328,8 +328,8 @@ from F02 shown in the portfolio.
 
 - [x] T122 [P] [US2] Tests for the valuation rules of bonds (exchange close or face plus accrued interest), REITs and InvITs, post-office schemes, peer-to-peer outstanding principal less defaults and crypto, in `backend/tests/unit/investments/test_valuation_added_types.py`
 - [X] T123 [US2] Implement those valuation rules in `backend/pfm/investments/domain/valuation_rules.py` and the post-office accrual from `PostOfficeRule`
-- [ ] T124 [P] [US3] Tests for bond coupon and maturity, REIT/InvIT distributions split into interest, dividend and capital repayment (repayment reduces cost), crypto transfers between own holdings (lots keep dates, no sale) and P2P principal/interest, default and write-off, in `backend/tests/unit/investments/test_added_transactions.py`
-- [ ] T125 [US3] Implement those transaction types and the matching posting-template usage in `backend/pfm/investments/application/transactions.py` and `backend/pfm/investments/domain/replay.py`
+- [x] T124 [P] [US3] Tests for bond coupon and maturity, REIT/InvIT distributions split into interest, dividend and capital repayment (repayment reduces cost), crypto transfers between own holdings (lots keep dates, no sale) and P2P principal/interest, default and write-off, in `backend/tests/unit/investments/test_added_transactions.py`
+- [x] T125 [US3] Implement those transaction types and the matching posting-template usage in `backend/pfm/investments/application/transactions.py` and `backend/pfm/investments/domain/replay.py`
 - [x] T126 [P] [US2] Tests for the foreign price/currency split (price effect + currency effect = INR gain exactly; unknown rate gives Unknown INR value) in `backend/tests/unit/investments/test_fx_split.py` and `backend/tests/property/investments/test_fx_split_properties.py`
 - [x] T127 [US2] Implement foreign holdings: native-currency cost and price, INR through F02 rates at purchase and valuation dates, the split, and the foreign-asset flag in `backend/pfm/investments/domain/fx.py` and `backend/pfm/investments/application/foreign.py`
 - [X] T128 [US4] Make returns computable in INR and in the holding's own currency (FR-013b) in `backend/pfm/investments/application/returns.py`

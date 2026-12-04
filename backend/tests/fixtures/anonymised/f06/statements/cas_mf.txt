@@ -1,0 +1,24 @@
+Consolidated Account Statement
+Period: 01-Jan-2024 To 31-Jan-2024
+Folio No: 1000000001/11 PAN: XXXXX0000X
+Sample Equity Fund - Direct Growth ISIN: INF000A01011
+Opening Unit Balance: 0.000
+02-Jan-2024 Purchase 10,000.00 100.000 100.0000 100.000
+05-Jan-2024 Stamp Duty 0.50
+15-Jan-2024 Systematic Investment 5,000.00 49.505 101.0000 149.505
+20-Jan-2024 Redemption (2,020.00) (20.000) 101.0000 129.505
+Closing Unit Balance: 129.505
+NAV on 31-Jan-2024: INR 105.0000 Market Value on 31-Jan-2024: INR 13,598.03
+Sample Debt Fund - Direct Dividend ISIN: INF000A01029
+Opening Unit Balance: 50.000
+10-Jan-2024 Dividend Reinvest 100.00 1.000 100.0000 51.000
+25-Jan-2024 Dividend Payout 40.00
+Closing Unit Balance: 51.000
+NAV on 31-Jan-2024: INR 100.0000 Market Value on 31-Jan-2024: INR 5,100.00
+Folio No: 1000000002/22
+Sample Hybrid Fund - Direct Growth ISIN: INF000A01037
+Opening Unit Balance: 10.000
+12-Jan-2024 Switch In 1,000.00 5.000 200.0000 15.000
+18-Jan-2024 Switch Out (400.00) (2.000) 200.0000 13.000
+Closing Unit Balance: 13.000
+NAV on 31-Jan-2024: INR 200.0000 Market Value on 31-Jan-2024: INR 2,600.00

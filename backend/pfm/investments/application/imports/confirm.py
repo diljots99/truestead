@@ -17,6 +17,13 @@ from pfm.investments.application.imports import service
 from pfm.investments.application.imports.holdings_compare import compare_sections
 
 
+def _charges(row: dict[str, Any]) -> tuple[txns.ChargeInput, ...]:
+    """Stamp duty a statement shows beside a purchase goes into its cost."""
+    if not row.get("stamp_duty"):
+        return ()
+    return (txns.ChargeInput("stamp_duty", Decimal(str(row["stamp_duty"]))),)
+
+
 def apply(kind: str, extracted: Extraction, import_id: uuid.UUID) -> None:
     actor = owner_actor()  # the system acts for the household owner on a confirmed import
     if actor is None:
@@ -40,6 +47,7 @@ def apply(kind: str, extracted: Extraction, import_id: uuid.UUID) -> None:
                 gross_amount=None
                 if row.get("gross_amount") is None
                 else Decimal(str(row["gross_amount"])),
+                charges=_charges(row),
                 natural_key=key,
                 source=txns.SourceInfo(import_id=import_id, reader_id=kind),
                 fact_status="Verified",

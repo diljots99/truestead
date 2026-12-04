@@ -259,10 +259,22 @@ def money_json(amount: Decimal | None, currency: str) -> dict[str, str] | None:
     return None if amount is None else {"amount": f"{amount:f}", "currency": currency}
 
 
+def _metal(h: Holding) -> dict[str, Any]:
+    """A physical metal holding's item id and whether it is pledged to a loan."""
+    from pfm.investments.application import metals as metals_service
+    from pfm.investments.infrastructure.models import MetalItem
+
+    item = MetalItem.objects.filter(holding=h).first()
+    if item is None:
+        return {"metal_item_id": None, "pledged": False}
+    return {"metal_item_id": str(item.id), "pledged": metals_service.is_pledged(item)}
+
+
 def holding_json(view: HoldingView, as_of: dt.date) -> dict[str, Any]:
     h = view.holding
     v = view.valuation
     return {
+        **(_metal(h) if h.kind == "physical_metal" else {"metal_item_id": None, "pledged": False}),
         "id": str(h.id),
         "kind": h.kind,
         "display_name": h.display_name,

@@ -9,6 +9,8 @@ export interface HoldingView {
   state: "active" | "closed";
   currency: string;
   instrument_id: string | null;
+  metal_item_id?: string | null;
+  pledged?: boolean;
   last4: string | null;
   foreign_asset: boolean;
   asset_class: string | null;

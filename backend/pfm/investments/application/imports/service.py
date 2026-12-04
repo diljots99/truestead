@@ -29,7 +29,7 @@ KINDS = (
     "broker_holdings",
 )
 MONEY_KINDS = {"epf_passbook"}
-READERS: dict[str, list[dict[str, Any]]] = {}  # reader definitions need real statements (pending)
+READERS: dict[str, list[dict[str, Any]]] = {}  # filled by registration from the built-in readers
 
 
 def _dec(value: Any) -> Decimal:
