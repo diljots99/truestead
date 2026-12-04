@@ -63,13 +63,13 @@ Known gaps inside ticked tasks: T012 added no new index (the existing line/versi
 | F03 breakdown | F03's real card hook carries only totals (previous balance, purchases, payments, total due), so statements it records have no due date, no minimum and no fee, interest or GST split: the bill shows "Due date unknown" until the owner enters it, and only purchases and payments are compared with the posted lines. The F03 card readers need to read the full summary, due date and minimum, and call `cards.application.public.record_statement` with a `CardSummary` | F03 reader work |
 | F03 gate | F03 does not yet call `card_summary.check` before posting, so a statement whose figures do not add up is recorded with no summary (the hook returns the failure) rather than held for review | F03 posting change |
 
-## 009 Investment portfolio (F06): 105 of 145 tasks ticked
+## 009 Investment portfolio (F06): 127 of 145 tasks ticked
 
 The backend core is built and tested: the domain (replay with FIFO lots, valuation, XIRR, CAGR, gates,
 dedup, allocation, FX split, retirement, SIP, metals), 18 tenant and 7 shared tables with RLS and
 append-only triggers, the ledger templates and system accounts, the application services, the REST API
 under `/api/v1/investments`, statement-kind registration with F03 (gates and posting adapters), the
-reference loaders and a minimal portfolio screen. The whole backend suite (1830 tests, run with `-n 4`) is at 100.00% line and branch coverage (T138), and
+reference loaders and a minimal portfolio screen. The whole backend suite (2031 tests, run with `-n 4`) is at 100.00% line and branch coverage (T138), and
 the frontend has the portfolio, holding detail (lots and a stated-value form), returns (with a period picker), allocation chart and table, SIPs, retirement, gold, discrepancies and cash-leg screens, each with Vitest tests. T032 is a separate `seed_investments --email` command (the identity module may not import investments). The response-body check against the OpenAPI (T030, schemathesis) is not run. Forms now exist for adding a holding (with an instrument search at `GET /investments/instruments`), gold and silver items, transactions, corporate actions, stated values and the allocation target, and the discrepancy and cash-leg screens have their resolve and match buttons. Not built: the holding detail tabs, the re-allocation proposal dialog, the pledge action on the gold screen and the drift table. The statement readers (T033, T041, T042, T065, T070, T096, T100) are not written: a reader definition has to be fitted to a real statement layout, and inventing a layout would only look like it works. The first row below still lists some ids that are now ticked; `tasks.md` is the source of truth for what is open. The tasks listed below
 are the ones still open in `specs/009-investment-portfolio/tasks.md`.
 
@@ -97,6 +97,31 @@ Design choices and gaps to know about:
 - **Post Office rates** are not shipped: they change by notification. Load them with `load_investment_reference --post-office-rules FILE`, and exchange holidays with `load_business_calendar YEAR --holidays FILE`.
 - **Shared-file changes**, all additive: ledger migration 0014 (renumber at merge), three system accounts (the existing identity test now expects 14), category template v3 (the new interest category is named "Investment interest" so it does not collide with F02's "Interest"), `pfm.common.shares` (F02 re-exports it), `Extraction` re-exported from `ingestion.application.kinds`, a settings app entry and `TEST_DB_NAME`, and one root URL include.
 - **The migration** in `backend/pfm/investments/infrastructure/migrations/` is `0001_initial` (generated) and `0002_security` (hand-written: raw-SQL foreign keys, append-only triggers, RLS).
+
+
+### 009 update: readers built, 18 tasks open
+
+- **Readers built.** `cas_mf`, `cas_demat`, `epf_passbook` and `nps_statement` now have built-in readers
+  (`pfm/investments/infrastructure/readers/`), run through F03's engine by a reviewed hook (a small additive
+  `engine.register_hook`). They are tested on tiny synthetic statements under
+  `tests/fixtures/anonymised/f06/statements/`. **Still to do by a person:** check each parser against the
+  owner's real anonymised statement (the line layouts follow the usual shape but are not verified), and add
+  the real files as fixtures.
+- **Open, needs people or a running stack:** Playwright runs with axe (T048, T063, T075, T083, T095, T104,
+  T112, T121; the specs are written under `frontend/tests/e2e/investments/` and have not been run), the
+  performance tests (T037, T064), the full quickstart (T140), the pre-ship checklist on a running app
+  (T139), schemathesis fuzzing (T030; the no-trade-route, no-credential and no-full-identifier checks are
+  done), the generated TypeScript client (T031).
+- **Open, held back on purpose:** the broker tradebook reader and its adapter (T065, T069) need a real
+  tradebook layout; the PPF manual flow and Tier I/II handling (T101); the seed files for Post Office rules
+  and purity factors (T014: purity factors live in code and Post Office rates are loaded from the published
+  circular on purpose).
+- **Frontend coverage gate.** F06's own files are at 100%. The global 100% threshold still fails because of
+  F03 import components (`AiReadingSettings`, `ConnectorConsent`, `MailboxSettings`, `ReviewSplitView`,
+  `UploadStatements`, `ReviewReasonCard`, `MonthOverview` and a few branches in four others) and F09
+  document components (`DocumentDetailView`, `UploadDropzone`, two dialogs). Those need tests from their own
+  features' owners.
+- **Not F06, fixed:** the two backup tests and one health test (documents) mixed real time with a fixed test clock and failed from 4 Dec 2026; the clock in those tests now starts from real time. `test_us2_reconcile` failed once under `-n 4` and passes alone and in the latest full run (flaky, accounts).
 
 ## 007 Loan management
 

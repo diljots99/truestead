@@ -81,3 +81,10 @@ def registered() -> list[str]:
 def clear() -> None:
     """Forget every kind (tests only)."""
     _kinds.clear()
+
+
+def register_reader_hook(name: str, hook: Any) -> None:
+    """Let a module add a reviewed reader hook (built-in readers only)."""
+    from pfm.ingestion.domain import engine
+
+    engine.register_hook(name, hook)

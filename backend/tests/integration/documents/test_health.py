@@ -99,7 +99,7 @@ def test_scenario_8_backup_then_restore_test_is_byte_identical(
         ]
         assert backup.run_backup().status == "succeeded"
         clock_module.set_clock(
-            clock_module.FixedClock(clock_module.get_clock().now() + dt.timedelta(days=5))
+            clock_module.FixedClock(dt.datetime.now(dt.UTC) + dt.timedelta(days=5))
         )
         tools.snapshot = snapshot_of(docs)
         run = backup.restore_test("age-private-key-file")

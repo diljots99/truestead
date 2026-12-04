@@ -281,3 +281,36 @@ def test_instrument_search(owner_client, fund):
     assert call(owner_client, "get", "/investments/instruments", {"q": fund.identifier}).json()[
         "results"
     ]
+
+
+def test_a_metal_holding_shows_its_item_and_pledge(owner_client, people):
+    made = call(
+        owner_client,
+        "post",
+        "/investments/metal-items",
+        {
+            "metal": "gold",
+            "description": "Bangle",
+            "weight_grams": "20",
+            "purity": "22K",
+            "effective_from": "2024-01-01",
+            "shares": [{"person_id": str(people["owner"]), "legal_pct": "100"}],
+        },
+    ).json()
+    view = call(owner_client, "get", f"/investments/holdings/{made['holding_id']}").json()
+    assert view["metal_item_id"] == made["id"] and view["pledged"] is False
+    assert view["cost"] is None and view["gain"] is None  # inherited: cost and gain unknown
+    call(
+        owner_client,
+        "post",
+        f"/investments/metal-items/{made['id']}/pledge",
+        {"loan_id": str(uuid.uuid4()), "from_date": "2024-02-01"},
+    )
+    again = call(owner_client, "get", f"/investments/holdings/{made['holding_id']}").json()
+    assert again["pledged"] is True
+
+
+def test_a_metal_holding_with_no_item_shows_no_pledge(owner_client, make_holding):
+    holding = make_holding(kind="physical_metal", display_name="Loose gold", instrument_id=None)
+    view = call(owner_client, "get", f"/investments/holdings/{holding.id}").json()
+    assert view["metal_item_id"] is None and view["pledged"] is False

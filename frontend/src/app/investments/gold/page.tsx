@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { HoldingValueCell } from "@/components/investments/HoldingValueCell";
+import { PledgeActions } from "@/components/investments/PledgeActions";
+import { householdToday } from "@/lib/dates";
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import type { PortfolioSummary } from "@/lib/investments";
@@ -33,6 +35,7 @@ export default async function GoldPage() {
               <th scope="col">Item</th>
               <th scope="col">Cost</th>
               <th scope="col">Value</th>
+              <th scope="col">Loan</th>
             </tr>
           </thead>
           <tbody>
@@ -44,6 +47,16 @@ export default async function GoldPage() {
                 </td>
                 <td>
                   <HoldingValueCell holding={h} />
+                </td>
+                <td>
+                  {h.metal_item_id ? (
+                    <>
+                      {h.pledged ? <span className="mr-2">Pledged</span> : null}
+                      <PledgeActions itemId={h.metal_item_id} pledged={Boolean(h.pledged)} today={householdToday()} />
+                    </>
+                  ) : (
+                    "Not a physical item"
+                  )}
                 </td>
               </tr>
             ))}

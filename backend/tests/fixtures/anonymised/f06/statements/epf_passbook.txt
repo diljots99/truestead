@@ -1,0 +1,9 @@
+EPF Member Passbook
+Member ID: SAMPLE0000001234
+Establishment: Sample Employer Pvt Ltd
+Opening Balance: 100,000.00
+Jan-2024 Employee Contribution 5,000.00
+Jan-2024 Employer Contribution 3,000.00
+Jan-2024 Interest 700.00
+Feb-2024 Withdrawal (2,000.00)
+Closing Balance: 106,700.00

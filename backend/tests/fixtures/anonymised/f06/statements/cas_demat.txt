@@ -1,0 +1,8 @@
+Depository Statement of Holdings
+BO ID: 1203000000001234
+Sample Industries Ltd ISIN: INE000A01010 Opening: 100.000
+05-Jan-2024 Credit 50.000 TRF001
+20-Jan-2024 Debit 30.000 TRF002
+Closing: 120.000 as on 31-Jan-2024
+Another Sample Ltd ISIN: INE000A01028 Opening: 10
+Closing: 10 as on 31-Jan-2024
