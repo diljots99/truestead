@@ -83,8 +83,25 @@ def _date_regex(fmt: str) -> re.Pattern[str]:
     return re.compile("".join(out))
 
 
-def parse_date(text: str, formats: Sequence[str]) -> tuple[dt.date | None, bool]:
-    """(date, ambiguous). Ambiguous: two formats fit the text and give different dates."""
+def _year_for(day: int, month: int, reference: dt.date) -> dt.date | None:
+    """A date shown without a year belongs to the latest year not after the reference date."""
+    for year in (reference.year, reference.year - 1):
+        try:
+            candidate = dt.date(year, month, day)
+        except ValueError:
+            continue
+        if candidate <= reference:
+            return candidate
+    return None
+
+
+def parse_date(
+    text: str, formats: Sequence[str], reference: dt.date | None = None
+) -> tuple[dt.date | None, bool]:
+    """(date, ambiguous). Ambiguous: two formats fit the text and give different dates.
+
+    A format without a year (for example `DD MMM`) needs `reference`, the statement's end date.
+    """
     text = text.strip()
     iso = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})(?: 00:00:00)?", text)
     if iso:  # a real date cell from a spreadsheet: unambiguous whatever the formats say
@@ -99,15 +116,20 @@ def parse_date(text: str, formats: Sequence[str]) -> tuple[dt.date | None, bool]
             continue
         parts = m.groupdict()
         try:
-            year = int(parts["Y"]) if parts.get("Y") else 2000 + int(parts["y"])
             if parts.get("b"):
                 month = _MONTHS.get(parts["b"].lower())
                 if month is None:
                     continue
             else:
                 month = int(parts["m"])
+            if not parts.get("Y") and not parts.get("y"):
+                guessed = _year_for(int(parts["d"]), month, reference) if reference else None
+                if guessed is not None:
+                    found.add(guessed)
+                continue
+            year = int(parts["Y"]) if parts.get("Y") else 2000 + int(parts["y"])
             found.add(dt.date(year, month, int(parts["d"])))
-        except (ValueError, KeyError):
+        except ValueError:
             continue
     if len(found) == 1:
         return next(iter(found)), False
@@ -259,7 +281,13 @@ def read_field(spec: dict[str, Any], layout: Layout, definition: dict[str, Any])
     for i, ln in enumerate(scoped):
         if spec.get("next_line"):  # the value sits on the line after the label
             if i + 1 < len(scoped) and _search(spec["pattern"], ln.text):
-                hits.append(scoped[i + 1].text)
+                below = scoped[i + 1].text
+                if spec.get("value_pattern"):  # a cell of that line, picked by its own pattern
+                    found = _search(spec["value_pattern"], below)
+                    if found is not None and found.groupdict().get("value") is not None:
+                        hits.append(found.groupdict()["value"])
+                else:
+                    hits.append(below)
             continue
         m = _search(spec["pattern"], ln.text)
         if m is not None and m.groupdict().get("value") is not None:
@@ -277,12 +305,13 @@ def _row(
     definition: dict[str, Any],
     parts: dict[str, str],
     where: Line,
+    reference: dt.date | None = None,
 ) -> tuple[ParsedLine, list[str]]:
     conv = definition["conventions"]
     amount_conv = conv["amount"]
     owed = conv.get("balance_sign") == "owed_positive"
     problems: list[str] = []
-    day, ambiguous = parse_date(parts.get("date", ""), conv["date_formats"])
+    day, ambiguous = parse_date(parts.get("date", ""), conv["date_formats"], reference)
     if day is None and not ambiguous:
         problems.append("date")
     amount: Decimal | None = None
@@ -331,6 +360,15 @@ def _row(
     )
 
 
+def _reference(out: Extraction) -> dt.date | None:
+    """The date a year-less line date is placed against: the statement's end or its date."""
+    for name in ("period_end", "statement_date"):
+        value = out.fields.get(name)
+        if isinstance(value, dt.date):
+            return value
+    return None
+
+
 def _slice(table: dict[str, Any], lines: Sequence[Line]) -> list[Line]:
     out = list(lines)
     if table.get("start"):
@@ -365,7 +403,7 @@ def _read_regex(definition: dict[str, Any], lines: Sequence[Line], out: Extracti
         m = _search(regex, ln.text) if regex else None
         if m is not None:
             parts = {k: v for k, v in m.groupdict().items() if v is not None}
-            row, problems = _row(definition, parts, ln)
+            row, problems = _row(definition, parts, ln, _reference(out))
             out.lines.append(row)
             last = row
             for p in problems:
@@ -401,7 +439,7 @@ def _read_columns(definition: dict[str, Any], lines: Sequence[Line], out: Extrac
                 "balance": texts.get("balance", ""),
                 "reference": texts.get("reference", ""),
             }
-            row, problems = _row(definition, parts, ln)
+            row, problems = _row(definition, parts, ln, _reference(out))
             out.lines.append(row)
             last = row
             for p in problems:
@@ -452,7 +490,7 @@ def _read_sheet(definition: dict[str, Any], layout: Layout, out: Extraction) -> 
         }
         if not any(parts[k].strip() for k in ("date", "debit", "credit", "amount")):
             continue
-        row, problems = _row(definition, parts, ln)
+        row, problems = _row(definition, parts, ln, _reference(out))
         out.lines.append(row)
         for p in problems:
             out.problems.append(f"unreadable_{p}:row {ln.row}")

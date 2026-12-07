@@ -1,5 +1,7 @@
-"""Start-up registration of the built-in readers (composition root, filled in with the loader)."""
+"""Start-up registration of the built-in readers (composition root)."""
+
+from pfm.ingestion.domain import hooks
 
 
 def register_builtins() -> None:
-    return None
+    hooks.register_all()

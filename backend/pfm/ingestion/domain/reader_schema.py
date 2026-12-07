@@ -47,7 +47,15 @@ def definition_sha256(definition: dict[str, Any]) -> str:
 def collect_patterns(node: Any, path: str = "") -> list[tuple[str, str]]:
     """Every pattern-bearing value: (where, pattern)."""
     found: list[tuple[str, str]] = []
-    pattern_keys = {"pattern", "line_regex", "when", "row_starts_when", "after", "before"}
+    pattern_keys = {
+        "pattern",
+        "value_pattern",
+        "line_regex",
+        "when",
+        "row_starts_when",
+        "after",
+        "before",
+    }
     if isinstance(node, dict):
         for key, value in node.items():
             here = f"{path}.{key}" if path else key

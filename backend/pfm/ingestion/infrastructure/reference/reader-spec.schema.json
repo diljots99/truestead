@@ -577,6 +577,10 @@
           "default": false,
           "description": "Read the value from the line after the label"
         },
+        "value_pattern": {
+          "type": "string",
+          "description": "With next_line: an RE2 pattern with a group named value, matched against the line after the label (for a sheet, its cells joined by spaces)"
+        },
         "format": {
           "type": "string",
           "description": "For dates, overrides conventions.date_formats for this field"
