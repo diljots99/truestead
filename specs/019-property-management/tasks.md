@@ -92,7 +92,7 @@ helpers. No user story can start until this phase is done.
 
 ### Implementation
 
-- [ ] T012 Add the property category nodes (Rental income, Late fee income, Other property income, Property tax, Society and maintenance, Property utilities, Repairs and maintenance, Property staff, Property insurance, Property management fees, per-expense Recoveries) in `backend/pfm/ledger/infrastructure/reference/category_template_v3.json`
+- [x] T012 Add the property category nodes (Rental income, Late fee income, Other property income, Property tax, Society and maintenance, Property utilities, Repairs and maintenance, Property staff, Property insurance, Property management fees, per-expense Recoveries) in `backend/pfm/ledger/infrastructure/reference/category_template_v3.json`
 - [ ] T013 Add the ten posting templates in `backend/pfm/ledger/domain/templates.py` and system accounts `Rent received in advance` and `Security deposits held` in `backend/pfm/ledger/domain/system_accounts.py`
 - [ ] T014 Add the `property` entry-tag dimension (with optional `unit_id`) and `property` link target to the ledger public interface in `backend/pfm/ledger/application/tags_port.py`
 - [x] T015 [P] Implement the shared encrypted-identifier helper (ciphertext, last4, blind index with per-tenant key) in `backend/pfm/properties/infrastructure/crypto.py`

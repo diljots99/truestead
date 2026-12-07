@@ -28,6 +28,7 @@ APPEND_ONLY_TABLES = (
     "entry_status",
     "entry_link",
     "category_tag",
+    "line_property_tag",
     "entry_note",
     "period_event",
     "entry_reference",

@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "description": "Shared, versioned India starter category tree (FR-015), version 3: version 2 plus loan interest, loan charges (processing fee, bounce, penal interest, prepayment, foreclosure, late fee), tax on loan charges and interest from private loans (F05). Copied into each household; households may rename, move or deactivate their copies. Also (F06): investment income, investment gains and investment charges. Also (F16): insurance premiums by type, insurance maturity gain, surrender charge and out-of-pocket after claim.",
+  "description": "Shared, versioned India starter category tree (FR-015), version 3: version 2 plus loan interest, loan charges (processing fee, bounce, penal interest, prepayment, foreclosure, late fee), tax on loan charges and interest from private loans (F05). Copied into each household; households may rename, move or deactivate their copies. Also (F06): investment income, investment gains and investment charges. Also (F16): insurance premiums by type, insurance maturity gain, surrender charge and out-of-pocket after claim. Also (F22): property income and costs, with recoveries from tenants.",
   "income": [
     {
       "ref": "inc.salary",
@@ -79,6 +79,20 @@
     {
       "ref": "inc.insurance_maturity_gain",
       "name": "Insurance maturity gain"
+    },
+    {
+      "ref": "inc.property",
+      "name": "Property income",
+      "children": [
+        {
+          "ref": "inc.property.late_fee",
+          "name": "Late fee income"
+        },
+        {
+          "ref": "inc.property.other",
+          "name": "Other property income"
+        }
+      ]
     }
   ],
   "expense": [
@@ -341,6 +355,44 @@
     {
       "ref": "exp.surrender_charge",
       "name": "Surrender charge"
+    },
+    {
+      "ref": "exp.property",
+      "name": "Property costs",
+      "children": [
+        {
+          "ref": "exp.property.tax",
+          "name": "Property tax"
+        },
+        {
+          "ref": "exp.property.society",
+          "name": "Society and maintenance"
+        },
+        {
+          "ref": "exp.property.utilities",
+          "name": "Property utilities"
+        },
+        {
+          "ref": "exp.property.repairs",
+          "name": "Repairs and maintenance"
+        },
+        {
+          "ref": "exp.property.staff",
+          "name": "Property staff"
+        },
+        {
+          "ref": "exp.property.insurance",
+          "name": "Property insurance"
+        },
+        {
+          "ref": "exp.property.management_fees",
+          "name": "Property management fees"
+        },
+        {
+          "ref": "exp.property.recoveries",
+          "name": "Recoveries from tenants"
+        }
+      ]
     }
   ]
 }
