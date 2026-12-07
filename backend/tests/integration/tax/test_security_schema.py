@@ -98,8 +98,6 @@ def test_append_only_tables_refuse_update_and_delete(
         f"/people/{person}/deductions/classify?financial_year=2090",
         {"source_ref": {"module": "ledger", "kind": "entry", "id": "e"}, "decision": "rejected"},
     )
-    if table == "tax_ais_item_note":
-        pytest.skip("covered through the AIS flow in test_rules_snapshots")
     for sql in (
         f"UPDATE {table} SET created_by='x'"
         if table not in ("tax_rule_set_approval", "tax_ca_verification")
