@@ -1,0 +1,40 @@
+from django.urls import path
+
+from pfm.assets.api import views as v
+
+A = "assets/<uuid:asset_id>"
+urlpatterns = [
+    path("assets", v.AssetsView.as_view(), name="assets"),
+    path(A, v.AssetDetailView.as_view(), name="asset"),
+    path(f"{A}/purchases", v.PurchasesView.as_view()),
+    path(f"{A}/holders", v.HoldersView.as_view()),
+    path(f"{A}/fundings", v.FundingsView.as_view()),
+    path("purchase-candidates", v.CandidatesView.as_view()),
+    path("asset-document-readings", v.ReadingsView.as_view()),
+    path("asset-suggestions", v.SuggestionsView.as_view(), name="asset-suggestions"),
+    path("asset-suggestions/<uuid:suggestion_id>/dismiss", v.SuggestionDismissView.as_view()),
+    path("asset-suggestions/<uuid:suggestion_id>/prefill", v.SuggestionPrefillView.as_view()),
+    path("durable-merchants", v.MerchantsView.as_view()),
+    path("warranty-coverage", v.CoverageView.as_view()),
+    path(f"{A}/covers", v.CoversView.as_view()),
+    path("covers/<uuid:cover_id>", v.CoverDetailView.as_view()),
+    path("covers/<uuid:cover_id>/renew", v.CoverRenewView.as_view()),
+    path("covers/<uuid:cover_id>/payments", v.CoverPaymentsView.as_view()),
+    path("covers/<uuid:cover_id>/visits", v.CoverVisitsView.as_view()),
+    path(f"{A}/claims", v.ClaimsView.as_view()),
+    path("claims/<uuid:claim_id>/events", v.ClaimEventsView.as_view()),
+    path(f"{A}/valuations", v.ValuationsView.as_view()),
+    path(f"{A}/research-brief", v.BriefView.as_view()),
+    path(f"{A}/valuation-proposals", v.ProposalsView.as_view()),
+    path("valuation-proposals/<uuid:proposal_id>/accept", v.ProposalAcceptView.as_view()),
+    path("valuation-proposals/<uuid:proposal_id>/reject", v.ProposalRejectView.as_view()),
+    path(f"{A}/vehicle", v.VehicleView.as_view()),
+    path(f"{A}/property", v.PropertyView.as_view()),
+    path(f"{A}/expiries", v.ExpiriesView.as_view()),
+    path(f"{A}/disposal-preview", v.DisposalPreviewView.as_view()),
+    path(f"{A}/disposal", v.DisposalView.as_view()),
+    path(f"{A}/disposal/proceeds", v.DisposalProceedsView.as_view()),
+    path("asset-settings", v.SettingsView.as_view(), name="asset-settings"),
+    path("asset-reminders", v.RemindersView.as_view()),
+    path("asset-values", v.ValuesView.as_view()),
+]

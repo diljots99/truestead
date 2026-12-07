@@ -37,6 +37,8 @@ import {
   Wallet,
   Coins,
   Share2,
+  Package,
+  ShieldCheck,
   Target,
 } from "lucide-react";
 
@@ -56,6 +58,8 @@ const NAV = [
   { href: "/cards", label: "Credit cards", icon: CreditCard },
   { href: "/investments", label: "Investments", icon: TrendingUp },
   { href: "/loans", label: "Loans", icon: HandCoins },
+  { href: "/assets", label: "Assets", icon: Package },
+  { href: "/warranties", label: "Warranties", icon: ShieldCheck },
   { href: "/optimizer", label: "Prepay loans", icon: Scale },
   { href: "/dues", label: "What is due", icon: CalendarCheck },
   { href: "/upcoming", label: "Coming up", icon: CalendarClock },

@@ -294,3 +294,33 @@ Three modules, each with `domain`, `application`, `infrastructure` and `api` lay
   (the `TaxContext` port flips `owns_inputs` and the owner-entered rows are then ignored); F11 supplies the
   low path and surplus (already read through `ForecastLowPath`); F10 supplies the monthly reminder (already
   an obligation of kind "other" owned by the optimizer).
+
+## Asset register and warranty manager (F15)
+
+`pfm.assets` is a leaf module: nothing imports it. It reaches the ledger only through
+`pfm.ledger.application.assets_port`.
+
+- **Cost** is computed from purchase links. Registering an asset posts a Derived reclassification
+  from the spending line into the asset's account, so spending falls and net worth is unchanged. The
+  original entry is never edited. An opening cost uses the opening-balance template. A loan that pays
+  the seller lands in `SYS-LOAN-PURCHASE-PENDING` until the asset is registered.
+- **Value** is a read model: your valuation, else a depreciation estimate, else Unknown. Unknown is
+  never shown as zero or as cost. The assistant can only propose a valuation; a person accepts it.
+- **Disposal** closes the asset's account into `SYS-ASSET-DISPOSAL` and keeps two figures apart: the
+  result against cost, and the gain or loss against carried value (OQ1 is open). A return reverses
+  the registration and puts the spending back; undoing a return capitalises it again.
+- **Hand-overs:** F05 (loan disbursal account), F10 (pulls `/asset-reminders`), F07 (reads
+  `/asset-values`), F18 (a read-mostly assistant principal; proposals only). Insurance (018) is a
+  plain id on a cover until that feature lands. The coverage view is `/warranty-coverage` because
+  `/coverage` belongs to accounts.
+- **Reference data** (depreciation defaults, durable merchants) is JSON under
+  `pfm/assets/domain/reference/`.
+
+### F15 hand-overs to other features
+
+- **F01 ledger:** three system accounts, `SYS-ASSETS`, `SYS-ASSETS-PENDING` and `SYS-ASSET-DISPOSAL` (the last added by migration 0017, which also bootstraps existing households). A reclassification between same-type system accounts is allowed for asset registration. All of it goes through `pfm.ledger.application.assets_port`.
+- **F05 loans:** a loan disbursed to a seller posts to `SYS-LOAN-PURCHASE-PENDING`; registering the asset with `loan_disbursal` moves it into the asset's account.
+- **F04 categorisation:** the asset suggestion rule reads the durable categories (Electronics, Appliances, Furniture, Vehicles) and the durable-merchant list; it listens to `EntriesPosted` and `CategoryTagged`.
+- **F10 reminders:** pulls `/asset-reminders` (warranty, AMC and expiry items with their lead days). **F07 net worth:** reads `/asset-values`; unknown values are counted, never zero.
+- **F18 assistant:** a distinct read-mostly principal (`X-Principal-Type: assistant`) that can only propose valuations; a person accepts. The research brief carries a closed field set.
+- **F19 (EMI) and F22 (property):** a funding link stores the loan or card EMI id; property details carry co-owners and a sealed address.
