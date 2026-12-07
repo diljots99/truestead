@@ -77,7 +77,7 @@ Keep the paperwork of a household in one place.
 
 | Feature | Spec | Tasks done | Status |
 |---|---|---|---|
-| F15 Asset register & warranties | [017](../specs/017-asset-register-warranty/) | 0 / 86 | Planned and tasked; OQ1 gain basis open |
+| F15 Asset register & warranties | [017](../specs/017-asset-register-warranty/) | In progress | Backend built and tested (PR 59); register, detail, suggestions, warranties and settings screens; cover, claim, vehicle and property screens and e2e deferred; OQ1 open |
 | F16 Insurance manager | [018](../specs/018-insurance-manager/) | 0 / 114 | Planned and tasked; Q8 open |
 | F22 Property management | [019](../specs/019-property-management/) | 0 / 189 | Planned and tasked; OQ-14 interim rule |
 | F20 Credit score tracking | [020](../specs/020-credit-score-tracking/) | 0 / 118 | Planned and tasked; not started |

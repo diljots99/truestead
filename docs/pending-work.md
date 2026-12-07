@@ -298,3 +298,29 @@ Findings worth a look by their owners:
 - **Not F13:** global frontend coverage is below 100% from earlier features (`components/documents` and `components/imports`); none of it is optimizer code.
 
 Shared-file changes, all additive: settings app entry, root URL include, `pfm.common.db` append-only table (`optimizer_analysis`), `.importlinter` (four contracts), `pyproject.toml` (E501 and B008 ignores for the optimizer), `tools/check_no_float_money.py` (optimizer is a money package), the Prepay loans nav item in `AppShell.tsx`, `optimizerApi.ts` in the vitest coverage exclusions, and F13 in `tests/contract/test_schema.py`.
+
+## 017 Asset register and warranty (F15)
+
+Backend is built and tested (registration, holders, fundings, covers, claims, visits, valuations
+and proposals, vehicle and property details, expiries, disposal, suggestions, feeds, settings).
+Frontend has the register, detail (Overview, Value, Cover, Close), new, suggestions, warranties and
+settings screens. Not done:
+
+- **T014, T021, T036, T043, T050, T056, T063 (contract part)**: schemathesis run against
+  `contracts/openapi.yaml`. Needs the harness and a running API server.
+- **T003**: the `load_f15_fixtures` command and fixture files under
+  `tests/fixtures/anonymised/f15/` (synthetic invoices and a warranty card).
+- **T022, T043, T050, T056, T063, T069 (acceptance files)**: the `backend/tests/acceptance/assets/`
+  scenario files per story. The behaviour is covered by the integration tests in
+  `backend/tests/integration/assets/`.
+- **T033, T078**: Playwright flows with axe, light and dark mode. Needs the full stack running.
+- **T048, T054, T067**: the Cover tab's cover and claim forms, the History tab, and the Vehicle and
+  Property tabs. The API exists; the screens show cover status and the value and close flows only.
+  The Documents tab (T033) is not built either.
+- **T075**: running quickstart scenarios 1 to 21 by hand and recording them in
+  `specs/017-asset-register-warranty/checklists/quickstart-run.md`.
+- **T076**: the bounded-time performance test (200 assets under 1 second; sweep under 2 seconds).
+- **T079**: 100% line and branch coverage. The new backend code is at about 97%; the gaps are listed
+  by `pytest --cov=pfm.assets --cov-report=term-missing`.
+- **OQ1** (gain basis on disposal) stays open: both figures are shown, labelled apart.
+- Insurance (018) is a plain id on a cover; there is no port to it yet.

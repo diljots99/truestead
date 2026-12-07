@@ -276,3 +276,24 @@ Three modules, each with `domain`, `application`, `infrastructure` and `api` lay
   (the `TaxContext` port flips `owns_inputs` and the owner-entered rows are then ignored); F11 supplies the
   low path and surplus (already read through `ForecastLowPath`); F10 supplies the monthly reminder (already
   an obligation of kind "other" owned by the optimizer).
+
+## Asset register and warranty manager (F15)
+
+`pfm.assets` is a leaf module: nothing imports it. It reaches the ledger only through
+`pfm.ledger.application.assets_port`.
+
+- **Cost** is computed from purchase links. Registering an asset posts a Derived reclassification
+  from the spending line into the asset's account, so spending falls and net worth is unchanged. The
+  original entry is never edited. An opening cost uses the opening-balance template. A loan that pays
+  the seller lands in `SYS-LOAN-PURCHASE-PENDING` until the asset is registered.
+- **Value** is a read model: your valuation, else a depreciation estimate, else Unknown. Unknown is
+  never shown as zero or as cost. The assistant can only propose a valuation; a person accepts it.
+- **Disposal** closes the asset's account into `SYS-ASSET-DISPOSAL` and keeps two figures apart: the
+  result against cost, and the gain or loss against carried value (OQ1 is open). A return reverses
+  the registration and puts the spending back; undoing a return capitalises it again.
+- **Hand-overs:** F05 (loan disbursal account), F10 (pulls `/asset-reminders`), F07 (reads
+  `/asset-values`), F18 (a read-mostly assistant principal; proposals only). Insurance (018) is a
+  plain id on a cover until that feature lands. The coverage view is `/warranty-coverage` because
+  `/coverage` belongs to accounts.
+- **Reference data** (depreciation defaults, durable merchants) is JSON under
+  `pfm/assets/domain/reference/`.
