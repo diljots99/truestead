@@ -6,6 +6,8 @@ import datetime as dt
 import itertools
 from typing import Any
 
+import pytest
+
 from rest_framework.test import APIClient
 
 _counter = itertools.count(1)
@@ -92,3 +94,91 @@ def receive(accounts: dict[str, Any], on: dt.date, amount: str, text: str) -> An
         kind="income",
         description=text,
     )
+
+
+class FakeObligations:
+    def __init__(self) -> None:
+        self.raised: list[Any] = []
+        self.cancelled: list[str] = []
+        self.upserted: list[Any] = []
+
+    def upsert_obligation(self, spec: Any) -> None:
+        self.upserted.append(spec)
+
+    def raise_alert(self, alert: Any) -> None:
+        self.raised.append(alert)
+
+    def cancel_alerts(self, dedupe_prefix: str) -> None:
+        self.cancelled.append(dedupe_prefix)
+
+
+class FakeAssets:
+    def __init__(self) -> None:
+        self.items: list[Any] = []
+
+    def list_assets(self) -> list[Any]:
+        return list(self.items)
+
+    def get_asset(self, asset_id: Any) -> Any:
+        return next((a for a in self.items if a.id == asset_id), None)
+
+
+class FakeReader:
+    def __init__(self) -> None:
+        self.result: Any = None
+
+    def read(self, document_id: Any, kind: str) -> Any:
+        return self.result
+
+
+class FakeLoans:
+    value: Any = None
+
+    def outstanding_for_owner(self, as_of: dt.date) -> Any:
+        return self.value
+
+
+class FakeIncome:
+    value: Any = None
+
+    def annual_income(self, person_id: Any, as_of: dt.date) -> Any:
+        return self.value
+
+
+class FakeDocuments:
+    def __init__(self) -> None:
+        self.linked: list[Any] = []
+
+    def link(self, document_id: Any, policy_id: Any) -> None:
+        self.linked.append((document_id, policy_id))
+
+
+class Fakes:
+    """The insurance ports with controllable stand-ins for the features not built yet."""
+
+    def __init__(self) -> None:
+        from pfm.insurance.infrastructure.adapters.wiring import default_ports
+
+        self.ports = default_ports()
+        self.obligations = FakeObligations()
+        self.assets = FakeAssets()
+        self.reader = FakeReader()
+        self.loans = FakeLoans()
+        self.income = FakeIncome()
+        self.documents = FakeDocuments()
+        self.ports.obligations = self.obligations
+        self.ports.assets = self.assets
+        self.ports.reader = self.reader
+        self.ports.loans = self.loans
+        self.ports.income = self.income
+        self.ports.documents = self.documents
+
+
+@pytest.fixture
+def fakes(household: Any) -> Any:
+    from pfm.insurance.application import ports as insurance_ports
+
+    bundle = Fakes()
+    insurance_ports.set_ports(bundle.ports)
+    yield bundle
+    insurance_ports.set_ports(None)
