@@ -555,6 +555,9 @@ components:
       properties:
         items: { type: array, items: { $ref: '#/components/schemas/OwnerEntry' } }
         next_cursor: { type: [string, 'null'] }
+        carry_forward_suggestion:
+          description: Last year's saved closing losses, offered as a suggestion only (OQ-11).
+          type: [object, 'null']
 
     RuleSetRef:
       type: object

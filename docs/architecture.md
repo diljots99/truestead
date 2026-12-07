@@ -68,6 +68,7 @@ pfm/<module>/
 | `ledger` | Accounts, journal entries, templates, categories, recurring items, periods | F01 |
 | `obligations` | Bills, EMIs, rent, insurance and subscriptions as schedules with occurrences, matching of posted payments, advance coverage, reminder rules, autopay low-balance warnings. Never initiates a payment | F08 |
 | `notifications` | Alerts, channels (in-app, email, browser push, Telegram), verification, quiet hours, delivery retries and history. Allow-listed message templates carry no account numbers | F08 |
+| `tax` | Tax estimate under both regimes from approved, sourced rule sets; snapshots that reproduce exactly; advance tax; AIS and 26AS reconciliation; a summary pack for a chartered accountant. It never files or pays | F14 |
 | `forecast` | Cash-flow projections: a pure deterministic engine over a stored snapshot, runs that can be replayed, shortfall flags with guidance, disposable income, year-end savings, the six-month position, what-if scenarios and a record of how accurate past forecasts were. It never moves money | F11 |
 | `accounts`, `budgets`, `cards`, `loans`, `investments`, … | One module per later feature | F02 onward |
 
@@ -246,6 +247,23 @@ Three modules, each with `domain`, `application`, `infrastructure` and `api` lay
 - **No money movement.** A suggestion is guidance text. The only writes are plans and settings, plus
   creating an F01 recurring income item when the owner confirms a proposed salary.
 
+## Tax planner (F14)
+
+- **Engine.** `pfm.tax.domain.engine.compute(facts, rules, regime)` is pure: `Decimal` only, rounding where the
+  rule set names it, both regimes computed from the same facts. Rates, slabs, limits and exemptions live in a
+  declarative JSON rule set, validated by a JSON Schema and tied to its sources. The only rule set in the repository
+  is a synthetic one with invented numbers.
+- **Rule sets are shared, read-only reference data** (`tax_rule_set_version`), published only through the database
+  function `tax_publish_rule_set`. A household approves a version by hash (an append-only approval row); a
+  chartered accountant's verification is a separate row. Without an approved version no figures are produced
+  (problem `no-approved-rule-set`).
+- **Snapshots** freeze the inputs and the rule-set version; reproduction recomputes from them and compares, so a
+  new rule set never changes an old estimate. A nightly task counts any that stop reproducing.
+- **Reading other modules.** Only through ports in `pfm.tax.application.ports`; adapters in
+  `infrastructure/ports_impl` read loans, investments and obligations, and a fake per port is used in tests.
+  Sources that do not exist yet return nothing, and the estimate says it is provisional.
+- **Privacy.** PAN and landlord PAN are field-encrypted and shown masked; audit records hold identifiers only. A
+  member sees only their own tax details, the owner sees everyone's. The module files nothing and calls no network.
 
 ## EMI optimizer (F13)
 
@@ -276,3 +294,33 @@ Three modules, each with `domain`, `application`, `infrastructure` and `api` lay
   (the `TaxContext` port flips `owns_inputs` and the owner-entered rows are then ignored); F11 supplies the
   low path and surplus (already read through `ForecastLowPath`); F10 supplies the monthly reminder (already
   an obligation of kind "other" owned by the optimizer).
+
+## Asset register and warranty manager (F15)
+
+`pfm.assets` is a leaf module: nothing imports it. It reaches the ledger only through
+`pfm.ledger.application.assets_port`.
+
+- **Cost** is computed from purchase links. Registering an asset posts a Derived reclassification
+  from the spending line into the asset's account, so spending falls and net worth is unchanged. The
+  original entry is never edited. An opening cost uses the opening-balance template. A loan that pays
+  the seller lands in `SYS-LOAN-PURCHASE-PENDING` until the asset is registered.
+- **Value** is a read model: your valuation, else a depreciation estimate, else Unknown. Unknown is
+  never shown as zero or as cost. The assistant can only propose a valuation; a person accepts it.
+- **Disposal** closes the asset's account into `SYS-ASSET-DISPOSAL` and keeps two figures apart: the
+  result against cost, and the gain or loss against carried value (OQ1 is open). A return reverses
+  the registration and puts the spending back; undoing a return capitalises it again.
+- **Hand-overs:** F05 (loan disbursal account), F10 (pulls `/asset-reminders`), F07 (reads
+  `/asset-values`), F18 (a read-mostly assistant principal; proposals only). Insurance (018) is a
+  plain id on a cover until that feature lands. The coverage view is `/warranty-coverage` because
+  `/coverage` belongs to accounts.
+- **Reference data** (depreciation defaults, durable merchants) is JSON under
+  `pfm/assets/domain/reference/`.
+
+### F15 hand-overs to other features
+
+- **F01 ledger:** three system accounts, `SYS-ASSETS`, `SYS-ASSETS-PENDING` and `SYS-ASSET-DISPOSAL` (the last added by migration 0017, which also bootstraps existing households). A reclassification between same-type system accounts is allowed for asset registration. All of it goes through `pfm.ledger.application.assets_port`.
+- **F05 loans:** a loan disbursed to a seller posts to `SYS-LOAN-PURCHASE-PENDING`; registering the asset with `loan_disbursal` moves it into the asset's account.
+- **F04 categorisation:** the asset suggestion rule reads the durable categories (Electronics, Appliances, Furniture, Vehicles) and the durable-merchant list; it listens to `EntriesPosted` and `CategoryTagged`.
+- **F10 reminders:** pulls `/asset-reminders` (warranty, AMC and expiry items with their lead days). **F07 net worth:** reads `/asset-values`; unknown values are counted, never zero.
+- **F18 assistant:** a distinct read-mostly principal (`X-Principal-Type: assistant`) that can only propose valuations; a person accepts. The research brief carries a closed field set.
+- **F19 (EMI) and F22 (property):** a funding link stores the loan or card EMI id; property details carry co-owners and a sealed address.

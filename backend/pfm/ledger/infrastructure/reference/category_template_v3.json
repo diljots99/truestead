@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "description": "Shared, versioned India starter category tree (FR-015), version 3: version 2 plus loan interest, loan charges (processing fee, bounce, penal interest, prepayment, foreclosure, late fee), tax on loan charges and interest from private loans (F05). Copied into each household; households may rename, move or deactivate their copies. Also (F06): investment income, investment gains and investment charges.",
+  "description": "Shared, versioned India starter category tree (FR-015), version 3: version 2 plus loan interest, loan charges (processing fee, bounce, penal interest, prepayment, foreclosure, late fee), tax on loan charges and interest from private loans (F05). Copied into each household; households may rename, move or deactivate their copies. Also (F06): investment income, investment gains and investment charges. Also (F16): insurance premiums by type, insurance maturity gain, surrender charge and out-of-pocket after claim.",
   "income": [
     {
       "ref": "inc.salary",
@@ -75,6 +75,10 @@
           "name": "Realised gain"
         }
       ]
+    },
+    {
+      "ref": "inc.insurance_maturity_gain",
+      "name": "Insurance maturity gain"
     }
   ],
   "expense": [
@@ -169,6 +173,10 @@
         {
           "ref": "exp.health.medicines",
           "name": "Medicines"
+        },
+        {
+          "ref": "exp.health.out_of_pocket_after_claim",
+          "name": "Out-of-pocket after claim"
         }
       ]
     },
@@ -200,7 +208,37 @@
     },
     {
       "ref": "exp.insurance",
-      "name": "Insurance premiums"
+      "name": "Insurance premiums",
+      "children": [
+        {
+          "ref": "exp.insurance.life",
+          "name": "Life"
+        },
+        {
+          "ref": "exp.insurance.health",
+          "name": "Health"
+        },
+        {
+          "ref": "exp.insurance.motor",
+          "name": "Motor"
+        },
+        {
+          "ref": "exp.insurance.home",
+          "name": "Home"
+        },
+        {
+          "ref": "exp.insurance.accident",
+          "name": "Personal accident"
+        },
+        {
+          "ref": "exp.insurance.travel",
+          "name": "Travel"
+        },
+        {
+          "ref": "exp.insurance.gadget",
+          "name": "Gadget"
+        }
+      ]
     },
     {
       "ref": "exp.entertainment",
@@ -299,6 +337,10 @@
           "name": "Charges not capitalised"
         }
       ]
+    },
+    {
+      "ref": "exp.surrender_charge",
+      "name": "Surrender charge"
     }
   ]
 }

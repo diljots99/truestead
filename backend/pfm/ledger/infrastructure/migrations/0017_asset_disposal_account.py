@@ -1,0 +1,21 @@
+"""F15 reference data for households that already exist: the SYS-ASSET-DISPOSAL system account
+(asset disposal results, not income or spending). Idempotent and add-only."""
+
+from django.db import migrations
+
+
+def add(apps, schema_editor):  # type: ignore[no-untyped-def]
+    from pfm.common.tenancy import tenant_context
+    from pfm.ledger.application.bootstrap import bootstrap_household
+
+    with schema_editor.connection.cursor() as cursor:
+        cursor.execute("SELECT id FROM all_tenant_ids()")
+        tenant_ids = [row[0] for row in cursor.fetchall()]
+    for tenant_id in tenant_ids:
+        with tenant_context(tenant_id):
+            bootstrap_household(tenant_id)
+
+
+class Migration(migrations.Migration):
+    dependencies = [("ledger", "0016_category_versions")]
+    operations = [migrations.RunPython(add, migrations.RunPython.noop)]

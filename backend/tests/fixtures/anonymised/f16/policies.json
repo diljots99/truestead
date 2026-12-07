@@ -1,0 +1,21 @@
+{
+  "note": "Synthetic policies for development and demos. Invented insurers and numbers; no real data.",
+  "policies": [
+    {"policy_type": "term_life", "insurer_name": "Sample Life Insurer", "plan_name": "Term cover",
+     "number": "SAMPLE-TERM-0001", "sum_assured": "10000000", "term_start_offset": -200,
+     "term_years": 1, "premium": {"amount": "18000", "frequency": "yearly"}},
+    {"policy_type": "health_floater", "insurer_name": "Sample Health Insurer", "plan_name": "Family floater",
+     "number": "SAMPLE-HLTH-0002", "sum_assured": "1000000", "term_start_offset": -120,
+     "term_years": 1, "premium": {"amount": "24000", "frequency": "yearly"}},
+    {"policy_type": "endowment", "insurer_name": "Sample Life Insurer", "plan_name": "Savings plan",
+     "number": "SAMPLE-ENDW-0003", "sum_assured": "800000", "term_start_offset": -400,
+     "term_years": 10, "premium": {"amount": "50000", "frequency": "yearly"}},
+    {"policy_type": "motor", "insurer_name": "Sample General Insurer", "plan_name": "Car cover",
+     "number": "SAMPLE-MOTR-0004", "sum_assured": null, "term_start_offset": -30,
+     "term_years": 1, "premium": {"amount": "12000", "frequency": "yearly"},
+     "assets": [{"asset_label": "Family car"}]},
+    {"policy_type": "personal_accident", "insurer_name": "Sample General Insurer", "plan_name": "Accident cover",
+     "number": "SAMPLE-PACC-0005", "sum_assured": "2500000", "term_start_offset": -60,
+     "term_years": 1, "premium": {"amount": "3000", "frequency": "yearly"}}
+  ]
+}

@@ -249,6 +249,25 @@ Cross-feature items (T131 to T133), all read through null adapters until they ex
 
 Shared-file changes, all additive: settings app entry, root URL include, celery autodiscover and four beat entries, `pfm.common.db` append-only tables (`fc_accuracy_record`, `fc_accuracy_measurement`), `.importlinter` (two contracts plus ignore lines for `forecast.infrastructure.wiring` and `adapters`), the Forecast nav item in `AppShell.tsx`, and `forecastApi.ts` in the vitest coverage exclusions.
 
+## 016 Tax planner (F14): 111 of 147 tasks ticked
+
+The engine, rule-set workflow (draft, check, owner approval with re-authentication, revoke, CA verification), snapshots with exact reproduction, owner entries, deductions, payments and advance tax with idempotent bill sync, AIS and 26AS reconciliation, what-if, packs (Excel and PDF) and the 29 contract operations are built and tested. `pfm.tax` is at 100% line and branch in its own suites (`pytest tests/unit/tax tests/property/tax tests/integration/tax tests/regression/tax --cov=pfm.tax --cov-branch`). The frontend screens and components are at 100% in their own unit tests. The only rule set in the repository is the invented-numbers synthetic one; no real rates exist anywhere in the code (the owner approves a real year through Tax rules).
+
+| Tasks | What | Needs |
+|---|---|---|
+| T006, T065, T073, T087, T093, T098, T104 | Form 16, salary slip, challan, AIS and 26AS readers on the ingestion reader framework, with their anonymised fixtures and golden-file tests. `DocumentsAdapter` returns nothing until they exist, so Form 16 figures can be typed in by hand but never read from a file; AIS imports report "failed" for a document no reader handles | Reader framework work in feature 004 and tiny anonymised fixtures (including a password-protected AIS) |
+| T017, T021 | Cross-feature amendments to the plans of 004, 007, 008, 009 and 018: ask for the interfaces tax reads. Not written | A decision by the owners of those plans |
+| T074 (part) | `LedgerAdapter` (salary and deduction categorisation), `DepositsAdapter` (interest, TDS, foreign accounts, joint accounts) and `ForecastAdapter` return nothing, so the estimate shows salary and deductions only from Form 16, owner entries, loans and investments. Loans and investments are real adapters; investments facts are household-wide and are attributed to the owner person only | Categorisation and deposit interfaces; a per-person split of investment holdings |
+| T075, T060, T061, T082, T095, T107, T108 | Screens not built: owner-entries form, year and person switchers, year-end banner, confirm and reject flow for "possibly eligible" deductions, the paid page, the AIS explain dialog and filters. The components and pages that exist: estimate, deductions (read), advance tax, AIS list, what-if, pack, rules | UI work |
+| T062, T083, T096, T108, T116, T138 | Playwright flows with axe in both themes | A running full stack |
+| T063, T112, T047, T099, T111, T128, T139, T141, T143, T144, T145, T146 | Time budgets (SC-005, engine under 3 s, what-if under 1 s), the oracle-equality acceptance run (SC-001), the planted-mismatch AIS run (SC-004), the all-endpoints isolation sweep, the SC-002 label check on every view, the OpenAPI drift check against the generated TypeScript client, the repo-wide coverage run, the quickstart walk-through and the manual acceptance record | A running stack, a person, or the generated client (`schema.d.ts` was not regenerated; the tax screens use hand-written types in `lib/tax.ts`) |
+| T105 | Vault link targets `tax_ais_import` and `tax_summary_pack` | The vault link registry call |
+| T127 note | Reproduction after a new rule-set version is tested through snapshot refresh | |
+| Publisher role (OQ-10) | Rule sets are published only through the SECURITY DEFINER function `tax_publish_rule_set`, granted to the application role. A separate publisher database role was not created | A database role and its credentials in deployment |
+| Surcharge marginal relief | Not implemented; the surcharge band is applied as the rule set states it | The owner's decision on the rule-set form |
+| CA verification | Recommended manual step, not a release gate (OQ-14): a chartered accountant verifies one year's rule set and the owner records it | A person |
+
+Shared-file changes, all additive: settings app entry, root URL include, celery task registration, `pfm.common.db` (`SHARED_READONLY_TABLES` and `APPEND_ONLY_TABLES`), `.importlinter` (four `tax-*` contracts), the contract test, `backend/pyproject.toml` and `uv.lock` (reportlab, plus mypy overrides for `jsonschema` and `reportlab`), the Tax planner nav item in `AppShell.tsx`, and `taxApi.ts` in the vitest coverage exclusions.
 
 ## 014 Financial goals (F14)
 
@@ -308,3 +327,51 @@ Built and tested: pure domain rules; tables with RLS and append-only history; en
 - **Not built:** guest principals, portal and tenant pages (Phase 3 and 13: T022 to T026, T028, T031, T042, T142, T145 to T149, T153 to T164); notification port and channel preferences (T154, T184, T185); receipts PDF (T155, T167 to T170); agreement, invoice and pay-record readers (T059, T123, T187); late-fee rule endpoints and overdue reminders (T080, T081 reminders); F10 obligations and recharge posting (T113 to T115, T058); forecast and tax outputs (T062, T168); forms and dialogs in the frontend (create, match, move-out wizard, grant editor); remaining contract, performance and audit-coverage tests.
 - **Needs a running stack or people:** Playwright and axe runs (T048, T065, T087, T099, T164), quickstart timings (T177), schemathesis (T006), UI checklist (T176), Mailpit (T005).
 - **OQ-14** uses the plan's interim default: pending co-owner entries are not in the P&L (`pnl.include_pending`).
+
+## 018 Insurance
+
+Backend and the main frontend screens are built and tested (92 of 114 tasks). The backend gate:
+`TEST_DB_NAME=test_truestead_018 uv run --with pytest-xdist pytest -n 4 --cov=pfm --cov-branch -m 'not performance'`.
+
+| Tasks | What | Needs |
+|---|---|---|
+| T045 (declared branch), T012 (gated part) | Open question Q8: a premium paid from an account outside the household's records. The "declared outside the records" column and branch are left out until the owner decides | Owner decision |
+| T048, T104 | Real adapters for F10 (obligations), F15 (assets), F03 (reader), F05 (loans) and F07 (income). Today they are stubs returning Unknown or nothing, so alerts are not delivered and rule-of-thumb targets show Unknown inputs | Those features |
+| T028, T101, T112 | Playwright flows, axe in light and dark on every insurance route, and the timed SC-003 check | Running full stack |
+| T050, T051, T077, T093 | Frontend pieces not built as separate screens: the match-candidate dialog and lapse-confirm flow (the dues list shows dues only), the value panel, the suggestion review beside the policy form, and a reveal button for policy numbers. The API for each exists and is tested | More UI work |
+| T023, T067 | `policy-labels.ts` and `CoverageBar`: coverage is shown with `CoverageSummary`, labels are inline | UI work |
+| T007, T008, T009, T039, T061, T079 | Optional Hypothesis properties (access resolver, payments, claims), the no-advice string scan, and extra boundary tests. The behaviours are covered by example tests | Test writing |
+| T102 | The DESIGN_RULES.md pre-ship checklist against every insurance screen, in a browser | Running stack |
+| T103 | OpenAPI diff and schemathesis run; the typed client is not regenerated (`lib/insurance.ts` is hand-typed) | Running stack, tooling |
+| T114 | Amendments in the other features' own docs (F01 guest role, F02 field encryption, F05, F07, F10, F14, F15) | Those features' plans |
+
+Deviations from the plan, all recorded in the PR: T010 reuses the existing `pfm.common.fieldcrypt`; T020 the guest role already
+exists (F11), so insurance uses its access resolver with the member-or-guest permission; T014 has no separate repositories
+(`TenantScopedManager` plus `record_audit`); the free-look refund is not reclassified; `renew` is a plain create with carry-over;
+T113 is a per-module `export_data()` that omits encrypted columns (no global registry exists yet).
+Contract amended to match what was built (`specs/018-insurance-manager/contracts/openapi.yaml`).
+## 017 Asset register and warranty (F15)
+
+Backend is built and tested (registration, holders, fundings, covers, claims, visits, valuations
+and proposals, vehicle and property details, expiries, disposal, suggestions, feeds, settings).
+Frontend has the register, detail (Overview, Value, Cover, Close), new, suggestions, warranties and
+settings screens. Not done:
+
+- **T014, T021, T036, T043, T050, T056, T063 (contract part)**: schemathesis run against
+  `contracts/openapi.yaml`. Needs the harness and a running API server.
+- **T003**: the `load_f15_fixtures` command and fixture files under
+  `tests/fixtures/anonymised/f15/` (synthetic invoices and a warranty card).
+- **T022, T043, T050, T056, T063, T069 (acceptance files)**: the `backend/tests/acceptance/assets/`
+  scenario files per story. The behaviour is covered by the integration tests in
+  `backend/tests/integration/assets/`.
+- **T033, T078**: Playwright flows with axe, light and dark mode. Needs the full stack running.
+- **T048, T054, T067**: the Cover tab's cover and claim forms, the History tab, and the Vehicle and
+  Property tabs. The API exists; the screens show cover status and the value and close flows only.
+  The Documents tab (T033) is not built either.
+- **T075**: running quickstart scenarios 1 to 21 by hand and recording them in
+  `specs/017-asset-register-warranty/checklists/quickstart-run.md`.
+- **T076**: the bounded-time performance test (200 assets under 1 second; sweep under 2 seconds).
+- **T079**: 100% line and branch coverage. The new backend code is at about 97%; the gaps are listed
+  by `pytest --cov=pfm.assets --cov-report=term-missing`.
+- **OQ1** (gain basis on disposal) stays open: both figures are shown, labelled apart.
+- Insurance (018) is a plain id on a cover; there is no port to it yet.

@@ -1,0 +1,42 @@
+from django.urls import URLPattern, path
+
+from pfm.insurance.api import views as v
+
+urlpatterns: list[URLPattern] = [
+    path("insurance/policies", v.PoliciesView.as_view()),
+    path("insurance/policies/<uuid:policy_id>", v.PolicyView.as_view()),
+    path("insurance/policies/<uuid:policy_id>/void", v.PolicyVoidView.as_view()),
+    path("insurance/policies/<uuid:policy_id>/reveal-number", v.RevealNumberView.as_view()),
+    path(
+        "insurance/policies/<uuid:policy_id>/nominees/<uuid:nominee_id>/reveal",
+        v.RevealNomineeView.as_view(),
+    ),
+    path("insurance/policies/<uuid:policy_id>/renew", v.RenewView.as_view()),
+    path("insurance/renewals", v.RenewalsView.as_view()),
+    path("insurance/policies/<uuid:policy_id>/premiums", v.PremiumsView.as_view()),
+    path("insurance/premium-dues/<uuid:due_id>/proposals", v.DueProposalsView.as_view()),
+    path("insurance/premium-dues/<uuid:due_id>/payments", v.DuePaymentsView.as_view()),
+    path("insurance/premium-dues/<uuid:due_id>", v.DueView.as_view()),
+    path("insurance/premium-payments/<uuid:payment_id>/void", v.PaymentVoidView.as_view()),
+    path("insurance/policies/<uuid:policy_id>/events", v.EventsView.as_view()),
+    path("insurance/policies/<uuid:policy_id>/values", v.ValuesView.as_view()),
+    path("insurance/claims", v.ClaimsView.as_view()),
+    path("insurance/claims/<uuid:claim_id>", v.ClaimView.as_view()),
+    path("insurance/claims/<uuid:claim_id>/events", v.ClaimEventsView.as_view()),
+    path("insurance/claims/<uuid:claim_id>/expenses", v.ClaimExpensesView.as_view()),
+    path("insurance/coverage", v.CoverageView.as_view()),
+    path("insurance/coverage/rules", v.RulesView.as_view()),
+    path("insurance/coverage/rules/<uuid:rule_id>", v.RuleView.as_view()),
+    path("insurance/coverage/targets", v.TargetsView.as_view()),
+    path("insurance/coverage/targets/<uuid:target_id>/retire", v.TargetRetireView.as_view()),
+    path("insurance/grants", v.GrantsView.as_view()),
+    path("insurance/grants/<uuid:grant_id>", v.GrantView.as_view()),
+    path("insurance/grants/<uuid:grant_id>/revoke", v.GrantRevokeView.as_view()),
+    path("insurance/my-access", v.MyAccessView.as_view()),
+    path("insurance/suggestions", v.SuggestionsView.as_view()),
+    path("insurance/suggestions/<uuid:suggestion_id>/confirm", v.SuggestionConfirmView.as_view()),
+    path("insurance/suggestions/<uuid:suggestion_id>/dismiss", v.SuggestionDismissView.as_view()),
+    path("insurance/tax/premiums", v.TaxPremiumsView.as_view()),
+    path("insurance/checkups", v.CheckupsView.as_view()),
+    path("insurance/settings", v.SettingsView.as_view()),
+]

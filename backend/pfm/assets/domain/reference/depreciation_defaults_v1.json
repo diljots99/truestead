@@ -1,0 +1,11 @@
+{
+  "dataset_version": "depreciation_defaults_v1",
+  "rates_pct": {
+    "electronics": "30",
+    "appliance": "15",
+    "furniture": "10",
+    "vehicle": "15",
+    "property": null,
+    "other": null
+  }
+}

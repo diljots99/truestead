@@ -97,9 +97,12 @@ INSTALLED_APPS = [
     "pfm.networth.infrastructure",
     "pfm.forecast.infrastructure",
     "pfm.health.infrastructure",
+    "pfm.assets.infrastructure",
+    "pfm.tax.infrastructure",
     "pfm.optimizer.infrastructure",
     "pfm.goals.infrastructure",
     "pfm.properties.infrastructure",
+    "pfm.insurance.infrastructure",
 ]
 
 MIDDLEWARE = [

@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tax rule set (schema_version 1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["assessment_year", "financial_year", "schema_version", "regimes", "sections",
+               "capital_gains", "advance_tax", "sources", "worked_examples"],
+  "properties": {
+    "assessment_year": {"type": "integer"},
+    "financial_year": {"type": "integer"},
+    "schema_version": {"const": 1},
+    "rounding": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false, "required": ["step", "mode", "to"],
+      "properties": {"step": {"enum": ["taxable_income", "total_tax"]},
+                     "mode": {"const": "half_up"}, "to": {"$ref": "#/$defs/amount"}}}},
+    "regimes": {"type": "object", "additionalProperties": false, "required": ["old", "new"],
+      "properties": {"old": {"$ref": "#/$defs/regime"}, "new": {"$ref": "#/$defs/regime"}}},
+    "groups": {"type": "object", "additionalProperties": {
+      "type": "object", "additionalProperties": false, "required": ["name", "limit"],
+      "properties": {"name": {"type": "string"}, "limit": {"$ref": "#/$defs/amount"}}}},
+    "sections": {"type": "object", "additionalProperties": {"$ref": "#/$defs/section"}},
+    "exemptions": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "regimes", "input"],
+      "properties": {"id": {"type": "string"}, "name": {"type": "string"},
+                     "regimes": {"$ref": "#/$defs/regime_list"},
+                     "input": {"enum": ["form16", "owner", "formula"]},
+                     "max": {"oneOf": [{"$ref": "#/$defs/amount"}, {"type": "null"}]}}}},
+    "foreign_reporting": {"type": "object", "additionalProperties": false,
+      "properties": {"fields": {"type": "array", "items": {"type": "string"}},
+                     "dates": {"type": "array", "items": {"type": "string"}}}},
+    "house_property": {"type": "object", "additionalProperties": false,
+      "properties": {
+        "self_occupied_interest_limit": {"$ref": "#/$defs/by_regime"},
+        "let_out_standard_deduction_percent": {"$ref": "#/$defs/amount"},
+        "loss_setoff_limit": {"$ref": "#/$defs/by_regime"}}},
+    "capital_gains": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "asset_type", "effective_from", "holding_months", "rate", "exemption", "setoff_order"],
+      "properties": {
+        "id": {"type": "string"}, "asset_type": {"type": "string"},
+        "effective_from": {"type": "string", "format": "date"},
+        "effective_to": {"type": ["string", "null"], "format": "date"},
+        "holding_months": {"type": "integer", "minimum": 0},
+        "max_holding_months": {"type": ["integer", "null"], "minimum": 1},
+        "rate": {"oneOf": [{"$ref": "#/$defs/rate"}, {"type": "null"}]},
+        "exemption": {"$ref": "#/$defs/amount"},
+        "setoff_order": {"type": "integer", "minimum": 1}}}},
+    "advance_tax": {"type": "object", "additionalProperties": false, "required": ["threshold", "instalments"],
+      "properties": {
+        "threshold": {"$ref": "#/$defs/amount"},
+        "instalments": {"type": "array", "minItems": 1, "items": {
+          "type": "object", "additionalProperties": false, "required": ["date", "cumulative_percent"],
+          "properties": {"date": {"type": "string", "format": "date"},
+                         "cumulative_percent": {"$ref": "#/$defs/amount"}}}},
+        "interest": {"oneOf": [{"type": "null"}, {"type": "object", "additionalProperties": false,
+          "required": ["rate_per_month"], "properties": {"rate_per_month": {"$ref": "#/$defs/rate"}}}]}}},
+    "sources": {"type": "object", "additionalProperties": {"type": "array", "items": {
+      "type": "object", "required": ["url", "reference"],
+      "properties": {"url": {"type": "string"}, "reference": {"type": "string"}}}}},
+    "worked_examples": {"type": "array", "items": {
+      "type": "object", "required": ["name", "profile", "expected"],
+      "properties": {"name": {"type": "string"}, "profile": {"type": "object"},
+                     "expected": {"type": "object"}}}}
+  },
+  "$defs": {
+    "amount": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]{1,4})?$"},
+    "rate": {"type": "string", "pattern": "^(0|1|0\\.[0-9]{1,6})$"},
+    "regime_list": {"type": "array", "minItems": 1, "items": {"enum": ["old", "new"]}},
+    "by_regime": {"type": "object", "additionalProperties": false, "required": ["old", "new"],
+      "properties": {"old": {"$ref": "#/$defs/amount"}, "new": {"$ref": "#/$defs/amount"}}},
+    "slab": {"type": "object", "additionalProperties": false, "required": ["upto", "rate"],
+      "properties": {"upto": {"oneOf": [{"$ref": "#/$defs/amount"}, {"type": "null"}]},
+                     "rate": {"$ref": "#/$defs/rate"}}},
+    "regime": {"type": "object", "additionalProperties": false,
+      "required": ["slabs_by_age_band", "standard_deduction", "rebate", "surcharge", "cess"],
+      "properties": {
+        "slabs_by_age_band": {"type": "object", "required": ["default"],
+          "additionalProperties": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/slab"}}},
+        "senior_age": {"type": "integer"},
+        "standard_deduction": {"type": "object", "additionalProperties": false, "required": ["salary"],
+          "properties": {"salary": {"$ref": "#/$defs/amount"}}},
+        "rebate": {"type": "object", "additionalProperties": false, "required": ["threshold", "max", "marginal_relief"],
+          "properties": {"threshold": {"$ref": "#/$defs/amount"}, "max": {"$ref": "#/$defs/amount"},
+                         "marginal_relief": {"type": "boolean"}}},
+        "surcharge": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+          "required": ["above", "rate"],
+          "properties": {"above": {"$ref": "#/$defs/amount"}, "rate": {"$ref": "#/$defs/rate"}}}},
+        "cess": {"type": "object", "additionalProperties": false, "required": ["rate"],
+          "properties": {"rate": {"$ref": "#/$defs/rate"}}}}},
+    "section": {"type": "object", "additionalProperties": false,
+      "required": ["name", "regimes", "qualifying_kinds"],
+      "properties": {
+        "name": {"type": "string"},
+        "limit": {"oneOf": [{"$ref": "#/$defs/amount"}, {"type": "null"}]},
+        "group": {"type": ["string", "null"]},
+        "regimes": {"$ref": "#/$defs/regime_list"},
+        "qualifying_kinds": {"type": "array", "items": {"type": "string"}},
+        "age_variants": {"type": "object", "additionalProperties": {"$ref": "#/$defs/amount"}},
+        "needs_classification": {"type": "boolean"}}}
+  }
+}

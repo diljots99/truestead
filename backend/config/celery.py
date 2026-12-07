@@ -20,14 +20,18 @@ app.autodiscover_tasks(
         "pfm.networth.infrastructure",
         "pfm.forecast.infrastructure",
         "pfm.health.infrastructure",
+        "pfm.tax.infrastructure",
         "pfm.goals.infrastructure",
         "pfm.properties.infrastructure",
+        "pfm.insurance.infrastructure",
     ]
 )
 
 app.conf.task_routes = {"documents.extract_text": {"queue": "extraction"}}
 app.conf.beat_schedule = {
     "properties-nightly": {"task": "properties.nightly", "schedule": 24 * 60 * 60},
+    "insurance-evaluate": {"task": "insurance.evaluate", "schedule": 24 * 60 * 60},
+    "insurance-verify-payments": {"task": "insurance.verify_payments", "schedule": 24 * 60 * 60},
     "goals-emergency-snapshots": {"task": "goals.snapshot_emergency_funds", "schedule": 24 * 60 * 60},
     "goals-nightly-sweep": {"task": "goals.nightly_sweep", "schedule": 24 * 60 * 60},
     "health-month-end-snapshots": {
@@ -43,6 +47,7 @@ app.conf.beat_schedule = {
         "schedule": 24 * 60 * 60,
     },
     "loans-nightly": {"task": "loans.nightly", "schedule": 24 * 60 * 60},
+    "assets-nightly": {"task": "assets.nightly", "schedule": 24 * 60 * 60},
     "cards-refresh-bill-statuses": {
         "task": "cards.refresh_bill_statuses",
         "schedule": 24 * 60 * 60,

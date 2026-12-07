@@ -33,6 +33,7 @@ containers =
     pfm.notifications
     pfm.reporting
     pfm.forecast
+    pfm.assets
 exhaustive = False
 ignore_imports =
     pfm.*.infrastructure.apps -> pfm.**
@@ -61,6 +62,7 @@ source_modules =
     pfm.notifications.domain
     pfm.reporting.domain
     pfm.forecast.domain
+    pfm.assets.domain
 forbidden_modules =
     django
     rest_framework
@@ -928,6 +930,209 @@ source_modules =
     pfm.health
 forbidden_modules =
     pfm.optimizer
+allow_indirect_imports = True
+
+[importlinter:contract:tax-layers]
+name = Tax layers point one way: api -> application -> infrastructure -> domain (F14)
+type = layers
+layers =
+    api
+    application
+    infrastructure
+    domain
+containers =
+    pfm.tax
+exhaustive = False
+ignore_imports =
+    pfm.tax.infrastructure.management.** -> pfm.**
+    pfm.tax.infrastructure.ports_impl -> pfm.tax.application.ports
+    pfm.tax.infrastructure.tasks -> pfm.**
+    pfm.tax.infrastructure.migrations.** -> pfm.**
+
+[importlinter:contract:tax-domain-pure]
+name = Tax domain code never imports Django, DRF or a network client (F14, FR-023)
+type = forbidden
+source_modules =
+    pfm.tax.domain
+forbidden_modules =
+    django
+    rest_framework
+    requests
+    httpx
+    urllib3
+    aiohttp
+    anthropic
+    openai
+
+[importlinter:contract:tax-no-network]
+name = The tax module has no network or AI client (F14, FR-023)
+type = forbidden
+source_modules =
+    pfm.tax
+forbidden_modules =
+    requests
+    httpx
+    urllib3
+    aiohttp
+    anthropic
+    openai
+allow_indirect_imports = True
+
+[importlinter:contract:tax-through-application]
+name = Tax reaches other modules only through their application layer (F14)
+type = forbidden
+source_modules =
+    pfm.tax
+forbidden_modules =
+    pfm.ledger.domain
+    pfm.ledger.infrastructure
+    pfm.ledger.api
+    pfm.accounts.domain
+    pfm.accounts.infrastructure
+    pfm.accounts.api
+    pfm.identity.domain
+    pfm.identity.infrastructure
+    pfm.identity.api
+    pfm.audit.domain
+    pfm.audit.infrastructure
+    pfm.audit.api
+    pfm.loans.domain
+    pfm.loans.infrastructure
+    pfm.loans.api
+    pfm.investments.domain
+    pfm.investments.infrastructure
+    pfm.investments.api
+    pfm.obligations.domain
+    pfm.obligations.infrastructure
+    pfm.obligations.api
+    pfm.documents.domain
+    pfm.documents.infrastructure
+    pfm.documents.api
+allow_indirect_imports = True
+ignore_imports =
+    pfm.tax.infrastructure.migrations.** -> pfm.**
+    pfm.tax.infrastructure.ports_impl -> pfm.**
+
+; ---------------------------------------------------------------- F16 insurance manager
+[importlinter:contract:insurance-layers]
+name = Insurance layers point one way: api -> application -> infrastructure -> domain (F16)
+type = layers
+layers =
+    api
+    application
+    infrastructure
+    domain
+containers =
+    pfm.insurance
+exhaustive = False
+ignore_imports =
+    pfm.insurance.infrastructure.management.** -> pfm.**
+    pfm.insurance.infrastructure.adapters.** -> pfm.insurance.application.**
+    pfm.insurance.infrastructure.tasks -> pfm.**
+    pfm.insurance.infrastructure.migrations.** -> pfm.**
+    pfm.insurance.infrastructure.apps -> pfm.**
+
+[importlinter:contract:insurance-domain-pure]
+name = Insurance domain code never imports Django, DRF or another module (F16)
+type = forbidden
+source_modules =
+    pfm.insurance.domain
+forbidden_modules =
+    django
+    rest_framework
+    pfm.ledger
+    pfm.accounts
+    pfm.identity
+    pfm.audit
+    pfm.documents
+    pfm.obligations
+    pfm.loans
+    pfm.networth
+    pfm.tax
+
+[importlinter:contract:insurance-isolation]
+name = Insurance reaches other modules only through their application layer (F16)
+type = forbidden
+source_modules =
+    pfm.insurance
+forbidden_modules =
+    pfm.ledger.domain
+    pfm.ledger.infrastructure
+    pfm.ledger.api
+    pfm.accounts.domain
+    pfm.accounts.infrastructure
+    pfm.accounts.api
+    pfm.identity.domain
+    pfm.identity.infrastructure
+    pfm.identity.api
+    pfm.audit.domain
+    pfm.audit.infrastructure
+    pfm.audit.api
+    pfm.documents.domain
+    pfm.documents.infrastructure
+    pfm.documents.api
+    pfm.obligations.domain
+    pfm.obligations.infrastructure
+    pfm.obligations.api
+    pfm.loans.domain
+    pfm.loans.infrastructure
+    pfm.loans.api
+    pfm.networth.domain
+    pfm.networth.infrastructure
+    pfm.networth.api
+allow_indirect_imports = True
+ignore_imports =
+    pfm.insurance.infrastructure.migrations.** -> pfm.**
+    pfm.insurance.infrastructure.adapters.** -> pfm.**
+    pfm.insurance.infrastructure.apps -> pfm.**
+
+; ---------------------------------------------------------------- F15 asset register and warranty manager
+[importlinter:contract:assets-through-application]
+name = Assets reaches other modules only through their application layer (F15)
+type = forbidden
+source_modules =
+    pfm.assets
+forbidden_modules =
+    pfm.ledger.domain
+    pfm.ledger.infrastructure
+    pfm.ledger.api
+    pfm.accounts
+    pfm.documents.domain
+    pfm.documents.infrastructure
+    pfm.documents.api
+    pfm.identity.domain
+    pfm.identity.infrastructure
+    pfm.identity.api
+    pfm.audit.domain
+    pfm.audit.infrastructure
+    pfm.audit.api
+    pfm.ingestion
+    pfm.cards
+    pfm.loans
+    pfm.investments
+    pfm.obligations
+    pfm.categorisation
+    pfm.networth
+allow_indirect_imports = True
+ignore_imports =
+    pfm.assets.infrastructure.apps -> pfm.**
+    pfm.assets.infrastructure.tasks -> pfm.**
+
+[importlinter:contract:assets-is-a-leaf]
+name = No other module imports assets; they publish events or read its feeds later (F15)
+type = forbidden
+source_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.documents
+    pfm.identity
+    pfm.audit
+    pfm.ingestion
+    pfm.cards
+    pfm.loans
+    pfm.investments
+forbidden_modules =
+    pfm.assets
 allow_indirect_imports = True
 
 [importlinter:contract:properties-layers]
