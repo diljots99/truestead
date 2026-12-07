@@ -414,3 +414,43 @@ class UtilityBillingRun(Base):
     class Meta:
         db_table = "utility_billing_run"
         base_manager_name = "unscoped"
+
+
+class TenantBill(Base):
+    tenancy = models.ForeignKey(Tenancy, on_delete=models.PROTECT, related_name="+")
+    number = models.IntegerField(null=True, blank=True)
+    period = models.DateField()
+    status = models.CharField(max_length=10, default="draft")
+    total = _money(default=0)
+    issued_on = models.DateField(null=True, blank=True)
+    voided_reason = models.TextField(null=True, blank=True)
+    currency = models.CharField(max_length=3, default="INR")
+
+    class Meta:
+        db_table = "tenant_bill"
+        base_manager_name = "unscoped"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=["draft", "issued", "void"]), name="bill_status"
+            ),
+            models.UniqueConstraint(
+                fields=["tenant_id", "number"],
+                name="bill_number_unique",
+                condition=Q(number__isnull=False),
+            ),
+        ]
+
+
+class TenantBillLine(Base):
+    bill = models.ForeignKey(TenantBill, on_delete=models.PROTECT, related_name="+")
+    kind = models.CharField(max_length=15)
+    amount = _money()
+    description = models.CharField(max_length=200, default="")
+    computation = models.TextField(default="")
+    source_type = models.CharField(max_length=20, null=True, blank=True)
+    source_id = models.UUIDField(null=True, blank=True)
+    waived_reason = models.TextField(null=True, blank=True)
+
+    class Meta:
+        db_table = "tenant_bill_line"
+        base_manager_name = "unscoped"

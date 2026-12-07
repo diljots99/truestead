@@ -414,9 +414,9 @@ marks paid.
 
 ### Implementation
 
-- [ ] T150 [US10] Models and migration `0010_bills_proofs` for `TenantBill`, `TenantBillLine`, `PaymentProof` in `backend/pfm/properties/infrastructure/migrations/0010_bills_proofs.py` (data-model.md TenantBill.status, TenantBill.number, TenantBillLine.kind, TenantBillLine.computation, PaymentProof.status, PaymentProof.document_id) Also cite data-model.md TenantBill.total (equals the sum of lines, checked at issue), data-model.md TenantBillLine.amount, data-model.md TenantBillLine.source_type.
-- [ ] T151 [US10] Implement bill drafting from rent, utility runs, reimbursements and late fees, and issue (posts recharge receivables, immutable lines, gap-free number) in `backend/pfm/properties/application/bills.py`
-- [ ] T152 [US10] Implement bill void and late-fee line waiver in `backend/pfm/properties/application/bill_admin.py`
+- [x] T150 [US10] Models and migration `0010_bills_proofs` for `TenantBill`, `TenantBillLine`, `PaymentProof` in `backend/pfm/properties/infrastructure/migrations/0010_bills_proofs.py` (data-model.md TenantBill.status, TenantBill.number, TenantBillLine.kind, TenantBillLine.computation, PaymentProof.status, PaymentProof.document_id) Also cite data-model.md TenantBill.total (equals the sum of lines, checked at issue), data-model.md TenantBillLine.amount, data-model.md TenantBillLine.source_type.
+- [x] T151 [US10] Implement bill drafting from rent, utility runs, reimbursements and late fees, and issue (posts recharge receivables, immutable lines, gap-free number) in `backend/pfm/properties/application/bills.py`
+- [x] T152 [US10] Implement bill void and late-fee line waiver in `backend/pfm/properties/application/bill_admin.py`
 - [ ] T153 [US10] Implement proof upload, duplicate detection, matching hints, confirm-as-Inferred and the 7-day flag job in `backend/pfm/properties/application/proofs.py` and `backend/pfm/properties/infrastructure/tasks/proofs.py`
 - [ ] T154 [US10] Add the external-recipient notification port to F10 and its adapter in `backend/pfm/obligations/application/notify_external.py` and `backend/pfm/properties/application/tenant_notifications.py`
 - [ ] T155 [US10] Implement the detailed receipt PDF and storage in the vault in `backend/pfm/properties/infrastructure/pdf/bill_receipt.py` and `backend/pfm/properties/application/receipts.py`
