@@ -1,6 +1,6 @@
 # Handoff: where the project stands and how to continue
 
-Written 2026-12-04, with `main` at the merge of PR 51. Read this first if you are an agent or a
+Written 2026-12-04 and updated 2026-12-07 (`main` at the merge of PR 54). Read this first if you are an agent or a
 person picking the work up. The per-feature table is in [roadmap.md](roadmap.md); deferred tasks are
 in [pending-work.md](pending-work.md); the rules are in [CLAUDE.md](../CLAUDE.md) and the
 [constitution](../.specify/memory/constitution.md) (v1.8.0).
@@ -9,7 +9,7 @@ in [pending-work.md](pending-work.md); the rules are in [CLAUDE.md](../CLAUDE.md
 
 - **Specs, plans, tasks and analysis exist for all 22 features** (`specs/001` to `specs/022`). The
   owner answered the open planning questions on 2 Dec 2026; each plan records the decisions.
-- **Features 001 to 013 are on `main`**: the essentials are built (backend, API and core screens)
+- **Features 001 to 015 are on `main`**: the essentials are built (backend, API and core screens)
   with the long tail deferred. Counts are ticked tasks over total in each `tasks.md`; see the table
   in [roadmap.md](roadmap.md). Highlights:
   - **001 Ledger core** 106/111 and **003 Document vault** 129/138, **004 Ingestion** 63/71,
@@ -19,8 +19,9 @@ in [pending-work.md](pending-work.md); the rules are in [CLAUDE.md](../CLAUDE.md
   - **002 Accounts is only partly built (93/132).** Not built: cash counts (US6), account
     lifecycle (US7), foreign-currency rates from the ECB (US1 and US3), and the isolation,
     acceptance and polish tasks T119 to T132. Finish these before relying on multi-currency.
-- **Features 014 to 022 are not on `main`.** 014 (goals, 96/116 ticked) and 015 (EMI optimizer,
-  80/93 ticked) have draft PRs 53 and 54 (see section 2). 016 to 022 are not started.
+- **014 Goals (106/116) and 015 EMI optimizer (80/93) are on `main`** (PRs 53, 54), as is a PR (55)
+  of tests that closed the repo-wide coverage gaps. 016 and 017 are in progress (section 2); 018 to
+  022 are not started.
 - Test and coverage status: the session reports behind each PR claimed backend suites of about 2,800
   tests passing with 100% coverage on each new feature, and frontend suites of about 675 tests.
   **These were not independently re-run.** The repo-wide backend coverage was reported as 99% (below
@@ -29,19 +30,18 @@ in [pending-work.md](pending-work.md); the rules are in [CLAUDE.md](../CLAUDE.md
 
 ## 2. Work in flight (not merged)
 
-At handoff **no agent session was running**: all three below had stopped (usage limit or a died
-session) and their work is committed on branches with draft PRs. Tests and gates were **not** re-run
-after the stop; do that before marking a PR ready. Worktrees live under `.claude/worktrees/`.
+Agent sessions work in git worktrees under `.claude/worktrees/` and, since CLAUDE.md authorised it,
+commit, push and open draft PRs themselves. At the last check both sessions below had stopped on a
+weekly usage limit (reset 5:30pm IST). Check `git status`, the PR and the ticked tasks before
+trusting any report; test results in PRs are the sessions' own runs.
 
 | Work | Branch | Draft PR | State |
 |---|---|---|---|
-| 014 Financial goals | `feat/014-financial-goals` (worktree `014-financial-goals-8b9817`) | 53 | 96 of 116 tasks ticked; checkpoint commit |
-| 015 EMI optimizer | `feat/015-emi-optimizer` (worktree `015-emi-optimizer-aa08c0`) | 54 | 80 of 93 tasks ticked; checkpoint commit |
-| Repo-wide coverage gaps (backend 99%, frontend gate) | `feat/012-cash-flow-forecast` (worktree `012-cash-flow-forecast-0ba240`) | 55 | Tests only; incomplete |
-| Docs, roadmap, handoff | `docs/handoff-status` | 52 | This change |
+| 016 Tax planner | `feat/016-tax-planner` | 58 | Started; commits pushed; no tasks ticked in `tasks.md` yet (work is ahead of the ticks) |
+| 017 Asset register and warranty | `feat/017-asset-register-warranty` | 59 | Started; commits pushed; no tasks ticked in `tasks.md` yet |
 
-Merge `origin/main` into each branch first (see the shared-file notes in section 6), then run the
-gates, finish the remaining tasks and mark the PR ready.
+Merge `origin/main` into each branch first (see the shared-file notes in section 6), run the
+gates, finish the tasks, tick them, update the roadmap row and mark the PR ready.
 
 Leftover worktrees from planning and earlier slices (`docs/decisions-*` branches and the
 `00N-*` worktrees) are merged and can be removed with `git worktree remove`.
@@ -63,9 +63,9 @@ Everything else was decided on 2 Dec 2026 (the plan defaults were accepted; see 
 
 ## 4. What to do next, in order
 
-1. Merge or finish the in-flight work in section 2.
-2. Implement **016 Tax planner, 017 Assets, 018 Insurance, 019 Property, 020 Credit score,
-   021 Assistant, 022 Design system**. Features are independent enough to run two or three in
+1. Finish the in-flight work in section 2.
+2. Finish **016 Tax planner and 017 Assets**, then implement **018 Insurance, 019 Property,
+   020 Credit score, 021 Assistant, 022 Design system**. Features are independent enough to run two or three in
    parallel; see the merge notes in section 6.
 3. Finish **002 Accounts** (section 1) and the real gaps in 001 (T107 to T109).
 4. Burn down [pending-work.md](pending-work.md): the Playwright and axe runs, usability and
@@ -129,7 +129,7 @@ Everything else was decided on 2 Dec 2026 (the plan defaults were accepted; see 
 
 ## 7. Merge history on `main` (PR numbers)
 
-Planning and decisions for 005 to 021: 1 to 34. Open draft PRs: 52 (docs), 53 (014), 54 (015), 55 (coverage tests). Then: 35 local work sync, 36 003 vault, 37
+Planning and decisions for 005 to 021: 1 to 34. Then 52 docs, 53 014 goals, 54 015 EMI, 55 coverage tests, 56 and 57 README and contributing. Open draft PRs: 58 (016), 59 (017). Then: 35 local work sync, 36 003 vault, 37
 `TEST_DB_NAME`, 38 004 ingestion, 39 006 cards, 40 005 categorisation, 41 007 loans, 42 and 44
 cleanups, 43 009 investments (first slice), 45 010 net worth, 46 009 plus fixtures, 47 008 bills, 48
 011 reports, 49 013 health score, 50 009 readers, 51 012 forecast, 52 this handoff.
