@@ -17,7 +17,12 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from pfm.common.tenancy import tenant_context
-from pfm.identity.application.membership import add_member, create_household
+from pfm.identity.application.membership import (
+    actor_for,
+    add_member,
+    create_household,
+    run_forecast_seed_hooks,
+)
 from pfm.ledger.infrastructure.models import LedgerAccount, LedgerAccountParty
 
 OWNER_EMAIL = "owner@truestead.test"
@@ -26,6 +31,13 @@ MEMBER_EMAIL = "member@truestead.test"
 
 class Command(BaseCommand):
     help = "Create a sample household (owner + member) with HDFC Savings and ICICI Card accounts."
+
+    def add_arguments(self, parser: Any) -> None:
+        parser.add_argument(
+            "--with-forecast-history",
+            action="store_true",
+            help="Seed 12 months of synthetic history and start a first forecast run.",
+        )
 
     @transaction.atomic
     def handle(self, *args: Any, **options: Any) -> None:
@@ -45,6 +57,8 @@ class Command(BaseCommand):
             LedgerAccountParty.objects.create(
                 ledger_account=hdfc, person_id=membership.person_id, relation="holder"
             )
+            if options.get("with_forecast_history"):
+                run_forecast_seed_hooks(actor_for(owner.pk))
         out = Path(settings.BASE_DIR).parent / ".env.dev-users"
         out.write_text(
             f"OWNER_EMAIL={OWNER_EMAIL}\nOWNER_PASSWORD={owner_pw}\n"

@@ -79,11 +79,22 @@ def current_tenant() -> Tenant:
 
 
 _household_created_hooks: list[Any] = []
+_forecast_seed_hooks: list[Any] = []
 
 
 def on_household_created(hook: Any) -> None:
     """Other modules register bootstrap work (system accounts, categories) without import cycles."""
     _household_created_hooks.append(hook)
+
+
+def on_seed_forecast_history(hook: Any) -> None:
+    """Register a callback run by `seed_dev_household --with-forecast-history`."""
+    _forecast_seed_hooks.append(hook)
+
+
+def run_forecast_seed_hooks(actor: Actor) -> None:
+    for hook in _forecast_seed_hooks:
+        hook(actor)
 
 
 def member_names(user_ids: list[str]) -> dict[str, str]:

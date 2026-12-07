@@ -21,6 +21,15 @@ def test_a_negative_cursor_is_refused() -> None:
         paging.decode("not-a-cursor")
 
 
+def test_paginate_encodes_and_decodes_positive_cursor() -> None:
+    page1, cursor = paging.paginate([1, 2, 3], None, limit=2)
+    assert page1 == [1, 2]
+    assert cursor is not None
+    page2, next_cursor = paging.paginate([1, 2, 3], cursor, limit=2)
+    assert page2 == [3]
+    assert next_cursor is None
+
+
 def test_sealing_needs_a_master_key(settings: Any) -> None:
     settings.DOCUMENT_MASTER_KEY = ""
     with pytest.raises(RuntimeError):
