@@ -269,7 +269,7 @@ Backend, frontend components and pages are built and tested; the items below nee
 - **Disposable income** (T102) has no source: the overview shows average monthly savings and leaves disposable income Unknown.
 - **Notifier** writes in-app notices only; there is no external channel yet (T085).
 
-**Not written as separate files (scenarios are exercised in `tests/integration/goals/`):** the acceptance files T029, T051, T065, T080, T092, T098 and the quickstart run record T105; the performance tests T076 and T113; T110 re-check write-up; T112 one-audit-record-per-change sweep (creation, achievement and earmark audits are asserted; not every state change).
+**Performance:** the budgets (projection under 200 ms, 30-goal list and overview under 1 s) are tested in `tests/performance/goals/test_goals_perf.py` (`-m performance`); the deposit-to-notice latency within 60 s (T113) needs a running worker and is not measured.
 
 **Generated API client (T006):** the F14 contract is in the schema-diff test, but `pnpm generate:api` was not rerun; `lib/goals.ts` holds hand-written types like the health module.
 

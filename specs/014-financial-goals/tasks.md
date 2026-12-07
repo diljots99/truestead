@@ -113,7 +113,7 @@ account balance plus earmark, sources are listed, nothing is posted to the ledge
 - [x] T026 [P] [US1] Property test that creating, changing and releasing earmarks never changes the ledger line count (SC-001) in `backend/tests/property/goals/test_earmark_no_ledger.py`
 - [x] T027 [P] [US1] Contract tests (schemathesis) for `/goals`, `/goals/{goalId}`, `/goals/{goalId}/progress`, sources, earmarks and `/financial-accounts/{accountId}/earmark-summary` in `backend/tests/contract/test_goals_us1.py`
 - [x] T028 [P] [US1] Isolation and visibility-matrix tests for every US1 endpoint (cross-tenant, cross-member, unshared household goal, personal goal) in `backend/tests/isolation/test_goals_us1.py`
-- [ ] T029 [P] [US1] Acceptance test for quickstart scenarios 1, 2, 3 and 5 in `backend/tests/acceptance/goals/test_us1_wedding.py`
+- [x] T029 [P] [US1] Acceptance test for quickstart scenarios 1, 2, 3 and 5 in `backend/tests/acceptance/goals/test_us1_wedding.py`
 
 ### Implementation for User Story 1
 
@@ -153,7 +153,7 @@ refused; the override is used while the computed figure stays visible.
 - [x] T048 [P] [US2] Unit tests for the snapshot cause decomposition (essential delta, EMI delta, multiple delta) in `backend/tests/unit/goals/test_snapshot_cause.py`
 - [x] T049 [P] [US2] Integration tests: month-start job idempotent on (goal, month), one active emergency fund per scope, tier eligibility on link and earmark in `backend/tests/integration/goals/test_emergency_fund.py`
 - [x] T050 [P] [US2] Contract and isolation tests for `/goals/{goalId}/emergency-fund` and `/snapshots` in `backend/tests/contract/test_goals_us2.py` and `backend/tests/isolation/test_goals_us2.py`
-- [ ] T051 [P] [US2] Acceptance test for quickstart scenario 6 in `backend/tests/acceptance/goals/test_us2_emergency.py`
+- [x] T051 [P] [US2] Acceptance test for quickstart scenario 6 in `backend/tests/acceptance/goals/test_us2_emergency.py`
 
 ### Implementation for User Story 2
 
@@ -185,7 +185,7 @@ behind with completion in month 16; the emergency fund completes in month 23.
 - [x] T062 [P] [US3] Unit tests for the spec worked examples (month 16, month 23, ₹40,000 required), status thresholds (FR-012 as decided in OQ-3), not projectable, beyond 50 years, not reached, overdue, planned contribution, FD maturity growth, unknown rate in `backend/tests/unit/goals/test_projection.py`
 - [x] T063 [P] [US3] Unit tests for the contribution average (last 6 completed months, minimum 2, negative months kept, link month excluded) in `backend/tests/unit/goals/test_contribution_average.py`
 - [x] T064 [P] [US3] Contract and isolation tests for `/goals/{goalId}/projection`, `/goals/{goalId}/return-overrides` and the `label: estimate` plus non-empty `assumptions` requirement in `backend/tests/contract/test_goals_us3.py` and `backend/tests/isolation/test_goals_us3.py`
-- [ ] T065 [P] [US3] Acceptance test for quickstart scenario 7 in `backend/tests/acceptance/goals/test_us3_projection.py`
+- [x] T065 [P] [US3] Acceptance test for quickstart scenario 7 in `backend/tests/acceptance/goals/test_us3_projection.py`
 
 ### Implementation for User Story 3
 
@@ -199,7 +199,7 @@ behind with completion in month 16; the emergency fund completes in month 23.
 - [x] T073 [P] [US3] Wire real `ContributionFlowPort` adapters for accounts (ledger `lines_in_range`) and holdings (needs upstream F06) in `backend/pfm/goals/infrastructure/adapters/flows.py`
 - [x] T074 [P] [US3] Build `ProjectionCard` (Estimate badge, with-assumptions and no-growth runs, required amount) and `AssumptionsList` in `frontend/src/components/goals/`, visually distinct from fact cards
 - [x] T075 [US3] Add the Projection tab to the goal detail page and the return-overrides editor, and build `/goals/settings` for default rates in `frontend/src/app/goals/[id]/page.tsx` and `frontend/src/app/goals/settings/page.tsx`
-- [ ] T076 [US3] Performance test: one projection under 200 ms, 30-goal list under 1 s in `backend/tests/performance/test_goals_perf.py`
+- [x] T076 [US3] Performance test: one projection under 200 ms, 30-goal list under 1 s in `backend/tests/performance/test_goals_perf.py`
 
 **Checkpoint**: P1 stories (US1–US3) are complete.
 
@@ -218,7 +218,7 @@ history, achieved date and archived summary.
 - [x] T077 [P] [US4] Unit tests for the monthly contribution history (growth separate, earmark deltas, per-member split visibility) in `backend/tests/unit/goals/test_contribution_history.py`
 - [x] T078 [P] [US4] Integration tests: achievement via event and nightly sweep, no revert when value falls, atomic spent and abandon (earmarks released, sources ended, outcome written), spend entry linked to at most one goal in `backend/tests/integration/goals/test_completion.py`
 - [x] T079 [P] [US4] Contract and isolation tests for `/goals/{goalId}/contributions`, `/spent`, `/abandon`, `/outcome` in `backend/tests/contract/test_goals_us4.py` and `backend/tests/isolation/test_goals_us4.py`
-- [ ] T080 [P] [US4] Acceptance test for quickstart scenarios 8, 9 and 15 in `backend/tests/acceptance/goals/test_us4_completion.py`
+- [x] T080 [P] [US4] Acceptance test for quickstart scenarios 8, 9 and 15 in `backend/tests/acceptance/goals/test_us4_completion.py`
 
 ### Implementation for User Story 4
 
@@ -246,7 +246,7 @@ history, achieved date and archived summary.
 ### Tests for User Story 5 (write first)
 
 - [x] T091 [P] [US5] Unit and Hypothesis tests for the future target (spec example, monotonic in months and rate, exact rounding) in `backend/tests/unit/goals/test_inflation.py` and `backend/tests/property/goals/test_inflation.py`
-- [ ] T092 [P] [US5] Acceptance test for quickstart scenario 10 in `backend/tests/acceptance/goals/test_us5_inflation.py`
+- [x] T092 [P] [US5] Acceptance test for quickstart scenario 10 in `backend/tests/acceptance/goals/test_us5_inflation.py`
 
 ### Implementation for User Story 5
 
@@ -270,7 +270,7 @@ average savings and disposable income, as facts.
 
 - [x] T096 [P] [US6] Unit tests for the overview (totals, shortfall or surplus, excluded overdue, no-target-date and not-projectable goals, Unknown savings, no recommendation text) and the reorder rule (OQ-10) in `backend/tests/unit/goals/test_overview.py`
 - [x] T097 [P] [US6] Contract and isolation tests for `/goals/overview` and `/goals/reorder` in `backend/tests/contract/test_goals_us6.py` and `backend/tests/isolation/test_goals_us6.py`
-- [ ] T098 [P] [US6] Acceptance test for quickstart scenarios 12 and 13 in `backend/tests/acceptance/goals/test_us6_overview.py`
+- [x] T098 [P] [US6] Acceptance test for quickstart scenarios 12 and 13 in `backend/tests/acceptance/goals/test_us6_overview.py`
 
 ### Implementation for User Story 6
 
@@ -287,14 +287,14 @@ average savings and disposable income, as facts.
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T105 [P] Run the quickstart scenarios 1–15 end to end against fakes and (when available) real adapters; record results in `specs/014-financial-goals/quickstart.md` notes
+- [x] T105 [P] Run the quickstart scenarios 1–15 end to end against fakes and (when available) real adapters; record results in `specs/014-financial-goals/quickstart.md` notes
 - [x] T106 [P] Add a contract test asserting no goals endpoint accepts or returns password, PIN, CVV or OTP fields, and no endpoint deletes a goal, source or outcome, in `backend/tests/contract/test_goals_security.py`
 - [x] T107 [P] Add a boundary test that `pfm.goals` has no ledger write path and imports no other module's models (FR-021) in `backend/tests/unit/goals/test_boundaries.py`
 - [ ] T108 [P] Verify all goals and emergency-fund copy against `docs/brand/brand-guidelines.md` and complete the DESIGN_RULES.md pre-ship checklist (light/dark, density, 375/1280 px, zoom, reduced motion) in `frontend/tests/e2e/goals-a11y.spec.ts`
 - [x] T109 Confirm 100% line and branch coverage for `backend/pfm/goals/` and the frontend goals code; justify any `pragma: no cover` inline
-- [ ] T110 Re-run the plan's post-design Constitution check against the implementation and confirm the implementation matches the owner-accepted decisions recorded in `plan.md` "Resolved Questions"
+- [x] T110 Re-run the plan's post-design Constitution check against the implementation and confirm the implementation matches the owner-accepted decisions recorded in `plan.md` "Resolved Questions"
 - [ ] T111 Re-run the real-adapter scenarios once F06, F07, F11, F12 and EMI adapters exist; remove the Unavailable fakes from production wiring in `backend/pfm/goals/infrastructure/adapters/__init__.py`
-- [ ] T112 [P] Integration test that every state change writes exactly one audit record (create, edit, share, reprioritise, link, unlink, automatic end, earmark create/increase/decrease/release, emergency-fund change, rate-assumption change, achievement, spent, abandon; FR-020) in `backend/tests/integration/goals/test_audit.py`
+- [x] T112 [P] Integration test that every state change writes exactly one audit record (create, edit, share, reprioritise, link, unlink, automatic end, earmark create/increase/decrease/release, emergency-fund change, rate-assumption change, achievement, spent, abandon; FR-020) in `backend/tests/integration/goals/test_audit.py`
 - [ ] T113 [P] Performance and latency tests: overview under 1 s with 30 goals, and a deposit-driven achievement notice within 60 s of posting (plan Performance Goals) in `backend/tests/performance/test_goals_overview_and_achievement.py`
 - [ ] T114 Run the SC-005 usability measurement (at least 5 participants create a goal with a linked account and an earmark; 90% succeed first time within 2 minutes) and record the result in `specs/014-financial-goals/quickstart.md`
 - [x] T115 [P] Add a lint rule and a unit test that fail on any `float` in `backend/pfm/goals/` money, rate or projection code (Principle II, IX) in `backend/tests/unit/goals/test_no_float.py`
