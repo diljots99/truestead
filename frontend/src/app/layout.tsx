@@ -1,10 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import "@fontsource/ibm-plex-sans/400.css";
-import "@fontsource/ibm-plex-sans/500.css";
-import "@fontsource/ibm-plex-sans/600.css";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource-variable/source-serif-4/opsz.css";
+import "./fonts.css";
 import "./globals.css";
 
 import { ShellGate } from "@/components/layout/ShellGate";
