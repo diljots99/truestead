@@ -1,0 +1,22 @@
+{
+  "dataset_version": "credit_type_map_v1",
+  "note": "Bureau account type text (lower case) to a platform kind. reports_expected is false for kinds that bureaus normally never carry. revolving marks accounts whose balance counts toward utilisation.",
+  "types": {
+    "housing loan": {"platform_kind": "home_loan", "revolving": false},
+    "home loan": {"platform_kind": "home_loan", "revolving": false},
+    "property loan": {"platform_kind": "home_loan", "revolving": false},
+    "personal loan": {"platform_kind": "personal_loan", "revolving": false},
+    "auto loan": {"platform_kind": "vehicle_loan", "revolving": false},
+    "auto loan (personal)": {"platform_kind": "vehicle_loan", "revolving": false},
+    "vehicle loan": {"platform_kind": "vehicle_loan", "revolving": false},
+    "two-wheeler loan": {"platform_kind": "vehicle_loan", "revolving": false},
+    "education loan": {"platform_kind": "education_loan", "revolving": false},
+    "gold loan": {"platform_kind": "gold_loan", "revolving": false},
+    "consumer loan": {"platform_kind": "consumer_loan", "revolving": false},
+    "credit card": {"platform_kind": "credit_card", "revolving": true},
+    "secured credit card": {"platform_kind": "credit_card", "revolving": true},
+    "overdraft": {"platform_kind": "credit_line", "revolving": true},
+    "business loan": {"platform_kind": "other", "revolving": false},
+    "loan against property": {"platform_kind": "other", "revolving": false}
+  }
+}

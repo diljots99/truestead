@@ -160,6 +160,15 @@ def reindex(document: Document) -> None:
     indexing.write_vector(document, detail, body)
 
 
+def document_text(document_id: uuid.UUID) -> str | None:
+    """The extracted text of a document, or None while none exists (readers in other modules)."""
+    document = Document.objects.filter(id=document_id).first()
+    row = DocumentText.objects.filter(document_id=document_id).first()
+    if document is None or row is None or row.sealed_text is None:
+        return None
+    return open_text(document, row)
+
+
 def retry(document_id: uuid.UUID) -> None:
     """Queue a fresh extraction (the endpoint's retry)."""
     from pfm.documents.infrastructure import tasks

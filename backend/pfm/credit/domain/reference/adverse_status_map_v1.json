@@ -1,0 +1,27 @@
+{
+  "dataset_version": "adverse_status_map_v1",
+  "note": "Bureau status text (lower case) to a class (normal, late, adverse, closed) and, for adverse items, a label. A new bureau wording is a data change here, not a code change.",
+  "statuses": {
+    "standard": {"class": "normal", "label": null},
+    "std": {"class": "normal", "label": null},
+    "current": {"class": "normal", "label": null},
+    "regular": {"class": "normal", "label": null},
+    "active": {"class": "normal", "label": null},
+    "closed": {"class": "closed", "label": null},
+    "sma": {"class": "late", "label": null},
+    "sma-0": {"class": "late", "label": null},
+    "sma-1": {"class": "late", "label": null},
+    "sma-2": {"class": "late", "label": null},
+    "overdue": {"class": "late", "label": null},
+    "delinquent": {"class": "late", "label": null},
+    "settled": {"class": "adverse", "label": "settled"},
+    "post (wo) settled": {"class": "adverse", "label": "settled"},
+    "written off": {"class": "adverse", "label": "written_off"},
+    "written-off": {"class": "adverse", "label": "written_off"},
+    "suit filed": {"class": "adverse", "label": "suit_filed"},
+    "wilful default": {"class": "adverse", "label": "wilful_default"},
+    "restructured": {"class": "adverse", "label": "restructured"},
+    "doubtful": {"class": "adverse", "label": "doubtful"},
+    "loss": {"class": "adverse", "label": "loss"}
+  }
+}
