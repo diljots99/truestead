@@ -18,6 +18,7 @@ from pfm.ledger.infrastructure.models import JournalLine, LinePropertyTag
 from pfm.properties.application import deposits, matching, pnl, properties, rent, tenancies
 from pfm.properties.application import ports as p
 from pfm.properties.application.errors import PortUnavailable
+from pfm.properties.infrastructure import models as m
 from tests.integration.properties.conftest import TODAY, tenancy_input
 from tests.support.networth import post_entry
 
@@ -151,15 +152,29 @@ class _obligations:
         return None
 
 
-def test_unpaid_refund_keeps_the_money_in_deposits_held(real: dict[str, Any]) -> None:
+def test_unpaid_refund_becomes_a_reminder_and_stays_held(real: dict[str, Any]) -> None:
+    from pfm.obligations.infrastructure.models import Obligation
+
     actor, t, accounts = real["actor"], real["tenancy"], real["accounts"]
     deposits.receive_deposit(
         actor, t, D("30000"), dt.date(2026, 10, 1), credit(accounts, "30000", dt.date(2026, 10, 1))
     )
     deposits.start_move_out(actor, t, TODAY, "", [{"kind": "cost", "amount": "5000"}])
-    with pytest.raises(PortUnavailable):  # the F10 refund obligation adapter is not wired yet
-        deposits.settle(actor, t, TODAY, None)
-    assert balance("SYS-DEPOSITS-HELD") == D("30000.0000")  # rolled back
+    deposits.settle(actor, t, TODAY, None)
+    assert balance("SYS-DEPOSITS-HELD") == D("25000.0000")  # still owed to the tenant
+    move = m.MoveOut.objects.get(tenancy=t)
+    ob = Obligation.objects.get(id=move.refund_obligation_id)
+    assert ob.payee_label == "Security deposit refund" and ob.owner_module == "properties"
+
+
+def test_the_obligation_adapter_needs_an_owner(real: dict[str, Any], monkeypatch: Any) -> None:
+    from pfm.properties.infrastructure.adapters import obligations as adapter
+
+    monkeypatch.setattr(adapter, "owner_actor", lambda: None)
+    with pytest.raises(PortUnavailable):
+        adapter.ObligationsAdapter().create_refund_obligation(
+            real["tenancy"].id, D("1"), TODAY, "INR"
+        )
 
 
 def test_deposit_without_a_posted_credit_is_refused(real: dict[str, Any]) -> None:
