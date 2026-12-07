@@ -41,6 +41,7 @@ Thumbs.db
 
 # --- Local dev database (embedded PostgreSQL) ---
 backend/.pgdata/
+backend/.pgdata.log
 .env.dev-users
 
 # Local test and tool output at the repo root

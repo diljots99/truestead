@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Truestead: dry-run prototype (F01–F22)</title>
+<style>
+:root{
+  --canvas:#F7F6F3;--surface:#fff;--surface2:#EFEDE8;--line:#E2DFD8;--line-input:#736E63;
+  --fg:#24221F;--fg2:#5C5850;--fg3:#736E63;
+  --primary:#12564F;--primary-h:#114641;--on-primary:#fff;--primary-soft:#EDF7F5;
+  --in:#145F36;--in-bg:#EEFAF2;--warn:#753911;--warn-bg:#FFF7EB;--info:#22459E;--info-bg:#EFF5FF;--danger:#992C24;--danger-bg:#FEF3F2;
+  --accent:#91470E;--c1:#00897B;--c2:#D97E12;--c3:#3A70E0;--c4:#D55181;--c5:#6250D6;
+  --r:10px;--shadow:0 6px 24px rgba(36,34,31,.12);
+}
+[data-theme=dark]{
+  --canvas:#171614;--surface:#24221F;--surface2:#33312C;--line:#47443E;--line-input:#A6A094;
+  --fg:#F7F6F3;--fg2:#CCC8BE;--fg3:#A6A094;
+  --primary:#6FC0B5;--primary-h:#A6DAD2;--on-primary:#07211F;--primary-soft:#0E3935;
+  --in:#6FCB93;--in-bg:#113E26;--warn:#F5B952;--warn-bg:#381705;--info:#8FB6F7;--info-bg:#141F3D;--danger:#F59C93;--danger-bg:#3A0F0C;
+  --accent:#F5B952;--c1:#1BA391;--c2:#D07A16;--c3:#5D92F0;--c4:#D55181;--c5:#9085E9;
+  --shadow:0 6px 24px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--fg);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;margin:0;font-weight:600}
+h1{font-size:26px}h2{font-size:19px}h3{font-size:16px}
+.mono,.num{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--c3);outline-offset:2px}
+.banner{background:var(--warn-bg);color:var(--warn);border-bottom:1px solid var(--line);padding:6px 16px;font-size:13px;text-align:center}
+.app{display:grid;grid-template-columns:272px 1fr;min-height:calc(100vh - 31px)}
+nav{background:var(--surface);border-right:1px solid var(--line);padding:14px 10px;overflow:auto;position:sticky;top:0;height:calc(100vh - 31px)}
+.brand{font:600 20px "Source Serif 4",Georgia,serif;padding:4px 10px 10px;color:var(--primary)}
+.stage{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3);padding:12px 10px 4px}
+nav button{display:flex;gap:8px;width:100%;text-align:left;background:none;border:0;color:var(--fg);padding:7px 10px;border-radius:8px;align-items:center}
+nav button:hover{background:var(--surface2)}
+nav button[aria-current=page]{background:var(--primary-soft);color:var(--primary);font-weight:600}
+nav .no{font:12px "IBM Plex Mono",monospace;color:var(--fg3);min-width:26px}
+main{padding:22px 28px 60px;max-width:1180px}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap}
+.sub{color:var(--fg2);margin:4px 0 0;max-width:70ch}
+.chip{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:2px 10px;font-size:12.5px;color:var(--fg2)}
+.btn{background:var(--primary);color:var(--on-primary);border:1px solid var(--primary);border-radius:8px;padding:8px 14px;font-weight:600}
+.btn:hover{background:var(--primary-h)}
+.btn.sec{background:var(--surface);color:var(--fg);border-color:var(--line-input)}
+.btn.sec:hover{background:var(--surface2)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.g2{grid-template-columns:2fr 1fr}
+@media(max-width:900px){.app{grid-template-columns:1fr}nav{position:static;height:auto;max-height:240px}.g2{grid-template-columns:1fr}main{padding:16px}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card h3{margin-bottom:8px}
+.kpi .l{font-size:13px;color:var(--fg2)}
+.kpi .v{font:600 24px "IBM Plex Mono",monospace;margin:2px 0}
+.kpi .n{font-size:12.5px;color:var(--fg3)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--fg2);font-size:12.5px;border-bottom:1px solid var(--line);padding:6px 8px}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.r,th.r{text-align:right}
+.in{color:var(--in)}.out{color:var(--fg)}
+.badge{display:inline-flex;gap:4px;align-items:center;border-radius:6px;padding:1px 8px;font-size:12.5px;font-weight:600;border:1px solid transparent}
+.b-v{background:var(--in-bg);color:var(--in)}.b-d{background:var(--info-bg);color:var(--info)}
+.b-i{background:var(--warn-bg);color:var(--warn)}.b-u{background:transparent;color:var(--fg2);border:1px dashed var(--line-input)}
+.b-x{background:var(--danger-bg);color:var(--danger)}.b-n{background:var(--surface2);color:var(--fg2)}
+.callout{border-left:4px solid var(--primary);background:var(--primary-soft);padding:10px 12px;border-radius:6px;font-size:14px;margin:10px 0}
+.callout.w{border-color:var(--c2);background:var(--warn-bg);color:var(--warn)}
+.callout.x{border-color:var(--danger);background:var(--danger-bg);color:var(--danger)}
+.bar{height:10px;background:var(--surface2);border-radius:6px;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%;background:var(--c1)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.stories li{margin:4px 0;font-size:14px}
+.stories .p{font:600 11px "IBM Plex Mono",monospace;border-radius:4px;padding:0 5px;margin-right:6px;background:var(--surface2);color:var(--fg2)}
+.stories .p1{background:var(--primary);color:var(--on-primary)}
+input,select{font:inherit;border:1px solid var(--line-input);background:var(--surface);color:var(--fg);border-radius:8px;padding:7px 10px}
+label{display:block;font-size:13px;color:var(--fg2);margin:8px 0 3px}
+details summary{cursor:pointer;color:var(--primary);font-size:13px;margin-top:6px}
+.chat{height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--canvas)}
+.msg{margin:8px 0;max-width:85%}.msg.u{margin-left:auto;background:var(--primary);color:var(--on-primary);padding:7px 11px;border-radius:12px}
+.msg.a{background:var(--surface);border:1px solid var(--line);padding:8px 11px;border-radius:12px}
+.cite{display:inline-block;border:1px solid var(--line-input);border-radius:6px;padding:0 6px;font-size:12.5px;background:var(--surface);color:var(--primary);cursor:pointer;margin:0 2px}
+.sw{display:flex;gap:6px;flex-wrap:wrap}.sw span{width:64px;height:44px;border-radius:6px;border:1px solid var(--line);font:10px monospace;padding:3px;display:flex;align-items:flex-end}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px}
+.tabs button{background:none;border:0;padding:8px 14px;color:var(--fg2);border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--primary);border-color:var(--primary);font-weight:600}
+.small{font-size:13px;color:var(--fg3)}
+</style>
+</head>
+<body>
+<div class="banner" role="note"><b>Dry-run prototype.</b> Built from specs 001–022. Sample data only; nothing is saved or sent. The real build comes from <span class="mono">/speckit-implement</span>.</div>
+<div class="app">
+<nav aria-label="Features" id="nav"></nav>
+<main id="main" tabindex="-1"></main>
+</div>
+
+<script>
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const nf=new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const inr=(n,sign)=>{const a=nf.format(Math.abs(n));return (sign?(n<0?'−':'+'):(n<0?'−':''))+'₹'+a};
+const inr0=n=>(n<0?'−':'')+'₹'+new Intl.NumberFormat('en-IN',{maximumFractionDigits:0}).format(Math.abs(n));
+const money=(n,dir)=>`<span class="num ${dir==='in'?'in':'out'}">${inr(n,true)}</span>`;
+const B={v:['b-v','✓ Verified'],d:['b-d','ƒ Derived'],i:['b-i','✎ Inferred'],u:['b-u','? Unknown'],x:['b-x','! Overdue'],n:['b-n','']};
+const badge=(k,t)=>`<span class="badge ${B[k][0]}">${t||B[k][1]}</span>`;
+const kpi=(l,v,n)=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n||''}</div></div>`;
+const table=(h,rows,rightCols=[])=>`<table><thead><tr>${h.map((x,i)=>`<th class="${rightCols.includes(i)?'r':''}">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${rightCols.includes(i)?'r':''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const bars=(items,fmt=inr0)=>items.map(([l,v,max,c])=>`<div><div class="row"><span>${l}</span><span class="num">${fmt(v)}${max?` / ${fmt(max)}`:''}</span></div><div class="bar" role="img" aria-label="${l}: ${fmt(v)}"><i style="width:${Math.min(100,max?v/max*100:v)}%;${c?`background:var(--${c})`:''}"></i></div></div>`).join('');
+const note=(t,k='')=>`<div class="callout ${k}">${t}</div>`;
+const line=(pts,w=520,h=130)=>{const mx=Math.max(...pts),mn=Math.min(...pts),x=i=>8+i*(w-16)/(pts.length-1),y=v=>h-10-(v-mn)/(mx-mn||1)*(h-24);return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Trend line from ${inr0(pts[0])} to ${inr0(pts.at(-1))}"><polyline fill="none" stroke="var(--c1)" stroke-width="2.5" points="${pts.map((p,i)=>x(i)+','+y(p)).join(' ')}"/>${pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p)}" r="3" fill="var(--c1)"/>`).join('')}</svg>`};
+const tableView=(h,rows)=>`<details><summary>Table view</summary>${table(h,rows,[1])}</details>`;
+const stories=s=>`<ul class="stories" style="list-style:none;padding:0;margin:0">${s.map(([t,p])=>`<li><span class="p p${p}">P${p}</span>${t}</li>`).join('')}</ul>`;
+const months=['Jun','Jul','Aug','Sep','Oct','Nov'];
+
+/* ---------- sample data ---------- */
+const assets=[['Savings (HDFC ••4821)',842300,'v'],['Mutual funds',1460000,'v'],['Stocks and ETFs',310500,'d'],['EPF',620000,'v'],['Flat, Pune (market estimate)',8500000,'i'],['Gold (physical + SGB)',185000,'d']];
+const debts=[['Home loan (SBI)',4230000,'v'],['Car loan',310000,'v'],['Credit card bills',46200,'v']];
+const A=assets.reduce((s,a)=>s+a[1],0),D=debts.reduce((s,a)=>s+a[1],0),NW=A-D;
+let L=[
+ {d:'28 Nov 2026',t:'Salary, Acme Pvt Ltd',c:'Income',a:185000},
+ {d:'27 Nov 2026',t:'Big Bazaar groceries',c:'Groceries',a:-4280.5},
+ {d:'26 Nov 2026',t:'Transfer to Savings ••4821',c:'Transfer',a:-25000},
+ {d:'25 Nov 2026',t:'Electricity, MSEDCL',c:'Utilities',a:-3120}
+];
+let bank=842300;
+
+/* ---------- feature screens ---------- */
+const F=[];
+const add=(no,name,stage,tag,st,open,render,init)=>F.push({no,name,stage,tag,st,open:open||[],render,init});
+
+add('01','Ledger core','Foundation','Record everything, prove everything. Never edit, always reverse.',
+[['Record an income or expense',1],['Correct a mistake by reversal',1],['Move money between own accounts',1],['Split one payment',2],['Opening balances',2],['Recurring as expectations',2],['Manual journal entry',3],['Attach evidence and notes',3],['Lock a period',3]],[],
+()=>`<div class="grid g4">${kpi('Savings balance',`<span id="bal">${inr(bank)}</span>`,badge('v')+' reconciled to statement')}${kpi('This month in',money(185000,'in'),'1 transaction')}${kpi('This month out',`<span class="num">${inr(L.filter(x=>x.a<0&&x.c!=='Transfer').reduce((s,x)=>s+x.a,0),true)}</span>`,'Transfers excluded')}</div>
+<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Recent transactions</h3><div id="ledger"></div></div>
+<div class="card"><h3>Record expense</h3><label for="e-d">What was it for?</label><input id="e-d" value="Coffee, Blue Tokai"><label for="e-a">Amount (₹)</label><input id="e-a" type="number" value="320"><label for="e-c">Category</label><select id="e-c"><option>Eating out</option><option>Groceries</option><option>Transport</option></select><p><button class="btn" data-act="rec">Record expense</button></p><p class="small">Saved entries can't be edited. "Correct this entry" posts a reversal and keeps both.</p></div></div>`,
+()=>{drawLedger()});
+
+function drawLedger(){const el=$('#ledger');if(!el)return;el.innerHTML=table(['Date','Description','Category','Amount',''],L.map((x,i)=>[x.d,x.rev?`<s>${x.t}</s> ${badge('n','Reversed')}`:x.t,x.c,x.a>0?money(x.a,'in'):money(x.a),(!x.rev&&!x.isRev&&x.c!=='Transfer')?`<button class="btn sec sm" data-act="rev" data-i="${i}">Correct this entry</button>`:''],),[3]);const b=$('#bal');if(b)b.textContent=inr(bank)}
+
+add('02','Accounts and reconciliation','Foundation','Registered accounts, statement coverage, own-account transfers matched both sides.',
+[['Register accounts, holders and responsibility',1],['Reconcile to a statement',1],['Recognise own-account transfers',1],['Missing statement months',2],['FD and RD tracking',2],['Cash wallets',3],['Account lifecycle',3]],[],
+()=>`<div class="grid g4">${kpi('Accounts','7',badge('v')+' 5 reconciled')}${kpi('Statement gaps','2','Savings ••4821: Sep, Oct')}${kpi('Transfers linked','14','Both sides matched')}</div>
+<div class="card" style="margin-top:14px"><h3>Statement coverage, last 6 months</h3>${table(['Account','Holder',...months],[['Savings ••4821','Self',...months.map((m,i)=>i==3||i==4?badge('u','Missing'):badge('v','✓'))],['Credit card ••9910','Self',...months.map(()=>badge('v','✓'))],['Home loan ••2201','Self + spouse',...months.map((m,i)=>i>3?badge('u','Missing'):badge('v','✓'))]])}${note('Reconciliation: statement closing balance <b>₹8,42,300.00</b> matches ledger balance <b>₹8,42,300.00</b>. Difference ₹0.00.')}</div>`);
+
+add('03','Document vault','Foundation','Every file kept exactly as received, linked to the record it proves.',
+[['Store as received',1],['Link to records',1],['Find fast',1],['View and download securely',2],['Password-protected files',2],['Versions',3],['Delete or export, evidence protected',3]],[],
+()=>`<div class="card"><div class="row"><h3>Documents</h3><input aria-label="Search documents" placeholder="Search by name, bank or month" oninput="vaultFilter(this.value)" style="min-width:260px"></div><div id="vault"></div></div>`,
+()=>vaultFilter(''));
+const docs=[['HDFC_Nov2026.pdf','Statement','Savings ••4821','30 Nov 2026','Locked (password saved)'],['AcmeSalarySlip_Nov.pdf','Salary slip','Ledger #1042','28 Nov 2026','Original'],['LG_Fridge_Invoice.pdf','Invoice','Asset: LG fridge','14 Mar 2025','v2 (v1 kept)'],['LIC_Policy.pdf','Policy','Insurance: LIC Jeevan','02 Jan 2024','Original'],['SBI_HomeLoan_Sanction.pdf','Loan letter','Loan ••2201','09 Aug 2021','Original']];
+function vaultFilter(q){const e=$('#vault');if(!e)return;q=q.toLowerCase();e.innerHTML=table(['File','Type','Linked to','Added','Version'],docs.filter(d=>d.join(' ').toLowerCase().includes(q)).map(d=>[d[0],d[1],`<span class="cite">${d[2]}</span>`,d[3],d[4]]))}
+
+add('04','Statement ingestion','Foundation','Import, verify, then post. Failed verification posts nothing.',
+[['Import a statement and post when verified',1],['Failed verification goes to review',1],['Never count anything twice',1],['Eight starting bank and card formats',1],['Collect from email',2],['Unfamiliar spreadsheets',2],['UPI understanding',2],['New reader via assistant',2],['Monthly import status',3]],[],
+()=>`<div class="grid g4">${kpi('Imported this month','5 of 6','1 waiting for you')}${kpi('Held for review','1',badge('x','! Failed check'))}${kpi('Duplicates skipped','23','Never posted twice')}</div>
+<div class="card" style="margin-top:14px"><h3>November imports</h3>${table(['File','Format','Check','Result'],[['HDFC_Nov.pdf','HDFC savings',badge('v','✓ Balances match'),'142 posted'],['ICICI_card_Nov.pdf','ICICI card',badge('v','✓ Balances match'),'38 posted'],['SBI_Nov.csv','SBI savings',badge('x','! Closing balance off by ₹1,250.00'),'<b>Nothing posted.</b> Review needed']])}${note('Why held: opening balance plus all lines should equal the closing balance. It is ₹1,250.00 short, so the file may have a missing page. Nothing was posted.','w')}</div>`);
+
+add('05','Categorisation and budgets','Control','New transactions sorted automatically; you triage the rest. The system learns.',
+[['Auto-categorise new transactions',1],['Triage what is left',1],['Learn from corrections',1],['Budget versus actual',1],['Warn when ahead of budget',2],['Spot recurring payments',2],['Flag unusual spending',2],['Where UPI money goes',3]],['A1: how an owner-created rule ranks against a learned rule'],
+()=>`<div class="grid g2"><div class="card"><h3>Budget versus actual, November</h3>${bars([['Groceries',14200,18000,'c1'],['Eating out',9800,8000,'c2'],['Transport',5100,9000,'c1'],['Utilities',7400,8000,'c1']])}${note('Eating out is ₹1,800.00 over budget with 3 days left. This is a nudge, not an error.','w')}</div>
+<div class="card"><h3>Needs a category (<span id="tc">3</span>)</h3><div id="triage"></div></div></div>`,
+()=>drawTriage());
+let tri=[['Swiggy order',-640],['Uber ride',-310],['Amazon Pay',-1899]];
+function drawTriage(){const e=$('#triage');if(!e)return;$('#tc').textContent=tri.length;e.innerHTML=tri.length?tri.map((t,i)=>`<div style="margin-bottom:10px"><div class="row"><span>${t[0]}</span>${money(t[1])}</div>${['Eating out','Transport','Shopping'].map(c=>`<button class="btn sec sm" data-act="cat" data-i="${i}" data-c="${c}">${c}</button> `).join('')}</div>`).join(''):note('All sorted. A rule was suggested from your last choice: "Swiggy → Eating out". Accept?')}
+
+add('06','Credit cards','Control','Bills, due dates, utilisation and the real cost of each card.',
+[['Each card\'s bill, minimum and due date',1],['Paid in full and on time?',1],['Track EMI plans to the end',1],['Utilisation per card and overall',2],['True cost of each card',2],['Reward points',3],['Billing cycles and add-on cards',3]],[],
+()=>`<div class="grid g4">${kpi('Bill due','₹46,200.00','Due 12 Dec 2026, minimum ₹2,310.00')}${kpi('Utilisation','23%',badge('d')+' of ₹2,00,000 limit')}${kpi('Card EMI left','4 of 12','₹5,100.00 a month')}</div>
+<div class="card" style="margin-top:14px"><h3>Cards</h3>${table(['Card','Bill','Due','Last bill','Utilisation'],[['ICICI Coral ••9910','₹46,200.00','12 Dec 2026',badge('v','✓ Paid in full, on time'),'23%'],['HDFC Regalia ••1187','₹0.00','—',badge('i','✎ Paid minimum only'),'0%']],[1])}${note('Real cost of ICICI Coral this year: ₹1,500.00 annual fee + ₹0.00 interest − ₹2,150.00 reward value = <b>−₹650.00</b> (you came out ahead).')}</div>`);
+
+add('07','Loan management','Control','Every EMI split into principal and interest, proven against the lender.',
+[['Record a loan, see outstanding',1],['Split every EMI',1],['Prove outstanding against lender statement',1],['Floating-rate changes',2],['Future schedule and outstanding on a date',2],['Part-payment and foreclosure',2],['Gold loans, credit lines, private loans',2],['Refinancing and history',3]],[],
+()=>`<div class="grid g4">${kpi('Outstanding',inr0(4540000),badge('v','✓ Matches lender statement'))}${kpi('Next EMI','₹41,350.00','5 Dec 2026')}${kpi('Rate','8.65% floating','Changed from 8.40% on 1 Oct')}</div>
+<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Next 6 EMIs</h3>${table(['Date','Principal','Interest','Balance after'],[0,1,2,3,4,5].map(i=>{const bal=4230000-i*9400;const int=Math.round(bal*0.0865/12);return [`${5+0} ${['Dec','Jan','Feb','Mar','Apr','May'][i]}`,inr(41350-int),inr(int),inr(bal-(41350-int))]}),[1,2,3])}</div>
+<div class="card"><h3>Foreclose on 31 Jan 2027?</h3><p>Principal due <b class="num">₹41,60,000.00</b></p><p>Interest to date <b class="num">₹21,490.00</b></p><p>Charges <b class="num">₹0.00</b></p><p><b>Total <span class="num">₹41,81,490.00</span></b> ${badge('d')}</p><p class="small">Estimate. The lender's figure is the one to pay.</p></div></div>`);
+
+add('08','Bills and obligations','Control','Anything due, in one place. Paid only when a real payment matches.',
+[['Everything that is due in one place',1],['Any bill as an obligation',1],['Paid only when a payment matches',1],['Reminders on channels I choose',1],['Control and verify channels',1],['Reliable reminders, visible failures',2],['Warn before auto-debit bounces',2],['Subscriptions and renewals',2]],[],
+()=>`<div class="grid g2"><div class="card"><h3>Due soon</h3><div id="bills"></div></div><div class="card"><h3>Reminder channels</h3>${table(['Channel','State'],[['In-app',badge('v','✓ On')],['Email',badge('v','✓ Verified')],['Telegram',badge('i','✎ Awaiting verification')],['WhatsApp',badge('n','Off')],['SMS',badge('n','Off')]])}<p class="small">Third-party channels show minimal text, for example "A bill is due soon", with no amounts.</p></div></div>`,
+()=>drawBills());
+let bills=[['Credit card, ICICI',46200,'12 Dec','pend'],['Electricity, MSEDCL',3120,'18 Dec','paid'],['Netflix',649,'20 Dec','pend'],['Society maintenance',4500,'1 Dec','late']];
+function drawBills(){const e=$('#bills');if(!e)return;e.innerHTML=table(['Obligation','Amount','Due','Status',''],bills.map((b,i)=>[b[0],inr(b[1]),b[2],b[3]==='paid'?badge('v','✓ Paid, matched to bank line'):b[3]==='late'?badge('x','! Overdue by 1 day'):badge('i','✎ Not paid yet'),b[3]==='paid'?'':`<button class="btn sec sm" data-act="pay" data-i="${i}">Simulate bank payment</button>`]),[1])+note('"Paid" appears only when a real bank or card line matches the bill. Marking by hand is not enough.')}
+
+add('09','Investment portfolio','Control','Cost, value and returns across funds, stocks, gold and retirement.',
+[['Import mutual funds from a CAS',1],['Cost versus current value',1],['Stocks and ETFs',1],['XIRR, CAGR and absolute returns',1],['Gold and silver',2],['EPF, PPF and NPS',2],['Asset allocation',2],['SIPs, unlisted shares, others',3]],['Two parts need owner decisions'],
+()=>`<div class="grid g4">${kpi('Current value',inr0(1460000+310500+185000+620000),'Funds, stocks, gold, EPF')}${kpi('XIRR (all)','13.8%',badge('d')+' since first purchase')}${kpi('PPF','Unknown','No statement uploaded yet')}</div>
+<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Holdings</h3>${table(['Holding','Cost','Value','Return'],[['Nifty 50 Index Fund','₹3,20,000.00','₹4,12,300.00',money(92300,'in')],['Flexi Cap Fund','₹5,00,000.00','₹6,10,000.00',money(110000,'in')],['ITC (stock)','₹80,000.00','₹78,500.00',money(-1500)],['SGB 2028','₹1,10,000.00','₹1,85,000.00',money(75000,'in')]],[1,2,3])}</div><div class="card"><h3>Allocation</h3>${bars([['Equity funds',1460000,2575500,'c1'],['Stocks',310500,2575500,'c2'],['Retirement',620000,2575500,'c3'],['Gold',185000,2575500,'c4']],inr0)}${tableView(['Class','Value'],[['Equity funds','₹14,60,000'],['Stocks','₹3,10,500'],['Retirement','₹6,20,000'],['Gold','₹1,85,000']])}</div></div>`);
+
+add('10','Net worth dashboard','Insight','What you own, what you owe, what is available. Unknowns are listed, never zero.',
+[['Own, owe, net worth',1],['Unknowns listed, never zero',1],['How current and how proven',1],['Money actually available',1],['How much am I saving',1],['History and what changed',2],['As of any past date',2],['The six-month question',3]],['Q1 stays open'],
+()=>`<div class="grid g4">${kpi('Net worth',inr(NW),'Owned − owed, as of 30 Nov 2026')}${kpi('What you own',inr0(A),'6 groups')}${kpi('What you owe',inr0(D),'3 groups')}${kpi('Available now','₹8,42,300.00','Savings only; FD locked')}</div>
+${note('<b>Net worth excludes 1 unknown:</b> PPF balance. It is not counted as ₹0.00. Add a statement to include it.','w')}
+<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Money you own</h3>${table(['Item','Value','Proof'],assets.map(a=>[a[0],inr(a[1]),badge(a[2])]).concat([['PPF','—',badge('u')]]),[1])}<h3 style="margin-top:14px">Money you owe</h3>${table(['Item','Amount','Proof'],debts.map(a=>[a[0],inr(a[1]),badge(a[2])]),[1])}</div>
+<div class="card"><h3>Net worth, last 6 months</h3>${line([6210000,6480000,6650000,6900000,7110000,NW])}${tableView(['Month','Net worth'],months.map((m,i)=>[m,inr0([6210000,6480000,6650000,6900000,7110000,NW][i])]))}<p class="small">Up ₹2,20,600.00 in November: salary saved ₹82,000.00; funds rose ₹1,38,600.00.</p></div></div>`);
+
+add('11','Financial reports','Insight','Income statement, balance sheet, cash flow and trial balance, exportable.',
+[['Income and expense statement',1],['Balance sheet at a date',1],['Cash flow statement',1],['Monthly, quarterly, annual with comparisons',1],['Export to Excel and PDF',1],['Trial balance',2],['Locked periods regenerate identically',2],['Supporting schedules',2],['Worked test cases',2]],[],
+()=>`<div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-act="rtab" data-i="0">Income and expense</button><button role="tab" aria-selected="false" data-act="rtab" data-i="1">Balance sheet</button></div><div class="card" id="rep"></div><p><button class="btn sec" data-act="noop">Export to Excel</button> <button class="btn sec" data-act="noop">Export to PDF</button></p>`,
+()=>drawRep(0));
+function drawRep(i){const e=$('#rep');if(!e)return;e.innerHTML=i==0?`<h3>1–30 Nov 2026 vs Oct 2026</h3>${table(['','Nov','Oct','Change'],[['Income','₹1,85,000.00','₹1,85,000.00','₹0.00'],['Groceries','−₹14,200.00','−₹16,050.00','+₹1,850.00'],['Eating out','−₹9,800.00','−₹7,400.00','−₹2,400.00'],['Utilities','−₹7,400.00','−₹6,900.00','−₹500.00'],['<b>Saved</b>','<b>₹82,000.00</b>','<b>₹91,350.00</b>','−₹9,350.00']],[1,2,3])}`:`<h3>As of 30 Nov 2026</h3>${table(['Owned','','Owed',''],[[ 'Savings',inr(842300),'Home loan',inr(4230000)],['Funds',inr(1460000),'Car loan',inr(310000)],['Flat (estimate)',inr(8500000),'Card',inr(46200)],['<b>Total owned</b>','<b>'+inr(A)+'</b>','<b>Net worth</b>','<b>'+inr(NW)+'</b>']],[1,3])}`}
+
+add('12','Cash flow forecast','Insight','30, 60 and 90 days ahead, with ranges and assumptions you can read.',
+[['Cash for 30, 60, 90 days',1],['Warn before an account goes negative',1],['Monthly disposable income',1],['Expected salary and rent',1],['Six-month and year-end position',2],['Ranges and assumptions',2],['What-if scenarios',2],['How accurate was it?',3]],['D1 and A2 need owner decisions'],
+()=>`<div class="grid g2"><div class="card"><h3>Lowest balance in the next 90 days ${badge('i','Estimate')}</h3><div class="v num" id="fc-low" style="font-size:28px"></div><p id="fc-msg"></p><label for="fc-x">What if I spend this much extra each month? <b class="num" id="fc-xv"></b></label><input id="fc-x" type="range" min="0" max="200000" step="5000" value="0" style="width:100%"><div id="fc-chart"></div></div>
+<div class="card"><h3>Assumptions</h3><ul><li>Salary ₹1,85,000.00 on the 28th (matches the last 6 months)</li><li>EMIs and card bills from obligations</li><li>Variable spending: 6-month average ₹38,000.00</li><li>Rent: ₹0.00 (no tenancy recorded)</li></ul>${note('Shown as a range, not a promise: low ₹7,10,000 · likely ₹8,40,000 · high ₹9,10,000 at day 90.')}</div></div>`,
+()=>{$('#fc-x').oninput=drawFc;drawFc()});
+function drawFc(){const x=+$('#fc-x').value;$('#fc-xv').textContent=inr0(x);const pts=[];let b=842300;for(let d=0;d<=90;d+=10){const m=d/30;b=842300+m*(185000-41350-5100-38000-x)-m*20000;pts.push(Math.round(b))}const mn=Math.min(...pts);$('#fc-low').textContent=inr0(mn);const neg=mn<0;$('#fc-msg').innerHTML=neg?badge('x','! Goes negative')+' Savings would go below ₹0.00. Reduce spending or move money before then.':badge('v','✓ Stays positive')+' under this scenario.';$('#fc-chart').innerHTML=line(pts)}
+
+add('13','Financial health score','Insight','A score you can take apart. Unknown inputs are unknown, not zero.',
+[['Score and what it is made of',1],['Unknown inputs are unknown',1],['Change weights and bands',2],['Trend and why it moved',2],['Gap to the next band',3]],['Q2: how essential categories are marked'],
+()=>`<div class="grid g2"><div class="card"><h3>Your score ${badge('d','ƒ Derived')}</h3><div class="num" style="font-size:44px;font-weight:600">72 <span style="font-size:18px">/ 100 · Good</span></div><p class="small">8 points to Strong (80). Biggest gain: raise your emergency fund from 3.1 to 6 months.</p></div>
+<div class="card"><h3>What it is made of</h3>${bars([['Savings rate',17,20,'c1'],['Debt load',14,25,'c2'],['Emergency fund',13,25,'c3'],['Investments',18,20,'c1'],['Insurance cover',0,10,'c4']],v=>v+' pts')}${note('Insurance cover: <b>Unknown</b>. No health policy is recorded, so these 10 points are not counted as zero. The score is shown as 72 of the 90 it can see (80%).','w')}</div></div>`);
+
+add('14','Financial goals','Planning','Goals backed by real money, with projections that show their assumptions.',
+[['Goal backed by real money',1],['Emergency fund with computed target',1],['Projections: when, and what it takes',1],['Contributions and completion',2],['Inflation-adjusted targets',3],['All goals against what I can afford',3]],['A1 stays open'],
+()=>`<div class="grid g2"><div class="card"><h3>Goals</h3>${bars([['Emergency fund (6 months)',251000,456000,'c1'],['Europe trip, Jun 2028',210000,400000,'c3'],['Car down payment',90000,300000,'c2']])}</div><div class="card"><h3>Emergency fund</h3><p>Target: 6 × ₹76,000.00 monthly essentials = <b class="num">₹4,56,000.00</b> ${badge('d')}</p><p>Saved <b class="num">₹2,51,000.00</b> in savings earmarked for it.</p><p>At ₹20,000.00 a month you reach it in <b>11 months</b>, around Oct 2027 ${badge('i','Estimate')}.</p>${note('You can afford ₹20,000.00 a month toward all goals; together they ask for ₹27,500.00. The trip would slip to Dec 2028.','w')}</div></div>`);
+
+add('15','EMI optimizer','Planning','Which loan to prepay first, and what it really costs.',
+[['How much can I safely prepay?',1],['True cost of each loan',1],['Compare strategies',1],['Reduce EMI or tenure?',2],['Opportunity cost',2],['Monthly extra payments',3],['Save and revisit analyses',3]],['One conflict needs an owner decision'],
+()=>`<div class="grid g2"><div class="card"><h3>Safe to prepay now</h3><div class="num" style="font-size:28px">₹1,50,000.00</div><p class="small">Leaves 6 months of expenses untouched.</p><h3 style="margin-top:12px">Strategy</h3><button class="btn sec sm" data-act="strat" data-s="0">Highest rate first</button> <button class="btn sec sm" data-act="strat" data-s="1">Smallest loan first</button><div id="strat" style="margin-top:10px"></div></div>
+<div class="card"><h3>Total interest to go</h3>${table(['Loan','Rate','Interest to go'],[['Car loan','10.2%','₹52,300.00'],['Home loan','8.65%','₹21,40,000.00']],[2])}${note('This compares numbers. It is not advice: it does not know your tax benefits on home loan interest unless you add them.')}</div></div>`,
+()=>drawStrat(0));
+function drawStrat(i){const e=$('#strat');if(e)e.innerHTML=i==0?note('<b>Highest rate first:</b> put ₹1,50,000.00 on the car loan. Closes it 14 months early. Interest saved <b class="num">₹31,900.00</b> ' + badge('d')):note('<b>Smallest loan first:</b> same money on the car loan, same result here because it is also the smallest. Interest saved <b class="num">₹31,900.00</b>.')}
+
+add('16','Tax planner','Planning','Old versus new regime from your own facts. Illustrative slabs here; real rules are versioned.',
+[['Old vs new regime',1],['Income from platform facts',1],['Deductions and room left',1],['Tax paid and still due',1],['Reconcile AIS and 26AS',2],['What if I invest more?',2],['Pack for the accountant',2],['Versioned tax rules',2]],['One item needs an owner decision'],
+()=>`<div class="grid g2"><div class="card"><h3>Your inputs</h3><label for="t-g">Annual salary (₹)</label><input id="t-g" type="number" value="2220000" step="10000"><label for="t-d">Section 80C investments (₹)</label><input id="t-d" type="number" value="150000" step="10000"><p class="small">Slabs and limits below are illustrative so you can see the screen. The real build uses versioned rule sets with effective dates.</p></div><div class="card" id="tax"></div></div>`,
+()=>{['t-g','t-d'].forEach(i=>$('#'+i).oninput=drawTax);drawTax()});
+function drawTax(){const g=+$('#t-g').value||0,d=Math.min(+$('#t-d').value||0,150000);
+ const slab=(x,s)=>{let t=0,p=0;for(const [lim,r] of s){if(x>p)t+=(Math.min(x,lim)-p)*r;p=lim}return t};
+ const nI=Math.max(0,g-75000),nT=nI<=1200000?0:slab(nI,[[400000,0],[800000,.05],[1200000,.10],[1600000,.15],[2000000,.20],[2400000,.25],[1e12,.30]])*1.04;
+ const oI=Math.max(0,g-50000-d),oT=oI<=500000?0:slab(oI,[[250000,0],[500000,.05],[1000000,.2],[1e12,.3]])*1.04;
+ const best=nT<=oT?'New regime':'Old regime';
+ $('#tax').innerHTML=`<h3>Comparison ${badge('i','Estimate')}</h3>${table(['','New regime','Old regime'],[['Taxable income',inr0(nI),inr0(oI)],['Tax with cess',inr0(Math.round(nT)),inr0(Math.round(oT))]],[1,2])}${note(`<b>${best}</b> costs ₹${new Intl.NumberFormat('en-IN').format(Math.round(Math.abs(nT-oT)))} less. TDS already paid: ₹2,41,000.00.`)}`}
+
+add('17','Asset register and warranty','Records','What you own physically, what it is worth, and when cover ends.',
+[['Register from a purchase',1],['Told about likely assets',1],['Warranties and AMCs',1],['Warranty and AMC claims',2],['Current value',2],['Vehicles and property basics',2],['Sell, gift or write off',3]],['H1: gain basis on sale needs an owner decision'],
+()=>`${note('<b>Looks like an asset:</b> Croma, ₹54,990.00 on 3 Nov. Add it to the register? <button class="btn sm" data-act="noop">Register LG washing machine</button>')}<div class="card">${table(['Asset','Bought','Value now','Warranty','Cover'],[['LG fridge','₹48,000.00','₹31,000.00 '+badge('i','Inferred'),'Ends 14 Mar 2027',badge('i','✎ 3 months left')],['Honda City','₹11,20,000.00','₹7,80,000.00 '+badge('i','Inferred'),'Insurance ends 9 Jan 2027',badge('i','✎ 5 weeks left')],['MacBook Air','₹1,14,900.00','₹72,000.00 '+badge('i','Inferred'),'Ended 02 Aug 2026',badge('x','! Expired')]],[1,2])}</div>`);
+
+add('18','Insurance manager','Records','Policies, premiums, renewals and gaps, stated as facts.',
+[['Every policy and what it covers',1],['Premiums matched, lapse warnings',1],['Renewals and maturities',1],['Coverage and gaps as facts',2],['Savings and unit-linked policies as assets',2],['Claims and reimbursements',2],['Premiums for tax',3]],['I1 needs an owner decision'],
+()=>`<div class="grid g4">${kpi('Policies','4','2 life, 1 car, 1 health')}${kpi('Premiums this year','₹68,400.00','Section 80C and 80D tagged')}${kpi('Next renewal','Car, 9 Jan 2027',badge('i','✎ 5 weeks'))}</div><div class="card" style="margin-top:14px">${table(['Policy','Covers','Premium','Next due','Status'],[['LIC Jeevan','Life, ₹50,00,000','₹30,000.00 / yr','2 Jan 2027',badge('v','✓ Premium matched')],['Star Health Family','Health, ₹10,00,000','₹22,400.00 / yr','15 Feb 2027',badge('v','✓ Premium matched')],['HDFC Ergo Car','Car, IDV ₹7,80,000','₹16,000.00 / yr','9 Jan 2027',badge('i','✎ Renewal not paid')]],[2])}${note('Coverage gap (a fact, not advice): no policy lists a spouse as insured on the health plan.')}</div>`);
+
+add('19','Property management','Records','Properties, tenants, rent, deposits, maintenance and yield.',
+[['Properties, units and ownership',1],['Tenancy and rent schedule',1],['Collect rent, see arrears',1],['Security deposits and move-out',1],['Property bills and obligations',2],['Maintenance tickets',2],['Staff and vendors',2],['P&L, NOI and yield',2],['Rent receipts',3],['Tenant page and payment proofs',2]],['A1: co-owner entries in the P&L'],
+()=>`<div class="grid g4">${kpi('Rent due this month','₹32,000.00','2 units')}${kpi('Arrears','₹16,000.00',badge('x','! Unit B, 17 days'))}${kpi('Net yield (annual)','2.9%',badge('d')+' on market estimate')}</div><div class="grid g2" style="margin-top:14px"><div class="card"><h3>Rent roll, Aundh flat</h3>${table(['Unit','Tenant','Rent','Status'],[['A','R. Kulkarni','₹16,000.00',badge('v','✓ Paid 3 Nov')],['B','S. Iyer','₹16,000.00',badge('x','! 17 days late')]],[2])}</div><div class="card"><h3>Maintenance</h3>${table(['Ticket','Vendor','State'],[['Leaking tap, B','Plumber (Raju)',badge('i','✎ Scheduled 4 Dec')],['Repaint, A','—',badge('n','Open')]])}<p class="small">Tenants see only their own page: bill, receipts, and a place to upload payment proof. Paid only after you confirm.</p></div></div>`);
+
+add('20','Credit score tracking','Records','Upload a bureau report; see the score, what is on it, and what changed.',
+[['Upload a report, see the score',1],['Find unknown accounts',1],['Spot problems',1],['Review enquiries',2],['History and what changed',2],['Disputes and refresh reminders',3]],['OQ-5 and OQ-9 need owner decisions'],
+()=>`<div class="grid g4">${kpi('CIBIL score','782',badge('v','✓ From report dated 14 Nov 2026'))}${kpi('Accounts on report','9','1 not in your records')}${kpi('Hard enquiries (6 months)','2','Both match a loan you applied for')}</div>${note('<b>Not in your records:</b> "Personal loan, Bajaj Finance, opened Mar 2021, closed". Is this yours? You can add it, or open a dispute.','w')}<div class="card">${line([748,751,760,771,779,782])}${tableView(['Report','Score'],[['Jun',748],['Jul',751],['Aug',760],['Sep',771],['Oct',779],['Nov',782]].map(r=>[r[0],r[1]]))}</div>`);
+
+add('21','AI financial assistant','Assistant','Ask in plain words. Every answer cites your records. Read-only.',
+[['Ask a question, get a cited answer',1],['"Not in the data" instead of a guess',1],['Strictly read-only',1],['Owner controls where questions are processed',1],['Follow-ups and clarifying questions',2],['"Why" and guidance questions',2],['History and control',3]],[],
+()=>`<div class="card"><div class="row"><h3>Ask Truestead</h3><span class="chip">Processed on this device · no data leaves it</span></div><div class="chat" id="chat" aria-live="polite"></div><div style="margin-top:8px"><button class="btn sec sm" data-act="ask" data-q="How much did I spend on eating out in November?">Eating out in November?</button> <button class="btn sec sm" data-act="ask" data-q="What is my PPF balance?">PPF balance?</button> <button class="btn sec sm" data-act="ask" data-q="Pay my credit card bill">Pay my card bill</button> <button class="btn sec sm" data-act="ask" data-q="Why did my net worth go up?">Why did net worth rise?</button></div><form id="cf" style="display:flex;gap:8px;margin-top:8px"><input id="cq" aria-label="Your question" placeholder="Ask about your money" style="flex:1"><button class="btn">Ask</button></form></div>`,
+()=>{ask('Hello');$('#chat').innerHTML='<div class="msg a">Ask about your spending, savings or accounts. I can only read your records, and I will say so when something is not in them.</div>';$('#cf').onsubmit=e=>{e.preventDefault();const v=$('#cq').value.trim();if(v){ask(v);$('#cq').value=''}}});
+function ask(q){const c=$('#chat');if(!c)return;if(q==='Hello'){return}const l=q.toLowerCase();let a;
+ if(/pay|transfer|change|delete|move|send/.test(l))a=`I can't change records or move money. Here's where you can do it yourself: <span class="cite" data-go="08">Bills → Pay</span>. I can tell you what is due: ₹46,200.00 on 12 Dec.`;
+ else if(/eating|food|swiggy|zomato/.test(l))a=`You spent <b class="num">₹9,800.00</b> on eating out in November, ₹1,800.00 over your ₹8,000.00 budget. Sources: <span class="cite" data-go="05">Budgets</span> <span class="cite" data-go="01">23 transactions</span>.`;
+ else if(/why|net worth|rise|up/.test(l))a=`Net worth rose ₹2,20,600.00 in November: ₹82,000.00 saved from salary, and funds gained ₹1,38,600.00. Label: <b>derived</b>. Sources: <span class="cite" data-go="10">Net worth</span> <span class="cite" data-go="09">Portfolio</span>.`;
+ else a=`That isn't in your data. I can see statements up to 30 Nov; there is nothing for "${q.replace(/</g,'')}". ${/ppf/.test(l)?'Upload a PPF statement in <span class="cite" data-go="09">Portfolio</span> and ask again.':''}`;
+ c.insertAdjacentHTML('beforeend',`<div class="msg u">${q.replace(/</g,'&lt;')}</div><div class="msg a">${a}</div>`);c.scrollTop=c.scrollHeight}
+
+add('22','Design system','Design','Tokens, components and rules every screen above is built from.',
+[['One source for every visual value',1],['Core components with every state',1],['Accessibility and brand checked automatically',1],['Money and proof components',2],['Theme and density follow the user',2],['Assistant patterns',3],['Figma from the same tokens',3]],[],
+()=>`<div class="grid g2"><div class="card"><h3>Colour tokens</h3><div class="sw">${[['primary','--primary'],['surface','--surface'],['canvas','--canvas'],['money in','--in'],['info','--info'],['warning','--warn'],['danger','--danger'],['chart 1','--c1'],['chart 2','--c2'],['chart 3','--c3']].map(([n,v])=>`<span style="background:var(${v});color:${['surface','canvas'].includes(n)?'var(--fg)':'#fff'}">${n}</span>`).join('')}</div><h3 style="margin-top:14px">Money</h3><p>${money(123450,'in')} money in · ${money(-123450)} money out · <span class="badge b-u">? Unknown</span> never ₹0.00</p><h3>Proof badges</h3><p>${badge('v')} ${badge('d')} ${badge('i')} ${badge('u')} ${badge('x')}</p></div>
+<div class="card"><h3>Buttons</h3><p><button class="btn">Record expense</button> <button class="btn sec">Correct this entry</button> <button class="btn" disabled style="opacity:.5">Disabled</button></p><h3>Rules this prototype follows</h3><ul><li>Colour is never the only signal</li><li>Red only for errors, overdue and destructive</li><li>Money out is never red</li><li>Every chart has a table view</li><li>Sentence case, verb buttons</li></ul><p><button class="btn sec" data-act="theme">Toggle dark theme</button></p></div></div>`);
+
+/* ---------- home ---------- */
+function home(){return `<div class="top"><div><h1>Truestead, as it will look</h1><p class="sub">One page for every feature. Pick a feature on the left. Sample numbers are made up. Screens follow each spec's user stories; the P1 stories are the first release.</p></div></div>
+<div class="grid g4">${kpi('Net worth',inr(NW),'Excludes 1 unknown (PPF)')}${kpi('Available now','₹8,42,300.00','Savings')}${kpi('Due in 14 days','₹50,000.00','Card, Netflix')}${kpi('Needs you','5','1 import held, 3 to categorise, 1 overdue')}</div>
+<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Build stages (from the roadmap)</h3>${table(['Stage','Features'],[['1 Foundation','Ledger · Accounts · Vault · Ingestion'],['2 Control','Categorisation · Credit cards · Loans · Bills · Investments'],['3 Insight','Net worth · Reports · Forecast · Health score'],['4 Planning','Goals · EMI optimizer · Tax planner'],['5 Records and property','Assets · Insurance · Property · Credit score'],['6 Assistant','AI financial assistant'],['Throughout','Design system']])}</div>
+<div class="card"><h3>Open questions before building</h3><p class="small">Left for you by the analysis step.</p><ul>${F.filter(f=>f.open.length).map(f=>`<li><b>0${f.no}</b> ${f.name}: ${f.open.join('; ')}</li>`).join('')}</ul></div></div>`}
+
+/* ---------- shell ---------- */
+let cur='home',tab={};
+function nav(){const stages=[...new Set(F.map(f=>f.stage))];$('#nav').innerHTML=`<div class="brand">Truestead</div><button data-go="home" ${cur==='home'?'aria-current="page"':''}>Overview</button>`+stages.map(s=>`<div class="stage">${s}</div>`+F.filter(f=>f.stage===s).map(f=>`<button data-go="${f.no}" ${cur===f.no?'aria-current="page"':''}><span class="no">0${f.no}</span>${f.name}</button>`).join('')).join('')}
+function go(id){cur=id;nav();const m=$('#main');if(id==='home'){m.innerHTML=home();m.focus();return}const f=F.find(x=>x.no===id);
+ m.innerHTML=`<div class="top"><div><h1>${f.name}</h1><p class="sub">${f.tag}</p></div><span class="chip">Spec 0${id} · prototype view</span></div>${f.render()}<div class="card" style="margin-top:14px"><h3>User stories in the spec</h3>${stories(f.st)}</div>`;m.focus();window.scrollTo(0,0);f.init&&f.init()}
+
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-act]');if(!t)return;
+ if(t.dataset.go){go(t.dataset.go);return}
+ const a=t.dataset.act,i=+t.dataset.i;
+ if(a==='rec'){const amt=+$('#e-a').value;if(!amt)return;L.unshift({d:'30 Nov 2026',t:$('#e-d').value,c:$('#e-c').value,a:-amt});bank-=amt;drawLedger()}
+ else if(a==='rev'){const x=L[i];x.rev=true;L.splice(i,0,{d:'30 Nov 2026',t:'Reversal of: '+x.t,c:x.c,a:-x.a,isRev:true});bank-=x.a;drawLedger()}
+ else if(a==='cat'){tri.splice(i,1);drawTriage()}
+ else if(a==='pay'){bills[i][3]='paid';drawBills()}
+ else if(a==='rtab'){document.querySelectorAll('[data-act=rtab]').forEach(b=>b.setAttribute('aria-selected',b===t));drawRep(i)}
+ else if(a==='strat'){drawStrat(+t.dataset.s)}
+ else if(a==='ask'){ask(t.dataset.q)}
+ else if(a==='theme'){const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark'}
+});
+nav();go('home');
+</script>
+</body>
+</html>
