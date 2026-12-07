@@ -80,7 +80,7 @@ Keep the paperwork of a household in one place.
 |---|---|---|---|
 | F15 Asset register & warranties | [017](../specs/017-asset-register-warranty/) | In progress | Backend built and tested (PR 59); register, detail, suggestions, warranties and settings screens; cover, claim, vehicle and property screens and e2e deferred; OQ1 open |
 | F16 Insurance manager | [018](../specs/018-insurance-manager/) | 92 / 114 | Essentials built (PR 62); Q8 branch omitted |
-| F22 Property management | [019](../specs/019-property-management/) | 59 / 189 | Backend complete for the owner side except ledger and asset adapters, guest portal, notifications, receipts; read-only screens. OQ-14 interim rule |
+| F22 Property management | [019](../specs/019-property-management/) | 61 / 189 | Owner-side backend, asset adapter, late fees, receipts, forms and read-only screens. Portal, notifications, ledger adapter pending. OQ-14 interim rule |
 | F20 Credit score tracking | [020](../specs/020-credit-score-tracking/) | 0 / 118 | Planned and tasked; not started |
 
 ### Stage 6: Assistant
