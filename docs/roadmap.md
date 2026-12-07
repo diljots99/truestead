@@ -18,7 +18,8 @@ are built in the order listed.
 | Plans, tasks, analysis and owner decisions for 005 to 021 | Done and merged (PRs 1 to 34); 6 questions still open, listed in [handoff.md](handoff.md) |
 | Implementation 001 to 015 | On `main`: essentials built, tails deferred (table below) |
 | Implementation 016 and 017 | Started; draft PRs 58 and 59; stopped by a weekly usage limit |
-| Implementation 018 to 022 | Not started |
+| Implementation 018 | Built; PR 62 |
+| Implementation 019 to 022 | Not started |
 
 "Done" below means tasks ticked in `tasks.md` out of the total. Unticked tasks are mostly Playwright
 runs, usability and performance runs, live services and tooling that need a running stack or people;
@@ -78,7 +79,7 @@ Keep the paperwork of a household in one place.
 | Feature | Spec | Tasks done | Status |
 |---|---|---|---|
 | F15 Asset register & warranties | [017](../specs/017-asset-register-warranty/) | 0 / 86 | Planned and tasked; OQ1 gain basis open |
-| F16 Insurance manager | [018](../specs/018-insurance-manager/) | 0 / 114 | Planned and tasked; Q8 open |
+| F16 Insurance manager | [018](../specs/018-insurance-manager/) | 92 / 114 | Essentials built (PR 62); Q8 branch omitted |
 | F22 Property management | [019](../specs/019-property-management/) | 0 / 189 | Planned and tasked; OQ-14 interim rule |
 | F20 Credit score tracking | [020](../specs/020-credit-score-tracking/) | 0 / 118 | Planned and tasked; not started |
 

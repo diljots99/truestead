@@ -317,3 +317,26 @@ Findings worth a look by their owners:
 - **Not F13:** global frontend coverage is below 100% from earlier features (`components/documents` and `components/imports`); none of it is optimizer code.
 
 Shared-file changes, all additive: settings app entry, root URL include, `pfm.common.db` append-only table (`optimizer_analysis`), `.importlinter` (four contracts), `pyproject.toml` (E501 and B008 ignores for the optimizer), `tools/check_no_float_money.py` (optimizer is a money package), the Prepay loans nav item in `AppShell.tsx`, `optimizerApi.ts` in the vitest coverage exclusions, and F13 in `tests/contract/test_schema.py`.
+
+## 018 Insurance
+
+Backend and the main frontend screens are built and tested (92 of 114 tasks). The backend gate:
+`TEST_DB_NAME=test_truestead_018 uv run --with pytest-xdist pytest -n 4 --cov=pfm --cov-branch -m 'not performance'`.
+
+| Tasks | What | Needs |
+|---|---|---|
+| T045 (declared branch), T012 (gated part) | Open question Q8: a premium paid from an account outside the household's records. The "declared outside the records" column and branch are left out until the owner decides | Owner decision |
+| T048, T104 | Real adapters for F10 (obligations), F15 (assets), F03 (reader), F05 (loans) and F07 (income). Today they are stubs returning Unknown or nothing, so alerts are not delivered and rule-of-thumb targets show Unknown inputs | Those features |
+| T028, T101, T112 | Playwright flows, axe in light and dark on every insurance route, and the timed SC-003 check | Running full stack |
+| T050, T051, T077, T093 | Frontend pieces not built as separate screens: the match-candidate dialog and lapse-confirm flow (the dues list shows dues only), the value panel, the suggestion review beside the policy form, and a reveal button for policy numbers. The API for each exists and is tested | More UI work |
+| T023, T067 | `policy-labels.ts` and `CoverageBar`: coverage is shown with `CoverageSummary`, labels are inline | UI work |
+| T007, T008, T009, T039, T061, T079 | Optional Hypothesis properties (access resolver, payments, claims), the no-advice string scan, and extra boundary tests. The behaviours are covered by example tests | Test writing |
+| T102 | The DESIGN_RULES.md pre-ship checklist against every insurance screen, in a browser | Running stack |
+| T103 | OpenAPI diff and schemathesis run; the typed client is not regenerated (`lib/insurance.ts` is hand-typed) | Running stack, tooling |
+| T114 | Amendments in the other features' own docs (F01 guest role, F02 field encryption, F05, F07, F10, F14, F15) | Those features' plans |
+
+Deviations from the plan, all recorded in the PR: T010 reuses the existing `pfm.common.fieldcrypt`; T020 the guest role already
+exists (F11), so insurance uses its access resolver with the member-or-guest permission; T014 has no separate repositories
+(`TenantScopedManager` plus `record_audit`); the free-look refund is not reclassified; `renew` is a plain create with carry-over;
+T113 is a per-module `export_data()` that omits encrypted columns (no global registry exists yet).
+Contract amended to match what was built (`specs/018-insurance-manager/contracts/openapi.yaml`).
