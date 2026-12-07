@@ -30,17 +30,32 @@ def test_claim_cycle_nets_receivable_to_zero(household: Any) -> None:
     uncategorised = repositories.system_account("SYS-UNCAT-INCOME")
     receivable = repositories.system_account("SYS-INSURER-RECEIVABLE")
     filed = investments_port.post_event(
-        "claim_receivable", on=day, description="Claim filed", ctx=ctx,
-        amount=money("62000"), receivable=receivable.id, expense_account=expense.id,
+        "claim_receivable",
+        on=day,
+        description="Claim filed",
+        ctx=ctx,
+        amount=money("62000"),
+        receivable=receivable.id,
+        expense_account=expense.id,
     )
     assert account_balance(receivable).amount == Decimal("62000.0000")
     investments_port.post_event(
-        "claim_settlement", on=day, description="Claim settled", ctx=ctx,
-        amount=money("55500"), credit_account=uncategorised.id, receivable=receivable.id,
+        "claim_settlement",
+        on=day,
+        description="Claim settled",
+        ctx=ctx,
+        amount=money("55500"),
+        credit_account=uncategorised.id,
+        receivable=receivable.id,
     )
     investments_port.post_event(
-        "claim_writeback", on=day, description="Claim written back", ctx=ctx,
-        amount=money("6500"), expense_account=expense.id, receivable=receivable.id,
+        "claim_writeback",
+        on=day,
+        description="Claim written back",
+        ctx=ctx,
+        amount=money("6500"),
+        expense_account=expense.id,
+        receivable=receivable.id,
     )
     assert account_balance(receivable).amount == Decimal("0.0000")
     for entry in JournalEntry.objects.filter(id=filed):

@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from django.db import models
 
 from pfm.common.ids import uuid7
 from pfm.common.tenancy import TenantOwnedModel
 
-MONEY = {"max_digits": 19, "decimal_places": 4}
-PERCENT = {"max_digits": 9, "decimal_places": 6}
+MONEY: dict[str, Any] = {"max_digits": 19, "decimal_places": 4}
+PERCENT: dict[str, Any] = {"max_digits": 9, "decimal_places": 6}
 
 
 class InsuranceModel(TenantOwnedModel):

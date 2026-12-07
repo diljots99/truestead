@@ -32,18 +32,30 @@ def test_rls_hides_other_households(household: Any, other_household: Any, make_p
         assert Policy.objects.count() == 0
         with pytest.raises(DatabaseError):
             with transaction.atomic():
-                Policy.unscoped.bulk_create([Policy(
-                    tenant_id=household["tenant"].id, policy_type="motor", treatment="protection",
-                    insurer_name="x", proposer_person_id=policy.proposer_person_id,
-                    original_start_date=D(2026, 1, 1),
-                )])
+                Policy.unscoped.bulk_create(
+                    [
+                        Policy(
+                            tenant_id=household["tenant"].id,
+                            policy_type="motor",
+                            treatment="protection",
+                            insurer_name="x",
+                            proposer_person_id=policy.proposer_person_id,
+                            original_start_date=D(2026, 1, 1),
+                        )
+                    ]
+                )
 
 
 def test_append_only_tables(household: Any, make_policy: Any) -> None:
     policy = make_policy(policy_type="ulip", treatment="savings", ledger_account_id=_account())
-    event = PolicyEvent.objects.create(policy=policy, kind="survival_benefit", occurred_on=D(2026, 1, 2))
+    event = PolicyEvent.objects.create(
+        policy=policy, kind="survival_benefit", occurred_on=D(2026, 1, 2)
+    )
     value = PolicyValue.objects.create(
-        policy=policy, value_kind="fund", amount=Decimal("5"), as_of_date=D(2026, 1, 2),
+        policy=policy,
+        value_kind="fund",
+        amount=Decimal("5"),
+        as_of_date=D(2026, 1, 2),
         source="owner_entry",
     )
     claim = Claim.objects.create(
@@ -105,47 +117,69 @@ def test_policy_number_unique_per_term(household: Any, make_policy: Any) -> None
     make_policy(number_index=b"x" * 32)
     with pytest.raises(IntegrityError), transaction.atomic():
         make_policy(number_index=b"x" * 32)
-    make_policy(number_index=b"x" * 32, term_start_date=D(2027, 1, 1), term_end_date=D(2027, 12, 31))
+    make_policy(
+        number_index=b"x" * 32, term_start_date=D(2027, 1, 1), term_end_date=D(2027, 12, 31)
+    )
 
 
-def test_premium_payment_needs_a_posted_entry(household: Any, accounts: Any, make_policy: Any, owner_person: Any) -> None:
+def test_premium_payment_needs_a_posted_entry(
+    household: Any, accounts: Any, make_policy: Any, owner_person: Any
+) -> None:
     policy = make_policy()
     due = PremiumDue.objects.create(
         policy=policy, period_label="2026-27", due_date=D(2026, 12, 15), amount=Decimal("1000")
     )
     with pytest.raises(IntegrityError), transaction.atomic():
         PremiumPayment.objects.create(
-            due=due, entry_id=None, amount=Decimal("1000"), payer_person_id=owner_person.id,
+            due=due,
+            entry_id=None,
+            amount=Decimal("1000"),
+            payer_person_id=owner_person.id,
             matched_by="owner",
         )
     from pfm.ledger.infrastructure.models import JournalEntry
 
     draft = JournalEntry.objects.create(
-        entry_date=D(2026, 12, 15), description="draft", kind="expense", source_type="owner_entry",
+        entry_date=D(2026, 12, 15),
+        description="draft",
+        kind="expense",
+        source_type="owner_entry",
         created_by="t",
     )
     with pytest.raises(DatabaseError, match="entry_not_posted"), transaction.atomic():
         PremiumPayment.objects.create(
-            due=due, entry_id=draft.id, amount=Decimal("1000"), payer_person_id=owner_person.id,
+            due=due,
+            entry_id=draft.id,
+            amount=Decimal("1000"),
+            payer_person_id=owner_person.id,
             matched_by="owner",
         )
     entry = post_entry(
         D(2026, 12, 15), [(accounts["expenses"], "D", "1000"), (accounts["hdfc"], "C", "1000")]
     )
     payment = PremiumPayment.objects.create(
-        due=due, entry_id=entry.id, amount=Decimal("1000"), payer_person_id=owner_person.id,
+        due=due,
+        entry_id=entry.id,
+        amount=Decimal("1000"),
+        payer_person_id=owner_person.id,
         matched_by="owner",
     )
     with pytest.raises(IntegrityError), transaction.atomic():
         PremiumPayment.objects.create(
-            due=due, entry_id=entry.id, amount=Decimal("1000"), payer_person_id=owner_person.id,
+            due=due,
+            entry_id=entry.id,
+            amount=Decimal("1000"),
+            payer_person_id=owner_person.id,
             matched_by="auto",
         )
     PremiumPayment.objects.filter(id=payment.id).update(
         voided_at=dt.datetime(2026, 12, 16, tzinfo=dt.UTC), void_reason="wrong match"
     )
     PremiumPayment.objects.create(
-        due=due, entry_id=entry.id, amount=Decimal("1000"), payer_person_id=owner_person.id,
+        due=due,
+        entry_id=entry.id,
+        amount=Decimal("1000"),
+        payer_person_id=owner_person.id,
         matched_by="owner",
     )
 
@@ -154,11 +188,19 @@ def test_duplicate_due_and_claim_subject_checks(household: Any, make_policy: Any
     import uuid
 
     policy = make_policy()
-    PremiumDue.objects.create(policy=policy, period_label="p", due_date=D(2026, 1, 1), amount=Decimal(1))
+    PremiumDue.objects.create(
+        policy=policy, period_label="p", due_date=D(2026, 1, 1), amount=Decimal(1)
+    )
     with pytest.raises(IntegrityError), transaction.atomic():
-        PremiumDue.objects.create(policy=policy, period_label="p", due_date=D(2026, 1, 1), amount=Decimal(1))
+        PremiumDue.objects.create(
+            policy=policy, period_label="p", due_date=D(2026, 1, 1), amount=Decimal(1)
+        )
     with pytest.raises(IntegrityError), transaction.atomic():
         Claim.objects.create(
-            policy=policy, person_id=policy.proposer_person_id, asset_id=uuid.uuid4(),
-            event_date=D(2026, 1, 1), claim_kind="cashless", claimed_amount=Decimal(1),
+            policy=policy,
+            person_id=policy.proposer_person_id,
+            asset_id=uuid.uuid4(),
+            event_date=D(2026, 1, 1),
+            claim_kind="cashless",
+            claimed_amount=Decimal(1),
         )

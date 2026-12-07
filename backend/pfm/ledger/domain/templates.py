@@ -676,7 +676,7 @@ def claim_writeback(
     category_id: uuid.UUID | None = None,
     memo: str = "",
 ) -> tuple[Line, ...]:
-    """Part of a claim was disallowed or rejected: the spending comes back. D expense / C receivable."""
+    """Claim part disallowed or rejected: spending returns (D expense, C receivable)."""
     if expense_account.type != "expense":
         raise ValueError("A written-back claim returns to an expense account")
     if receivable.type != "asset":

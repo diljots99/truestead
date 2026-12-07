@@ -106,7 +106,8 @@ def test_person_cover_kinds_never_summed():
         ),
         pol("pa", "personal_accident", Dec("100")),
         pol("ci", "critical_illness", Dec("200")),
-        pol("gone", "term_life", Dec("1"), active=False), pol("car", "motor"),
+        pol("gone", "term_life", Dec("1"), active=False),
+        pol("car", "motor"),
         pol("other", "term_life", Dec("1"), people=("z",)),
     ]
     a = cv.person_cover("a", policies)
