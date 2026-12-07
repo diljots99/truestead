@@ -17,7 +17,15 @@ const KINDS = [
 ];
 
 /** "What if I did this?": runs a scenario in memory. Nothing is saved or recorded. */
-export function WhatIfPanel({ person, year, sections }: { person: string; year: number; sections: { id: string; name: string }[] }) {
+export function WhatIfPanel({
+  person,
+  year,
+  sections,
+}: {
+  person: string;
+  year: number;
+  sections: { id: string; name: string }[];
+}) {
   const [kind, setKind] = useState("deduction");
   const [section, setSection] = useState(sections[0]?.id ?? "");
   const [amount, setAmount] = useState("");
@@ -36,7 +44,9 @@ export function WhatIfPanel({ person, year, sections }: { person: string; year: 
       credentials: "same-origin",
       headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken() },
       body: JSON.stringify({
-        items: [{ kind, section: kind === "income" ? null : section, amount: { amount: parsed, currency: "INR" } }],
+        items: [
+          { kind, section: kind === "income" ? null : section, amount: { amount: parsed, currency: "INR" } },
+        ],
       }),
     });
     const body = (await response.json().catch(() => null)) as unknown;
@@ -74,7 +84,12 @@ export function WhatIfPanel({ person, year, sections }: { person: string; year: 
         )}
         <label className="block">
           <span className="text-sm text-fg-secondary">Amount in rupees</span>
-          <input className={FIELD} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <input
+            className={FIELD}
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
         </label>
         <button type="button" className={BUTTON_PRIMARY} onClick={run}>
           Work it out
@@ -93,9 +108,12 @@ export function WhatIfPanel({ person, year, sections }: { person: string; year: 
           <ul className="space-y-1">
             {result.regimes.map((r) => (
               <li key={r.regime}>
-                Under the {r.regime} regime: tax goes from <Money value={r.base_tax} /> to <Money value={r.scenario_tax} />{" "}
-                (change <Money value={r.change} />).
-                {r.unavailable_items.length > 0 ? ` Not available here: ${r.unavailable_items.join(", ")}.` : ""}
+                Under the {r.regime} regime: tax goes from <Money value={r.base_tax} /> to{" "}
+                <Money value={r.scenario_tax} /> (change <Money value={r.change} />
+                ).
+                {r.unavailable_items.length > 0
+                  ? ` Not available here: ${r.unavailable_items.join(", ")}.`
+                  : ""}
               </li>
             ))}
           </ul>

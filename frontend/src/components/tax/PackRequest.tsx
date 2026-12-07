@@ -9,10 +9,14 @@ export function PackRequest({ person, year }: { person: string; year: number }) 
   return (
     <div className="space-y-2">
       <p className="max-w-reading text-fg-secondary">
-        Makes an Excel file and a PDF with the figures, the sections and the flags. The PAN is masked. You may be asked
-        to sign in again first.
+        Makes an Excel file and a PDF with the figures, the sections and the flags. The PAN is masked. You may
+        be asked to sign in again first.
       </p>
-      <button type="button" className={BUTTON_PRIMARY} onClick={() => send("POST", `/tax/people/${person}/packs`, { financial_year: year })}>
+      <button
+        type="button"
+        className={BUTTON_PRIMARY}
+        onClick={() => send("POST", `/tax/people/${person}/packs`, { financial_year: year })}
+      >
         Make the pack
       </button>
       {problem ? (

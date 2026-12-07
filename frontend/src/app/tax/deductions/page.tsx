@@ -13,7 +13,9 @@ type Params = Promise<{ person?: string; year?: string }>;
 
 async function View({ params }: { params: Params }) {
   const { person, year } = await taxContext(params);
-  const data = person ? await taxGet<{ items: DeductionSection[] }>(`/people/${person}/deductions?financial_year=${year}`) : null;
+  const data = person
+    ? await taxGet<{ items: DeductionSection[] }>(`/people/${person}/deductions?financial_year=${year}`)
+    : null;
   if (!data) return <NoRuleSet />;
   return (
     <div className="space-y-4">
@@ -28,7 +30,9 @@ export default function Page({ searchParams }: { searchParams: Params }) {
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Deductions</h1>
-      <p className="max-w-reading text-fg-secondary">How much of the limit of each section you have used, and what could still count.</p>
+      <p className="max-w-reading text-fg-secondary">
+        How much of the limit of each section you have used, and what could still count.
+      </p>
       <Suspense fallback={<Skeleton label="Loading" rows={5} />}>
         <View params={searchParams} />
       </Suspense>

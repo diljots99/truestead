@@ -13,7 +13,9 @@ type Params = Promise<{ person?: string; year?: string }>;
 
 async function View({ params }: { params: Params }) {
   const { person, year } = await taxContext(params);
-  const schedule = person ? await taxGet<AdvanceSchedule>(`/people/${person}/advance-tax?financial_year=${year}`) : null;
+  const schedule = person
+    ? await taxGet<AdvanceSchedule>(`/people/${person}/advance-tax?financial_year=${year}`)
+    : null;
   if (!schedule || !person) return <NoRuleSet />;
   return <AdvanceTaxTable schedule={schedule} person={person} year={year} />;
 }
@@ -22,7 +24,9 @@ export default function Page({ searchParams }: { searchParams: Params }) {
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Advance tax</h1>
-      <p className="max-w-reading text-fg-secondary">When instalments fall due and what is still short. Dates can be added to your bills.</p>
+      <p className="max-w-reading text-fg-secondary">
+        When instalments fall due and what is still short. Dates can be added to your bills.
+      </p>
       <Suspense fallback={<Skeleton label="Loading" rows={5} />}>
         <View params={searchParams} />
       </Suspense>

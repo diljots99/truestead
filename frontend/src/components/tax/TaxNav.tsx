@@ -16,7 +16,11 @@ export function TaxNav({ person }: { person?: string }) {
   return (
     <nav aria-label="Tax planner" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
       {LINKS.map((l) => (
-        <Link key={l.href} className="text-fg-link underline hover:text-fg-link-hover" href={`${l.href}${suffix}`}>
+        <Link
+          key={l.href}
+          className="text-fg-link underline hover:text-fg-link-hover"
+          href={`${l.href}${suffix}`}
+        >
           {l.label}
         </Link>
       ))}

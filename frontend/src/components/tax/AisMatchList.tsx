@@ -29,7 +29,11 @@ function Row({ item }: { item: AisItem }) {
       {item.match_status === "matched" ? null : item.explained ? (
         <p>
           Explained: {item.note}{" "}
-          <button type="button" className="underline" onClick={() => send("POST", `/tax/ais-items/${item.id}/note`, { state: "reopened" })}>
+          <button
+            type="button"
+            className="underline"
+            onClick={() => send("POST", `/tax/ais-items/${item.id}/note`, { state: "reopened" })}
+          >
             Reopen
           </button>
         </p>

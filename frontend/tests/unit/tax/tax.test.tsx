@@ -109,7 +109,9 @@ describe("labels and navigation", () => {
     const { rerender } = render(<EstimateLabel label="Estimate" ruleSet={ruleSet} />);
     expect(screen.getByText(/does not file anything/)).toBeInTheDocument();
     expect(screen.queryByText(/Worked out as of/)).toBeNull();
-    rerender(<EstimateLabel label="Estimate" ruleSet={ruleSet} basisDate="2090-10-01" reasons={["No salary yet"]} />);
+    rerender(
+      <EstimateLabel label="Estimate" ruleSet={ruleSet} basisDate="2090-10-01" reasons={["No salary yet"]} />,
+    );
     expect(screen.getByText(/Worked out as of/)).toBeInTheDocument();
     expect(screen.getByText("No salary yet")).toBeInTheDocument();
   });
@@ -139,7 +141,14 @@ describe("the estimate", () => {
   it("shows a refund and omits the paid line when nothing is known", () => {
     const { rerender } = render(<RegimeComparison estimate={estimate({ expected_refund: true })} />);
     expect(screen.getByText(/a refund of/)).toBeInTheDocument();
-    rerender(<RegimeComparison estimate={estimate({ paid_so_far: null, comparison: { lower_regime: "old", difference: inr("1.00") } })} />);
+    rerender(
+      <RegimeComparison
+        estimate={estimate({
+          paid_so_far: null,
+          comparison: { lower_regime: "old", difference: inr("1.00") },
+        })}
+      />,
+    );
     expect(screen.queryByText(/Paid so far/)).toBeNull();
   });
 
@@ -197,7 +206,21 @@ describe("advance tax", () => {
   });
   it("lists instalments and adds them to the bills", async () => {
     const fetchMock = respond(true);
-    render(<AdvanceTaxTable schedule={{ applies: true, reason: null, label: "e", instalments: [inst(), inst({ id: "i2", past_due: false, interest_estimate: null, obligation_ref: { id: "o" } })] }} person="p" year={2090} />);
+    render(
+      <AdvanceTaxTable
+        schedule={{
+          applies: true,
+          reason: null,
+          label: "e",
+          instalments: [
+            inst(),
+            inst({ id: "i2", past_due: false, interest_estimate: null, obligation_ref: { id: "o" } }),
+          ],
+        }}
+        person="p"
+        year={2090}
+      />,
+    );
     expect(screen.getByText("(date has passed)")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Add these dates to your bills" }));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
@@ -205,16 +228,45 @@ describe("advance tax", () => {
   });
   it("says why a refusal happened", async () => {
     respond(false, { detail: "Not now." });
-    render(<AdvanceTaxTable schedule={{ applies: true, reason: null, label: "e", instalments: [inst()] }} person="p" year={2090} />);
+    render(
+      <AdvanceTaxTable
+        schedule={{ applies: true, reason: null, label: "e", instalments: [inst()] }}
+        person="p"
+        year={2090}
+      />,
+    );
     await userEvent.click(screen.getByRole("button", { name: "Add these dates to your bills" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Not now.");
   });
   it("notes when the dates are already on the bills, and when advance tax does not apply", () => {
-    const { rerender } = render(<AdvanceTaxTable schedule={{ applies: true, reason: null, label: "e", instalments: [inst({ obligation_ref: { id: "o" } })] }} person="p" year={2090} />);
+    const { rerender } = render(
+      <AdvanceTaxTable
+        schedule={{
+          applies: true,
+          reason: null,
+          label: "e",
+          instalments: [inst({ obligation_ref: { id: "o" } })],
+        }}
+        person="p"
+        year={2090}
+      />,
+    );
     expect(screen.getByText("These dates are on your bills.")).toBeInTheDocument();
-    rerender(<AdvanceTaxTable schedule={{ applies: false, reason: "Under the limit.", label: "e", instalments: [] }} person="p" year={2090} />);
+    rerender(
+      <AdvanceTaxTable
+        schedule={{ applies: false, reason: "Under the limit.", label: "e", instalments: [] }}
+        person="p"
+        year={2090}
+      />,
+    );
     expect(screen.getByText("Under the limit.")).toBeInTheDocument();
-    rerender(<AdvanceTaxTable schedule={{ applies: false, reason: null, label: "e", instalments: [] }} person="p" year={2090} />);
+    rerender(
+      <AdvanceTaxTable
+        schedule={{ applies: false, reason: null, label: "e", instalments: [] }}
+        person="p"
+        year={2090}
+      />,
+    );
     expect(screen.getByText(/does not apply/)).toBeInTheDocument();
   });
 });
@@ -238,13 +290,31 @@ describe("AIS", () => {
   });
   it("explains a difference, and reopens an explained one", async () => {
     const fetchMock = respond(true);
-    const { rerender } = render(<AisMatchList items={[item(), item({ id: "a2", match_status: "matched", suggestion: null, platform_amount: inr("1000.00") })]} />);
+    const { rerender } = render(
+      <AisMatchList
+        items={[
+          item(),
+          item({ id: "a2", match_status: "matched", suggestion: null, platform_amount: inr("1000.00") }),
+        ]}
+      />,
+    );
     expect(screen.getByText("Matches your records")).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("How do you explain this?"), "sold early");
     await userEvent.click(screen.getByRole("button", { name: "Mark as explained" }));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ state: "explained", note: "sold early" });
-    rerender(<AisMatchList items={[item({ explained: true, note: "sold early", match_status: "missing_in_platform", platform_amount: null })]} />);
+    rerender(
+      <AisMatchList
+        items={[
+          item({
+            explained: true,
+            note: "sold early",
+            match_status: "missing_in_platform",
+            platform_amount: null,
+          }),
+        ]}
+      />,
+    );
     await userEvent.click(screen.getByRole("button", { name: "Reopen" }));
     expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ state: "reopened" });
   });
@@ -261,8 +331,20 @@ describe("what if", () => {
   const result = {
     scenario_label: "Scenario, not a plan",
     regimes: [
-      { regime: "old", base_tax: inr("100.00"), scenario_tax: inr("80.00"), change: inr("-20.00"), unavailable_items: [] },
-      { regime: "new", base_tax: inr("90.00"), scenario_tax: inr("90.00"), change: inr("0.00"), unavailable_items: ["ELSS"] },
+      {
+        regime: "old",
+        base_tax: inr("100.00"),
+        scenario_tax: inr("80.00"),
+        change: inr("-20.00"),
+        unavailable_items: [],
+      },
+      {
+        regime: "new",
+        base_tax: inr("90.00"),
+        scenario_tax: inr("90.00"),
+        change: inr("0.00"),
+        unavailable_items: ["ELSS"],
+      },
     ],
     lower_regime_base: "new",
     lower_regime_scenario: "old",
@@ -286,7 +368,13 @@ describe("what if", () => {
   });
   it("lets you pick another section", async () => {
     const fetchMock = respond(true, { ...result, no_benefit: [] });
-    render(<WhatIfPanel person="p" year={2090} sections={[...sections, { id: "s_health", name: "Health insurance" }]} />);
+    render(
+      <WhatIfPanel
+        person="p"
+        year={2090}
+        sections={[...sections, { id: "s_health", name: "Health insurance" }]}
+      />,
+    );
     await userEvent.selectOptions(screen.getByLabelText("Section"), "s_health");
     await userEvent.type(screen.getByLabelText("Amount in rupees"), "5");
     await userEvent.click(screen.getByRole("button", { name: "Work it out" }));
@@ -315,7 +403,10 @@ describe("what if", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("No approved rules."));
   });
   it("falls back to plain words when the refusal has no detail", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, json: () => Promise.reject(new Error("x")) }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, json: () => Promise.reject(new Error("x")) }),
+    );
     render(<WhatIfPanel person="p" year={2090} sections={sections} />);
     await userEvent.type(screen.getByLabelText("Amount in rupees"), "10");
     await userEvent.click(screen.getByRole("button", { name: "Work it out" }));
@@ -354,7 +445,14 @@ describe("rules", () => {
     render(
       <RuleSetReview
         versions={[]}
-        drafts={[draft({ status: "checked_failed", schema_errors: ["bad slab"], rules_without_source: ["advance_tax"], examples: [{ name: "E", passed: false }] })]}
+        drafts={[
+          draft({
+            status: "checked_failed",
+            schema_errors: ["bad slab"],
+            rules_without_source: ["advance_tax"],
+            examples: [{ name: "E", passed: false }],
+          }),
+        ]}
         owner
       />,
     );
@@ -371,7 +469,13 @@ describe("rules", () => {
   });
   it("withdraws an approval, and shows why a step was refused", async () => {
     respond(false, { detail: "Sign in again first." });
-    render(<RuleSetReview versions={[version(), version({ id: "r2", approval_state: "revoked" })]} drafts={[draft()]} owner />);
+    render(
+      <RuleSetReview
+        versions={[version(), version({ id: "r2", approval_state: "revoked" })]}
+        drafts={[draft()]}
+        owner
+      />,
+    );
     expect(screen.getAllByRole("button", { name: "Withdraw approval" })).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: "Withdraw approval" }));
     expect(await screen.findAllByRole("alert")).toHaveLength(1);

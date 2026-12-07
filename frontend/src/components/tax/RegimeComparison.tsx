@@ -4,7 +4,10 @@ import { type Computation, type Estimate, regimeWords } from "@/lib/tax";
 
 function Column({ c, lower }: { c: Computation; lower: boolean }) {
   return (
-    <section aria-label={`Under the ${regimeWords(c.regime)}`} className="space-y-3 rounded-card border border-line-subtle p-4">
+    <section
+      aria-label={`Under the ${regimeWords(c.regime)}`}
+      className="space-y-3 rounded-card border border-line-subtle p-4"
+    >
       <h2 className="font-medium capitalize">
         {regimeWords(c.regime)}
         {lower ? <span className="ml-2 text-sm font-normal text-fg-secondary">(lower tax)</span> : null}

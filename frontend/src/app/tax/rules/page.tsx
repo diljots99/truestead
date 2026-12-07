@@ -15,7 +15,11 @@ async function View({ params }: { params: Params }) {
   await taxContext(params);
   const versions = await taxGet<{ items: RuleSetVersion[] }>("/rule-sets");
   if (!versions) {
-    return <Alert tone="danger" title="Couldn&apos;t load the tax rules">Try again in a moment.</Alert>;
+    return (
+      <Alert tone="danger" title="Couldn't load the tax rules">
+        Try again in a moment.
+      </Alert>
+    );
   }
   const drafts = await taxGet<{ items: Draft[] }>("/rule-set-drafts");
   return <RuleSetReview versions={versions.items} drafts={drafts?.items ?? []} owner={drafts !== null} />;
@@ -25,7 +29,9 @@ export default function Page({ searchParams }: { searchParams: Params }) {
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Tax rules</h1>
-      <p className="max-w-reading text-fg-secondary">The rules each estimate uses. You approve them; nothing is estimated without approval.</p>
+      <p className="max-w-reading text-fg-secondary">
+        The rules each estimate uses. You approve them; nothing is estimated without approval.
+      </p>
       <Suspense fallback={<Skeleton label="Loading" rows={5} />}>
         <View params={searchParams} />
       </Suspense>

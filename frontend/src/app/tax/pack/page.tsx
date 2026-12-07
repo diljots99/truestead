@@ -19,7 +19,9 @@ export default function Page({ searchParams }: { searchParams: Params }) {
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Pack for your CA</h1>
-      <p className="max-w-reading text-fg-secondary">A summary your chartered accountant can open: figures, sections and flags.</p>
+      <p className="max-w-reading text-fg-secondary">
+        A summary your chartered accountant can open: figures, sections and flags.
+      </p>
       <Suspense fallback={<Skeleton label="Loading" rows={5} />}>
         <View params={searchParams} />
       </Suspense>

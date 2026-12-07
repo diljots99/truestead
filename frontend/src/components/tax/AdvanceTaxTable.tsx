@@ -7,7 +7,15 @@ import type { AdvanceSchedule } from "@/lib/tax";
 import { useSend } from "@/lib/useSend";
 
 /** The advance-tax instalments, with an estimate of interest for any shortfall. */
-export function AdvanceTaxTable({ schedule, person, year }: { schedule: AdvanceSchedule; person: string; year: number }) {
+export function AdvanceTaxTable({
+  schedule,
+  person,
+  year,
+}: {
+  schedule: AdvanceSchedule;
+  person: string;
+  year: number;
+}) {
   const { send, problem } = useSend();
   if (!schedule.applies) {
     return <p>{schedule.reason ?? "Advance tax does not apply to this estimate."}</p>;

@@ -18,8 +18,8 @@ export function EstimateLabel({
     <Alert tone="info" title={label}>
       <p>
         Tax rules for assessment year {ruleSet.assessment_year}, version {ruleSet.version}.{" "}
-        {approvalWords(ruleSet.approval_state)}.{basisDate ? ` Worked out as of ${dateWords(basisDate)}.` : ""} This
-        does not file anything.
+        {approvalWords(ruleSet.approval_state)}.
+        {basisDate ? ` Worked out as of ${dateWords(basisDate)}.` : ""} This does not file anything.
       </p>
       {reasons.length > 0 ? (
         <ul className="mt-1 list-disc pl-5">

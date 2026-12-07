@@ -126,7 +126,13 @@ export interface AisImport {
 
 export interface WhatIfResult {
   scenario_label: string;
-  regimes: { regime: string; base_tax: ApiMoney; scenario_tax: ApiMoney; change: ApiMoney; unavailable_items: string[] }[];
+  regimes: {
+    regime: string;
+    base_tax: ApiMoney;
+    scenario_tax: ApiMoney;
+    change: ApiMoney;
+    unavailable_items: string[];
+  }[];
   lower_regime_base: string;
   lower_regime_scenario: string;
   lower_regime_changed: boolean;

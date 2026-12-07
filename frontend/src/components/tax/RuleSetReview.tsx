@@ -15,7 +15,8 @@ function DraftCard({ draft, owner }: { draft: Draft; owner: boolean }) {
   return (
     <li className="space-y-2 rounded-card border border-line-subtle p-4 text-sm">
       <p className="font-medium">
-        Draft for assessment year {draft.assessment_year}: {passed ? "checks passed" : draft.status.replaceAll("_", " ")}
+        Draft for assessment year {draft.assessment_year}:{" "}
+        {passed ? "checks passed" : draft.status.replaceAll("_", " ")}
       </p>
       {draft.schema_errors.length > 0 ? (
         <ul className="list-disc pl-5">
@@ -24,7 +25,9 @@ function DraftCard({ draft, owner }: { draft: Draft; owner: boolean }) {
           ))}
         </ul>
       ) : null}
-      {draft.rules_without_source.length > 0 ? <p>Rules with no source: {draft.rules_without_source.join(", ")}.</p> : null}
+      {draft.rules_without_source.length > 0 ? (
+        <p>Rules with no source: {draft.rules_without_source.join(", ")}.</p>
+      ) : null}
       <ul>
         {draft.examples.map((x) => (
           <li key={x.name}>
@@ -36,9 +39,19 @@ function DraftCard({ draft, owner }: { draft: Draft; owner: boolean }) {
         <div className="flex flex-wrap items-end gap-2">
           <label className="block">
             <span className="text-fg-secondary">What changed?</span>
-            <input className="min-h-10 rounded-control border border-line-input bg-surface px-3" value={summary} onChange={(e) => setSummary(e.target.value)} />
+            <input
+              className="min-h-10 rounded-control border border-line-input bg-surface px-3"
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+            />
           </label>
-          <button type="button" className={BUTTON_PRIMARY} onClick={() => send("POST", `/tax/rule-set-drafts/${draft.id}/approve`, { change_summary: summary })}>
+          <button
+            type="button"
+            className={BUTTON_PRIMARY}
+            onClick={() =>
+              send("POST", `/tax/rule-set-drafts/${draft.id}/approve`, { change_summary: summary })
+            }
+          >
             Approve these rules
           </button>
         </div>
@@ -69,7 +82,11 @@ function VersionRow({ v, owner }: { v: RuleSetVersion; owner: boolean }) {
         </p>
       ))}
       {owner && v.approval_state !== "revoked" ? (
-        <button type="button" className={BUTTON_SECONDARY} onClick={() => send("POST", `/tax/rule-sets/${v.id}/revoke-approval`, {})}>
+        <button
+          type="button"
+          className={BUTTON_SECONDARY}
+          onClick={() => send("POST", `/tax/rule-sets/${v.id}/revoke-approval`, {})}
+        >
           Withdraw approval
         </button>
       ) : null}
@@ -83,12 +100,21 @@ function VersionRow({ v, owner }: { v: RuleSetVersion; owner: boolean }) {
 }
 
 /** Rule sets and drafts. Only the owner can approve or withdraw; the figures are never shown without approval. */
-export function RuleSetReview({ versions, drafts, owner }: { versions: RuleSetVersion[]; drafts: Draft[]; owner: boolean }) {
+export function RuleSetReview({
+  versions,
+  drafts,
+  owner,
+}: {
+  versions: RuleSetVersion[];
+  drafts: Draft[];
+  owner: boolean;
+}) {
   return (
     <div className="space-y-6">
       <Alert tone="info" title="Rules are approved by you, not by this app">
-        An assistant can draft a year&apos;s rules from the official sources. Check the changes and the worked examples, then
-        approve. Ask your chartered accountant to verify them if you want a second pair of eyes.
+        An assistant can draft a year&apos;s rules from the official sources. Check the changes and the worked
+        examples, then approve. Ask your chartered accountant to verify them if you want a second pair of
+        eyes.
       </Alert>
       {drafts.length > 0 ? (
         <section className="space-y-2">

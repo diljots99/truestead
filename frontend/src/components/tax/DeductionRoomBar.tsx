@@ -19,7 +19,10 @@ export function DeductionRoomBar({ section }: { section: DeductionSection }) {
           aria-valuenow={Math.round(used.mul(100).toNumber())}
           className="h-2 w-full rounded-control bg-surface-sunken"
         >
-          <div className="h-2 rounded-control bg-action-primary" style={{ width: `${used.mul(100).toFixed(0)}%` }} />
+          <div
+            className="h-2 rounded-control bg-action-primary"
+            style={{ width: `${used.mul(100).toFixed(0)}%` }}
+          />
         </div>
       ) : null}
       <p className="text-fg-secondary">
