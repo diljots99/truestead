@@ -105,8 +105,14 @@ def list_for(
     qs = Suggestion.objects.filter(member_id__in=access.visible_member_ids(actor))
     if member_id:
         qs = qs.filter(member_id=member_id)
-    qs = qs.filter(state=state or "shown")
-    return list(qs.order_by("rule_id", "subject_key", "id"))
+    latest: dict[tuple[uuid.UUID, str, str], Suggestion] = {}
+    for row in qs.order_by("id"):  # ids are time-ordered, so the last row per subject is current
+        latest[(row.member_id, row.rule_id, row.subject_key)] = row
+    wanted = state or "shown"
+    return sorted(
+        (r for r in latest.values() if r.state == wanted),
+        key=lambda r: (r.rule_id, r.subject_key, r.id),
+    )
 
 
 @transaction.atomic
