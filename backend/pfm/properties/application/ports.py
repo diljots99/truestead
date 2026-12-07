@@ -77,6 +77,11 @@ class LedgerPort(Protocol):
 
     def reverse_reclassification(self, entry_id: uuid.UUID) -> None: ...
 
+    def release_advance_rent(
+        self, tenancy_id: uuid.UUID, amount: Decimal, on: dt.date
+    ) -> uuid.UUID:
+        """Post `advance_rent_release`: advance liability to rental income."""
+
     def post_deposit_received(
         self, tenancy_id: uuid.UUID, entry_id: uuid.UUID | None, amount: Decimal, on: dt.date
     ) -> uuid.UUID: ...

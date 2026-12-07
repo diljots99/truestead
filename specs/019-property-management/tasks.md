@@ -119,7 +119,7 @@ confined by grants (research R10, R11). Needed by the co-owner part of US1 and b
 - [ ] T026 [US1] Implement `GuestAuthentication` and `PortalPermission` (checks an active, unexpired grant at object level) in `backend/pfm/properties/api/portal/permissions.py` Every guest view and change writes an audit record (never sampled).
 - [x] T027 [US1] Implement grant services (create with invitation, revoke, expire job, manager-within-own-grant rule) in `backend/pfm/properties/application/grants.py`
 - [ ] T028 [US1] Implement owner grant endpoints (`/properties/{id}/grants`, `/grants/{id}/revoke`) in `backend/pfm/properties/api/grants.py`
-- [ ] T029 [US1] Add the Celery job that marks expired grants and kills their sessions in `backend/pfm/properties/infrastructure/tasks/grants.py`
+- [x] T029 [US1] Add the Celery job that marks expired grants and kills their sessions in `backend/pfm/properties/infrastructure/tasks/grants.py`
 - [ ] T030 [P] [US1] Build the `GrantEditor` component (area by read or read-write, expiry, status) with all states in `frontend/src/components/properties/GrantEditor.tsx`
 - [ ] T031 [P] [US1] Guest sign-in and enrolment pages in `frontend/src/app/portal/enrol/page.tsx` and `frontend/src/app/portal/signin/page.tsx`
 
@@ -187,7 +187,7 @@ monthly expected rent labelled expected, ₹26,250.00 from month 13, deposit hel
 - [ ] T054 [US2] Models and migration `0003_tenancies` for `TenantParty`, `TenantVpa`, `Tenancy`, `TenancyTerm`, `RentDue`, `RentAdjustment` with `btree_gist` exclusion constraint in `backend/pfm/properties/infrastructure/migrations/0003_tenancies.py` (data-model.md Tenancy.status, Tenancy.shared, TenancyTerm.due_day, TenancyTerm.escalation_kind, TenancyTerm.escalation_interval_months, RentDue.period, RentDue.basis) Also cite data-model.md TenantParty.phone_ciphertext, data-model.md TenantParty.pan_ciphertext, data-model.md TenantParty.upi_vpa_blind, data-model.md Tenancy.collection_account_id, data-model.md TenancyTerm.base_rent, and data-model.md Tenancy "Constraints" (generated `occupancy_range` and the exclusion constraint).
 - [x] T055 [US2] Implement `build_schedule` and escalation in `backend/pfm/properties/domain/schedule.py`
 - [ ] T056 [US2] Implement tenancy services (create with deposit account, change terms as a new version, notice) in `backend/pfm/properties/application/tenancies.py`
-- [ ] T057 [US2] Nightly schedule extension job (12 months ahead) in `backend/pfm/properties/infrastructure/tasks/schedule.py`
+- [x] T057 [US2] Nightly schedule extension job (12 months ahead) in `backend/pfm/properties/infrastructure/tasks/schedule.py`
 - [ ] T058 [US2] Agreement-end reminder (45 days, adjustable) and rent due obligations through the F10 port in `backend/pfm/properties/application/reminders.py`
 - [ ] T059 [US2] Implement the agreement reader: built-in 11-month reader, connector and own-key paths per F03 reader rules in `backend/pfm/properties/infrastructure/readers/rent_agreement.py` and suggestions endpoint in `backend/pfm/properties/api/tenancies.py`
 - [ ] T060 [US2] Implement tenancy and rent-schedule endpoints in `backend/pfm/properties/api/tenancies.py` Include `POST /tenancies/{id}/notice` and `PATCH /tenancies/{id}/details`.
@@ -229,8 +229,8 @@ and handle advance rent, waivers and late fees.
 - [ ] T078 [US3] Implement cash receipts against an F02 wallet in `backend/pfm/properties/application/cash_receipts.py`
 - [ ] T079 [US3] Implement rent adjustments (waive or reduce with reason) in `backend/pfm/properties/application/rent_adjustments.py`
 - [ ] T080 [US3] Implement late-fee rule versions and the nightly job adding fee lines to the next bill (idempotent) in `backend/pfm/properties/application/late_fees.py` and `backend/pfm/properties/infrastructure/tasks/late_fees.py`
-- [ ] T186 [US3] Implement the nightly release of advance rent to income (`advance_rent_release`) in `backend/pfm/properties/infrastructure/tasks/advance_rent.py`, with a test that the liability reaches zero exactly as months arrive in `backend/tests/integration/properties/test_advance_rent_release.py` (data-model.md PaymentAllocation.item_type)
-- [ ] T081 [US3] Overdue detection and F10 reminders in `backend/pfm/properties/infrastructure/tasks/overdue.py`
+- [x] T186 [US3] Implement the nightly release of advance rent to income (`advance_rent_release`) in `backend/pfm/properties/infrastructure/tasks/advance_rent.py`, with a test that the liability reaches zero exactly as months arrive in `backend/tests/integration/properties/test_advance_rent_release.py` (data-model.md PaymentAllocation.item_type)
+- [x] T081 [US3] Overdue detection and F10 reminders in `backend/pfm/properties/infrastructure/tasks/overdue.py`
 - [ ] T082 [US3] Implement rent-collection endpoints (arrears, proposals, matches, reverse, adjustments, late-fee rule, payment methods) in `backend/pfm/properties/api/rent.py`
 - [ ] T083 [P] [US3] Build the `ArrearsAgeing` component (icon plus label buckets) in `frontend/src/components/properties/ArrearsAgeing.tsx`
 - [x] T084 [P] [US3] Arrears page and match-proposals queue in `frontend/src/app/properties/arrears/page.tsx`

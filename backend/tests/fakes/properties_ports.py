@@ -24,6 +24,7 @@ class Fakes:
     settlements: list[ports.SettlementPosting] = field(default_factory=list)
     refunds: list[tuple[uuid.UUID, Decimal]] = field(default_factory=list)
     fail_reclassify: bool = False
+    releases: list[tuple[uuid.UUID, Decimal]] = field(default_factory=list)
     lines: list[ports.PropertyLine] = field(default_factory=list)
     interest: Decimal = Decimal("0")
     valuation_value: ports.Valuation = field(
@@ -53,6 +54,12 @@ class Fakes:
 
     def reverse_reclassification(self, entry_id: uuid.UUID) -> None:
         self.reversed.append(entry_id)
+
+    def release_advance_rent(
+        self, tenancy_id: uuid.UUID, amount: Decimal, on: dt.date
+    ) -> uuid.UUID:
+        self.releases.append((tenancy_id, amount))
+        return uuid.uuid4()
 
     def post_deposit_received(
         self, tenancy_id: uuid.UUID, entry_id: uuid.UUID | None, amount: Decimal, on: dt.date
