@@ -27,9 +27,13 @@ def request_actor(request: Any) -> Actor:
 
 
 def audit_actor(request: Any) -> AuditActor:
-    return AuditActor(
-        "user", str(request.user.pk), "api", request.headers.get("X-Request-Id", "")[:64]
+    # A call made with an access token (the MCP connector) is recorded on the assistant channel,
+    # with the token's id as the request id, so it can be told apart from a person using the app.
+    channel, request_id = getattr(request, "_ts_audit_override", None) or (
+        "api",
+        request.headers.get("X-Request-Id", "")[:64],
     )
+    return AuditActor("user", str(request.user.pk), channel, request_id)
 
 
 def require_owner(request: Any) -> None:
