@@ -222,16 +222,14 @@ def _record(report: BureauReport, result: ReadResult, check_json: dict[str, Any]
             revolving=c.revolving,
             position=position,
         )
-        ReportPaymentMonth.objects.bulk_create(
-            ReportPaymentMonth(
+        for m in acct.months:
+            ReportPaymentMonth.objects.create(
                 report_account=row,
                 month=m.month,
                 days_past_due=m.days_past_due,
                 status_code=m.status_code,
                 month_class=month_class(m.days_past_due, m.status_code),
             )
-            for m in acct.months
-        )
     for enq in result.enquiries:
         key = crypto.enquiry_key(
             enquiry_input(bureau, enq.enquiry_date, enq.lender_name, enq.purpose, enq.amount)
