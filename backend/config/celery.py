@@ -22,6 +22,7 @@ app.autodiscover_tasks(
         "pfm.health.infrastructure",
         "pfm.tax.infrastructure",
         "pfm.goals.infrastructure",
+        "pfm.insurance.infrastructure",
     ]
 )
 

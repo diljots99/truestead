@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "description": "Common rules of thumb offered to the owner. They are not advice: the owner chooses whether to adopt one and which value within its range (spec FR-016a).",
+  "rules": [
+    {"cover_type": "life", "label": "Common rule of thumb: 10 to 15 times yearly income, plus outstanding loans", "basis": "income_multiple_plus_loans", "min_value": "10", "max_value": "15"},
+    {"cover_type": "health", "label": "Common rule of thumb: Rs 10 to 25 lakh of health cover for the family", "basis": "fixed_amount_per_family", "min_value": "1000000", "max_value": "2500000"},
+    {"cover_type": "critical_illness", "label": "Common rule of thumb: about 3 times yearly income", "basis": "income_multiple", "min_value": "3", "max_value": "3"}
+  ]
+}
