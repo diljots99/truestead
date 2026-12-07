@@ -20,6 +20,7 @@ SHARED_READONLY_TABLES = (
     "invest_purity_factor",
     "invest_post_office_rule",
     "invest_business_calendar",
+    "tax_rule_set_version",
 )
 # Append-only tables: no UPDATE and no DELETE for the application role (also enforced by triggers).
 APPEND_ONLY_TABLES = (
@@ -78,6 +79,13 @@ APPEND_ONLY_TABLES = (
     "health_snapshot",
     "health_component_result",
     "health_component_input",
+    "tax_profile",
+    "tax_owner_entry",
+    "tax_deduction_classification",
+    "tax_estimate_snapshot",
+    "tax_rule_set_approval",
+    "tax_ca_verification",
+    "tax_ais_item_note",
 )
 
 

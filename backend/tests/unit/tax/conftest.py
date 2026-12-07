@@ -10,7 +10,9 @@ import pytest
 
 from pfm.tax.domain.rules import model
 
-FIXTURE = Path(__file__).resolve().parents[4] / "tests/fixtures/anonymised/f14/rule_set_synthetic.json"
+FIXTURE = (
+    Path(__file__).resolve().parents[4] / "tests/fixtures/anonymised/f14/rule_set_synthetic.json"
+)
 
 
 def load_content() -> dict[str, Any]:

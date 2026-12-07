@@ -124,10 +124,10 @@ def content_hash(content: dict[str, Any]) -> str:
 
 def schema_errors(content: Any) -> list[str]:
     validator = Draft202012Validator(schema())
-    found = sorted(
-        validator.iter_errors(content), key=lambda e: [str(p) for p in e.absolute_path]
-    )
-    return [f"{'/'.join(str(p) for p in e.absolute_path) or '(document)'}: {e.message}" for e in found]
+    found = sorted(validator.iter_errors(content), key=lambda e: [str(p) for p in e.absolute_path])
+    return [
+        f"{'/'.join(str(p) for p in e.absolute_path) or '(document)'}: {e.message}" for e in found
+    ]
 
 
 def rule_ids(content: dict[str, Any]) -> list[str]:
@@ -209,7 +209,9 @@ def parse(content: dict[str, Any]) -> RuleSet:
         },
         foreign_fields=tuple(foreign.get("fields", ())),
         foreign_dates=tuple(foreign.get("dates", ())),
-        hp_self_occupied_limit={k: Decimal(v) for k, v in hp.get("self_occupied_interest_limit", zero).items()},
+        hp_self_occupied_limit={
+            k: Decimal(v) for k, v in hp.get("self_occupied_interest_limit", zero).items()
+        },
         hp_let_out_percent=Decimal(hp.get("let_out_standard_deduction_percent", "0")),
         hp_loss_limit={k: Decimal(v) for k, v in hp.get("loss_setoff_limit", zero).items()},
         gains=tuple(

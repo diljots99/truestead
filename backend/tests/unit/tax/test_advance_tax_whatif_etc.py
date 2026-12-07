@@ -34,7 +34,9 @@ def test_schedule_without_interest_rule_or_shortfall(content: dict, rules: RuleS
     no_interest = replace(rules.advance, interest_rate_per_month=None)
     s = adv.schedule(no_interest, D(100000), [], dt.date(2091, 1, 1))
     assert all(i.interest_estimate is None for i in s.instalments)
-    paid = adv.schedule(rules.advance, D(100000), [(dt.date(2090, 6, 1), D(100000))], dt.date(2091, 1, 1))
+    paid = adv.schedule(
+        rules.advance, D(100000), [(dt.date(2090, 6, 1), D(100000))], dt.date(2091, 1, 1)
+    )
     assert all(i.interest_estimate is None and i.shortfall == 0 for i in paid.instalments)
     same_month = adv.schedule(rules.advance, D(100000), [], dt.date(2090, 6, 15))
     assert not same_month.instalments[0].past_due
@@ -42,7 +44,9 @@ def test_schedule_without_interest_rule_or_shortfall(content: dict, rules: RuleS
 
 def test_whatif_deduction_changes_old_not_new(rules: RuleSet) -> None:
     facts = Facts(2090, 40, salary=(SalaryItem("A", D(1200000)),))
-    out = whatif.run(facts, rules, (whatif.HypotheticalItem("deduction", D(50000), "s_invest", "PPF"),))
+    out = whatif.run(
+        facts, rules, (whatif.HypotheticalItem("deduction", D(50000), "s_invest", "PPF"),)
+    )
     old = next(r for r in out.regimes if r.regime == "old")
     new = next(r for r in out.regimes if r.regime == "new")
     assert old.change < 0 and new.change == 0 and new.unavailable_items == ("PPF",)
@@ -50,13 +54,20 @@ def test_whatif_deduction_changes_old_not_new(rules: RuleSet) -> None:
 
 
 def test_whatif_excess_is_no_benefit_and_unknown_section(rules: RuleSet) -> None:
-    facts = Facts(2090, 40, salary=(SalaryItem("A", D(1200000)),), deductions=(DeductionItem("EPF", "epf", D(140000)),))
+    facts = Facts(
+        2090,
+        40,
+        salary=(SalaryItem("A", D(1200000)),),
+        deductions=(DeductionItem("EPF", "epf", D(140000)),),
+    )
     items = (
         whatif.HypotheticalItem("deduction", D(50000), "s_invest"),
         whatif.HypotheticalItem("deduction", D(1000), "nope", "Odd"),
     )
     out = whatif.run(facts, rules, items)
-    assert [(n.amount, n.reason) for n in out.no_benefit] == [(D(40000), "exceeds the section limit")]
+    assert [(n.amount, n.reason) for n in out.no_benefit] == [
+        (D(40000), "exceeds the section limit")
+    ]
     assert all("Odd" in r.unavailable_items for r in out.regimes)
 
 
@@ -109,13 +120,17 @@ def test_reconcile_all_outcomes() -> None:
 def test_tie_out_for_every_document_kind() -> None:
     ok = documents.Form16("E", 2090, D(100), {}, (D(1), D(2)), D(3))
     bad = documents.Form16("E", 2090, D(100), {}, (D(1), D(2)), D(4))
-    assert documents.status(ok) == documents.READ and documents.status(bad) == documents.NEEDS_REVIEW
+    assert (
+        documents.status(ok) == documents.READ and documents.status(bad) == documents.NEEDS_REVIEW
+    )
     slip = documents.SalarySlip("E", "2090-04", D(100), (D(10), D(5)), D(85))
     assert documents.tie_out(slip) == []
     assert documents.tie_out(documents.SalarySlip("E", "2090-04", D(100), (D(10),), D(80)))
     ch = documents.Challan("advance_tax", dt.date(2090, 6, 1), (D(90), D(10)), D(100))
     assert documents.tie_out(ch) == []
-    assert documents.tie_out(documents.Challan("advance_tax", dt.date(2090, 6, 1), (D(90),), D(100)))
+    assert documents.tie_out(
+        documents.Challan("advance_tax", dt.date(2090, 6, 1), (D(90),), D(100))
+    )
     rows = (documents.AisRow("i", "B", dt.date(2090, 4, 1), dt.date(2090, 4, 30), D(10), D(1)),)
     assert documents.tie_out(documents.AisDocument("ais", 2090, rows, D(10), D(1))) == []
     assert documents.tie_out(documents.AisDocument("ais", 2090, rows, D(11), D(2))) == [
@@ -128,7 +143,13 @@ def test_tie_out_for_every_document_kind() -> None:
 def test_foreign_listing_follows_the_rule_set(rules: RuleSet) -> None:
     h = foreign.ForeignHolding("US ETF", "US", D(1000), "USD", {"peak_date": "2090-05-01"})
     assert foreign.listing((h,), rules) == [
-        {"holding": "US ETF", "country": "US", "value": "1000 USD", "peak_date": "2090-05-01", "closing_date": ""}
+        {
+            "holding": "US ETF",
+            "country": "US",
+            "value": "1000 USD",
+            "peak_date": "2090-05-01",
+            "closing_date": "",
+        }
     ]
     assert foreign.income_flag((), False) is None
     assert "outside India" in (foreign.income_flag((h,), False) or "")

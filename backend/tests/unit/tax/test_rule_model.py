@@ -39,6 +39,7 @@ def test_rules_without_source_are_listed(content: dict[str, Any]) -> None:
 
 def test_hash_is_stable_across_key_order(content: dict[str, Any]) -> None:
     import copy
+
     shuffled = dict(reversed(list(copy.deepcopy(content).items())))
     assert model.content_hash(content) == model.content_hash(shuffled)
     content["rounding"][0]["to"] = "5"

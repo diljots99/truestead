@@ -21,4 +21,8 @@ MESSAGES = {
 
 
 def flags(facts: tuple[GiftOrJointFact, ...]) -> list[str]:
-    return [f"{f.label}: {MESSAGES[f.kind]} Not moved by this planner." for f in facts if f.kind in MESSAGES]
+    return [
+        f"{f.label}: {MESSAGES[f.kind]} Not moved by this planner."
+        for f in facts
+        if f.kind in MESSAGES
+    ]

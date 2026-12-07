@@ -12,12 +12,15 @@ from pfm.tax.domain.types import (
     INFERRED,
     REGIMES,
     ZERO,
+    Computation,
     DeductionItem,
     Facts,
     IncomeItem,
 )
 
-SCENARIO_LABEL = "Scenario only: shows the arithmetic of the items you entered, not a recommendation."
+SCENARIO_LABEL = (
+    "Scenario only: shows the arithmetic of the items you entered, not a recommendation."
+)
 
 
 @dataclass(frozen=True)
@@ -73,8 +76,8 @@ def apply(facts: Facts, items: tuple[HypotheticalItem, ...]) -> Facts:
 def run(facts: Facts, rules: RuleSet, items: tuple[HypotheticalItem, ...]) -> WhatIfOutcome:
     scenario = apply(facts, items)
     deltas: list[RegimeDelta] = []
-    base: dict[str, engine.Computation] = {}
-    after: dict[str, engine.Computation] = {}
+    base: dict[str, Computation] = {}
+    after: dict[str, Computation] = {}
     for regime in REGIMES:
         base[regime] = engine.compute(facts, rules, regime)
         after[regime] = engine.compute(scenario, rules, regime)
@@ -83,7 +86,9 @@ def run(facts: Facts, rules: RuleSet, items: tuple[HypotheticalItem, ...]) -> Wh
             for it in items
             if it.kind == "deduction"
             and it.section
-            and (it.section not in rules.sections or regime not in rules.sections[it.section].regimes)
+            and (
+                it.section not in rules.sections or regime not in rules.sections[it.section].regimes
+            )
         )
         deltas.append(
             RegimeDelta(

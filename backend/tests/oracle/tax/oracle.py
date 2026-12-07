@@ -34,9 +34,9 @@ def _round10(x: Decimal) -> Decimal:
 def tax(
     regime: str,
     salary: Decimal,
-    interest: Decimal = D(0),
-    invest: Decimal = D(0),
-    health: Decimal = D(0),
+    interest: Decimal = Decimal(0),
+    invest: Decimal = Decimal(0),
+    health: Decimal = Decimal(0),
     senior: bool = False,
 ) -> Decimal:
     std = D(40000) if regime == "old" else D(60000)

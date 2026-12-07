@@ -50,7 +50,9 @@ def test_compare_tie_goes_to_new(rules: RuleSet) -> None:
 
 
 def test_deductions_are_capped_at_income(rules: RuleSet) -> None:
-    f = facts(salary=(SalaryItem("A", D(100000)),), deductions=(DeductionItem("PPF", "ppf", D(150000)),))
+    f = facts(
+        salary=(SalaryItem("A", D(100000)),), deductions=(DeductionItem("PPF", "ppf", D(150000)),)
+    )
     old = engine.compute(f, rules, "old")
     assert old.taxable_income == 0
     assert any(d.id == "deduction.cap" for d in old.deductions)
@@ -111,14 +113,23 @@ def test_exemptions_form16_owner_and_formula(rules: RuleSet) -> None:
     line = next(ln for ln in new.heads[0].lines if ln.id == "exemption.e_travel")
     assert line.available is False and line.amount == 0
     owner = engine.compute(facts(exemption_inputs={"e_travel": D(5000)}), rules, "old")
-    assert next(ln for ln in owner.heads[0].lines if ln.id == "exemption.e_travel").status == "owner_entered"
+    assert (
+        next(ln for ln in owner.heads[0].lines if ln.id == "exemption.e_travel").status
+        == "owner_entered"
+    )
 
 
 def test_house_property_self_occupied_let_out_and_loss_limit(rules: RuleSet) -> None:
     f = facts(
         properties=(
             PropertyItem("Home", "self_occupied", interest_paid=D(300000)),
-            PropertyItem("Flat", "let_out", rent_received=D(120000), municipal_tax=D(10000), interest_paid=D(500000)),
+            PropertyItem(
+                "Flat",
+                "let_out",
+                rent_received=D(120000),
+                municipal_tax=D(10000),
+                interest_paid=D(500000),
+            ),
         )
     )
     old = engine.compute(f, rules, "old")
@@ -137,7 +148,11 @@ def test_losses_brought_forward(rules: RuleSet) -> None:
     f = facts(
         properties=(PropertyItem("Flat", "let_out", rent_received=D(100000)),),
         income=(IncomeItem("Shop", "business", D(50000)),),
-        losses=(LossItem("house_property", D(100000)), LossItem("business", D(80000)), LossItem("capital_gains", D(7))),
+        losses=(
+            LossItem("house_property", D(100000)),
+            LossItem("business", D(80000)),
+            LossItem("capital_gains", D(7)),
+        ),
     )
     c = engine.compute(f, rules, "old")
     assert c.heads[1].total == 0 and c.carry_forward["house_property"] == 30000
@@ -148,7 +163,9 @@ def test_losses_brought_forward(rules: RuleSet) -> None:
 def test_capital_gains_special_rate_exemption_and_normal_rate(rules: RuleSet) -> None:
     gains = (
         GainItem("Fund", "listed_equity", "2088-01-01", "2090-06-01", D(500000), D(300000)),  # long
-        GainItem("Fund2", "listed_equity", "2090-01-01", "2090-06-01", D(150000), D(100000)),  # short
+        GainItem(
+            "Fund2", "listed_equity", "2090-01-01", "2090-06-01", D(150000), D(100000)
+        ),  # short
         GainItem("Gold", "other", "2090-01-01", "2090-06-01", D(60000), D(10000)),  # normal rate
         GainItem("Odd", "weird", "2090-01-01", "2090-06-01", D(1), D(0)),
     )

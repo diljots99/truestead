@@ -60,8 +60,8 @@ def test_engine_equals_oracle(rules: RuleSet, profile: tuple[int, int, int, int,
 def test_engine_equals_oracle_everywhere(
     salary: int, interest: int, invest: int, health: int, senior: bool
 ) -> None:
-    from tests.unit.tax.conftest import load_content
     from pfm.tax.domain.rules import model
+    from tests.unit.tax.conftest import load_content
 
     rules = model.parse(load_content())
     f = facts_for(salary, interest, invest, health, senior)

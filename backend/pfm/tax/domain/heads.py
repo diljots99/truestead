@@ -71,9 +71,7 @@ def _property_income(p: PropertyItem, rules: RuleSet, regime: str) -> Decimal:
     return annual - std - p.interest_paid
 
 
-def house_property_head(
-    facts: Facts, rules: RuleSet, regime: str
-) -> tuple[Head, Decimal]:
+def house_property_head(facts: Facts, rules: RuleSet, regime: str) -> tuple[Head, Decimal]:
     """Returns the head (loss limited to the rule set's set-off limit) and the loss carried
     forward because of that limit."""
     lines: list[Line] = []
@@ -82,8 +80,14 @@ def house_property_head(
         amount = _property_income(p, rules, regime)
         total += amount
         lines.append(
-            Line(f"house_property.{i}", p.label, "house_property", amount, p.status,
-                 source_refs=p.source_refs)
+            Line(
+                f"house_property.{i}",
+                p.label,
+                "house_property",
+                amount,
+                p.status,
+                source_refs=p.source_refs,
+            )
         )
     carried = ZERO
     if total < 0:
@@ -92,16 +96,27 @@ def house_property_head(
             carried = -total - limit
             total = -limit
             lines.append(
-                Line("house_property.limit", "Loss above the set-off limit carried forward",
-                     "house_property", carried)
+                Line(
+                    "house_property.limit",
+                    "Loss above the set-off limit carried forward",
+                    "house_property",
+                    carried,
+                )
             )
     return Head("house_property", total, tuple(lines)), carried
 
 
 def _income_head(head: str, kinds: set[str], items: tuple[IncomeItem, ...]) -> Head:
     lines = tuple(
-        Line(f"{head}.{i}", it.label, head, it.amount, it.status, projected=it.projected,
-             source_refs=it.source_refs)
+        Line(
+            f"{head}.{i}",
+            it.label,
+            head,
+            it.amount,
+            it.status,
+            projected=it.projected,
+            source_refs=it.source_refs,
+        )
         for i, it in enumerate(it for it in items if it.kind in kinds)
     )
     return Head(head, sum((ln.amount for ln in lines), ZERO), lines)

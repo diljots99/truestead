@@ -49,7 +49,9 @@ def reconcile(
     for row in rows:
         candidates = [f for f in unused if f.category == row.category]
         same_source = [f for f in candidates if _norm(f.source_name) == _norm(row.source_name)]
-        exact = next((f for f in same_source if abs(f.amount - row.reported_amount) <= tolerance), None)
+        exact = next(
+            (f for f in same_source if abs(f.amount - row.reported_amount) <= tolerance), None
+        )
         if exact is not None:
             unused.remove(exact)
             results.append(ItemResult(row, MATCHED, exact.amount, exact.ref, None))
@@ -57,7 +59,9 @@ def reconcile(
         pick = same_source[0] if same_source else None
         if pick is None:
             # A single fact of this category with the same amount from a differently named source.
-            pick = next((f for f in candidates if abs(f.amount - row.reported_amount) <= tolerance), None)
+            pick = next(
+                (f for f in candidates if abs(f.amount - row.reported_amount) <= tolerance), None
+            )
             if pick is not None:
                 unused.remove(pick)
                 results.append(ItemResult(row, MATCHED, pick.amount, pick.ref, None))
@@ -66,14 +70,21 @@ def reconcile(
             unused.remove(pick)
             results.append(
                 ItemResult(
-                    row, DIFFERS, pick.amount, pick.ref,
-                    f"The platform holds {pick.amount} for this source; check the statement or certificate.",
+                    row,
+                    DIFFERS,
+                    pick.amount,
+                    pick.ref,
+                    f"The platform holds {pick.amount} for this source; "
+                    "check the statement or certificate.",
                 )
             )
             continue
         results.append(
             ItemResult(
-                row, MISSING, None, None,
+                row,
+                MISSING,
+                None,
+                None,
                 f"Nothing recorded for {row.source_name}; look for a missing statement, "
                 "certificate or transaction.",
             )
@@ -83,6 +94,10 @@ def reconcile(
 
 def total_difference(rec: Reconciliation) -> Decimal:
     return sum(
-        (r.row.reported_amount - (r.platform_amount or ZERO) for r in rec.items if r.status != MATCHED),
+        (
+            r.row.reported_amount - (r.platform_amount or ZERO)
+            for r in rec.items
+            if r.status != MATCHED
+        ),
         ZERO,
     )

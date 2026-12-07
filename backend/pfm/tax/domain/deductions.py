@@ -40,7 +40,7 @@ def _section_of(item: DeductionItem, rules: RuleSet) -> str | None:
 
 
 def possibly_eligible(items: tuple[DeductionItem, ...], rules: RuleSet) -> list[DeductionItem]:
-    """Payments no section claims yet: listed for the owner to confirm, never hidden (Principle IV)."""
+    """Payments no section claims yet: listed to confirm, never hidden (Principle IV)."""
     return [i for i in items if _section_of(i, rules) is None]
 
 
@@ -49,9 +49,9 @@ def compute(
 ) -> list[SectionResult]:
     grouped: dict[str, list[DeductionItem]] = {s: [] for s in rules.sections}
     for item in items:
-        sec = _section_of(item, rules)
-        if sec is not None:
-            grouped[sec].append(item)
+        found = _section_of(item, rules)
+        if found is not None:
+            grouped[found].append(item)
     group_used: dict[str, Decimal] = {}
     results: list[SectionResult] = []
     for sid in sorted(rules.sections):

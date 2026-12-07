@@ -48,7 +48,9 @@ def schedule(
     today: dt.date,
 ) -> Schedule:
     if net_liability < rules.threshold:
-        return Schedule(False, "Your estimated tax after TDS is under the advance-tax threshold.", ())
+        return Schedule(
+            False, "Your estimated tax after TDS is under the advance-tax threshold.", ()
+        )
     rows: list[InstalmentDue] = []
     for seq, (due, pct) in enumerate(rules.instalments, start=1):
         cumulative_due = (net_liability * pct / Decimal(100)).quantize(Decimal("0.01"))
@@ -58,7 +60,5 @@ def schedule(
         interest = None
         if rules.interest_rate_per_month is not None and past and shortfall > 0:
             interest = shortfall * rules.interest_rate_per_month * _months_late(due, today)
-        rows.append(
-            InstalmentDue(seq, due, pct, cumulative_due, paid, shortfall, past, interest)
-        )
+        rows.append(InstalmentDue(seq, due, pct, cumulative_due, paid, shortfall, past, interest))
     return Schedule(True, None, tuple(rows))

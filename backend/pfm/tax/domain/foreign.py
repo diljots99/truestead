@@ -34,6 +34,7 @@ def income_flag(holdings: tuple[ForeignHolding, ...], foreign_income: bool) -> s
     if holdings or foreign_income:
         return (
             "You hold assets or earn income outside India. Reporting rules apply; "
-            "this planner lists them but does not compute tax on them. Check with your chartered accountant."
+            "this planner lists them but does not compute tax on them. "
+            "Check with your chartered accountant."
         )
     return None
