@@ -9,6 +9,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 
 from pfm.common.money import Money
@@ -685,3 +686,91 @@ def claim_writeback(
         _line(expense_account, Side.DEBIT, amount, category_id=category_id, memo=memo),
         _line(receivable, Side.CREDIT, amount),
     )
+
+
+@template("advance_rent_release")
+def advance_rent_release(
+    *,
+    amount: Money,
+    advance_account: AccountRef,
+    income_account: AccountRef,
+    category_id: uuid.UUID | None = None,
+    memo: str = "",
+) -> tuple[Line, ...]:
+    """A month that was paid in advance has arrived (F22): D rent received in advance (a
+    liability) / C rental income (+ category)."""
+    if advance_account.type != "liability":
+        raise ValueError("Rent received in advance is a liability account")
+    if income_account.type != "income":
+        raise ValueError("Released rent goes to an income account")
+    return (
+        _line(advance_account, Side.DEBIT, amount),
+        _line(income_account, Side.CREDIT, amount, category_id=category_id, memo=memo),
+    )
+
+
+@template("deposit_settlement")
+def deposit_settlement(
+    *,
+    held: AccountRef,
+    receivable: AccountRef,
+    income_account: AccountRef,
+    expense_account: AccountRef,
+    currency: str,
+    cost: Decimal,
+    arrears: Decimal,
+    recharge: Decimal,
+    refund: Decimal,
+    shortfall: Decimal,
+    refund_from: AccountRef | None = None,
+    rent_category_id: uuid.UUID | None = None,
+    recovery_category_id: uuid.UUID | None = None,
+) -> tuple[Line, ...]:
+    """Move-out settlement as one entry (F22 R2).
+
+    Debits: the deposit released against the deductions (and the refund when it is paid now),
+    plus what the tenant still owes beyond the deposit. Credits: cost recovered, unpaid rent
+    received (applying the deposit is the receipt), the unpaid recharge cleared, the refund paid
+    out, and the shortfall's own credit (booked as a recovery). A refund not paid now stays in
+    the deposit account until it is paid.
+    """
+    if held.type != "liability" or receivable.type != "asset":
+        raise ValueError("The deposit is a liability and what the tenant owes is an asset")
+    if income_account.type != "income" or expense_account.type != "expense":
+        raise ValueError("Rent is income and a cost recovery is set against an expense")
+    if min(cost, arrears, recharge, refund, shortfall) < 0:
+        raise ValueError("Settlement amounts cannot be negative")
+    if refund > 0 and refund_from is not None and refund_from.type not in ("asset", "liability"):
+        raise ValueError("The refund is paid from a money account")
+
+    def money(value: Decimal) -> Money:
+        return Money(value, currency)
+
+    lines: list[Line] = []
+    applied = cost + arrears + recharge
+    paid_now = refund if refund_from is not None else Decimal(0)
+    debit_held = applied + paid_now
+    if debit_held > 0:
+        lines.append(_line(held, Side.DEBIT, money(debit_held)))
+    if shortfall > 0:
+        lines.append(_line(receivable, Side.DEBIT, money(shortfall)))
+    if cost + shortfall > 0:
+        lines.append(
+            _line(
+                expense_account,
+                Side.CREDIT,
+                money(cost + shortfall),
+                category_id=recovery_category_id,
+            )
+        )
+    if arrears > 0:
+        lines.append(
+            _line(income_account, Side.CREDIT, money(arrears), category_id=rent_category_id)
+        )
+    if recharge > 0:
+        lines.append(_line(receivable, Side.CREDIT, money(recharge)))
+    if paid_now > 0 and refund_from is not None:
+        lines.append(_line(refund_from, Side.CREDIT, money(paid_now)))
+    if not lines:
+        raise ValueError("There is nothing to post")
+    return tuple(lines)

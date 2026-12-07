@@ -71,6 +71,11 @@ paths:
 
   /properties/{propertyId}/shares:
     parameters: [ { $ref: '#/components/parameters/PropertyId' } ]
+    put:
+      tags: [Properties]
+      summary: Replace the share set from a date (same rule as POST)
+      responses:
+        '200': { description: OK }
     get:
       tags: [Properties]
       summary: Income and expense responsibility share sets, with history
@@ -303,6 +308,11 @@ paths:
 
   /tenancies/{tenancyId}/deposit:
     parameters: [ { $ref: '#/components/parameters/TenancyId' } ]
+    post:
+      tags: [Deposits]
+      summary: Record a deposit received
+      responses:
+        '200': { description: OK }
     get:
       tags: [Deposits]
       summary: Deposit held (ledger balance) and its events
@@ -311,6 +321,11 @@ paths:
 
   /tenancies/{tenancyId}/move-out:
     parameters: [ { $ref: '#/components/parameters/TenancyId' } ]
+    post:
+      tags: [Deposits]
+      summary: Start or update the move-out draft
+      responses:
+        '200': { description: OK }
     get:
       tags: [Deposits]
       summary: Draft settlement with arrears, deductions and the computed refund
@@ -425,7 +440,7 @@ paths:
     post:
       tags: [Meters]
       summary: Preview or run utility billing for a period (FR-024)
-      description: Returns, per tenancy, readings, units, rate, allocation and source bill. `dry_run` previews. An absent main bill needs `estimate: true`; the line is then labelled estimated.
+      description: "Returns, per tenancy, readings, units, rate, allocation and source bill. `dry_run` previews. An absent main bill needs `estimate: true`; the line is then labelled estimated."
       parameters:
         - $ref: '#/components/parameters/PropertyId'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -691,6 +706,35 @@ paths:
         - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '200': { description: Confirmed, content: { application/json: { schema: { $ref: '#/components/schemas/Proof' } } } }
+
+  /properties/{propertyId}/tickets:
+    parameters: [ { $ref: '#/components/parameters/PropertyId' } ]
+    get:
+      tags: [Tickets]
+      summary: Tickets of one property
+      responses:
+        '200': { description: OK }
+    post:
+      tags: [Tickets]
+      summary: Raise a ticket on one property
+      responses:
+        '201': { description: Created }
+
+  /tenancies/{tenancyId}/rent-matches:
+    parameters: [ { $ref: '#/components/parameters/TenancyId' } ]
+    post:
+      tags: [Rent]
+      summary: Match a payment to a tenancy (tenancy-scoped form of POST /rent-matches)
+      responses:
+        '201': { description: Matched }
+
+  /tenancies/{tenancyId}/rent-matches/reverse:
+    parameters: [ { $ref: '#/components/parameters/TenancyId' } ]
+    post:
+      tags: [Rent]
+      summary: Reverse a match (tenancy-scoped form of the match reverse)
+      responses:
+        '200': { description: Reversed }
 
 components:
   securitySchemes:

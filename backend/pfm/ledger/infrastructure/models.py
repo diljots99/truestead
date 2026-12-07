@@ -456,3 +456,18 @@ class EntryReference(TenantOwnedModel):
     class Meta:
         db_table = "entry_reference"
         indexes = [models.Index(fields=["tenant_id", "value"], name="entry_reference_value")]
+
+
+class LinePropertyTag(TenantOwnedModel):
+    """The property (and unit, tenancy) a line belongs to (F22 R5). Append-only: a line carries
+    at most one tag; a correction reverses the entry and posts a new tagged one."""
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    line = models.OneToOneField(JournalLine, on_delete=models.PROTECT, related_name="property_tag")
+    property_id = models.UUIDField(db_index=True)
+    unit_id = models.UUIDField(null=True, blank=True)
+    tenancy_id = models.UUIDField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "line_property_tag"
