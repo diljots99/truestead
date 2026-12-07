@@ -50,3 +50,45 @@ def policy_body(proposer: Any, **overrides: Any) -> dict[str, Any]:
 
 def day(offset: int = 0) -> dt.date:
     return dt.date(2026, 11, 30) + dt.timedelta(days=offset)
+
+
+def spend(
+    accounts: dict[str, Any], on: dt.date, amount: str, text: str, posted: bool = True
+) -> Any:
+    """A posted payment out of the household's bank account (an expense entry)."""
+    from pfm.ledger.infrastructure.models import JournalEntry, JournalLine
+    from tests.support.networth import post_entry
+
+    if posted:
+        return post_entry(
+            on,
+            [(accounts["expenses"], "D", amount), (accounts["hdfc"], "C", amount)],
+            description=text,
+        )
+    entry = JournalEntry.objects.create(
+        entry_date=on, description=text, kind="expense", source_type="owner_entry", created_by="t"
+    )
+    for number, (account, side) in enumerate(
+        ((accounts["expenses"], "D"), (accounts["hdfc"], "C")), start=1
+    ):
+        JournalLine.objects.create(
+            entry=entry,
+            line_no=number,
+            ledger_account=account,
+            side=side,
+            amount=amount,
+            currency="INR",
+        )
+    return entry
+
+
+def receive(accounts: dict[str, Any], on: dt.date, amount: str, text: str) -> Any:
+    """A posted receipt into the household's bank account (an income entry)."""
+    from tests.support.networth import post_entry
+
+    return post_entry(
+        on,
+        [(accounts["hdfc"], "D", amount), (accounts["income"], "C", amount)],
+        kind="income",
+        description=text,
+    )
