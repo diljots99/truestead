@@ -56,11 +56,11 @@ real adapters when each provider exists. A missing provider returns Unavailable 
 
 **Purpose**: the `goals` module skeleton, boundary contracts and CI wiring.
 
-- [ ] T001 Create the module skeleton `backend/pfm/goals/{domain,application,infrastructure,api}/__init__.py` and register `pfm.goals` in the Django settings and URL conf
-- [ ] T002 [P] Add import-linter contracts to `.importlinter`: the goals `domain` and `application` layers may import only `pfm.common`, `pfm.identity.application` and `pfm.audit.application`; only `pfm.goals.infrastructure.adapters` may additionally import the named `*.application` interfaces of `accounts`, `ledger` (read functions only), `investments`, `networth`, `forecast`, `health`, `loans`, `cards` and `bills`; no layer may import another module's models or any ledger write interface (FR-021)
-- [ ] T003 [P] Create the anonymised fixture package `tests/fixtures/anonymised/f14/` (README and loader): SBI savings ₹2,20,000.00, HDFC savings, FD ₹1,14,000.00, a fund holding, 8 months of flows, people Self, Spouse, Mother
-- [ ] T004 [P] Add the `seed_goals_fixture` management command in `backend/pfm/goals/infrastructure/management/commands/seed_goals_fixture.py` (development only)
-- [ ] T005 [P] Scaffold frontend folders `frontend/src/app/goals/` and `frontend/src/components/goals/` and add `goals` to the Playwright and Vitest configs
+- [x] T001 Create the module skeleton `backend/pfm/goals/{domain,application,infrastructure,api}/__init__.py` and register `pfm.goals` in the Django settings and URL conf
+- [x] T002 [P] Add import-linter contracts to `.importlinter`: the goals `domain` and `application` layers may import only `pfm.common`, `pfm.identity.application` and `pfm.audit.application`; only `pfm.goals.infrastructure.adapters` may additionally import the named `*.application` interfaces of `accounts`, `ledger` (read functions only), `investments`, `networth`, `forecast`, `health`, `loans`, `cards` and `bills`; no layer may import another module's models or any ledger write interface (FR-021)
+- [x] T003 [P] Create the anonymised fixture package `tests/fixtures/anonymised/f14/` (README and loader): SBI savings ₹2,20,000.00, HDFC savings, FD ₹1,14,000.00, a fund holding, 8 months of flows, people Self, Spouse, Mother
+- [x] T004 [P] Add the `seed_goals_fixture` management command in `backend/pfm/goals/infrastructure/management/commands/seed_goals_fixture.py` (development only)
+- [x] T005 [P] Scaffold frontend folders `frontend/src/app/goals/` and `frontend/src/components/goals/` and add `goals` to the Playwright and Vitest configs
 - [ ] T006 Add the F14 contract to the CI schema diff and generate the TypeScript client (`pnpm generate:api`) from `specs/014-financial-goals/contracts/openapi.yaml`
 
 ---
@@ -73,25 +73,25 @@ real adapters when each provider exists. A missing provider returns Unavailable 
 
 ### Tests first
 
-- [ ] T007 [P] Unit tests for `GoalPolicy` visibility and permission matrix (owner, creator, other member, shared and unshared) in `backend/tests/unit/goals/test_goal_policy.py`
-- [ ] T008 [P] Unit tests for the fake ports and the `Unavailable` to Unknown mapping in `backend/tests/unit/goals/test_ports.py`
-- [ ] T009 [P] Integration tests for RLS, fail-closed tenant managers and append-only triggers on the Phase 2 tables in `backend/tests/integration/goals/test_foundation_tables.py`
+- [x] T007 [P] Unit tests for `GoalPolicy` visibility and permission matrix (owner, creator, other member, shared and unshared) in `backend/tests/unit/goals/test_goal_policy.py`
+- [x] T008 [P] Unit tests for the fake ports and the `Unavailable` to Unknown mapping in `backend/tests/unit/goals/test_ports.py`
+- [x] T009 [P] Integration tests for RLS, fail-closed tenant managers and append-only triggers on the Phase 2 tables in `backend/tests/integration/goals/test_foundation_tables.py`
 
 ### Implementation
 
-- [ ] T010 [P] Define domain value types (Money wrapper, `Rate`, `Month`, `FactStatus` reuse, `Assumption`, `Unavailable`) in `backend/pfm/goals/domain/types.py`
-- [ ] T011 [P] Define consumer-side ports and DTOs in `backend/pfm/goals/application/ports.py`: `AccountsPort`, `HoldingsPort`, `LiquidityTierPort`, `EssentialSpendingPort`, `EmiPort`, `ContributionFlowPort`, `SavingsPort`, `EntryLookupPort`, `NotifierPort` (research R2)
-- [ ] T012 [P] Implement in-memory fake adapters for every port in `backend/tests/fakes/goals_ports.py`
-- [ ] T013 Implement `GoalPolicy` (owner, creator, shared flag, own-contribution rule, link/earmark rights, 404 on no visibility) in `backend/pfm/goals/domain/policy.py` (research R15; data-model.md Goal.scope, Goal.owner_person_id, Goal.shared)
-- [ ] T014 Create migration and models for `Goal`, `GoalEmergencyFund`, `GoalSettings` in `backend/pfm/goals/infrastructure/models.py` and `migrations/0001_goals.py` with RLS; cite data-model.md Goal.name, Goal.type, Goal.scope, Goal.owner_person_id, Goal.shared, Goal.target_kind, Goal.target_amount, Goal.currency, Goal.inflation_rate, Goal.inflation_base_date, Goal.target_date, Goal.priority, Goal.planned_monthly, Goal.status, Goal.version, GoalEmergencyFund.months_multiple, GoalEmergencyFund.override_target and the Goal partial unique index (one active emergency fund per scope and owner)
-- [ ] T015 Create migration and models for `GoalRateAssumption` (append-only trigger) and `GoalRateOverride` with the seeded defaults in `backend/pfm/goals/infrastructure/models.py` and `migrations/0002_rates.py`; cite data-model.md GoalRateAssumption.asset_type, GoalRateAssumption.annual_rate, GoalRateAssumption.effective_from, GoalRateOverride.annual_rate
-- [ ] T016 Implement the tenant-seeding hook that inserts default rates and `GoalSettings` defaults (data-model.md GoalSettings.default_emergency_months, GoalSettings.average_window_months, GoalSettings.min_history_months, GoalSettings.horizon_months, GoalSettings.completion_status_margin_months) in `backend/pfm/goals/infrastructure/seed.py`
-- [ ] T017 Implement goal and tenant-scoped repositories with fail-closed managers in `backend/pfm/goals/infrastructure/repositories.py`
-- [ ] T018 [P] Implement audit-record helpers for goal changes (FR-020) in `backend/pfm/goals/application/audit.py` using `pfm.audit.application`
-- [ ] T019 Implement the rate resolver (goal override, contractual, account rate, declared rate, household default, rate unknown) returning the rate and its origin in `backend/pfm/goals/domain/rates.py` (research R7, OQ-8)
-- [ ] T020 [P] Implement the `/goals/rate-assumptions` GET and PUT service and API (owner only; appends versions) in `backend/pfm/goals/application/services/assumptions.py` and `backend/pfm/goals/api/assumptions.py`
-- [ ] T021 [P] Set up the DRF base: Problem-details error mapping, cursor pagination, Idempotency-Key handling, 404-on-no-visibility helper in `backend/pfm/goals/api/base.py`
-- [ ] T022 Wire the real F02 `AccountsPort` adapter in `backend/pfm/goals/infrastructure/adapters/accounts.py`, calling only `pfm.accounts.application`
+- [x] T010 [P] Define domain value types (Money wrapper, `Rate`, `Month`, `FactStatus` reuse, `Assumption`, `Unavailable`) in `backend/pfm/goals/domain/types.py`
+- [x] T011 [P] Define consumer-side ports and DTOs in `backend/pfm/goals/application/ports.py`: `AccountsPort`, `HoldingsPort`, `LiquidityTierPort`, `EssentialSpendingPort`, `EmiPort`, `ContributionFlowPort`, `SavingsPort`, `EntryLookupPort`, `NotifierPort` (research R2)
+- [x] T012 [P] Implement in-memory fake adapters for every port in `backend/tests/fakes/goals_ports.py`
+- [x] T013 Implement `GoalPolicy` (owner, creator, shared flag, own-contribution rule, link/earmark rights, 404 on no visibility) in `backend/pfm/goals/domain/policy.py` (research R15; data-model.md Goal.scope, Goal.owner_person_id, Goal.shared)
+- [x] T014 Create migration and models for `Goal`, `GoalEmergencyFund`, `GoalSettings` in `backend/pfm/goals/infrastructure/models.py` and `migrations/0001_goals.py` with RLS; cite data-model.md Goal.name, Goal.type, Goal.scope, Goal.owner_person_id, Goal.shared, Goal.target_kind, Goal.target_amount, Goal.currency, Goal.inflation_rate, Goal.inflation_base_date, Goal.target_date, Goal.priority, Goal.planned_monthly, Goal.status, Goal.version, GoalEmergencyFund.months_multiple, GoalEmergencyFund.override_target and the Goal partial unique index (one active emergency fund per scope and owner)
+- [x] T015 Create migration and models for `GoalRateAssumption` (append-only trigger) and `GoalRateOverride` with the seeded defaults in `backend/pfm/goals/infrastructure/models.py` and `migrations/0002_rates.py`; cite data-model.md GoalRateAssumption.asset_type, GoalRateAssumption.annual_rate, GoalRateAssumption.effective_from, GoalRateOverride.annual_rate
+- [x] T016 Implement the tenant-seeding hook that inserts default rates and `GoalSettings` defaults (data-model.md GoalSettings.default_emergency_months, GoalSettings.average_window_months, GoalSettings.min_history_months, GoalSettings.horizon_months, GoalSettings.completion_status_margin_months) in `backend/pfm/goals/infrastructure/seed.py`
+- [x] T017 Implement goal and tenant-scoped repositories with fail-closed managers in `backend/pfm/goals/infrastructure/repositories.py`
+- [x] T018 [P] Implement audit-record helpers for goal changes (FR-020) in `backend/pfm/goals/application/audit.py` using `pfm.audit.application`
+- [x] T019 Implement the rate resolver (goal override, contractual, account rate, declared rate, household default, rate unknown) returning the rate and its origin in `backend/pfm/goals/domain/rates.py` (research R7, OQ-8)
+- [x] T020 [P] Implement the `/goals/rate-assumptions` GET and PUT service and API (owner only; appends versions) in `backend/pfm/goals/application/services/assumptions.py` and `backend/pfm/goals/api/assumptions.py`
+- [x] T021 [P] Set up the DRF base: Problem-details error mapping, cursor pagination, Idempotency-Key handling, 404-on-no-visibility helper in `backend/pfm/goals/api/base.py`
+- [x] T022 Wire the real F02 `AccountsPort` adapter in `backend/pfm/goals/infrastructure/adapters/accounts.py`, calling only `pfm.accounts.application`
 
 **Checkpoint**: foundation ready; user stories can start.
 
@@ -107,32 +107,32 @@ account balance plus earmark, sources are listed, nothing is posted to the ledge
 
 ### Tests for User Story 1 (write first)
 
-- [ ] T023 [P] [US1] Hypothesis properties for the over-earmark waterfall (counted never exceeds cover, lowest priority cut first, counted + shortfall = amount, order independent) in `backend/tests/property/goals/test_waterfall.py`
-- [ ] T024 [P] [US1] Unit tests for progress computation: sum to the paisa, Unknown sources excluded and listed, holding at market value with cost, share basis (responsibility and legal), foreign-currency conversion in `backend/tests/unit/goals/test_progress.py`
-- [ ] T025 [P] [US1] Integration tests: partial unique index on active full links, advisory-lock race between two earmarks and a link, earmark-versus-link exclusion trigger in `backend/tests/integration/goals/test_sources_earmarks.py`
-- [ ] T026 [P] [US1] Property test that creating, changing and releasing earmarks never changes the ledger line count (SC-001) in `backend/tests/property/goals/test_earmark_no_ledger.py`
-- [ ] T027 [P] [US1] Contract tests (schemathesis) for `/goals`, `/goals/{goalId}`, `/goals/{goalId}/progress`, sources, earmarks and `/financial-accounts/{accountId}/earmark-summary` in `backend/tests/contract/test_goals_us1.py`
-- [ ] T028 [P] [US1] Isolation and visibility-matrix tests for every US1 endpoint (cross-tenant, cross-member, unshared household goal, personal goal) in `backend/tests/isolation/test_goals_us1.py`
-- [ ] T029 [P] [US1] Acceptance test for quickstart scenarios 1, 2, 3 and 5 in `backend/tests/acceptance/goals/test_us1_wedding.py`
+- [x] T023 [P] [US1] Hypothesis properties for the over-earmark waterfall (counted never exceeds cover, lowest priority cut first, counted + shortfall = amount, order independent) in `backend/tests/property/goals/test_waterfall.py`
+- [x] T024 [P] [US1] Unit tests for progress computation: sum to the paisa, Unknown sources excluded and listed, holding at market value with cost, share basis (responsibility and legal), foreign-currency conversion in `backend/tests/unit/goals/test_progress.py`
+- [x] T025 [P] [US1] Integration tests: partial unique index on active full links, advisory-lock race between two earmarks and a link, earmark-versus-link exclusion trigger in `backend/tests/integration/goals/test_sources_earmarks.py`
+- [x] T026 [P] [US1] Property test that creating, changing and releasing earmarks never changes the ledger line count (SC-001) in `backend/tests/property/goals/test_earmark_no_ledger.py`
+- [x] T027 [P] [US1] Contract tests (schemathesis) for `/goals`, `/goals/{goalId}`, `/goals/{goalId}/progress`, sources, earmarks and `/financial-accounts/{accountId}/earmark-summary` in `backend/tests/contract/test_goals_us1.py`
+- [x] T028 [P] [US1] Isolation and visibility-matrix tests for every US1 endpoint (cross-tenant, cross-member, unshared household goal, personal goal) in `backend/tests/isolation/test_goals_us1.py`
+- [x] T029 [P] [US1] Acceptance test for quickstart scenarios 1, 2, 3 and 5 in `backend/tests/acceptance/goals/test_us1_wedding.py`
 
 ### Implementation for User Story 1
 
-- [ ] T030 [P] [US1] Create migration and models for `GoalSource` in `backend/pfm/goals/infrastructure/models.py` and `migrations/0003_sources.py`; cite data-model.md GoalSource.source_kind, GoalSource.source_id, GoalSource.linked_on, GoalSource.ended_on, GoalSource.end_reason, GoalSource.ineligible_since and its partial unique index
-- [ ] T031 [P] [US1] Create migration and models for `Earmark` and append-only `EarmarkChange` in `backend/pfm/goals/infrastructure/models.py` and `migrations/0004_earmarks.py`; cite data-model.md Earmark.member_person_id, Earmark.currency, Earmark.ended_on, EarmarkChange.effective_on, EarmarkChange.amount_after, EarmarkChange.delta, EarmarkChange.reason and the Earmark partial unique index
-- [ ] T032 [US1] Implement the pure waterfall allocator (cover per account and member, priority then created time then id) in `backend/pfm/goals/domain/waterfall.py` (research R3, OQ-7, OQ-10)
-- [ ] T033 [US1] Implement progress computation (counted per source, Unknown handling, percent to one decimal, no-money-linked flag) in `backend/pfm/goals/domain/progress.py`
-- [ ] T034 [US1] Implement the goal service: create (household owner only, personal any member), edit with `version` check (ETag/`If-Match`), priority default, uniqueness of `Goal.name`, `Goal.target_date` required for every type except `emergency_fund` (data-model.md Goal.target_date), `Goal.notes` (data-model.md Goal.notes); every create, edit and share change calls the audit helper (T018, FR-020) in `backend/pfm/goals/application/services/goals.py`
-- [ ] T035 [US1] Implement the source service: link and unlink with full-link exclusivity, earmark exclusion (OQ-2), advisory lock per account, holds-or-bears check, holdings whole only (OQ-1); every link, unlink and automatic end writes an audit record (T018, FR-020) in `backend/pfm/goals/application/services/sources.py`
-- [ ] T036 [US1] Implement the earmark service: create, change (amount 0 releases), cap by member share, append-only history, optional `EarmarkChange.note` (data-model.md EarmarkChange.note), every create, increase, decrease and release writes an audit record (T018, FR-020), no ledger access in `backend/pfm/goals/application/services/earmarks.py`
-- [ ] T037 [US1] Implement the progress and account earmark-summary read services (free balance, over-earmark flag and amount) in `backend/pfm/goals/application/services/progress.py`
-- [ ] T038 [US1] Implement DRF serializers (reject unknown fields, decimal-string money; ETag header on GET `/goals/{goalId}` carrying `Goal.version`) and views for `/goals`, `/goals/{goalId}`, `/goals/{goalId}/progress`, `/goals/{goalId}/sources`, `/goals/{goalId}/sources/{sourceId}/unlink`, `/goals/{goalId}/earmarks`, `/goals/{goalId}/earmarks/{earmarkId}/changes`, `/financial-accounts/{accountId}/earmark-summary` in `backend/pfm/goals/api/goals.py`, `sources.py`, `earmarks.py`
-- [ ] T040 [P] [US1] Create migration and model for `GoalSourcePrompt`; implement `/goals/prompts` GET and `/goals/prompts/{promptId}/resolve` POST; cite data-model.md GoalSourcePrompt.kind, GoalSourcePrompt.created_on, GoalSourcePrompt.resolved_on, GoalSourcePrompt.resolution, in `backend/pfm/goals/infrastructure/models.py`, `migrations/0005_prompts.py` and `backend/pfm/goals/api/prompts.py`
-- [ ] T039 [US1] Implement the reaction handler for `AccountClosed` (end-date the source with `end_reason` account_closed, create a `GoalSourcePrompt`; audited) in `backend/pfm/goals/application/handlers.py` and register it on the `pfm.common` dispatcher; depends on T040
-- [ ] T041 [P] [US1] Wire the real F06 `HoldingsPort` adapter (needs upstream F06) in `backend/pfm/goals/infrastructure/adapters/holdings.py`; keep the Unavailable fake until it exists
-- [ ] T042 [US1] Implement `GoalProgress` component with all eight states (default, hover, focus-visible, active, disabled, loading, error, empty) and text percentage in `frontend/src/components/goals/GoalProgress.tsx` with Vitest tests
-- [ ] T043 [P] [US1] Build `SourceTable`, `EarmarkDialog` and `FreeBalanceNote` as compositions of inventory components (Table, Dialog, Badge, Alert, Money, FactStatusBadge, Freshness line), not new design-system components, in `frontend/src/components/goals/`
-- [ ] T044 [US1] Build the goals list page and "New goal" form (React Hook Form with Zod) in `frontend/src/app/goals/page.tsx` and `frontend/src/app/goals/new/page.tsx`
-- [ ] T045 [US1] Build the goal detail page Progress and Sources tabs, with the Fact badge and as-of dates, in `frontend/src/app/goals/[id]/page.tsx`
+- [x] T030 [P] [US1] Create migration and models for `GoalSource` in `backend/pfm/goals/infrastructure/models.py` and `migrations/0003_sources.py`; cite data-model.md GoalSource.source_kind, GoalSource.source_id, GoalSource.linked_on, GoalSource.ended_on, GoalSource.end_reason, GoalSource.ineligible_since and its partial unique index
+- [x] T031 [P] [US1] Create migration and models for `Earmark` and append-only `EarmarkChange` in `backend/pfm/goals/infrastructure/models.py` and `migrations/0004_earmarks.py`; cite data-model.md Earmark.member_person_id, Earmark.currency, Earmark.ended_on, EarmarkChange.effective_on, EarmarkChange.amount_after, EarmarkChange.delta, EarmarkChange.reason and the Earmark partial unique index
+- [x] T032 [US1] Implement the pure waterfall allocator (cover per account and member, priority then created time then id) in `backend/pfm/goals/domain/waterfall.py` (research R3, OQ-7, OQ-10)
+- [x] T033 [US1] Implement progress computation (counted per source, Unknown handling, percent to one decimal, no-money-linked flag) in `backend/pfm/goals/domain/progress.py`
+- [x] T034 [US1] Implement the goal service: create (household owner only, personal any member), edit with `version` check (ETag/`If-Match`), priority default, uniqueness of `Goal.name`, `Goal.target_date` required for every type except `emergency_fund` (data-model.md Goal.target_date), `Goal.notes` (data-model.md Goal.notes); every create, edit and share change calls the audit helper (T018, FR-020) in `backend/pfm/goals/application/services/goals.py`
+- [x] T035 [US1] Implement the source service: link and unlink with full-link exclusivity, earmark exclusion (OQ-2), advisory lock per account, holds-or-bears check, holdings whole only (OQ-1); every link, unlink and automatic end writes an audit record (T018, FR-020) in `backend/pfm/goals/application/services/sources.py`
+- [x] T036 [US1] Implement the earmark service: create, change (amount 0 releases), cap by member share, append-only history, optional `EarmarkChange.note` (data-model.md EarmarkChange.note), every create, increase, decrease and release writes an audit record (T018, FR-020), no ledger access in `backend/pfm/goals/application/services/earmarks.py`
+- [x] T037 [US1] Implement the progress and account earmark-summary read services (free balance, over-earmark flag and amount) in `backend/pfm/goals/application/services/progress.py`
+- [x] T038 [US1] Implement DRF serializers (reject unknown fields, decimal-string money; ETag header on GET `/goals/{goalId}` carrying `Goal.version`) and views for `/goals`, `/goals/{goalId}`, `/goals/{goalId}/progress`, `/goals/{goalId}/sources`, `/goals/{goalId}/sources/{sourceId}/unlink`, `/goals/{goalId}/earmarks`, `/goals/{goalId}/earmarks/{earmarkId}/changes`, `/financial-accounts/{accountId}/earmark-summary` in `backend/pfm/goals/api/goals.py`, `sources.py`, `earmarks.py`
+- [x] T040 [P] [US1] Create migration and model for `GoalSourcePrompt`; implement `/goals/prompts` GET and `/goals/prompts/{promptId}/resolve` POST; cite data-model.md GoalSourcePrompt.kind, GoalSourcePrompt.created_on, GoalSourcePrompt.resolved_on, GoalSourcePrompt.resolution, in `backend/pfm/goals/infrastructure/models.py`, `migrations/0005_prompts.py` and `backend/pfm/goals/api/prompts.py`
+- [x] T039 [US1] Implement the reaction handler for `AccountClosed` (end-date the source with `end_reason` account_closed, create a `GoalSourcePrompt`; audited) in `backend/pfm/goals/application/handlers.py` and register it on the `pfm.common` dispatcher; depends on T040
+- [x] T041 [P] [US1] Wire the real F06 `HoldingsPort` adapter (needs upstream F06) in `backend/pfm/goals/infrastructure/adapters/holdings.py`; keep the Unavailable fake until it exists
+- [x] T042 [US1] Implement `GoalProgress` component with all eight states (default, hover, focus-visible, active, disabled, loading, error, empty) and text percentage in `frontend/src/components/goals/GoalProgress.tsx` with Vitest tests
+- [x] T043 [P] [US1] Build `SourceTable`, `EarmarkDialog` and `FreeBalanceNote` as compositions of inventory components (Table, Dialog, Badge, Alert, Money, FactStatusBadge, Freshness line), not new design-system components, in `frontend/src/components/goals/`
+- [x] T044 [US1] Build the goals list page and "New goal" form (React Hook Form with Zod) in `frontend/src/app/goals/page.tsx` and `frontend/src/app/goals/new/page.tsx`
+- [x] T045 [US1] Build the goal detail page Progress and Sources tabs, with the Fact badge and as-of dates, in `frontend/src/app/goals/[id]/page.tsx`
 - [ ] T046 [US1] Playwright e2e for quickstart scenario 1 (create, link, earmark, see progress) with axe, in `frontend/tests/e2e/goals-create.spec.ts`
 
 **Checkpoint**: US1 works alone; the MVP is demonstrable.
@@ -149,22 +149,22 @@ refused; the override is used while the computed figure stays visible.
 
 ### Tests for User Story 2 (write first)
 
-- [ ] T047 [P] [US2] Unit and property tests for the emergency target `months × (essential + EMI)`, the all-categories fallback flag, the override, and Unknown inputs in `backend/tests/unit/goals/test_emergency_target.py`
-- [ ] T048 [P] [US2] Unit tests for the snapshot cause decomposition (essential delta, EMI delta, multiple delta) in `backend/tests/unit/goals/test_snapshot_cause.py`
-- [ ] T049 [P] [US2] Integration tests: month-start job idempotent on (goal, month), one active emergency fund per scope, tier eligibility on link and earmark in `backend/tests/integration/goals/test_emergency_fund.py`
-- [ ] T050 [P] [US2] Contract and isolation tests for `/goals/{goalId}/emergency-fund` and `/snapshots` in `backend/tests/contract/test_goals_us2.py` and `backend/tests/isolation/test_goals_us2.py`
-- [ ] T051 [P] [US2] Acceptance test for quickstart scenario 6 in `backend/tests/acceptance/goals/test_us2_emergency.py`
+- [x] T047 [P] [US2] Unit and property tests for the emergency target `months × (essential + EMI)`, the all-categories fallback flag, the override, and Unknown inputs in `backend/tests/unit/goals/test_emergency_target.py`
+- [x] T048 [P] [US2] Unit tests for the snapshot cause decomposition (essential delta, EMI delta, multiple delta) in `backend/tests/unit/goals/test_snapshot_cause.py`
+- [x] T049 [P] [US2] Integration tests: month-start job idempotent on (goal, month), one active emergency fund per scope, tier eligibility on link and earmark in `backend/tests/integration/goals/test_emergency_fund.py`
+- [x] T050 [P] [US2] Contract and isolation tests for `/goals/{goalId}/emergency-fund` and `/snapshots` in `backend/tests/contract/test_goals_us2.py` and `backend/tests/isolation/test_goals_us2.py`
+- [x] T051 [P] [US2] Acceptance test for quickstart scenario 6 in `backend/tests/acceptance/goals/test_us2_emergency.py`
 
 ### Implementation for User Story 2
 
-- [ ] T052 [P] [US2] Create migration and model for append-only `EmergencyFundSnapshot` in `backend/pfm/goals/infrastructure/models.py` and `migrations/0006_snapshots.py`; cite data-model.md EmergencyFundSnapshot.month, EmergencyFundSnapshot.months_multiple, EmergencyFundSnapshot.essential_average, EmergencyFundSnapshot.essential_basis, EmergencyFundSnapshot.emi_total, EmergencyFundSnapshot.computed_target, EmergencyFundSnapshot.cause
-- [ ] T053 [US2] Implement the emergency-target domain service and cause decomposition in `backend/pfm/goals/domain/emergency.py` (research R8, R9)
-- [ ] T054 [US2] Add tier eligibility checks (available now, accessible with notice) to source and earmark link, and the `ineligible_since` flag and exclusion from progress (OQ-6), in `backend/pfm/goals/application/services/sources.py` and `domain/progress.py`
-- [ ] T055 [US2] Implement the emergency-fund service: create with `GoalEmergencyFund`, change `months_multiple` (1–36), set or clear `override_target` (data-model.md GoalEmergencyFund.months_multiple, GoalEmergencyFund.override_target), one per scope (OQ-5), every change audited (T018, FR-020) in `backend/pfm/goals/application/services/emergency_fund.py`
-- [ ] T056 [US2] Implement the Celery beat task `snapshot_emergency_funds` (first day of month, household time zone, idempotent) in `backend/pfm/goals/infrastructure/tasks.py`
-- [ ] T057 [US2] Implement DRF views for `/goals/{goalId}/emergency-fund` GET and PATCH and `/goals/{goalId}/emergency-fund/snapshots` in `backend/pfm/goals/api/emergency_fund.py`
-- [ ] T058 [P] [US2] Wire real adapters for `LiquidityTierPort`, `EssentialSpendingPort` and `EmiPort` (real providers needed: F07, F12, loans and cards) in `backend/pfm/goals/infrastructure/adapters/`
-- [ ] T059 [P] [US2] Build `EmergencyFundMethod` (method in words, inputs, override, comparison) and the snapshot history table in `frontend/src/components/goals/EmergencyFundMethod.tsx` and the goal detail page
+- [x] T052 [P] [US2] Create migration and model for append-only `EmergencyFundSnapshot` in `backend/pfm/goals/infrastructure/models.py` and `migrations/0006_snapshots.py`; cite data-model.md EmergencyFundSnapshot.month, EmergencyFundSnapshot.months_multiple, EmergencyFundSnapshot.essential_average, EmergencyFundSnapshot.essential_basis, EmergencyFundSnapshot.emi_total, EmergencyFundSnapshot.computed_target, EmergencyFundSnapshot.cause
+- [x] T053 [US2] Implement the emergency-target domain service and cause decomposition in `backend/pfm/goals/domain/emergency.py` (research R8, R9)
+- [x] T054 [US2] Add tier eligibility checks (available now, accessible with notice) to source and earmark link, and the `ineligible_since` flag and exclusion from progress (OQ-6), in `backend/pfm/goals/application/services/sources.py` and `domain/progress.py`
+- [x] T055 [US2] Implement the emergency-fund service: create with `GoalEmergencyFund`, change `months_multiple` (1–36), set or clear `override_target` (data-model.md GoalEmergencyFund.months_multiple, GoalEmergencyFund.override_target), one per scope (OQ-5), every change audited (T018, FR-020) in `backend/pfm/goals/application/services/emergency_fund.py`
+- [x] T056 [US2] Implement the Celery beat task `snapshot_emergency_funds` (first day of month, household time zone, idempotent) in `backend/pfm/goals/infrastructure/tasks.py`
+- [x] T057 [US2] Implement DRF views for `/goals/{goalId}/emergency-fund` GET and PATCH and `/goals/{goalId}/emergency-fund/snapshots` in `backend/pfm/goals/api/emergency_fund.py`
+- [x] T058 [P] [US2] Wire real adapters for `LiquidityTierPort`, `EssentialSpendingPort` and `EmiPort` (real providers needed: F07, F12, loans and cards) in `backend/pfm/goals/infrastructure/adapters/`
+- [x] T059 [P] [US2] Build `EmergencyFundMethod` (method in words, inputs, override, comparison) and the snapshot history table in `frontend/src/components/goals/EmergencyFundMethod.tsx` and the goal detail page
 - [ ] T060 [US2] Playwright e2e for quickstart scenario 6 with axe in `frontend/tests/e2e/goals-emergency.spec.ts`
 
 **Checkpoint**: US1 and US2 work independently.
@@ -181,25 +181,25 @@ behind with completion in month 16; the emergency fund completes in month 23.
 
 ### Tests for User Story 3 (write first)
 
-- [ ] T061 [P] [US3] Hypothesis properties for the simulation (at the completion month total ≥ target and one month earlier below it; required contribution reaches the target; no-growth never earlier than with-growth for non-negative rates) in `backend/tests/property/goals/test_projection.py`
-- [ ] T062 [P] [US3] Unit tests for the spec worked examples (month 16, month 23, ₹40,000 required), status thresholds (FR-012 as decided in OQ-3), not projectable, beyond 50 years, not reached, overdue, planned contribution, FD maturity growth, unknown rate in `backend/tests/unit/goals/test_projection.py`
-- [ ] T063 [P] [US3] Unit tests for the contribution average (last 6 completed months, minimum 2, negative months kept, link month excluded) in `backend/tests/unit/goals/test_contribution_average.py`
-- [ ] T064 [P] [US3] Contract and isolation tests for `/goals/{goalId}/projection`, `/goals/{goalId}/return-overrides` and the `label: estimate` plus non-empty `assumptions` requirement in `backend/tests/contract/test_goals_us3.py` and `backend/tests/isolation/test_goals_us3.py`
-- [ ] T065 [P] [US3] Acceptance test for quickstart scenario 7 in `backend/tests/acceptance/goals/test_us3_projection.py`
+- [x] T061 [P] [US3] Hypothesis properties for the simulation (at the completion month total ≥ target and one month earlier below it; required contribution reaches the target; no-growth never earlier than with-growth for non-negative rates) in `backend/tests/property/goals/test_projection.py`
+- [x] T062 [P] [US3] Unit tests for the spec worked examples (month 16, month 23, ₹40,000 required), status thresholds (FR-012 as decided in OQ-3), not projectable, beyond 50 years, not reached, overdue, planned contribution, FD maturity growth, unknown rate in `backend/tests/unit/goals/test_projection.py`
+- [x] T063 [P] [US3] Unit tests for the contribution average (last 6 completed months, minimum 2, negative months kept, link month excluded) in `backend/tests/unit/goals/test_contribution_average.py`
+- [x] T064 [P] [US3] Contract and isolation tests for `/goals/{goalId}/projection`, `/goals/{goalId}/return-overrides` and the `label: estimate` plus non-empty `assumptions` requirement in `backend/tests/contract/test_goals_us3.py` and `backend/tests/isolation/test_goals_us3.py`
+- [x] T065 [P] [US3] Acceptance test for quickstart scenario 7 in `backend/tests/acceptance/goals/test_us3_projection.py`
 
 ### Implementation for User Story 3
 
-- [ ] T066 [US3] Implement the `Decimal` simulation engine with monthly compounding (`ln`/`exp`, precision 34, `ROUND_HALF_UP` at named boundaries), the two runs, and the 600-month horizon in `backend/pfm/goals/domain/projection.py` (research R5; data-model.md GoalSettings.horizon_months)
-- [ ] T067 [US3] Implement the required-contribution solver (rounded up to the paisa; no-growth variant) in `backend/pfm/goals/domain/required.py`
-- [ ] T068 [US3] Implement the status rule (ahead, on track, behind, overdue, unknown, none) using data-model.md GoalSettings.completion_status_margin_months in `backend/pfm/goals/domain/status.py`
-- [ ] T069 [US3] Implement the structured assumptions builder (contribution basis, rate and origin per source, horizon, future contributions held as cash, target basis) in `backend/pfm/goals/domain/assumptions.py`
-- [ ] T070 [US3] Implement the monthly contribution and growth computation per goal from `ContributionFlowPort` and earmark changes (R6, OQ-4, OQ-16), and the contribution average (last up to 6 completed months, minimum 2) on top of it, in `backend/pfm/goals/application/services/contributions.py`; US4 (T082) only exposes this through the history endpoint
-- [ ] T071 [US3] Implement the projection service combining progress, rates, average and planned contribution, including the emergency fund (FR-009): use its computed target or override from T055 as the effective target, in `backend/pfm/goals/application/services/projections.py`
-- [ ] T072 [US3] Implement `GoalRateOverride` (data-model.md GoalRateOverride.asset_type) PUT and DRF view for `/goals/{goalId}/projection` and `/goals/{goalId}/return-overrides` in `backend/pfm/goals/api/projections.py`
-- [ ] T073 [P] [US3] Wire real `ContributionFlowPort` adapters for accounts (ledger `lines_in_range`) and holdings (needs upstream F06) in `backend/pfm/goals/infrastructure/adapters/flows.py`
-- [ ] T074 [P] [US3] Build `ProjectionCard` (Estimate badge, with-assumptions and no-growth runs, required amount) and `AssumptionsList` in `frontend/src/components/goals/`, visually distinct from fact cards
-- [ ] T075 [US3] Add the Projection tab to the goal detail page and the return-overrides editor, and build `/goals/settings` for default rates in `frontend/src/app/goals/[id]/page.tsx` and `frontend/src/app/goals/settings/page.tsx`
-- [ ] T076 [US3] Performance test: one projection under 200 ms, 30-goal list under 1 s in `backend/tests/performance/test_goals_perf.py`
+- [x] T066 [US3] Implement the `Decimal` simulation engine with monthly compounding (`ln`/`exp`, precision 34, `ROUND_HALF_UP` at named boundaries), the two runs, and the 600-month horizon in `backend/pfm/goals/domain/projection.py` (research R5; data-model.md GoalSettings.horizon_months)
+- [x] T067 [US3] Implement the required-contribution solver (rounded up to the paisa; no-growth variant) in `backend/pfm/goals/domain/required.py`
+- [x] T068 [US3] Implement the status rule (ahead, on track, behind, overdue, unknown, none) using data-model.md GoalSettings.completion_status_margin_months in `backend/pfm/goals/domain/status.py`
+- [x] T069 [US3] Implement the structured assumptions builder (contribution basis, rate and origin per source, horizon, future contributions held as cash, target basis) in `backend/pfm/goals/domain/assumptions.py`
+- [x] T070 [US3] Implement the monthly contribution and growth computation per goal from `ContributionFlowPort` and earmark changes (R6, OQ-4, OQ-16), and the contribution average (last up to 6 completed months, minimum 2) on top of it, in `backend/pfm/goals/application/services/contributions.py`; US4 (T082) only exposes this through the history endpoint
+- [x] T071 [US3] Implement the projection service combining progress, rates, average and planned contribution, including the emergency fund (FR-009): use its computed target or override from T055 as the effective target, in `backend/pfm/goals/application/services/projections.py`
+- [x] T072 [US3] Implement `GoalRateOverride` (data-model.md GoalRateOverride.asset_type) PUT and DRF view for `/goals/{goalId}/projection` and `/goals/{goalId}/return-overrides` in `backend/pfm/goals/api/projections.py`
+- [x] T073 [P] [US3] Wire real `ContributionFlowPort` adapters for accounts (ledger `lines_in_range`) and holdings (needs upstream F06) in `backend/pfm/goals/infrastructure/adapters/flows.py`
+- [x] T074 [P] [US3] Build `ProjectionCard` (Estimate badge, with-assumptions and no-growth runs, required amount) and `AssumptionsList` in `frontend/src/components/goals/`, visually distinct from fact cards
+- [x] T075 [US3] Add the Projection tab to the goal detail page and the return-overrides editor, and build `/goals/settings` for default rates in `frontend/src/app/goals/[id]/page.tsx` and `frontend/src/app/goals/settings/page.tsx`
+- [x] T076 [US3] Performance test: one projection under 200 ms, 30-goal list under 1 s in `backend/tests/performance/test_goals_perf.py`
 
 **Checkpoint**: P1 stories (US1–US3) are complete.
 
@@ -215,22 +215,22 @@ history, achieved date and archived summary.
 
 ### Tests for User Story 4 (write first)
 
-- [ ] T077 [P] [US4] Unit tests for the monthly contribution history (growth separate, earmark deltas, per-member split visibility) in `backend/tests/unit/goals/test_contribution_history.py`
-- [ ] T078 [P] [US4] Integration tests: achievement via event and nightly sweep, no revert when value falls, atomic spent and abandon (earmarks released, sources ended, outcome written), spend entry linked to at most one goal in `backend/tests/integration/goals/test_completion.py`
-- [ ] T079 [P] [US4] Contract and isolation tests for `/goals/{goalId}/contributions`, `/spent`, `/abandon`, `/outcome` in `backend/tests/contract/test_goals_us4.py` and `backend/tests/isolation/test_goals_us4.py`
-- [ ] T080 [P] [US4] Acceptance test for quickstart scenarios 8, 9 and 15 in `backend/tests/acceptance/goals/test_us4_completion.py`
+- [x] T077 [P] [US4] Unit tests for the monthly contribution history (growth separate, earmark deltas, per-member split visibility) in `backend/tests/unit/goals/test_contribution_history.py`
+- [x] T078 [P] [US4] Integration tests: achievement via event and nightly sweep, no revert when value falls, atomic spent and abandon (earmarks released, sources ended, outcome written), spend entry linked to at most one goal in `backend/tests/integration/goals/test_completion.py`
+- [x] T079 [P] [US4] Contract and isolation tests for `/goals/{goalId}/contributions`, `/spent`, `/abandon`, `/outcome` in `backend/tests/contract/test_goals_us4.py` and `backend/tests/isolation/test_goals_us4.py`
+- [x] T080 [P] [US4] Acceptance test for quickstart scenarios 8, 9 and 15 in `backend/tests/acceptance/goals/test_us4_completion.py`
 
 ### Implementation for User Story 4
 
-- [ ] T081 [P] [US4] Create migrations and models for `GoalSpendLink` and append-only `GoalOutcome` in `backend/pfm/goals/infrastructure/models.py` and `migrations/0007_outcomes.py`; cite data-model.md GoalSpendLink.entry_id, GoalSpendLink.amount, GoalSpendLink.spent_on, GoalOutcome.kind, GoalOutcome.target_amount, GoalOutcome.saved_amount, GoalOutcome.spent_amount, GoalOutcome.closed_on, GoalOutcome.sources
-- [ ] T082 [US4] Expose the T070 monthly computation through the `/goals/{goalId}/contributions` view (interest and market growth separate; `by_member` rows only for the owner and, for a member, only their own rows, which a member may read even on an unshared household goal; research R15) in `backend/pfm/goals/api/contributions.py` and the history mapper in `backend/pfm/goals/application/services/contributions.py`
-- [ ] T083 [US4] Implement the achievement evaluator (future target for inflation-adjusted goals, OQ-13; sets achieved_on per data-model.md Goal.achieved_on and Goal.status; audit; `GoalAchieved` event) in `backend/pfm/goals/application/services/completion.py`
-- [ ] T084 [US4] Implement the Celery task `evaluate_goal`, the `EntriesPosted` handler that only enqueues affected goal ids, and the nightly sweep in `backend/pfm/goals/infrastructure/tasks.py` and `application/handlers.py`
-- [ ] T085 [US4] Implement `NotifierPort` adapter (in-app notice; minimal content for third-party channels, OQ-12) in `backend/pfm/goals/infrastructure/adapters/notifier.py`
-- [ ] T086 [US4] Implement the spent and abandon services in one transaction (release earmarks with a final change of 0, end sources, write spend links and outcome, set status and closed_on per data-model.md Goal.closed_on and Goal.status; write data-model.md GoalOutcome.achieved_on and GoalOutcome.archived_at; audited; OQ-14) in `backend/pfm/goals/application/services/completion.py`
-- [ ] T087 [US4] Implement DRF views for `/goals/{goalId}/spent`, `/goals/{goalId}/abandon`, `/goals/{goalId}/outcome` in `backend/pfm/goals/api/completion.py`
-- [ ] T088 [US4] Implement the `HoldingSold` handler (end source, create prompt, nothing linked automatically) in `backend/pfm/goals/application/handlers.py` (needs upstream F06 event)
-- [ ] T089 [P] [US4] Build `ContributionTable`, the Contributions and History tabs, "Record as spent" and "Close goal" dialogs in `frontend/src/components/goals/` and `frontend/src/app/goals/[id]/page.tsx`
+- [x] T081 [P] [US4] Create migrations and models for `GoalSpendLink` and append-only `GoalOutcome` in `backend/pfm/goals/infrastructure/models.py` and `migrations/0007_outcomes.py`; cite data-model.md GoalSpendLink.entry_id, GoalSpendLink.amount, GoalSpendLink.spent_on, GoalOutcome.kind, GoalOutcome.target_amount, GoalOutcome.saved_amount, GoalOutcome.spent_amount, GoalOutcome.closed_on, GoalOutcome.sources
+- [x] T082 [US4] Expose the T070 monthly computation through the `/goals/{goalId}/contributions` view (interest and market growth separate; `by_member` rows only for the owner and, for a member, only their own rows, which a member may read even on an unshared household goal; research R15) in `backend/pfm/goals/api/contributions.py` and the history mapper in `backend/pfm/goals/application/services/contributions.py`
+- [x] T083 [US4] Implement the achievement evaluator (future target for inflation-adjusted goals, OQ-13; sets achieved_on per data-model.md Goal.achieved_on and Goal.status; audit; `GoalAchieved` event) in `backend/pfm/goals/application/services/completion.py`
+- [x] T084 [US4] Implement the Celery task `evaluate_goal`, the `EntriesPosted` handler that only enqueues affected goal ids, and the nightly sweep in `backend/pfm/goals/infrastructure/tasks.py` and `application/handlers.py`
+- [x] T085 [US4] Implement `NotifierPort` adapter (in-app notice; minimal content for third-party channels, OQ-12) in `backend/pfm/goals/infrastructure/adapters/notifier.py`
+- [x] T086 [US4] Implement the spent and abandon services in one transaction (release earmarks with a final change of 0, end sources, write spend links and outcome, set status and closed_on per data-model.md Goal.closed_on and Goal.status; write data-model.md GoalOutcome.achieved_on and GoalOutcome.archived_at; audited; OQ-14) in `backend/pfm/goals/application/services/completion.py`
+- [x] T087 [US4] Implement DRF views for `/goals/{goalId}/spent`, `/goals/{goalId}/abandon`, `/goals/{goalId}/outcome` in `backend/pfm/goals/api/completion.py`
+- [x] T088 [US4] Implement the `HoldingSold` handler (end source, create prompt, nothing linked automatically) in `backend/pfm/goals/application/handlers.py` (needs upstream F06 event)
+- [x] T089 [P] [US4] Build `ContributionTable`, the Contributions and History tabs, "Record as spent" and "Close goal" dialogs in `frontend/src/components/goals/` and `frontend/src/app/goals/[id]/page.tsx`
 - [ ] T090 [US4] Playwright e2e for quickstart scenarios 8 and 9 with axe in `frontend/tests/e2e/goals-complete.spec.ts`
 
 **Checkpoint**: US4 works with US1–US3.
@@ -245,14 +245,14 @@ history, achieved date and archived summary.
 
 ### Tests for User Story 5 (write first)
 
-- [ ] T091 [P] [US5] Unit and Hypothesis tests for the future target (spec example, monotonic in months and rate, exact rounding) in `backend/tests/unit/goals/test_inflation.py` and `backend/tests/property/goals/test_inflation.py`
-- [ ] T092 [P] [US5] Acceptance test for quickstart scenario 10 in `backend/tests/acceptance/goals/test_us5_inflation.py`
+- [x] T091 [P] [US5] Unit and Hypothesis tests for the future target (spec example, monotonic in months and rate, exact rounding) in `backend/tests/unit/goals/test_inflation.py` and `backend/tests/property/goals/test_inflation.py`
+- [x] T092 [P] [US5] Acceptance test for quickstart scenario 10 in `backend/tests/acceptance/goals/test_us5_inflation.py`
 
 ### Implementation for User Story 5
 
-- [ ] T093 [US5] Implement the future-target function (`amount × (1+i)^(months/12)`, `ROUND_HALF_UP` to the paisa) in `backend/pfm/goals/domain/inflation.py`
-- [ ] T094 [US5] Use the future target as the effective target for progress, status, achievement and projections for `inflation_adjusted` goals; validate data-model.md Goal.inflation_rate and Goal.inflation_base_date in `backend/pfm/goals/application/services/goals.py`
-- [ ] T095 [P] [US5] Add the inflation inputs and the "today's money and future amount" display (or "No inflation assumed") to the goal form and Target card in `frontend/src/app/goals/new/page.tsx` and `frontend/src/components/goals/`
+- [x] T093 [US5] Implement the future-target function (`amount × (1+i)^(months/12)`, `ROUND_HALF_UP` to the paisa) in `backend/pfm/goals/domain/inflation.py`
+- [x] T094 [US5] Use the future target as the effective target for progress, status, achievement and projections for `inflation_adjusted` goals; validate data-model.md Goal.inflation_rate and Goal.inflation_base_date in `backend/pfm/goals/application/services/goals.py`
+- [x] T095 [P] [US5] Add the inflation inputs and the "today's money and future amount" display (or "No inflation assumed") to the goal form and Target card in `frontend/src/app/goals/new/page.tsx` and `frontend/src/components/goals/`
 
 **Checkpoint**: US5 works.
 
@@ -268,17 +268,17 @@ average savings and disposable income, as facts.
 
 ### Tests for User Story 6 (write first)
 
-- [ ] T096 [P] [US6] Unit tests for the overview (totals, shortfall or surplus, excluded overdue, no-target-date and not-projectable goals, Unknown savings, no recommendation text) and the reorder rule (OQ-10) in `backend/tests/unit/goals/test_overview.py`
-- [ ] T097 [P] [US6] Contract and isolation tests for `/goals/overview` and `/goals/reorder` in `backend/tests/contract/test_goals_us6.py` and `backend/tests/isolation/test_goals_us6.py`
-- [ ] T098 [P] [US6] Acceptance test for quickstart scenarios 12 and 13 in `backend/tests/acceptance/goals/test_us6_overview.py`
+- [x] T096 [P] [US6] Unit tests for the overview (totals, shortfall or surplus, excluded overdue, no-target-date and not-projectable goals, Unknown savings, no recommendation text) and the reorder rule (OQ-10) in `backend/tests/unit/goals/test_overview.py`
+- [x] T097 [P] [US6] Contract and isolation tests for `/goals/overview` and `/goals/reorder` in `backend/tests/contract/test_goals_us6.py` and `backend/tests/isolation/test_goals_us6.py`
+- [x] T098 [P] [US6] Acceptance test for quickstart scenarios 12 and 13 in `backend/tests/acceptance/goals/test_us6_overview.py`
 
 ### Implementation for User Story 6
 
-- [ ] T099 [US6] Implement the overview service in `backend/pfm/goals/application/services/overview.py` (research R10; OQ-11)
-- [ ] T100 [US6] Implement the reorder service (redistribute the ranks the caller's visible goals occupy; audit) in `backend/pfm/goals/application/services/goals.py`
-- [ ] T101 [US6] Implement DRF views for `/goals/overview` and `/goals/reorder` in `backend/pfm/goals/api/overview.py`
-- [ ] T102 [P] [US6] Wire the real `SavingsPort` adapter (needs upstream F07 and F11) in `backend/pfm/goals/infrastructure/adapters/savings.py`
-- [ ] T103 [US6] Build the overview header and the reorderable goal list (keyboard-accessible reordering) in `frontend/src/app/goals/page.tsx` and `frontend/src/components/goals/`
+- [x] T099 [US6] Implement the overview service in `backend/pfm/goals/application/services/overview.py` (research R10; OQ-11)
+- [x] T100 [US6] Implement the reorder service (redistribute the ranks the caller's visible goals occupy; audit) in `backend/pfm/goals/application/services/goals.py`
+- [x] T101 [US6] Implement DRF views for `/goals/overview` and `/goals/reorder` in `backend/pfm/goals/api/overview.py`
+- [x] T102 [P] [US6] Wire the real `SavingsPort` adapter (needs upstream F07 and F11) in `backend/pfm/goals/infrastructure/adapters/savings.py`
+- [x] T103 [US6] Build the overview header and the reorderable goal list (keyboard-accessible reordering) in `frontend/src/app/goals/page.tsx` and `frontend/src/components/goals/`
 - [ ] T104 [US6] Playwright e2e for the overview and reorder with axe in `frontend/tests/e2e/goals-overview.spec.ts`
 
 **Checkpoint**: all user stories complete.
@@ -287,17 +287,17 @@ average savings and disposable income, as facts.
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T105 [P] Run the quickstart scenarios 1–15 end to end against fakes and (when available) real adapters; record results in `specs/014-financial-goals/quickstart.md` notes
-- [ ] T106 [P] Add a contract test asserting no goals endpoint accepts or returns password, PIN, CVV or OTP fields, and no endpoint deletes a goal, source or outcome, in `backend/tests/contract/test_goals_security.py`
-- [ ] T107 [P] Add a boundary test that `pfm.goals` has no ledger write path and imports no other module's models (FR-021) in `backend/tests/unit/goals/test_boundaries.py`
+- [x] T105 [P] Run the quickstart scenarios 1–15 end to end against fakes and (when available) real adapters; record results in `specs/014-financial-goals/quickstart.md` notes
+- [x] T106 [P] Add a contract test asserting no goals endpoint accepts or returns password, PIN, CVV or OTP fields, and no endpoint deletes a goal, source or outcome, in `backend/tests/contract/test_goals_security.py`
+- [x] T107 [P] Add a boundary test that `pfm.goals` has no ledger write path and imports no other module's models (FR-021) in `backend/tests/unit/goals/test_boundaries.py`
 - [ ] T108 [P] Verify all goals and emergency-fund copy against `docs/brand/brand-guidelines.md` and complete the DESIGN_RULES.md pre-ship checklist (light/dark, density, 375/1280 px, zoom, reduced motion) in `frontend/tests/e2e/goals-a11y.spec.ts`
-- [ ] T109 Confirm 100% line and branch coverage for `backend/pfm/goals/` and the frontend goals code; justify any `pragma: no cover` inline
-- [ ] T110 Re-run the plan's post-design Constitution check against the implementation and confirm the implementation matches the owner-accepted decisions recorded in `plan.md` "Resolved Questions"
+- [x] T109 Confirm 100% line and branch coverage for `backend/pfm/goals/` and the frontend goals code; justify any `pragma: no cover` inline
+- [x] T110 Re-run the plan's post-design Constitution check against the implementation and confirm the implementation matches the owner-accepted decisions recorded in `plan.md` "Resolved Questions"
 - [ ] T111 Re-run the real-adapter scenarios once F06, F07, F11, F12 and EMI adapters exist; remove the Unavailable fakes from production wiring in `backend/pfm/goals/infrastructure/adapters/__init__.py`
-- [ ] T112 [P] Integration test that every state change writes exactly one audit record (create, edit, share, reprioritise, link, unlink, automatic end, earmark create/increase/decrease/release, emergency-fund change, rate-assumption change, achievement, spent, abandon; FR-020) in `backend/tests/integration/goals/test_audit.py`
+- [x] T112 [P] Integration test that every state change writes exactly one audit record (create, edit, share, reprioritise, link, unlink, automatic end, earmark create/increase/decrease/release, emergency-fund change, rate-assumption change, achievement, spent, abandon; FR-020) in `backend/tests/integration/goals/test_audit.py`
 - [ ] T113 [P] Performance and latency tests: overview under 1 s with 30 goals, and a deposit-driven achievement notice within 60 s of posting (plan Performance Goals) in `backend/tests/performance/test_goals_overview_and_achievement.py`
 - [ ] T114 Run the SC-005 usability measurement (at least 5 participants create a goal with a linked account and an earmark; 90% succeed first time within 2 minutes) and record the result in `specs/014-financial-goals/quickstart.md`
-- [ ] T115 [P] Add a lint rule and a unit test that fail on any `float` in `backend/pfm/goals/` money, rate or projection code (Principle II, IX) in `backend/tests/unit/goals/test_no_float.py`
+- [x] T115 [P] Add a lint rule and a unit test that fail on any `float` in `backend/pfm/goals/` money, rate or projection code (Principle II, IX) in `backend/tests/unit/goals/test_no_float.py`
 - [ ] T116 Raise the accepted port shapes (OQ-15, research R2) as amendments for the upstream features, recording each in that feature's own plan work, not edited here: holding values, cost, asset type, scheme rate and `HoldingSold` (009); liquidity tiers and average monthly savings (010); disposable income (012); essential-spending average with the all-categories flag (013); monthly EMI total including card EMIs (007, 006); channel hooks for goal notices (008, OQ-12); `AccountClosed` event and holds-or-bears share (002)
 
 ---
@@ -328,3 +328,7 @@ average savings and disposable income, as facts.
 **Then** US2 and US3 (the other P1 stories) to complete the owner's emergency-fund and projection needs,
 **then** US4, US5, US6. Build upstream ports against fakes first; swap in real adapters as F06, F07, F11,
 F12 and the EMI figures appear.
+
+## Cross-feature note from F13 (EMI optimizer)
+
+F13 (`specs/015-emi-optimizer`, Q8, Q13) wants the emergency target with its method and the default growth rates from this feature's public interface. Until then F13 uses a computed six-months-of-EMIs target (`ComputedEmergencyTarget`) and no growth rates (`NoGrowthRates`); replace them with `emergency_target.py` and `growth_rates.py` adapters in `backend/pfm/optimizer/infrastructure/adapters/`.

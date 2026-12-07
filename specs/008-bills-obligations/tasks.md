@@ -366,3 +366,7 @@ Phase 1 → Phase 2 ─┬─ US1
 - **MVP**: Phases 1–6 (US1–US4): see everything due, track obligations, paid only by match, in-app reminders.
 - Increment 2: US5 (real channels) and US6 (reliability). Increment 3: US7 and US8. Then Polish.
 - No open questions remain; OQ-1…OQ-14 are resolved (plan.md).
+
+## Cross-feature note from F13 (EMI optimizer)
+
+F13 (`specs/015-emi-optimizer`) uses this feature for reminder create/cancel (prepayment plans) and 30-day dues. Keep both in the public interface.

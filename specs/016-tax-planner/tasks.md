@@ -384,3 +384,7 @@ and reproduces identically while a new computation uses the new version.
    Until those modules ship them, the fakes keep everything testable.
 4. All open questions were resolved on 2 Dec 2026 by accepting the plan defaults (see research.md);
    nothing is waiting on an owner decision.
+
+## Cross-feature note from F13 (EMI optimizer)
+
+F13 (`specs/015-emi-optimizer`, Q4, Q5, Q11): this feature takes over `backend/pfm/optimizer/domain/reference/tax_limits_v1.json` and supplies regime, marginal rate (no cess unless the owner sets one), per-person values and remaining 80C through F13's `TaxContext` port. When it lands: set `TaxContext.owns_inputs = True` (F13's `PUT /optimizer/tax-inputs` then answers 409 and stored rows are ignored), then delete the limits file and the interim `optimizer_tax_input` table use.

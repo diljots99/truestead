@@ -70,6 +70,7 @@ APPEND_ONLY_TABLES = (
     "report_guest_access_event",
     "fc_accuracy_record",
     "fc_accuracy_measurement",
+    "optimizer_analysis",
     "report_share_link_access_event",
     "report_public_access_log",
     "nw_dashboard_share",
@@ -86,6 +87,11 @@ APPEND_ONLY_TABLES = (
     "tax_rule_set_approval",
     "tax_ca_verification",
     "tax_ais_item_note",
+    "goal_rate_assumption",
+    "goal_earmark_change",
+    "goal_emergency_snapshot",
+    "goal_spend_link",
+    "goal_outcome",
 )
 
 

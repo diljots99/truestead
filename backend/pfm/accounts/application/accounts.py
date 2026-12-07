@@ -348,4 +348,5 @@ def close_account(
     account.save()
     accounts_port.close_account(account.ledger_account_id)
     record_audit(audit, "close", "financial_account", account.id, after={"close_date": str(on)})
+    events.publish(account_events.AccountClosed(current_tenant().id, account.id, on))
     return account

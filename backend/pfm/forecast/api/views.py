@@ -411,10 +411,17 @@ class IncomeStatusView(c.ForecastView):
         return Response({**prov, "expected": expected, "late_effects": effects})
 
 
+def _proposal_out(row: models.IncomeProposal) -> dict[str, Any]:
+    j = planning.proposal_json(row)
+    for key in ("proposed_amount", "range_low", "range_high"):
+        j[key] = c.money(Decimal(j[key]))
+    return j
+
+
 class ProposalsView(c.ForecastView):
     def get(self, request: Request) -> Response:
         rows = planning.sync_proposals()
-        return Response({"results": [planning.proposal_json(r) for r in rows]})
+        return Response({"results": [_proposal_out(r) for r in rows]})
 
 
 def _confirm_body(body: dict[str, Any]) -> dict[str, Any]:
@@ -432,7 +439,7 @@ class ProposalConfirmView(c.ForecastView):
         row = planning.confirm_proposal(
             c.uuid_in("id", proposal_id), audit_actor(request), _confirm_body(body)
         )
-        return Response(planning.proposal_json(row))
+        return Response(_proposal_out(row))
 
 
 class ProposalDismissView(c.ForecastView):
@@ -440,7 +447,7 @@ class ProposalDismissView(c.ForecastView):
     def post(self, request: Request, proposal_id: str) -> Response:
         require_owner(request)
         row = planning.dismiss_proposal(c.uuid_in("id", proposal_id), audit_actor(request))
-        return Response(planning.proposal_json(row))
+        return Response(_proposal_out(row))
 
 
 # ---------------------------------------------------------------------------- spending

@@ -355,3 +355,7 @@ The F01/F02 web-application layout from plan.md:
 - **MVP (User Story 1 only)**: Phases 1, 2 and 3. Delivers the loan register, opening outstanding with status, totals and the loans list. Add US2 straight after, since the principal-is-not-expense rule is the core promise.
 - **Incremental delivery**: US1 → US2 → US3 (all P1, the provable core) → US4, US5, US6, US7 (P2, any order after US2) → US8 (P3) → tax records → polish.
 - Every phase ends with its tests green at 100% coverage before the next begins.
+
+## Cross-feature note from F13 (EMI optimizer)
+
+F13 (EMI optimizer, `specs/015-emi-optimizer`) added the pure multi-prepayment simulator to this feature: `backend/pfm/loans/domain/simulation.py` and `backend/pfm/loans/application/simulator.py` (`simulate_state`, `state_for`, `charge_for`), with a parity test against `calculators.part_payment`. Still wanted here: lock-in, minimum prepayment, per-year maximum and permitted-option fields on the loan (F13 reads them as empty today), and a fix so `reduce_emi` on a loan with a stated EMI lowers the EMI (it currently equals `reduce_tenure`). F13's contract fake `backend/tests/unit/optimizer/fakes.py` stays as the pure-domain test double.

@@ -21,5 +21,7 @@ urlpatterns = [
     path("api/v1/", include("pfm.forecast.api.urls")),
     path("api/v1/", include("pfm.health.api.urls")),
     path("api/v1/", include("pfm.tax.api.urls")),
+    path("api/v1/", include("pfm.optimizer.api.urls")),
+    path("api/v1/", include("pfm.goals.api.urls")),
     path("accounts/", include("allauth.urls")),
 ]

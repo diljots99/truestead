@@ -280,3 +280,7 @@ task can run together.
 - **MVP**: Phases 1-3 (US1): every card shows its bill, the summary is proven, dues are listed.
 - **Increment 2**: US2 and US3 (the other P1 stories), then US4 and US5, then US6 and US7.
 - T109 (F02 amendments) comes first in Phase 2; T012 and T013 depend on it. OQ-1 to OQ-10 were decided on 2 Dec 2026 (accepted plan defaults).
+
+## Cross-feature note from F13 (EMI optimizer)
+
+F13 (`specs/015-emi-optimizer`, Q7) lists card EMI plans (`EmiPlanDTO`) today. Wanted: revolving balances with their charges, so the optimizer can rank them.
