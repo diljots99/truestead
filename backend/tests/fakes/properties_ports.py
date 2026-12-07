@@ -24,6 +24,11 @@ class Fakes:
     settlements: list[ports.SettlementPosting] = field(default_factory=list)
     refunds: list[tuple[uuid.UUID, Decimal]] = field(default_factory=list)
     fail_reclassify: bool = False
+    lines: list[ports.PropertyLine] = field(default_factory=list)
+    interest: Decimal = Decimal("0")
+    valuation_value: ports.Valuation = field(
+        default_factory=lambda: ports.Valuation(None, None, None, None)
+    )
 
     # asset port
     def get_property_asset(self, asset_id: uuid.UUID) -> ports.AssetInfo | None:
@@ -66,6 +71,18 @@ class Fakes:
         self.refunds.append((tenancy_id, amount))
         return uuid.uuid4()
 
+    # reporting port
+    def property_lines(
+        self, property_id: uuid.UUID, start: dt.date, end: dt.date
+    ) -> list[ports.PropertyLine]:
+        return [x for x in self.lines if start <= x.on <= end]
+
+    def loan_interest(self, property_id: uuid.UUID, start: dt.date, end: dt.date) -> Decimal:
+        return self.interest
+
+    def valuation(self, asset_id: uuid.UUID, on: dt.date) -> ports.Valuation:
+        return self.valuation_value
+
     def add_credit(self, account_id: uuid.UUID, amount: str, on: dt.date) -> uuid.UUID:
         entry = uuid.uuid4()
         self.credits[entry] = ports.CreditRef(
@@ -77,10 +94,10 @@ class Fakes:
 @contextmanager
 def bound() -> Iterator[Fakes]:
     fakes = Fakes()
-    for name in ("asset", "ledger", "obligations"):
+    for name in ("asset", "ledger", "obligations", "reporting"):
         ports.bind(name, fakes)
     try:
         yield fakes
     finally:
-        for name in ("asset", "ledger", "obligations"):
+        for name in ("asset", "ledger", "obligations", "reporting"):
             ports.bind(name, None)

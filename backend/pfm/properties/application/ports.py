@@ -84,6 +84,36 @@ class LedgerPort(Protocol):
     def post_deposit_settlement(self, posting: SettlementPosting) -> uuid.UUID: ...
 
 
+@dataclass(frozen=True)
+class PropertyLine:
+    """One ledger line carrying the property tag (R5): income, expense or recovery."""
+
+    entry_id: uuid.UUID
+    kind: str  # income | expense | recovery
+    category: str
+    amount: Decimal
+    on: dt.date
+    unit_id: uuid.UUID | None = None
+
+
+@dataclass(frozen=True)
+class Valuation:
+    value: Decimal | None
+    cost: Decimal | None
+    source: str | None
+    as_of: dt.date | None
+
+
+class ReportingPort(Protocol):
+    def property_lines(
+        self, property_id: uuid.UUID, start: dt.date, end: dt.date
+    ) -> list[PropertyLine]: ...
+
+    def loan_interest(self, property_id: uuid.UUID, start: dt.date, end: dt.date) -> Decimal: ...
+
+    def valuation(self, asset_id: uuid.UUID, on: dt.date) -> Valuation: ...
+
+
 class ObligationPort(Protocol):
     def create_refund_obligation(
         self, tenancy_id: uuid.UUID, amount: Decimal, due_on: dt.date, currency: str
@@ -117,6 +147,10 @@ def asset() -> AssetPort:
 
 def ledger() -> LedgerPort:
     return _bound.get("ledger") or _Unavailable("ledger")  # type: ignore[return-value]
+
+
+def reporting() -> ReportingPort:
+    return _bound.get("reporting") or _Unavailable("reporting")  # type: ignore[return-value]
 
 
 def obligations() -> ObligationPort:

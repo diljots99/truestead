@@ -387,7 +387,7 @@ advance owed by staff, cost split by shares; vendor shows services, tickets and 
 ### Implementation
 
 - [x] T139 [US8] Implement `compute_pnl`, yields and vacancy loss in `backend/pfm/properties/domain/pnl.py`
-- [ ] T140 [US8] Implement the P&L service (ledger lines by property tag, loan interest from F05, valuation from F15, per-share allocation) in `backend/pfm/properties/application/pnl.py`
+- [x] T140 [US8] Implement the P&L service (ledger lines by property tag, loan interest from F05, valuation from F15, per-share allocation) in `backend/pfm/properties/application/pnl.py`
 - [ ] T141 [US8] Implement P&L and drill-down endpoints in `backend/pfm/properties/api/reports.py`
 - [ ] T142 [US8] Add the co-owner portal P&L (own share only) in `backend/pfm/properties/api/portal/shared.py`
 - [ ] T143 [P] [US8] P&L tab with period, view and drill-down in `frontend/src/app/properties/[id]/pnl/page.tsx`
