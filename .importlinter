@@ -929,3 +929,84 @@ source_modules =
 forbidden_modules =
     pfm.optimizer
 allow_indirect_imports = True
+
+[importlinter:contract:tax-layers]
+name = Tax layers point one way: api -> application -> infrastructure -> domain (F14)
+type = layers
+layers =
+    api
+    application
+    infrastructure
+    domain
+containers =
+    pfm.tax
+exhaustive = False
+ignore_imports =
+    pfm.tax.infrastructure.management.** -> pfm.**
+    pfm.tax.infrastructure.ports_impl -> pfm.tax.application.ports
+    pfm.tax.infrastructure.tasks -> pfm.**
+    pfm.tax.infrastructure.migrations.** -> pfm.**
+
+[importlinter:contract:tax-domain-pure]
+name = Tax domain code never imports Django, DRF or a network client (F14, FR-023)
+type = forbidden
+source_modules =
+    pfm.tax.domain
+forbidden_modules =
+    django
+    rest_framework
+    requests
+    httpx
+    urllib3
+    aiohttp
+    anthropic
+    openai
+
+[importlinter:contract:tax-no-network]
+name = The tax module has no network or AI client (F14, FR-023)
+type = forbidden
+source_modules =
+    pfm.tax
+forbidden_modules =
+    requests
+    httpx
+    urllib3
+    aiohttp
+    anthropic
+    openai
+allow_indirect_imports = True
+
+[importlinter:contract:tax-through-application]
+name = Tax reaches other modules only through their application layer (F14)
+type = forbidden
+source_modules =
+    pfm.tax
+forbidden_modules =
+    pfm.ledger.domain
+    pfm.ledger.infrastructure
+    pfm.ledger.api
+    pfm.accounts.domain
+    pfm.accounts.infrastructure
+    pfm.accounts.api
+    pfm.identity.domain
+    pfm.identity.infrastructure
+    pfm.identity.api
+    pfm.audit.domain
+    pfm.audit.infrastructure
+    pfm.audit.api
+    pfm.loans.domain
+    pfm.loans.infrastructure
+    pfm.loans.api
+    pfm.investments.domain
+    pfm.investments.infrastructure
+    pfm.investments.api
+    pfm.obligations.domain
+    pfm.obligations.infrastructure
+    pfm.obligations.api
+    pfm.documents.domain
+    pfm.documents.infrastructure
+    pfm.documents.api
+allow_indirect_imports = True
+ignore_imports =
+    pfm.tax.infrastructure.migrations.** -> pfm.**
+    pfm.tax.infrastructure.ports_impl -> pfm.**

@@ -68,6 +68,7 @@ pfm/<module>/
 | `ledger` | Accounts, journal entries, templates, categories, recurring items, periods | F01 |
 | `obligations` | Bills, EMIs, rent, insurance and subscriptions as schedules with occurrences, matching of posted payments, advance coverage, reminder rules, autopay low-balance warnings. Never initiates a payment | F08 |
 | `notifications` | Alerts, channels (in-app, email, browser push, Telegram), verification, quiet hours, delivery retries and history. Allow-listed message templates carry no account numbers | F08 |
+| `tax` | Tax estimate under both regimes from approved, sourced rule sets; snapshots that reproduce exactly; advance tax; AIS and 26AS reconciliation; a summary pack for a chartered accountant. It never files or pays | F14 |
 | `forecast` | Cash-flow projections: a pure deterministic engine over a stored snapshot, runs that can be replayed, shortfall flags with guidance, disposable income, year-end savings, the six-month position, what-if scenarios and a record of how accurate past forecasts were. It never moves money | F11 |
 | `accounts`, `budgets`, `cards`, `loans`, `investments`, … | One module per later feature | F02 onward |
 
@@ -246,6 +247,23 @@ Three modules, each with `domain`, `application`, `infrastructure` and `api` lay
 - **No money movement.** A suggestion is guidance text. The only writes are plans and settings, plus
   creating an F01 recurring income item when the owner confirms a proposed salary.
 
+## Tax planner (F14)
+
+- **Engine.** `pfm.tax.domain.engine.compute(facts, rules, regime)` is pure: `Decimal` only, rounding where the
+  rule set names it, both regimes computed from the same facts. Rates, slabs, limits and exemptions live in a
+  declarative JSON rule set, validated by a JSON Schema and tied to its sources. The only rule set in the repository
+  is a synthetic one with invented numbers.
+- **Rule sets are shared, read-only reference data** (`tax_rule_set_version`), published only through the database
+  function `tax_publish_rule_set`. A household approves a version by hash (an append-only approval row); a
+  chartered accountant's verification is a separate row. Without an approved version no figures are produced
+  (problem `no-approved-rule-set`).
+- **Snapshots** freeze the inputs and the rule-set version; reproduction recomputes from them and compares, so a
+  new rule set never changes an old estimate. A nightly task counts any that stop reproducing.
+- **Reading other modules.** Only through ports in `pfm.tax.application.ports`; adapters in
+  `infrastructure/ports_impl` read loans, investments and obligations, and a fake per port is used in tests.
+  Sources that do not exist yet return nothing, and the estimate says it is provisional.
+- **Privacy.** PAN and landlord PAN are field-encrypted and shown masked; audit records hold identifiers only. A
+  member sees only their own tax details, the owner sees everyone's. The module files nothing and calls no network.
 
 ## EMI optimizer (F13)
 
