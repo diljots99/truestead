@@ -68,14 +68,21 @@ def save(
     pan = (data.get("pan") or "").strip().upper() or None
     if pan is not None and not PAN_RE.match(pan):
         raise errors.Invalid("A PAN has five letters, four digits and a letter.")
+    raw_dob = data.get("date_of_birth")
+    try:
+        dob = dt.date.fromisoformat(raw_dob) if isinstance(raw_dob, str) and raw_dob else None
+    except ValueError as exc:
+        raise errors.Invalid("Enter the date of birth as YYYY-MM-DD.") from exc
     previous = latest(person_id)
+    if dob is None and previous is not None:
+        dob = previous.date_of_birth
     sealed = (
         fieldcrypt.seal(PURPOSE, pan) if pan else (previous.pan_encrypted if previous else None)
     )
     last4 = pan[-4:] if pan else (previous.pan_last4 if previous else None)
     row = m.Profile.objects.create(
         person_id=person_id,
-        date_of_birth=data.get("date_of_birth"),
+        date_of_birth=dob,
         residential_status=status,
         pan_encrypted=sealed,
         pan_last4=last4,
