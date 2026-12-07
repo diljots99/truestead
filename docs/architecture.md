@@ -297,3 +297,12 @@ Three modules, each with `domain`, `application`, `infrastructure` and `api` lay
   `/coverage` belongs to accounts.
 - **Reference data** (depreciation defaults, durable merchants) is JSON under
   `pfm/assets/domain/reference/`.
+
+### F15 hand-overs to other features
+
+- **F01 ledger:** three system accounts, `SYS-ASSETS`, `SYS-ASSETS-PENDING` and `SYS-ASSET-DISPOSAL` (the last added by migration 0017, which also bootstraps existing households). A reclassification between same-type system accounts is allowed for asset registration. All of it goes through `pfm.ledger.application.assets_port`.
+- **F05 loans:** a loan disbursed to a seller posts to `SYS-LOAN-PURCHASE-PENDING`; registering the asset with `loan_disbursal` moves it into the asset's account.
+- **F04 categorisation:** the asset suggestion rule reads the durable categories (Electronics, Appliances, Furniture, Vehicles) and the durable-merchant list; it listens to `EntriesPosted` and `CategoryTagged`.
+- **F10 reminders:** pulls `/asset-reminders` (warranty, AMC and expiry items with their lead days). **F07 net worth:** reads `/asset-values`; unknown values are counted, never zero.
+- **F18 assistant:** a distinct read-mostly principal (`X-Principal-Type: assistant`) that can only propose valuations; a person accepts. The research brief carries a closed field set.
+- **F19 (EMI) and F22 (property):** a funding link stores the loan or card EMI id; property details carry co-owners and a sealed address.
