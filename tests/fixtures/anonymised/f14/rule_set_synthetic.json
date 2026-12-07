@@ -1,0 +1,143 @@
+{
+  "assessment_year": 2091,
+  "financial_year": 2090,
+  "schema_version": 1,
+  "rounding": [
+    {"step": "taxable_income", "mode": "half_up", "to": "10"}
+  ],
+  "regimes": {
+    "old": {
+      "slabs_by_age_band": {
+        "default": [
+          {"upto": "100000", "rate": "0"},
+          {"upto": "300000", "rate": "0.10"},
+          {"upto": "600000", "rate": "0.20"},
+          {"upto": null, "rate": "0.30"}
+        ],
+        "senior": [
+          {"upto": "150000", "rate": "0"},
+          {"upto": "350000", "rate": "0.10"},
+          {"upto": "650000", "rate": "0.20"},
+          {"upto": null, "rate": "0.30"}
+        ]
+      },
+      "senior_age": 60,
+      "standard_deduction": {"salary": "40000"},
+      "rebate": {"threshold": "200000", "max": "10000", "marginal_relief": true},
+      "surcharge": [
+        {"above": "5000000", "rate": "0.10"}
+      ],
+      "cess": {"rate": "0.04"}
+    },
+    "new": {
+      "slabs_by_age_band": {
+        "default": [
+          {"upto": "200000", "rate": "0"},
+          {"upto": "400000", "rate": "0.05"},
+          {"upto": "800000", "rate": "0.15"},
+          {"upto": null, "rate": "0.25"}
+        ]
+      },
+      "senior_age": 60,
+      "standard_deduction": {"salary": "60000"},
+      "rebate": {"threshold": "500000", "max": "25000", "marginal_relief": true},
+      "surcharge": [
+        {"above": "5000000", "rate": "0.10"}
+      ],
+      "cess": {"rate": "0.04"}
+    }
+  },
+  "groups": {
+    "g_invest": {"name": "Investments and premiums", "limit": "150000"}
+  },
+  "sections": {
+    "s_invest": {
+      "name": "Tax-saving investments",
+      "limit": null,
+      "group": "g_invest",
+      "regimes": ["old"],
+      "qualifying_kinds": ["epf", "ppf", "life_premium", "loan_principal"],
+      "needs_classification": false
+    },
+    "s_health": {
+      "name": "Health insurance premium",
+      "limit": "25000",
+      "group": null,
+      "regimes": ["old"],
+      "qualifying_kinds": ["health_premium"],
+      "age_variants": {"senior": "50000"},
+      "needs_classification": false
+    },
+    "s_donation": {
+      "name": "Donations",
+      "limit": null,
+      "group": null,
+      "regimes": ["old"],
+      "qualifying_kinds": [],
+      "needs_classification": true
+    },
+    "s_employer_pension": {
+      "name": "Employer pension contribution",
+      "limit": "50000",
+      "group": null,
+      "regimes": ["old", "new"],
+      "qualifying_kinds": ["employer_pension"],
+      "needs_classification": false
+    }
+  },
+  "exemptions": [
+    {"id": "e_travel", "name": "Travel allowance", "regimes": ["old"], "input": "form16", "max": "20000"},
+    {"id": "e_rent", "name": "Rent allowance", "regimes": ["old"], "input": "formula", "max": null}
+  ],
+  "foreign_reporting": {
+    "fields": ["holding", "country", "value"],
+    "dates": ["peak_date", "closing_date"]
+  },
+  "house_property": {
+    "self_occupied_interest_limit": {"old": "200000", "new": "0"},
+    "let_out_standard_deduction_percent": "30",
+    "loss_setoff_limit": {"old": "200000", "new": "0"}
+  },
+  "capital_gains": [
+    {"id": "cg_listed_short", "asset_type": "listed_equity", "effective_from": "2000-01-01",
+     "effective_to": null, "holding_months": 0, "max_holding_months": 12, "rate": "0.20",
+     "exemption": "0", "setoff_order": 1},
+    {"id": "cg_listed_long", "asset_type": "listed_equity", "effective_from": "2000-01-01",
+     "effective_to": null, "holding_months": 12, "max_holding_months": null, "rate": "0.10",
+     "exemption": "100000", "setoff_order": 2},
+    {"id": "cg_other_short", "asset_type": "other", "effective_from": "2000-01-01",
+     "effective_to": null, "holding_months": 0, "max_holding_months": 24, "rate": null,
+     "exemption": "0", "setoff_order": 1},
+    {"id": "cg_other_long", "asset_type": "other", "effective_from": "2000-01-01",
+     "effective_to": null, "holding_months": 24, "max_holding_months": null, "rate": "0.20",
+     "exemption": "0", "setoff_order": 2}
+  ],
+  "advance_tax": {
+    "threshold": "10000",
+    "instalments": [
+      {"date": "2090-06-15", "cumulative_percent": "15"},
+      {"date": "2090-09-15", "cumulative_percent": "45"},
+      {"date": "2090-12-15", "cumulative_percent": "75"},
+      {"date": "2091-03-15", "cumulative_percent": "100"}
+    ],
+    "interest": {"rate_per_month": "0.01"}
+  },
+  "sources": {
+    "regimes.old": [{"url": "https://example.test/synthetic", "reference": "invented"}],
+    "regimes.new": [{"url": "https://example.test/synthetic", "reference": "invented"}],
+    "groups.g_invest": [{"url": "https://example.test/synthetic", "reference": "invented"}],
+    "sections.s_invest": [{"url": "https://example.test/synthetic", "reference": "invented"}],
+    "sections.s_health": [{"url": "https://example.test/synthetic", "reference": "invented"}],
+    "sections.s_donation": [{"url": "https://example.test/synthetic", "reference": "invented"}],
+    "sections.s_employer_pension": [{"url": "https://example.test/synthetic", "reference": "invented"}],
+    "exemptions.e_travel": [{"url": "https://example.test/synthetic", "reference": "invented"}],
+    "exemptions.e_rent": [{"url": "https://example.test/synthetic", "reference": "invented"}],
+    "house_property": [{"url": "https://example.test/synthetic", "reference": "invented"}],
+    "capital_gains.cg_listed_short": [{"url": "https://example.test/synthetic", "reference": "invented"}],
+    "capital_gains.cg_listed_long": [{"url": "https://example.test/synthetic", "reference": "invented"}],
+    "capital_gains.cg_other_short": [{"url": "https://example.test/synthetic", "reference": "invented"}],
+    "capital_gains.cg_other_long": [{"url": "https://example.test/synthetic", "reference": "invented"}],
+    "advance_tax": [{"url": "https://example.test/synthetic", "reference": "invented"}]
+  },
+  "worked_examples": []
+}
