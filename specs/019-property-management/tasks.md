@@ -283,16 +283,16 @@ shared meter splits to the exact total; a lower reading is refused without a met
 ### Tests first
 
 - [x] T100 [P] [US10] Hypothesis tests for `bill_utility` (units × rate to paise, allocation parts sum to the total, estimated then corrected) in `backend/tests/property/properties/test_utility.py`
-- [ ] T101 [P] [US10] Integration tests for reading refusal, meter change and supersede in `backend/tests/integration/properties/test_meters.py`
+- [x] T101 [P] [US10] Integration tests for reading refusal, meter change and supersede in `backend/tests/integration/properties/test_meters.py`
 - [ ] T102 [P] [US10] Contract tests for meters, readings, changes and `/utility-billing` in `backend/tests/contract/test_meters_contract.py`
 - [ ] T103 [P] [US10] Acceptance test SC-009 in `backend/tests/acceptance/properties/test_sc009_utilities.py`
 
 ### Implementation
 
-- [ ] T104 [US10] Models and migration `0006_meters` for `Meter`, `MeterReading`, `MeterChange`, `UtilityBillingRun` in `backend/pfm/properties/infrastructure/migrations/0006_meters.py` (data-model.md Meter.kind, Meter.allocation, MeterReading.value, MeterReading.supersedes_id)
+- [x] T104 [US10] Models and migration `0006_meters` for `Meter`, `MeterReading`, `MeterChange`, `UtilityBillingRun` in `backend/pfm/properties/infrastructure/migrations/0006_meters.py` (data-model.md Meter.kind, Meter.allocation, MeterReading.value, MeterReading.supersedes_id)
 - [x] T105 [US10] Implement `bill_utility` and rate derivation (OQ-1 default; flat-rate override) in `backend/pfm/properties/domain/utility.py`
-- [ ] T106 [US10] Implement meter and reading services with the lower-reading rule in `backend/pfm/properties/application/meters.py`
-- [ ] T107 [US10] Implement the utility billing run (dry run, run, estimated lines) reading the main bill occurrence from F10 in `backend/pfm/properties/application/utility_billing.py`
+- [x] T106 [US10] Implement meter and reading services with the lower-reading rule in `backend/pfm/properties/application/meters.py`
+- [x] T107 [US10] Implement the utility billing run (dry run, run, estimated lines) reading the main bill occurrence from F10 in `backend/pfm/properties/application/utility_billing.py`
 - [ ] T108 [US10] Implement meter and billing endpoints in `backend/pfm/properties/api/meters.py`
 - [ ] T109 [P] [US10] Build `MeterReadingEntry` (reading, photo, units used) in `frontend/src/components/properties/MeterReadingEntry.tsx`
 - [ ] T110 [P] [US10] Meters and utility billing page in `frontend/src/app/properties/[id]/meters/page.tsx`

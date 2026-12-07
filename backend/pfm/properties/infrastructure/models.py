@@ -353,3 +353,64 @@ class PendingEntry(Base):
                 condition=Q(status__in=["pending", "confirmed", "rejected"]), name="pending_status"
             )
         ]
+
+
+class Meter(Base):
+    property = models.ForeignKey(ManagedProperty, on_delete=models.PROTECT, related_name="+")
+    unit_id = models.UUIDField(null=True, blank=True)
+    kind = models.CharField(max_length=10)
+    utility = models.CharField(max_length=20)
+    identifier_ciphertext = models.BinaryField(null=True, blank=True)
+    identifier_last4 = models.CharField(max_length=4, null=True, blank=True)
+    allocation = models.JSONField(null=True, blank=True)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "meter"
+        base_manager_name = "unscoped"
+        constraints = [
+            models.CheckConstraint(condition=Q(kind__in=["main", "sub"]), name="meter_kind"),
+            models.CheckConstraint(
+                condition=Q(utility__in=["electricity", "water", "gas", "other"]),
+                name="meter_utility",
+            ),
+        ]
+
+
+class MeterReading(Base):
+    meter = models.ForeignKey(Meter, on_delete=models.PROTECT, related_name="+")
+    reading_date = models.DateField()
+    value = models.DecimalField(max_digits=14, decimal_places=4)
+    photo_document_id = models.UUIDField(null=True, blank=True)
+    recorded_by = models.UUIDField()
+    supersedes_id = models.UUIDField(null=True, blank=True)
+    opening = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "meter_reading"
+        base_manager_name = "unscoped"
+
+
+class MeterChange(Base):
+    meter = models.ForeignKey(Meter, on_delete=models.PROTECT, related_name="+")
+    changed_on = models.DateField()
+    closing_reading = models.DecimalField(max_digits=14, decimal_places=4)
+    opening_reading = models.DecimalField(max_digits=14, decimal_places=4)
+
+    class Meta:
+        db_table = "meter_change"
+        base_manager_name = "unscoped"
+
+
+class UtilityBillingRun(Base):
+    property = models.ForeignKey(ManagedProperty, on_delete=models.PROTECT, related_name="+")
+    utility = models.CharField(max_length=20)
+    period_start = models.DateField()
+    period_end = models.DateField()
+    rate = models.DecimalField(max_digits=12, decimal_places=4)
+    rate_source = models.CharField(max_length=20)
+    lines = models.JSONField(default=list)
+
+    class Meta:
+        db_table = "utility_billing_run"
+        base_manager_name = "unscoped"

@@ -91,6 +91,9 @@ APPEND_ONLY_TABLES = (
     "late_fee_rule",
     "deposit_event",
     "property_grant",
+    "meter_reading",
+    "meter_change",
+    "utility_billing_run",
 )
 
 
