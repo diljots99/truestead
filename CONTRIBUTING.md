@@ -79,6 +79,11 @@ These are enforced by CI once code exists; please run them locally first.
   `fix(ingestion): …`, `docs: …`, `spec(f04): …`, `test: …`, `chore: …`.
 - Reference the feature, requirement or task: `F01`, `FR-020`, `T061`.
 - Keep pull requests focused; one task or a small group of related tasks.
+- **Open a draft pull request with your first commit** and keep it open and up to date until it
+  merges (constitution 1.8.0). Commit in small steps, one coherent change each, push after each
+  commit, and merge `main` into your branch often so conflicts stay small. Say in the description
+  what is done, what is not, how it was tested and what is deferred.
+- Never commit test output, logs or caches. Write them under the system temp directory.
 - Fill in the pull request template, including the constitution checklist.
 - You are the author of everything you submit, whatever tools helped. Do not add AI tools as
   commit authors or co-authors.

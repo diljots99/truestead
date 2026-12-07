@@ -54,6 +54,7 @@ def database_from_url(url: str) -> dict[str, object]:
         "HOST": parsed.hostname or "",
         "PORT": str(parsed.port or ""),
         "CONN_MAX_AGE": 0,
+        "OPTIONS": {"connect_timeout": 5},
         "TEST": {"NAME": os.environ.get("TEST_DB_NAME", "test_truestead")},
     }
 
