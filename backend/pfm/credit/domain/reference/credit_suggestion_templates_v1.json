@@ -1,0 +1,54 @@
+{
+  "dataset_version": "credit_suggestion_templates_v1",
+  "note": "Fixed templates. Placeholders are filled only from the facts shown beside the suggestion. No template predicts a score or names a product; lender names come from the owner's own report.",
+  "rules": {
+    "high_utilisation": {
+      "version": "1",
+      "description": "Revolving balance is above your utilisation threshold",
+      "facts": ["lender", "balance", "limit", "utilisation", "threshold", "payment_to_threshold", "statement_date"],
+      "template": "The balance on {lender} is {balance} against a limit of {limit}, which is {utilisation} of the limit. Your threshold is {threshold}. A payment of {payment_to_threshold} would bring the balance to your threshold. Next statement date: {statement_date}."
+    },
+    "high_utilisation_overall": {
+      "version": "1",
+      "description": "Overall revolving balance is above your utilisation threshold",
+      "facts": ["balance", "limit", "utilisation", "threshold", "payment_to_threshold"],
+      "template": "Across all revolving accounts the balance is {balance} against limits of {limit}, which is {utilisation}. Your threshold is {threshold}. A payment of {payment_to_threshold} in total would bring it to your threshold."
+    },
+    "dispute_unknown_account": {
+      "version": "1",
+      "description": "An account on the report is not in your records",
+      "facts": ["lender", "account_type", "open_date"],
+      "template": "{lender} ({account_type}, opened {open_date}) is on your report but not in your records. If it is not yours, you can record a dispute with the bureau."
+    },
+    "dispute_unrecognised_enquiry": {
+      "version": "1",
+      "description": "You marked an enquiry as not recognised",
+      "facts": ["lender", "enquiry_date", "purpose"],
+      "template": "You marked the enquiry by {lender} on {enquiry_date} ({purpose}) as not recognised. You can record a dispute with the bureau."
+    },
+    "review_adverse_or_late": {
+      "version": "1",
+      "description": "A late payment or adverse status is on the report",
+      "facts": ["lender", "detail"],
+      "template": "{lender}: {detail}. You may want to review this with the lender."
+    },
+    "check_balance_difference": {
+      "version": "1",
+      "description": "Report balance differs from your records",
+      "facts": ["lender", "report_balance", "platform_balance", "difference", "as_of"],
+      "template": "{lender}: the report shows {report_balance} as of {as_of}; your records show {platform_balance}. The difference is {difference}. Check whether the report is out of date or a payment is missing."
+    },
+    "follow_up_open_dispute": {
+      "version": "1",
+      "description": "A dispute has been open longer than your review interval",
+      "facts": ["bureau", "raised_on", "days_open", "interval_days"],
+      "template": "Your dispute with {bureau}, raised on {raised_on}, has been open for {days_open} days (your review interval is {interval_days} days). You may want to follow up."
+    },
+    "report_refresh_overdue": {
+      "version": "1",
+      "description": "The latest report is older than your refresh interval",
+      "facts": ["bureau", "report_date", "age_days", "interval_months"],
+      "template": "Your latest {bureau} report is dated {report_date} ({age_days} days old). Your refresh interval is {interval_months} months. You can download a new report from the bureau and add it here."
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "dataset_version": "bureau_scales_v1",
+  "note": "Default score range per bureau, used only when a report prints none. The report's own range always wins. Scores of different bureaus are never compared or combined.",
+  "scales": {
+    "cibil": {"min": 300, "max": 900},
+    "experian": {"min": 300, "max": 900},
+    "equifax": {"min": 300, "max": 900},
+    "crif": {"min": 300, "max": 900}
+  }
+}

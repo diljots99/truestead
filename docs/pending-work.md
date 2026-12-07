@@ -388,3 +388,19 @@ settings screens. Not done:
   by `pytest --cov=pfm.assets --cov-report=term-missing`.
 - **OQ1** (gain basis on disposal) stays open: both figures are shown, labelled apart.
 - Insurance (018) is a plain id on a cover; there is no port to it yet.
+
+## 020 Credit score tracking
+
+Backend and the main read screens are built and tested (75 of 118 tasks). Backend gate: `uv run pytest tests/unit/credit tests/property/credit tests/integration/credit tests/isolation/credit tests/contract --cov=pfm.credit --cov-branch` (100%); frontend Vitest is at 100%.
+
+| Tasks | What | Needs |
+|---|---|---|
+| T110, T021, T028, T038 | One anonymised real-layout report per bureau. The readers are written against synthetic layouts only and the report screen says so | Owner supplies samples |
+| T008, T009 (real adapters), T047 | Real adapters for the loans, cards and accounts modules (candidate pool, outstanding-as-of, payment status, statement date) and for F10 reminders (T096). Today the fakes and a null reminder service stand in, so the identity check shows "unverifiable" and reminders show on the overview only | Those features |
+| T102 | Deletion hook: marking a report superseded when its source document is deleted is built (`mark_source_deleted`) but F09 does not call it yet | F09 change |
+| T018 (rest) | `seed_dev_household` members Self, Spouse and Mother and matching platform records. The report generator `load_f20_fixtures` is done | Seed work |
+| T019, T024, T043, T060, T075, T083, T092 | Generated API client types and dedicated per-area contract tests against `contracts/openapi.yaml` (the operation list is checked in `tests/contract/test_schema.py`) | Tooling |
+| T035, T053, T069, T071, T079, T088, T098, T116, T117 | Screens not built yet: masked personal details with reveal, link and add-as-record dialogs, platform comparison, editable settings and aliases, enquiry mark control, differences list, dispute detail and confirm, bureau comparison. Their APIs exist and are tested | More UI work |
+| T037, T054, T072, T080, T089, T099, T107, T115 | Playwright flows, axe in light and dark, the timed SC-001/SC-002 checks and the quickstart run | Running full stack |
+| T038, T055, T073, T105, T109, T112, T114 | Acceptance tests for SC-001 to SC-008, the architecture note and amendments in other features' docs, the external-use unit tests beyond the covered paths, and the assistant-built reader side | Test and doc writing |
+| T003, T005 | `.env.example` carries `CREDIT_AI_READING_ENABLED` and `CREDIT_ASSISTANT_CONNECTOR_ENABLED` (no `CREDIT_USE_FAKE_PROVIDERS`); five reference datasets exist, not six | Decide whether needed |

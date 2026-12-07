@@ -103,6 +103,7 @@ INSTALLED_APPS = [
     "pfm.goals.infrastructure",
     "pfm.properties.infrastructure",
     "pfm.insurance.infrastructure",
+    "pfm.credit.infrastructure",
 ]
 
 MIDDLEWARE = [
@@ -224,6 +225,10 @@ BACKUP_AGE_RECIPIENT = env("BACKUP_AGE_RECIPIENT", "")
 
 # Accounts (F02): how many times a person may reveal a full account number per hour (research R4).
 REVEAL_RATE_LIMIT_PER_HOUR = int(env("REVEAL_RATE_LIMIT_PER_HOUR", "5"))
+
+# F20 credit: both owner-enabled paths that send masked report text out are off by default.
+CREDIT_AI_READING_ENABLED = env_bool("CREDIT_AI_READING_ENABLED", False)
+CREDIT_ASSISTANT_CONNECTOR_ENABLED = env_bool("CREDIT_ASSISTANT_CONNECTOR_ENABLED", False)
 # F06 price files: "source=https://host/file,source2=https://..." (sources: amfi, exchange, nps,
 # bullion, crypto, foreign). Empty means no live fetch; only these hosts are ever contacted.
 INVESTMENT_PRICE_URLS = env("INVESTMENT_PRICE_URLS", "")
