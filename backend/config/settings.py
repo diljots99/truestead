@@ -101,6 +101,7 @@ INSTALLED_APPS = [
     "pfm.tax.infrastructure",
     "pfm.optimizer.infrastructure",
     "pfm.goals.infrastructure",
+    "pfm.insurance.infrastructure",
 ]
 
 MIDDLEWARE = [

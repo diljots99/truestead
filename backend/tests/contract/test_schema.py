@@ -51,6 +51,7 @@ def contract_operations() -> set[tuple[str, str]]:
         | operations(contract("014-financial-goals"))
         | operations(contract("017-asset-register-warranty"))
         | operations(contract("017-asset-register-warranty"))
+        | operations(contract("018-insurance-manager"))
     )
 
 

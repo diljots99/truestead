@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "description": "Non-binding hints about which tax section a premium may belong to. The tax planner decides (plan Q7).",
+  "by_policy_type": {
+    "term_life": "80C", "endowment": "80C", "money_back": "80C", "ulip": "80C",
+    "health_individual": "80D", "health_floater": "80D", "health_top_up": "80D",
+    "health_super_top_up": "80D", "critical_illness": "80D",
+    "group_health": null, "group_life": null, "personal_accident": null,
+    "motor": null, "home": null, "gadget": null, "travel": null
+  },
+  "senior_age": 60
+}

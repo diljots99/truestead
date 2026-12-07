@@ -24,6 +24,7 @@ export default defineConfig({
         "src/lib/networthApi.tsx",
         "src/lib/forecastApi.ts",
         "src/lib/taxApi.ts",
+        "src/lib/insuranceApi.ts",
         "src/lib/optimizerApi.ts",
         "src/lib/f05-server.tsx",
         "src/proxy.ts",

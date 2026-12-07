@@ -98,6 +98,9 @@ APPEND_ONLY_TABLES = (
     "goal_emergency_snapshot",
     "goal_spend_link",
     "goal_outcome",
+    "insurance_policy_event",
+    "insurance_policy_value",
+    "insurance_claim_event",
 )
 
 

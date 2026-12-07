@@ -17,6 +17,8 @@ ALLOWED = {
     "/cards/{}/outside-payments",
     "/covers/{}/payments",  # links a payment already made to a cover: no money moves
     "/tax/people/{}/payments",  # links a ledger entry already posted as tax paid
+    "/insurance/premium-dues/{}/payments",  # matches a premium to a payment already made
+    "/insurance/premium-payments/{}/void",  # undoes such a match
     "/calculators/part-payment",
 }  # a calculator: it moves no money
 

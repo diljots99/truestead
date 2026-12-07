@@ -128,12 +128,13 @@ paths:
       summary: Premium dues with derived state (paid, due, in grace, may have lapsed), payments and changes
       responses:
         '200': { description: Dues, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PremiumDue' } } } } }
-    put:
+    post:
       tags: [Premiums]
-      summary: Replace the premium schedule for the term (regenerates unpaid dues)
+      summary: Set the premium schedule for the term (regenerates unpaid dues; paid dues are kept)
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PremiumScheduleInput' } } } }
       responses:
-        '200': { description: Schedule, content: { application/json: { schema: { $ref: '#/components/schemas/PremiumScheduleView' } } } }
+        '201': { description: Schedule and dues, content: { application/json: { schema: { $ref: '#/components/schemas/PremiumScheduleView' } } } }
         '409': { $ref: '#/components/responses/Problem' }
   /insurance/premium-dues/{dueId}/proposals:
     parameters: [ { $ref: '#/components/parameters/DueId' } ]
@@ -268,12 +269,14 @@ paths:
       summary: Rule-of-thumb starting targets on offer (editable settings); none applies until adopted
       responses:
         '200': { description: Rules, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CoverageRule' } } } } }
-    put:
+  /insurance/coverage/rules/{ruleId}:
+    parameters: [ { in: path, name: ruleId, required: true, schema: { type: string, format: uuid } } ]
+    patch:
       tags: [Coverage]
-      summary: Edit the rule-of-thumb settings (owner)
-      requestBody: { required: true, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CoverageRule' } } } } }
+      summary: Edit one rule-of-thumb setting (owner)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CoverageRule' } } } }
       responses:
-        '200': { description: Saved, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CoverageRule' } } } } }
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/CoverageRule' } } } }
   /insurance/coverage/targets:
     get:
       tags: [Coverage]
@@ -375,6 +378,11 @@ paths:
       responses:
         '200': { description: Premiums, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TaxPremium' } } } } }
   /insurance/checkups:
+    get:
+      tags: [Tax]
+      summary: Preventive health check-ups recorded (owner), optionally for one financial year
+      responses:
+        '200': { description: Check-ups, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Checkup' } } } } }
     post:
       tags: [Tax]
       summary: Record a preventive health check-up
