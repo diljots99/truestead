@@ -28,6 +28,7 @@ from pfm.properties.application import (
     pnl,
     properties,
     rent,
+    rent_receipts,
     staff,
     tenancies,
     tickets,
@@ -671,3 +672,32 @@ class PnlView(PropertiesView):
                 "by_person": {str(k): str(v.rental_income) for k, v in res.by_person.items()},
             }
         )
+
+
+def receipt_json(r: Any) -> dict[str, Any]:
+    return {
+        "document_id": str(r.document_id),
+        "number": str(r.number),
+        "from": str(r.period_from),
+        "to": str(r.period_to),
+        "amount": str(r.amount),
+    }
+
+
+class RentReceiptsView(PropertiesView):
+    def get(self, request: Request, tenancy_id: uuid.UUID) -> Response:
+        t = tenancies.get_tenancy(tenancy_id)
+        return Response([receipt_json(r) for r in rent_receipts.list_for(t)])
+
+    def post(self, request: Request, tenancy_id: uuid.UUID) -> Response:
+        t = tenancies.get_tenancy(tenancy_id)
+        d = body(request)
+        row = rent_receipts.generate(
+            audit_actor(request),
+            t,
+            day(d.get("from"), "from"),
+            day(d.get("to"), "to"),
+            today(),
+            bool(d.get("include_landlord_pan", False)),
+        )
+        return Response(receipt_json(row), status=http.HTTP_201_CREATED)

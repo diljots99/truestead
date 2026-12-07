@@ -10,6 +10,7 @@ urlpatterns = [
     path("properties/<uuid:property_id>/tenancies", v.TenancyCreateView.as_view()),
     path("tenancies/<uuid:tenancy_id>", v.TenancyView.as_view()),
     path("tenancies/<uuid:tenancy_id>/late-fee-rule", v.LateFeeRuleView.as_view()),
+    path("tenancies/<uuid:tenancy_id>/rent-receipts", v.RentReceiptsView.as_view()),
     path("tenancies/<uuid:tenancy_id>/rent", v.RentView.as_view()),
     path("tenancies/<uuid:tenancy_id>/rent-matches", v.MatchView.as_view()),
     path("tenancies/<uuid:tenancy_id>/rent-matches/reverse", v.UnmatchView.as_view()),

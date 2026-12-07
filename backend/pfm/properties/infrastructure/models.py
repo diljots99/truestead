@@ -587,3 +587,21 @@ class StaffAdvanceRecovery(Base):
         db_table = "staff_advance_recovery"
         base_manager_name = "unscoped"
         constraints = [models.CheckConstraint(condition=Q(amount__gt=0), name="recovery_positive")]
+
+
+class RentReceipt(Base):
+    """A generated rent receipt: immutable, numbered without gaps per household (US9)."""
+
+    tenancy = models.ForeignKey(Tenancy, on_delete=models.PROTECT, related_name="+")
+    number = models.IntegerField()
+    period_from = models.DateField()
+    period_to = models.DateField()
+    amount = _money()
+    document_id = models.UUIDField()
+
+    class Meta:
+        db_table = "rent_receipt"
+        base_manager_name = "unscoped"
+        constraints = [
+            models.UniqueConstraint(fields=["tenant_id", "number"], name="receipt_number_unique")
+        ]

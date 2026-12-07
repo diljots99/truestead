@@ -449,7 +449,7 @@ per legal share; F11 gets the schedule with escalations and end dates.
 
 ### Implementation
 
-- [ ] T167 [US9] Implement rent receipt PDF generation with a gap-free numbering sequence in `backend/pfm/properties/infrastructure/pdf/rent_receipt.py` and `backend/pfm/properties/application/rent_receipts.py`
+- [x] T167 [US9] Implement rent receipt PDF generation with a gap-free numbering sequence in `backend/pfm/properties/infrastructure/pdf/rent_receipt.py` and `backend/pfm/properties/application/rent_receipts.py`
 - [ ] T168 [US9] Extend `outputs.py` (started in T062) with rental income and property tax per legal owner and expected rent outputs in `backend/pfm/properties/application/outputs.py`
 - [ ] T169 [US9] Implement the output endpoints in `backend/pfm/properties/api/reports.py` Also `GET /tenancies/{id}/rent-receipts` (list generated receipts).
 - [ ] T170 [P] [US9] Receipt dialog on the tenancy page in `frontend/src/app/properties/[id]/tenancies/[tenancyId]/receipts/page.tsx`

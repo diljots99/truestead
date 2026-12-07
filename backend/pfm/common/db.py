@@ -112,6 +112,7 @@ APPEND_ONLY_TABLES = (
     "staff_assignment",
     "staff_advance",
     "staff_advance_recovery",
+    "rent_receipt",
     "insurance_policy_event",
     "insurance_policy_value",
     "insurance_claim_event",
