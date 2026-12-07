@@ -54,8 +54,8 @@ class Policy(InsuranceModel):
                 condition=Q(treatment__in=["protection", "savings"]), name="ins_pol_treatment"
             ),
             models.CheckConstraint(
-                condition=(Q(treatment="savings") & Q(policy_type__in=list(SAVINGS_TYPES)))
-                | (Q(treatment="protection") & ~Q(policy_type__in=list(SAVINGS_TYPES))),
+                condition=(Q(treatment="savings") & Q(policy_type__in=sorted(SAVINGS_TYPES)))
+                | (Q(treatment="protection") & ~Q(policy_type__in=sorted(SAVINGS_TYPES))),
                 name="ins_pol_treatment_matches_type",
             ),
             models.CheckConstraint(
