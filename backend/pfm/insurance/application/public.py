@@ -12,7 +12,7 @@ from pfm.insurance.application import access, coverage, settings, state, values
 from pfm.insurance.application.ports import get_ports
 from pfm.insurance.application.tax import premiums_for_tax  # noqa: F401  (offered to F14)
 from pfm.insurance.domain import values as value_rules
-from pfm.insurance.infrastructure.models import Policy, PolicyAsset, PremiumDue
+from pfm.insurance.infrastructure.models import PolicyAsset, PremiumDue
 
 
 def upcoming_premiums(actor: Actor, window: tuple[dt.date, dt.date]) -> list[dict[str, Any]]:
@@ -100,6 +100,3 @@ def coverage_summary(actor: Actor, today: dt.date) -> dict[str, Any]:
         ],
         "uninsured_assets": [a["label"] for a in view["assets"] if not a["insured"]],
     }
-
-
-__all__ = ["Policy"]

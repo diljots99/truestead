@@ -84,11 +84,9 @@ def visibility_map(actor: Actor) -> dict[uuid.UUID, rules.Visibility]:
     return out
 
 
-def visible_policies(actor: Actor, *, include_void: bool = False) -> list[Policy]:
+def visible_policies(actor: Actor) -> list[Policy]:
     vis = visibility_map(actor)
-    qs = Policy.objects.filter(id__in=list(vis))
-    if not include_void:
-        qs = qs.filter(void_reason=None)
+    qs = Policy.objects.filter(id__in=list(vis), void_reason=None)
     return list(qs.order_by("insurer_name", "id"))
 
 

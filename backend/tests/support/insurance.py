@@ -7,7 +7,6 @@ import itertools
 from typing import Any
 
 import pytest
-
 from rest_framework.test import APIClient
 
 _counter = itertools.count(1)
@@ -182,3 +181,8 @@ def fakes(household: Any) -> Any:
     insurance_ports.set_ports(bundle.ports)
     yield bundle
     insurance_ports.set_ports(None)
+
+
+def move_clock(clock: Any, days: int) -> None:
+    """Move the fixed test clock forward by whole days."""
+    clock._at = clock._at + dt.timedelta(days=days)

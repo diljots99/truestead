@@ -101,9 +101,7 @@ def test_validation_errors(owner_client: Any, owner_id: Any) -> None:
     outsider = ins.post(
         owner_client,
         "/policies",
-        ins.policy_body(
-            owner_id, insured=[{"person_id": "00000000-0000-4000-8000-000000000002"}]
-        ),
+        ins.policy_body(owner_id, insured=[{"person_id": "00000000-0000-4000-8000-000000000002"}]),
     )
     assert outsider.status_code == 422
 
@@ -211,9 +209,7 @@ def test_void_policy(owner_client: Any, owner_id: Any) -> None:
     assert again.status_code == 409
 
 
-def test_member_cannot_see_or_add_for_others(
-    owner_client: Any, owner_id: Any, member: Any
-) -> None:
+def test_member_cannot_see_or_add_for_others(owner_client: Any, owner_id: Any, member: Any) -> None:
     client, membership = member
     pid = create(owner_client, owner_id)["id"]
     assert ins.get(client, "/policies").data["items"] == []

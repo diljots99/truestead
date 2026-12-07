@@ -59,6 +59,6 @@ def test_claim_cycle_nets_receivable_to_zero(household: Any) -> None:
     )
     assert account_balance(receivable).amount == Decimal("0.0000")
     for entry in JournalEntry.objects.filter(id=filed):
-        debits = sum(l.amount for l in JournalLine.objects.filter(entry=entry, side="D"))
-        credits = sum(l.amount for l in JournalLine.objects.filter(entry=entry, side="C"))
+        debits = sum(line.amount for line in JournalLine.objects.filter(entry=entry, side="D"))
+        credits = sum(line.amount for line in JournalLine.objects.filter(entry=entry, side="C"))
         assert debits == credits == Decimal("62000")

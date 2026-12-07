@@ -11,7 +11,7 @@ from django.db import transaction
 
 from pfm.audit.application.services import AuditActor, record_audit
 from pfm.identity.application.membership import Actor
-from pfm.insurance.application import access, errors, settings
+from pfm.insurance.application import access, errors
 from pfm.insurance.application.coverage import rule_json
 from pfm.insurance.application.ports import get_ports
 from pfm.insurance.domain import coverage as rules
@@ -104,6 +104,3 @@ def retire(
     target.save(update_fields=["retired_at"])
     record_audit(audit, "retire_target", "insurance_target", target.id)
     return target  # type: ignore[no-any-return]
-
-
-__all__ = ["settings"]

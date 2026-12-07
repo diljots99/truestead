@@ -12,7 +12,11 @@ def st(events=(), dues=(), term_end=None, renewed=False, today=TODAY):
     )
 
 
-def due(paid=False, due_date=D(2026, 12, 15), grace=D(2027, 1, 14), skipped=False):
+DUE = D(2026, 12, 15)
+GRACE = D(2027, 1, 14)
+
+
+def due(paid=False, due_date=DUE, grace=GRACE, skipped=False):
     return DueFact(due_date, grace, paid, skipped)
 
 

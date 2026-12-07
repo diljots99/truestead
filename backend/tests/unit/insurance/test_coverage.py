@@ -159,19 +159,22 @@ def test_access_rules():
 
 def test_grants_add_exactly_their_areas():
     parties = PolicyParties("p", "prop", (), ())
-    g = lambda **k: GrantFact(
-        **{
-            **dict(
-                grantee_id="x",
-                policy_id="p",
-                area="premiums",
-                access="read",
-                expires_at=None,
-                revoked=False,
-            ),
-            **k,
-        }
-    )
+
+    def g(**k):
+        return GrantFact(
+            **{
+                **dict(
+                    grantee_id="x",
+                    policy_id="p",
+                    area="premiums",
+                    access="read",
+                    expires_at=None,
+                    revoked=False,
+                ),
+                **k,
+            }
+        )
+
     base = dict(person_id="x", is_owner=False, parties=parties, now=NOW)
     got = resolve(grants=[g()], **base)
     assert got.areas == {"premiums": "read"} and not got.can("premiums", write=True)

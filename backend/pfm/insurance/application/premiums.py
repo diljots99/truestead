@@ -11,12 +11,12 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
-from django.db import DatabaseError, transaction
+from django.db import transaction
 
 from pfm.audit.application.services import AuditActor, record_audit
 from pfm.identity.application.membership import Actor
 from pfm.insurance.application import access, errors, events_out, settings, state
-from pfm.insurance.application.ports import get_ports
+from pfm.insurance.application.ports import ObligationSpec, get_ports
 from pfm.insurance.domain import premiums as rules
 from pfm.insurance.domain.types import RuleError
 from pfm.insurance.infrastructure.models import (
@@ -88,7 +88,25 @@ def set_schedule(
             ).exists()
             else dict(grace_end_date=spec.grace_end_date, period_label=spec.period_label),
         )
+    ports = get_ports()
+    for due in PremiumDue.objects.filter(policy=policy).order_by("due_date"):
+        if not state.is_paid(due) and due.skipped_reason is None:
+            ports.obligations.upsert_obligation(obligation_spec(policy, due))
     return schedule  # type: ignore[no-any-return]
+
+
+def obligation_spec(policy: Policy, due: PremiumDue) -> ObligationSpec:
+    """What the obligations module is told about a due: no policy number, only the label."""
+    offsets = tuple(settings.get().renewal_reminder_days or (30, 7))
+    return ObligationSpec(
+        f"{policy.insurer_name} {policy.policy_type.replace('_', ' ')} premium",
+        "insurance_premium",
+        due.due_date,
+        due.amount,
+        None,
+        offsets,
+        f"insurance_due:{due.id}",
+    )
 
 
 def due_json(due: PremiumDue, today: dt.date) -> dict[str, Any]:
@@ -232,20 +250,14 @@ def match(
         or (schedule.default_payer_person_id if schedule else None)
         or policy.proposer_person_id
     )
-    try:
-        with transaction.atomic():
-            payment = PremiumPayment.objects.create(
-                due=due,
-                entry_id=entry_id,
-                amount=amount,
-                payer_person_id=payer,
-                matched_by=matched_by,
-                created_by=audit.actor_id,
-            )
-    except DatabaseError as exc:
-        raise errors.Invalid(
-            "That payment could not be matched. It must be posted in your records."
-        ) from exc
+    payment = PremiumPayment.objects.create(
+        due=due,
+        entry_id=entry_id,
+        amount=amount,
+        payer_person_id=payer,
+        matched_by=matched_by,
+        created_by=audit.actor_id,
+    )
     if policy.treatment == "savings" and policy.ledger_account_id:
         ports.ledger.reclassify_to_policy_asset(entry_id, policy.ledger_account_id)
     ports.obligations.cancel_alerts(f"{policy.id}:{due.id}:")

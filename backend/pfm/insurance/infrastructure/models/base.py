@@ -21,7 +21,3 @@ class InsuranceModel(TenantOwnedModel):
     class Meta:
         abstract = True
         base_manager_name = "unscoped"
-
-
-def choices(*values: str) -> list[tuple[str, str]]:
-    return [(v, v) for v in values]

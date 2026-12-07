@@ -95,62 +95,57 @@ def detail(policy: Policy, vis: Visibility, today: dt.date) -> dict[str, Any]:
     """Only the areas the caller may see; the nominee area is separate from details."""
     people = {p.id: p.name for p in get_ports().people.list_people()}
     out = card(policy, today, people)
-    if vis.can("details"):
-        out.update(
-            {
-                "original_start_date": policy.original_start_date,
-                "policy_term_years": policy.policy_term_years,
-                "premium_paying_term_years": policy.premium_paying_term_years,
-                "deductible": money(policy.deductible),
-                "co_pay_percent": None
-                if policy.co_pay_percent is None
-                else str(policy.co_pay_percent),
-                "room_rent_limit_text": policy.room_rent_limit_text,
-                "no_claim_bonus_percent": None
-                if policy.no_claim_bonus_percent is None
-                else str(policy.no_claim_bonus_percent),
-                "no_claim_bonus_amount": money(policy.no_claim_bonus_amount),
-                "exclusions_text": policy.exclusions_text,
-                "grace_period_days": policy.grace_period_days,
-                "illustrated_maturity": None
-                if policy.illustrated_maturity_amount is None
-                else {
-                    "amount": money(policy.illustrated_maturity_amount),
-                    "date": policy.illustrated_maturity_date,
-                    "label": "Insurer's illustration",
-                },
-                "notes": policy.notes,
-                "predecessor_id": None
-                if policy.predecessor_id is None
-                else str(policy.predecessor_id),
-                "riders": [
-                    {
-                        "name": r.name,
-                        "sum_assured": money(r.sum_assured),
-                        "premium": money(r.premium),
-                        "notes": r.notes,
-                    }
-                    for r in PolicyRider.objects.filter(policy=policy)
-                ],
-                "sub_limits": [
-                    {
-                        "label": s.label,
-                        "amount": money(s.amount),
-                        "percent": None if s.percent is None else str(s.percent),
-                    }
-                    for s in PolicySubLimit.objects.filter(policy=policy)
-                ],
-                "waiting_periods": waiting(policy, today),
-                "assets": [
-                    {
-                        "asset_id": None if a.asset_id is None else str(a.asset_id),
-                        "asset_label": a.asset_label,
-                    }
-                    for a in PolicyAsset.objects.filter(policy=policy)
-                ],
-                "void_reason": policy.void_reason,
-            }
-        )
+    out.update(
+        {
+            "original_start_date": policy.original_start_date,
+            "policy_term_years": policy.policy_term_years,
+            "premium_paying_term_years": policy.premium_paying_term_years,
+            "deductible": money(policy.deductible),
+            "co_pay_percent": None if policy.co_pay_percent is None else str(policy.co_pay_percent),
+            "room_rent_limit_text": policy.room_rent_limit_text,
+            "no_claim_bonus_percent": None
+            if policy.no_claim_bonus_percent is None
+            else str(policy.no_claim_bonus_percent),
+            "no_claim_bonus_amount": money(policy.no_claim_bonus_amount),
+            "exclusions_text": policy.exclusions_text,
+            "grace_period_days": policy.grace_period_days,
+            "illustrated_maturity": None
+            if policy.illustrated_maturity_amount is None
+            else {
+                "amount": money(policy.illustrated_maturity_amount),
+                "date": policy.illustrated_maturity_date,
+                "label": "Insurer's illustration",
+            },
+            "notes": policy.notes,
+            "predecessor_id": None if policy.predecessor_id is None else str(policy.predecessor_id),
+            "riders": [
+                {
+                    "name": r.name,
+                    "sum_assured": money(r.sum_assured),
+                    "premium": money(r.premium),
+                    "notes": r.notes,
+                }
+                for r in PolicyRider.objects.filter(policy=policy)
+            ],
+            "sub_limits": [
+                {
+                    "label": s.label,
+                    "amount": money(s.amount),
+                    "percent": None if s.percent is None else str(s.percent),
+                }
+                for s in PolicySubLimit.objects.filter(policy=policy)
+            ],
+            "waiting_periods": waiting(policy, today),
+            "assets": [
+                {
+                    "asset_id": None if a.asset_id is None else str(a.asset_id),
+                    "asset_label": a.asset_label,
+                }
+                for a in PolicyAsset.objects.filter(policy=policy)
+            ],
+            "void_reason": policy.void_reason,
+        }
+    )
     if vis.can("nominees"):
         out["nominees"] = [
             {

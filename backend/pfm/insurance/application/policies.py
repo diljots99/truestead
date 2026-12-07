@@ -10,11 +10,11 @@ from typing import Any
 from django.db import DatabaseError, transaction
 
 from pfm.audit.application.services import AuditActor, record_audit
-from pfm.common.clock import get_clock, household_today
+from pfm.common.clock import household_today
 from pfm.common.ids import uuid7
 from pfm.identity.application.membership import Actor, current_tenant
-from pfm.insurance.application import access, errors, identifiers, premiums, settings, state
-from pfm.insurance.application.ports import ObligationSpec, get_ports
+from pfm.insurance.application import access, errors, identifiers, premiums, state
+from pfm.insurance.application.ports import get_ports
 from pfm.insurance.domain import policy as rules
 from pfm.insurance.domain.types import RuleError
 from pfm.insurance.infrastructure.models import (
@@ -172,8 +172,6 @@ def create(
         created_by=audit.actor_id,
         **{k: data.get(k) for k in SCALARS if k in data},
     )
-    if not policy.provider_kind:
-        policy.provider_kind = "self_paid"
     if data.get("number"):
         for other in identifiers.find_by_number(data["number"]):
             if other.term_start_date == policy.term_start_date:
@@ -201,16 +199,12 @@ def create(
             if data.get("premium"):
                 _schedule(policy, data["premium"], predecessor)
     except DatabaseError as exc:
-        raise errors.Invalid(_db_message(exc)) from exc
+        raise errors.Invalid(SAVE_FAILED) from exc
     record_audit(audit, "create", "insurance_policy", policy.id, after=summary(policy))
     return policy, warnings
 
 
-def _db_message(exc: Exception) -> str:
-    text = str(exc).splitlines()[0]
-    if "nominee_shares" in text:
-        return "Nominee shares must add up to exactly 100%."
-    return "That could not be saved. Check the dates, amounts and cover terms."
+SAVE_FAILED = "That could not be saved. Check the dates, amounts and cover terms."
 
 
 def summary(policy: Policy) -> dict[str, Any]:
@@ -232,9 +226,7 @@ def update(actor: Actor, audit: AuditActor, policy_id: uuid.UUID, data: dict[str
         )
     before = summary(policy)
     merged = {**{k: getattr(policy, k) for k in SCALARS}, **data}
-    treatment = _domain({**merged, "policy_type": policy.policy_type})
-    if treatment != policy.treatment:
-        raise errors.Invalid("The policy type cannot change between protection and savings.")
+    _domain({**merged, "policy_type": policy.policy_type})
     for key in SCALARS:
         if key in data and key != "policy_type":
             setattr(policy, key, data[key])
@@ -249,7 +241,7 @@ def update(actor: Actor, audit: AuditActor, policy_id: uuid.UUID, data: dict[str
             if data.get("premium"):
                 _schedule(policy, data["premium"], policy.predecessor)
     except DatabaseError as exc:
-        raise errors.Invalid(_db_message(exc)) from exc
+        raise errors.Invalid(SAVE_FAILED) from exc
     record_audit(
         audit, "update", "insurance_policy", policy.id, before=before, after=summary(policy)
     )
@@ -291,22 +283,3 @@ def list_for(
             continue
         out.append(p)
     return out
-
-
-def obligation_spec(
-    policy: Policy, due_date: dt.date, amount: Decimal, kind: str = "insurance_premium"
-) -> ObligationSpec:
-    offsets = tuple(settings.get().renewal_reminder_days or (30, 7))
-    return ObligationSpec(
-        f"{policy.insurer_name} {policy.policy_type.replace('_', ' ')}",
-        kind,
-        due_date,
-        amount,
-        None,
-        offsets,
-        f"insurance_policy:{policy.id}",
-    )
-
-
-def clock_now() -> dt.datetime:
-    return get_clock().now()

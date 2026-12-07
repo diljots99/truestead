@@ -165,7 +165,7 @@ def test_settlement_checks(owner_client: Any, policy: str, accounts: dict[str, A
 def test_member_sees_only_own_claims(
     owner_client: Any, owner_id: Any, policy: str, member: Any
 ) -> None:
-    client, membership = member
+    client, _membership = member
     ins.post(owner_client, "/claims", claim_body(policy, person_id=str(owner_id)))
     assert ins.get(client, "/claims").data["items"] == []
     assert ins.get(owner_client, "/claims").data["items"]

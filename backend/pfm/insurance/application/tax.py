@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import datetime as dt
 import json
 import uuid
 from decimal import Decimal
@@ -169,6 +168,3 @@ def list_checkups(actor: Actor, financial_year: int | None) -> list[dict[str, An
         }
         for c in qs
     ]
-
-
-__all__ = ["dt"]

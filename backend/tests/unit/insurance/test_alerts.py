@@ -7,7 +7,10 @@ from pfm.insurance.domain import premiums as pr
 D = dt.date
 
 
-def due(paid=False, grace=D(2027, 1, 14), skipped=False):
+GRACE = D(2027, 1, 14)
+
+
+def due(paid=False, grace=GRACE, skipped=False):
     return a.DueState("pol", "due1", D(2026, 12, 15), grace, paid, skipped)
 
 
@@ -50,9 +53,12 @@ def test_dedupe_key_and_no_number_or_amount():
 
 def test_renewal_alerts():
     r = D(2027, 1, 20)
-    got = lambda today, **kw: [
-        x.type for x in a.plan_renewal_alerts(policy_id="p", renewal_date=r, today=today, **kw)
-    ]
+
+    def got(today, **kw):
+        return [
+            x.type for x in a.plan_renewal_alerts(policy_id="p", renewal_date=r, today=today, **kw)
+        ]
+
     assert got(D(2026, 12, 1)) == []
     assert got(D(2026, 12, 21)) == ["renewal_30"]
     assert got(D(2027, 1, 13)) == ["renewal_30", "renewal_7"]

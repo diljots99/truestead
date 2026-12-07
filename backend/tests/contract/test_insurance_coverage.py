@@ -11,7 +11,8 @@ import pytest
 from pfm.identity.infrastructure.models import Membership
 from pfm.insurance.application.ports import AssetRef
 from tests.support import insurance as ins
-from tests.support.insurance import fakes  # noqa: F401
+
+fakes = ins.fakes  # the shared fixture, made available to this module
 
 
 @pytest.fixture
@@ -22,7 +23,7 @@ def owner_id(household: Any) -> Any:
 def test_rules_are_seeded_and_editable(owner_client: Any) -> None:
     rules = ins.get(owner_client, "/coverage/rules")
     assert rules.status_code == 200 and rules.data
-    life = [r for r in rules.data if r["cover_type"] == "life"][0]
+    life = next(r for r in rules.data if r["cover_type"] == "life")
     changed = ins.patch(owner_client, f"/coverage/rules/{life['id']}", {"label": "Mine"})
     assert changed.data["label"] == "Mine"
     assert (
@@ -77,9 +78,9 @@ def test_targets_lifecycle(owner_client: Any, owner_id: Any, fakes: Any) -> None
             sum_assured="10000000",
         ),
     )
-    rule = [r for r in ins.get(owner_client, "/coverage/rules").data if r["cover_type"] == "life"][
-        0
-    ]
+    rule = next(
+        r for r in ins.get(owner_client, "/coverage/rules").data if r["cover_type"] == "life"
+    )
     too_low = ins.post(
         owner_client,
         "/coverage/targets",

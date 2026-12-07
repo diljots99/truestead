@@ -11,7 +11,7 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
-from django.db import DatabaseError, transaction
+from django.db import transaction
 
 from pfm.audit.application.services import AuditActor, record_audit
 from pfm.identity.application.membership import Actor
@@ -89,19 +89,16 @@ def record(
         and kind in ("matured", "surrendered")
     ):
         amount = None  # proceeds not yet received: the event stands, the difference stays Unknown
-    try:
-        event = PolicyEvent.objects.create(
-            policy=policy,
-            kind=kind,
-            occurred_on=on,
-            amount=amount,
-            entry_id=entry_id,
-            notice_document_id=data.get("notice_document_id"),
-            notes=data.get("notes"),
-            created_by=audit.actor_id,
-        )
-    except DatabaseError as exc:
-        raise errors.Conflict("This policy is closed, so no later event can be recorded.") from exc
+    event = PolicyEvent.objects.create(
+        policy=policy,
+        kind=kind,
+        occurred_on=on,
+        amount=amount,
+        entry_id=entry_id,
+        notice_document_id=data.get("notice_document_id"),
+        notes=data.get("notes"),
+        created_by=audit.actor_id,
+    )
     extra: dict[str, Any] = {}
     if policy.treatment == "savings" and policy.ledger_account_id:
         stated = values.latest_on(policy, on)
@@ -121,8 +118,6 @@ def record(
             and ports.ledger.account_balance(policy.ledger_account_id, on) == 0
         ):
             ports.ledger.close_account(policy.ledger_account_id)
-    elif kind == "revived" and entry_id is not None:
-        pass  # a protection revival payment stays spending, like a premium
     if kind in CLOSING_EVENTS:
         ports.obligations.cancel_alerts(f"{policy.id}:")
         events_out.publish_after_commit(events_out.PolicyClosed(policy.id, kind))

@@ -55,9 +55,7 @@ def body(serializer_class: Any, request: Request, **kw: Any) -> dict[str, Any]:
 
 
 def policy_response(request: Request, actor: Any, policy: Policy, code: int = 200) -> Response:
-    vis = access.visibility_map(actor).get(policy.id)
-    if vis is None:  # created or changed by someone who cannot read it back: show the card only
-        return Response(present.card(policy, today()), status=code)
+    vis = access.visibility_map(actor)[policy.id]
     return Response(present.detail(policy, vis, today()), status=code)
 
 
