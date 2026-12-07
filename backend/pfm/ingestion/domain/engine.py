@@ -139,6 +139,7 @@ def parse_date(
 def parse_amount(text: str, conv: dict[str, Any]) -> tuple[Decimal, str | None] | None:
     """(absolute amount, hint) where hint is 'reduces' (minus, brackets, Dr/Cr), or None."""
     t = _CURRENCY.sub("", text).strip()
+    t = re.sub(r"(?i)\((dr|cr)\)$", lambda m: " " + m[1], t)  # 12.50(Cr) reads like 12.50 Cr
     if not t:
         return None
     negative = False
@@ -146,7 +147,7 @@ def parse_amount(text: str, conv: dict[str, Any]) -> tuple[Decimal, str | None] 
     debit_m = str(conv.get("debit_marker") or "Dr").lower()
     credit_m = str(conv.get("credit_marker") or "Cr").lower()
     lower = t.lower()
-    for mark, tag in ((debit_m, "debit"), (credit_m, "credit")):
+    for mark, tag in ((debit_m, "debit"), (credit_m, "credit"), ("dr", "debit"), ("cr", "credit")):
         if lower.endswith(mark) and len(lower) > len(mark) and not lower[-len(mark) - 1].isalpha():
             marker = tag
             t = t[: -len(mark)].strip()
@@ -399,55 +400,108 @@ def _read_regex(definition: dict[str, Any], lines: Sequence[Line], out: Extracti
     cont = table.get("continuation") or {}
     join = cont.get("join_with", " ")
     last: ParsedLine | None = None
+    last_date = ""
     for ln in lines:
         m = _search(regex, ln.text) if regex else None
         if m is not None:
             parts = {k: v for k, v in m.groupdict().items() if v is not None}
+            if table.get("inherit_date") and "date" not in parts:
+                parts["date"] = last_date  # a charge printed under its transaction, undated
+            last_date = parts.get("date", "")
             row, problems = _row(definition, parts, ln, _reference(out))
             out.lines.append(row)
             last = row
             for p in problems:
-                out.problems.append(f"unreadable_{p}:{ln.text[:40]}")
+                out.problems.append(f"unreadable_{p}:{ln.text[:140]}")
         elif cont.get("when") and last is not None and _search(cont["when"], ln.text):
             last.narration = (last.narration + join + ln.text.strip()).strip()
         elif _starts_like_row(definition, ln.text):
-            out.problems.append(f"unread_line:{ln.text[:40]}")
+            out.problems.append(f"unread_line:{ln.text[:140]}")
+
+
+def _cells(cols: list[tuple[str, float, float]], ln: Line) -> dict[str, str]:
+    cells: dict[str, list[Word]] = {}
+    for word in ln.words:
+        for role, x0, x1 in cols:
+            if x0 <= word.xc < x1:
+                cells.setdefault(role, []).append(word)
+                break
+    return {role: " ".join(w.text for w in ws) for role, ws in cells.items()}
+
+
+_PART_ROLES = ("date", "narration", "debit", "credit", "amount", "balance", "reference")
 
 
 def _read_columns(definition: dict[str, Any], lines: Sequence[Line], out: Extraction) -> None:
     table = definition["table"]
     cols = [(c["role"], c["x0"], c["x1"]) for c in table["columns"]]
     start = table.get("row_starts_when") or r"\d"
+    if table.get("row_anchor"):
+        _read_anchored(definition, lines, out, cols, table["row_anchor"], start)
+        return
     last: ParsedLine | None = None
     for ln in lines:
         if not ln.words:
             continue
-        cells: dict[str, list[Word]] = {}
-        for word in ln.words:
-            for role, x0, x1 in cols:
-                if x0 <= word.xc < x1:
-                    cells.setdefault(role, []).append(word)
-                    break
-        texts = {role: " ".join(w.text for w in ws) for role, ws in cells.items()}
+        texts = _cells(cols, ln)
         if _search(start, texts.get("date", "")):
-            parts = {
-                "date": texts.get("date", ""),
-                "narration": texts.get("narration", ""),
-                "debit": texts.get("debit", ""),
-                "credit": texts.get("credit", ""),
-                "amount": texts.get("amount", ""),
-                "balance": texts.get("balance", ""),
-                "reference": texts.get("reference", ""),
-            }
+            parts = {name: texts.get(name, "") for name in _PART_ROLES}
             row, problems = _row(definition, parts, ln, _reference(out))
             out.lines.append(row)
             last = row
             for p in problems:
-                out.problems.append(f"unreadable_{p}:{ln.text[:40]}")
+                out.problems.append(f"unreadable_{p}:{ln.text[:140]}")
         elif last is not None and texts.get("narration") and not texts.get("date"):
             last.narration = (last.narration + " " + texts["narration"]).strip()
         elif texts.get("date"):
-            out.problems.append(f"unread_line:{ln.text[:40]}")
+            out.problems.append(f"unread_line:{ln.text[:140]}")
+
+
+def _read_anchored(
+    definition: dict[str, Any],
+    lines: Sequence[Line],
+    out: Extraction,
+    cols: list[tuple[str, float, float]],
+    anchor: str,
+    start: str,
+) -> None:
+    """Rows whose text is spread over the lines around the anchor column's line.
+
+    A line whose anchor cell matches `row_starts_when` is a row. Date and narration pieces on the
+    other lines join the nearest row on the same page, in the order they sit on the page, so a
+    date wrapped over two lines or a narration printed above and below still reads whole.
+    """
+    anchors: list[tuple[Line, dict[str, str]]] = []
+    pieces: list[tuple[Line, dict[str, str]]] = []
+    for ln in lines:
+        if not ln.words:
+            continue
+        texts = _cells(cols, ln)
+        target = anchors if _search(start, texts.get(anchor, "")) else pieces
+        target.append((ln, texts))
+    gathered: list[dict[str, list[tuple[float, str]]]] = [
+        {name: [(a.words[0].y0, t.get(name, ""))] for name in ("date", "narration")}
+        for a, t in anchors
+    ]
+    for ln, texts in pieces:
+        near = [i for i, (a, _) in enumerate(anchors) if a.page == ln.page]
+        text = " ".join(texts.get(name, "") for name in ("date", "narration")).strip()
+        if not near:
+            if text:
+                out.problems.append(f"unread_line:{ln.text[:140]}")
+            continue
+        best = min(near, key=lambda i: abs(anchors[i][0].words[0].y0 - ln.words[0].y0))
+        for name in ("date", "narration"):
+            if texts.get(name):
+                gathered[best][name].append((ln.words[0].y0, texts[name]))
+    for (ln, texts), pieces_of in zip(anchors, gathered, strict=True):
+        parts = {name: texts.get(name, "") for name in _PART_ROLES}
+        for name, joiner in (("date", ""), ("narration", " ")):
+            parts[name] = joiner.join(t for _, t in sorted(pieces_of[name]) if t).strip()
+        row, problems = _row(definition, parts, ln, _reference(out))
+        out.lines.append(row)
+        for p in problems:
+            out.problems.append(f"unreadable_{p}:{ln.text[:140]}")
 
 
 def column_index(header_cells: Sequence[str], wanted: str) -> int | None:
@@ -476,9 +530,9 @@ def _read_sheet(definition: dict[str, Any], layout: Layout, out: Extraction) -> 
         i = index.get(role)
         return ln.cells[i] if i is not None and i < len(ln.cells) else ""
 
-    for ln in layout.lines:
-        if ln.row is None or ln.row <= header_no:
-            continue
+    below = [ln for ln in layout.lines if ln.row is not None and ln.row > header_no]
+    table = {k: v for k, v in definition["table"].items() if k != "start"}
+    for ln in _slice(table, below):
         parts = {
             "date": cell(ln, "date"),
             "narration": cell(ln, "description"),

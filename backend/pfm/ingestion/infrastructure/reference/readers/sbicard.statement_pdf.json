@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "dataset_version": "readers_v2",
+  "definition": {
+    "schema_version": 1,
+    "key": "sbicard.statement.pdf",
+    "name": "SBI Card statement (PDF)",
+    "institution_code": "SBICARD",
+    "statement_type": "credit_card",
+    "input": "pdf",
+    "detect": {
+      "min_score": 80,
+      "markers": [
+        {
+          "pattern": "GSTIN of SBI Card",
+          "weight": 30,
+          "region": "first_page"
+        },
+        {
+          "pattern": "ACCOUNT SUMMARY",
+          "weight": 30,
+          "region": "first_page"
+        },
+        {
+          "pattern": "Total Outstanding",
+          "weight": 20,
+          "region": "first_page"
+        },
+        {
+          "pattern": "Shop & Smile|SHOP & SMILE",
+          "weight": 20,
+          "region": "first_page"
+        }
+      ]
+    },
+    "fields": {
+      "statement_date": {
+        "pattern": "Statement Date$",
+        "type": "date",
+        "region": "first_page",
+        "next_line": true,
+        "value_pattern": "(?P<value>\\d{2} [A-Za-z]{3} \\d{4})$",
+        "format": "DD MMM YYYY"
+      },
+      "period_start": {
+        "pattern": "for Statement Period: (?P<value>\\d{2} [A-Za-z]{3} \\d{2}) to ",
+        "type": "date",
+        "region": "first_page",
+        "format": "DD MMM YY"
+      },
+      "period_end": {
+        "pattern": "for Statement Period: .+ to (?P<value>\\d{2} [A-Za-z]{3} \\d{2})$",
+        "type": "date",
+        "region": "first_page",
+        "format": "DD MMM YY"
+      },
+      "previous_balance": {
+        "pattern": "^(?P<value>[\\d,]+\\.\\d{2}(?: CR)?) [\\d,]+\\.\\d{2} [\\d,]+\\.\\d{2} [\\d,]+\\.\\d{2} [\\d,]+\\.\\d{2}(?: CR)?$",
+        "type": "amount",
+        "region": "first_page"
+      },
+      "total_amount_due": {
+        "pattern": "^[\\d,]+\\.\\d{2}(?: CR)? [\\d,]+\\.\\d{2} [\\d,]+\\.\\d{2} [\\d,]+\\.\\d{2} (?P<value>[\\d,]+\\.\\d{2}(?: CR)?)$",
+        "type": "amount",
+        "region": "first_page"
+      }
+    },
+    "table": {
+      "mode": "line_regex",
+      "start": {
+        "pattern": "^Date Transaction Details Amount"
+      },
+      "end": {
+        "pattern": "^Transactions highlighted"
+      },
+      "inherit_date": true,
+      "skip_lines": [
+        {
+          "pattern": "^\\d{2} [A-Za-z]{3} \\d{2} .+ M$"
+        },
+        {
+          "pattern": "^for Statement Period"
+        }
+      ],
+      "line_regex": "^(?:(?P<date>\\d{2} [A-Za-z]{3} \\d{2}) )?(?P<narration>.+?) (?P<amount>[\\d,]+\\.\\d{2}) (?P<drcr>[CD])$"
+    },
+    "conventions": {
+      "date_formats": [
+        "DD MMM YY"
+      ],
+      "amount": {
+        "thousands": ",",
+        "decimal": ".",
+        "negative": "debit_credit_flag",
+        "debit_marker": "D",
+        "credit_marker": "C"
+      },
+      "balance_sign": "owed_positive"
+    },
+    "gate": {
+      "kind": "card_totals"
+    },
+    "narration": [],
+    "hooks": [
+      "rupee_rounding"
+    ]
+  }
+}

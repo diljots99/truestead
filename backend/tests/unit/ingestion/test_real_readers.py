@@ -176,3 +176,290 @@ def test_icici_savings_sheet_reads_and_passes_the_chain() -> None:
         ("debit", D("100.50")),
         ("credit", D("2000.00")),
     ]
+
+
+# ---------------------------------------------------------------- helpers for word layouts
+
+
+def words_layout(pages: list[list[tuple[float, list[tuple[float, str]]]]]) -> Layout:
+    """Pages of (y, [(x, text), ...]) rows into a PDF layout with word positions."""
+    from pfm.ingestion.domain.layout import Word, layout_from_words
+
+    words = [
+        Word(text, x, y, x + 0.04, y + 0.006, number)
+        for number, page in enumerate(pages, start=1)
+        for y, cells in page
+        for x, text in cells
+    ]
+    return layout_from_words(words, len(pages))
+
+
+# ---------------------------------------------------------------- sheets from other banks
+
+
+def sheet(rows: list[list[str]]) -> Layout:
+    return layout_from_rows(rows)
+
+
+def test_idfc_first_savings_sheet() -> None:
+    top = [[""] * 7 for _ in range(21)]
+    top[0][0] = "STATEMENT OF ACCOUNT"
+    top[2][:2] = ["ACCOUNT NUMBER", "100000000001"]
+    top[3][:2] = ["STATEMENT PERIOD", "01-Apr-2026 TO 30-Apr-2026"]
+    top[10][4:6] = ["ACCOUNT OPENING DATE", "2020-01-01"]
+    top[8][4:6] = ["IFSC", "IDFB0000000"]
+    top[16][:4] = ["Opening Balance", "Total Debit", "Total Credit", "Closing Balance"]
+    top[17][:4] = ["100.0", "30.0000000001", "50.0", "120.0"]
+    head = ["Transaction Date", "Value Date", "Particulars", "Cheque No.", "Debit", "Credit"]
+    rows = [
+        *top,
+        [*head, "Balance"],
+        ["02-Apr-2026", "02-Apr-2026", "UPI/DR/1/SHOP/Y", "", "30.0", "", "70.0"],
+        ["03-Apr-2026", "03-Apr-2026", "UPI/CR/2/PAY/Y", "", "", "50.0", "120.0"],
+        ["", "Total", "", "", "30.0000000001", "50.0", ""],
+        ["", "Total number of Debits", "1.0"],
+    ]
+    out, result = run_reader("idfcfirst.savings.sheet", sheet(rows))
+    assert result.passed
+    assert out.fields["opening_balance"] == D("100.0")
+    assert out.fields["closing_balance"] == D("120.0")
+    assert out.fields["account_last4"] == "0001"
+    assert len(out.lines) == 2
+
+
+def test_slice_savings_sheet_fills_period_and_balances_from_its_lines() -> None:
+    rows = [
+        ["Customer ID", "1", "", "Account", "SAVINGS"],
+        ["Phone", "x", "", "A/C Number", "300000000003"],
+    ]
+    rows += [["Email", "x", "", "IFSC", "NESF0000000"]] + [[""] * 7 for _ in range(5)]
+    rows.append(["DATE", "DETAILS", "REF NO.", "TRANSACTION TYPE", "DEBIT", "CREDIT", "BALANCE"])
+    rows.append(["02 Jun '25", "UPI Credit", "1", "CREDIT", "", "500", "500"])
+    rows.append(["05 Jun '25", "UPI Debit", "2", "DEBIT", "120.5", "", "379.5"])
+    out, result = run_reader("slice.savings.sheet", sheet(rows))
+    assert result.passed
+    assert out.fields["period_start"] == dt.date(2025, 6, 2)
+    assert out.fields["period_end"] == dt.date(2025, 6, 5)
+    assert out.fields["opening_balance"] == D("0")
+    assert out.fields["closing_balance"] == D("379.5")
+
+
+def test_period_from_lines_keeps_a_printed_period_and_ignores_empty_statements() -> None:
+    out = engine.Extraction("k", lines=[_line("1", "credit", "1")])
+    out.fields["period_start"] = dt.date(2020, 1, 1)
+    hooks.period_from_lines({}, Layout("sheet", ()), out)
+    assert out.fields["period_start"] == dt.date(2020, 1, 1)
+    assert out.fields["period_end"] == dt.date(2026, 1, 1)
+    nothing = engine.Extraction("k")
+    hooks.period_from_lines({}, Layout("sheet", ()), nothing)
+    assert "period_start" not in nothing.fields
+
+
+def test_sbi_savings_sheet_reads_brought_forward_and_closing() -> None:
+    rows = [["Mr Test", "State Bank of India"]]
+    rows += [["Clear Balance  :  100.00CR", "Branch Code  :  00001"]]
+    rows += [["", "CIF Number  :  1"], ["", "Account Number  :  400000000004"]]
+    rows += [["", "IFSC Code  :  SBIN0000001"]]
+    rows += [["Statement From  :  01-01-2026  to  31-01-2026"]]
+    rows += [["Date", "Details", "Ref No/Cheque No", "Debit", "Credit", "Balance"]]
+    rows += [["02/01/2026", "DEP TFR  INB", "", "", "200.00", "200.00"]]
+    rows += [["03/01/2026", "WDL TFR  INB", "", "100.00", "", "100.00"]]
+    rows += [["Statement Summary : 31-01-2026"]]
+    rows += [
+        [
+            "Brought Forward",
+            "Dr Count",
+            "Cr Count",
+            "Total Debits",
+            "Total Credits",
+            "Closing Balance",
+        ]
+    ]
+    rows += [["0.00", "1", "1", "100.00", "200.00", "100.00CR"]]
+    rows = [r + [""] * (6 - len(r)) for r in rows]
+    rows = [[""] * 6 for _ in range(0)] + rows
+    # the real export puts the column titles on row 18
+    padded = rows[:6] + [[""] * 6 for _ in range(18 - 1 - 6)] + rows[6:]
+    out, result = run_reader("sbi.savings.sheet", sheet(padded))
+    assert result.passed
+    assert out.fields["opening_balance"] == D("0.00")
+    assert out.fields["closing_balance"] == D("100.00")
+    assert out.fields["period_end"] == dt.date(2026, 1, 31)
+    assert out.fields["account_last4"] == "0004"
+
+
+# ---------------------------------------------------------------- SBI Card (PDF text lines)
+
+
+def sbi_card_lines(previous: str, total: str, rows: list[str]) -> Layout:
+    return text_layout(
+        [
+            [
+                "GSTIN of SBI Card : 00AAAAA0000A0ZV Stmt/Debit Note/Credit Note/Tax Invoice",
+                "ACCOUNT SUMMARY",
+                "Previous Balance Reversals & other Purchases & Other Fee, Taxes & Outstanding",
+                f"{previous} 0.00 250.50 0.00 {total}",
+                "Credit Limit ( ` ) Cash Limit ( ` ) (as part of credit limit) Statement Date",
+                "10,000.00 500.00 07 Feb 2026",
+                "Date Transaction Details Amount ( ` )",
+                "for Statement Period: 08 Jan 26 to 07 Feb 26",
+                *rows,
+                "Transactions highlighted in grey color, if any, do not form part of Purchases",
+                "SHOP & SMILE SUMMARY",
+            ]
+        ]
+    )
+
+
+def test_sbi_card_reads_lines_undated_charges_and_rounds_to_the_rupee() -> None:
+    layout = sbi_card_lines(
+        "100.00",
+        "269.00",
+        [
+            "09 Jan 26 PAYMENT RECEIVED 100000000000ABC 100.00 C",
+            "10 Jan 26 SHOP ONE CITY 250.50 D",
+            "IGST DB @ 18.00% 18.00 D",
+            "11 Jan 26 FP EMI 1/3(EXCL TAX 5.00) 90.00 M",
+        ],
+    )
+    out, result = run_reader("sbicard.statement.pdf", layout)
+    assert result.passed
+    assert out.fields["period_start"] == dt.date(2026, 1, 8)
+    assert out.fields["statement_date"] == dt.date(2026, 2, 7)
+    assert [(ln.date, ln.direction, ln.amount) for ln in out.lines] == [
+        (dt.date(2026, 1, 9), "credit", D("100.00")),
+        (dt.date(2026, 1, 10), "debit", D("250.50")),
+        (dt.date(2026, 1, 10), "debit", D("18.00")),
+        (dt.date(2026, 2, 7), "debit", D("0.50")),
+    ]
+    assert out.lines[-1].narration == "Rounding to the whole rupee"
+
+
+def test_sbi_card_credit_balances_and_a_rounding_credit() -> None:
+    layout = sbi_card_lines("10.00 CR", "29.00", ["10 Jan 26 SHOP TWO 39.30 D"])
+    out, result = run_reader("sbicard.statement.pdf", layout)
+    assert result.passed
+    assert out.fields["previous_balance"] == D("-10.00")
+    assert (out.lines[-1].direction, out.lines[-1].amount) == ("credit", D("0.30"))
+
+
+def test_rupee_rounding_leaves_a_real_difference_to_the_gate() -> None:
+    layout = sbi_card_lines("100.00", "400.00", ["10 Jan 26 SHOP ONE CITY 250.50 D"])
+    reader = readers.builtin_by_key("sbicard.statement.pdf")
+    assert reader is not None
+    out = engine.run(reader.definition, layout)
+    assert len(out.lines) == 1  # 350.50 against 400.00 is not rounding
+
+
+def test_rupee_rounding_needs_both_balances_and_readable_amounts() -> None:
+    out = engine.Extraction("k", lines=[_line("5", "debit", None)])
+    hooks.rupee_rounding({}, Layout("pdf", ()), out)
+    assert len(out.lines) == 1
+    out.fields.update(previous_balance=D("0"), total_amount_due=D("5.00"))
+    hooks.rupee_rounding({}, Layout("pdf", ()), out)
+    assert len(out.lines) == 1  # exact: nothing to add
+    unreadable = engine.Extraction(
+        "k", fields={"previous_balance": D("0"), "total_amount_due": D("1")}
+    )
+    unreadable.lines.append(engine.ParsedLine(1, None, False, "x", None, None))
+    hooks.rupee_rounding({}, Layout("pdf", ()), unreadable)
+    assert len(unreadable.lines) == 1
+
+
+# ---------------------------------------------------------------- Union Bank (PDF columns)
+
+
+def union_head() -> list[tuple[float, list[tuple[float, str]]]]:
+    return [
+        (0.20, [(0.06, "Statement"), (0.13, "Details")]),
+        (0.22, [(0.06, "Account"), (0.13, "Number"), (0.26, "500000000005")]),
+        (0.24, [(0.06, "IFSC"), (0.26, "UBIN0000000")]),
+        (
+            0.26,
+            [
+                (0.06, "Statement"),
+                (0.13, "Period"),
+                (0.26, "01-01-2026"),
+                (0.34, "to"),
+                (0.38, "31-01-2026"),
+            ],
+        ),
+        (0.30, [(0.06, "Date"), (0.15, "Remarks"), (0.86, "Balance( )")]),
+        (0.31, [(0.17, "Id"), (0.63, "Amount( )"), (0.75, "Amount( )")]),
+    ]
+
+
+def test_union_savings_narration_above_and_below_a_row_joins_that_row() -> None:
+    page = [
+        *union_head(),
+        (0.350, [(0.27, "UPIAB/1/CR/SENDER")]),
+        (0.357, [(0.04, "01-01-2026"), (0.15, "S1"), (0.75, "50.00(Cr)"), (0.87, "150.00(Cr)")]),
+        (0.364, [(0.27, "/sender@pay")]),
+        (0.390, [(0.27, "UPIAR/2/DR/SHOP")]),
+        (0.397, [(0.04, "02-01-2026"), (0.15, "S2"), (0.64, "20.50(Dr)"), (0.87, "129.50(Cr)")]),
+    ]
+    out, result = run_reader("union.savings.pdf", words_layout([page]))
+    assert result.passed
+    assert out.fields["opening_balance"] == D("100.00")
+    assert [ln.narration for ln in out.lines] == [
+        "UPIAB/1/CR/SENDER /sender@pay",
+        "UPIAR/2/DR/SHOP",
+    ]
+    assert out.fields["account_last4"] == "0005"
+
+
+def test_union_savings_older_statement_with_a_date_wrapped_over_two_lines() -> None:
+    page = [
+        *union_head(),
+        (0.350, [(0.06, "01-01-"), (0.27, "TOP")]),
+        (0.357, [(0.14, "S1"), (0.75, "50.00(Cr)"), (0.87, "150.00(Cr)")]),
+        (0.364, [(0.06, "2026"), (0.27, "tail")]),
+        (0.390, [(0.06, "02-01-")]),
+        (0.397, [(0.14, "AA2"), (0.64, "20.50(Dr)"), (0.87, "129.50(Cr)")]),
+        (0.404, [(0.06, "2026")]),
+    ]
+    out, result = run_reader("union.savings_wrapped.pdf", words_layout([page]))
+    assert result.passed
+    assert [ln.date for ln in out.lines] == [dt.date(2026, 1, 1), dt.date(2026, 1, 2)]
+    assert out.lines[0].narration == "TOP tail"
+    modern = readers.builtin_by_key("union.savings.pdf")
+    assert modern is not None
+    assert not engine.detects(modern.definition, words_layout([page]))
+
+
+def test_anchored_rows_report_a_piece_that_has_no_row_on_its_page() -> None:
+    page = [*union_head(), (0.35, [(0.27, "stray text")])]
+    reader = readers.builtin_by_key("union.savings.pdf")
+    assert reader is not None
+    out = engine.run(reader.definition, words_layout([page]))
+    assert any(p.startswith("unread_line") for p in out.problems)
+    quiet = engine.run(reader.definition, words_layout([[*union_head(), (0.35, [(0.9, "x")])]]))
+    assert quiet.problems == []
+
+
+def test_amounts_may_carry_dr_or_cr_in_brackets() -> None:
+    conv = {"thousands": ",", "decimal": "."}
+    assert engine.parse_amount("1,200.50(Dr)", conv) == (D("1200.50"), "debit")
+    assert engine.parse_amount("5.00(cr)", conv) == (D("5.00"), "credit")
+
+
+def test_anchored_rows_skip_lines_without_words_and_report_an_unreadable_date() -> None:
+    reader = readers.builtin_by_key("union.savings.pdf")
+    assert reader is not None
+    page = [
+        *union_head(),
+        (0.35, [(0.04, "99-99-2026"), (0.15, "S1"), (0.75, "50.00(Cr)"), (0.87, "150.00(Cr)")]),
+    ]
+    layout = words_layout([page])
+    plain = Line(text="a line the layout gave no words for", page=1)
+    layout = Layout("pdf", (*layout.lines[:6], plain, *layout.lines[6:]), page_count=1)
+    out = engine.run(reader.definition, layout)
+    assert [p.split(":")[0] for p in out.problems] == ["unreadable_date"]
+
+
+def test_period_from_lines_fills_only_the_missing_end() -> None:
+    out = engine.Extraction("k", lines=[_line("1", "credit", "1")])
+    out.fields["period_end"] = dt.date(2027, 1, 1)
+    hooks.period_from_lines({}, Layout("sheet", ()), out)
+    assert out.fields["period_start"] == dt.date(2026, 1, 1)
+    assert out.fields["period_end"] == dt.date(2027, 1, 1)
