@@ -235,6 +235,17 @@ class SharesView(PropertiesView):
 
 
 class TenancyCreateView(PropertiesView):
+    def get(self, request: Request, property_id: uuid.UUID) -> Response:
+        properties.get_property(property_id)
+        now = today()
+        items = []
+        for t in m.Tenancy.objects.filter(unit__property_id=property_id).order_by("-start_date"):
+            row = present_tenancy(t)
+            row["unit_name"] = t.unit.name
+            row["arrears_total"] = str(rent.arrears_total(t, now))
+            items.append(row)
+        return Response({"items": items})
+
     def post(self, request: Request, property_id: uuid.UUID) -> Response:
         properties.get_property(property_id)
         d = body(request)

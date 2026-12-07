@@ -122,3 +122,11 @@ def test_pnl_endpoint(owner_client: APIClient, prop: m.ManagedProperty, fakes: F
     fakes.valuation_value = ports.Valuation(None, None, None, None)
     unknown = owner_client.get(f"{B}/properties/{prop.id}/pnl").json()
     assert unknown["gross_yield"] is None and unknown["unknown"]["yield"] is True
+
+
+def test_tenancy_list_with_arrears(
+    owner_client: APIClient, prop: m.ManagedProperty, tenancy: m.Tenancy
+) -> None:
+    items = owner_client.get(f"{B}/properties/{prop.id}/tenancies").json()["items"]
+    assert items[0]["id"] == str(tenancy.id) and items[0]["unit_name"] == "Flat A"
+    assert items[0]["arrears_total"] == "0.00"

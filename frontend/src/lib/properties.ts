@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import type { ApiMoney } from "@/lib/format/money";
 
 /** Shapes and wording for property management (F22). Amounts arrive as exact decimal strings. */
@@ -74,4 +75,75 @@ export function occupancyWords(occupancy: ManagedProperty["occupancy"]): string 
   if (states.length === 0) return "No units yet";
   const let_ = states.filter((s) => s !== "vacant").length;
   return `${let_} of ${states.length} let`;
+}
+
+export interface TenancyRow {
+  id: string;
+  unit_id: string;
+  unit_name?: string;
+  status: "upcoming" | "active" | "notice" | "closed";
+  start_date: string;
+  end_date: string | null;
+  tenant: { name: string; phone: string | null; pan: string | null; id_number: string | null };
+  arrears_total?: string;
+}
+
+export interface RentRow {
+  id: string;
+  period: string;
+  due_date: string;
+  amount: string;
+  received: string;
+  status: string;
+}
+
+export interface TicketRow {
+  id: string;
+  issue: string;
+  status: "open" | "approved" | "in_progress" | "done" | "cancelled";
+  priority: string;
+  cost_bearer: string;
+}
+
+const RENT_WORDS: Record<string, string> = {
+  expected: "Expected",
+  received: "Received",
+  partly_received: "Part received",
+  overdue: "Overdue",
+  waived: "Waived",
+  paid_in_advance: "Paid in advance",
+};
+
+/** Rent status in words. An unknown status is shown as it came, never hidden. */
+export function rentStatusWords(status: string): string {
+  return RENT_WORDS[status] ?? status;
+}
+
+const TICKET_WORDS: Record<TicketRow["status"], string> = {
+  open: "Open",
+  approved: "Approved",
+  in_progress: "In progress",
+  done: "Done",
+  cancelled: "Cancelled",
+};
+
+export function ticketStatusWords(status: TicketRow["status"]): string {
+  return TICKET_WORDS[status];
+}
+
+const TENANCY_WORDS: Record<TenancyRow["status"], string> = {
+  upcoming: "Starts soon",
+  active: "Active",
+  notice: "On notice",
+  closed: "Moved out",
+};
+
+export function tenancyStatusWords(status: TenancyRow["status"]): string {
+  return TENANCY_WORDS[status];
+}
+
+/** What is still owed on one rent month; never below zero. */
+export function outstanding(row: Pick<RentRow, "amount" | "received">): string {
+  const left = new Decimal(row.amount).minus(row.received);
+  return (left.isNegative() ? new Decimal(0) : left).toFixed(2);
 }

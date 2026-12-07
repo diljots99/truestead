@@ -154,9 +154,9 @@ costs; they see only that and their added cost is Inferred.
 - [x] T041 [US1] Implement pending co-owner entries (create as Inferred, owner confirm or reject, post through templates only on confirm) in `backend/pfm/properties/application/pending_entries.py` and `backend/pfm/properties/api/pending.py` Per the accepted interim default (OQ-14), pending entries are labelled Inferred, shown on the Access tab and in the co-owner's own view, and are not in the P&L; keep this rule behind one function so the final rule can change without a data migration.
 - [ ] T180 [US1] Apply the F01 per-member visibility (FR-021, F01 FR-040a–c): the owner sees all properties; other household members see only properties they hold or are responsible for, in every owner endpoint query, in `backend/pfm/properties/application/visibility.py`
 - [ ] T042 [US1] Implement co-owner portal endpoints `/shared/{propertyId}/costs` (read and write), `/tickets`, `/documents` in `backend/pfm/properties/api/portal/shared.py`
-- [ ] T043 [P] [US1] Property list and property page shell (tabs, occupancy, arrears total) in `frontend/src/app/properties/page.tsx` and `frontend/src/app/properties/[id]/page.tsx`
+- [x] T043 [P] [US1] Property list and property page shell (tabs, occupancy, arrears total) in `frontend/src/app/properties/page.tsx` and `frontend/src/app/properties/[id]/page.tsx`
 - [ ] T044 [P] [US1] Share editor for income and expense sets reusing `ShareEditor` in `frontend/src/app/properties/[id]/shares/page.tsx`
-- [ ] T045 [P] [US1] Units tab and "add building" flow in `frontend/src/app/properties/[id]/units/page.tsx`
+- [x] T045 [P] [US1] Units tab and "add building" flow in `frontend/src/app/properties/[id]/units/page.tsx`
 - [ ] T046 [P] [US1] Access tab with `GrantEditor` and pending entries queue in `frontend/src/app/properties/[id]/access/page.tsx`
 - [ ] T047 [P] [US1] Co-owner shared view in `frontend/src/app/portal/shared/[propertyId]/page.tsx`
 - [ ] T048 [P] [US1] Playwright and axe tests for US1 screens in light and dark in `frontend/tests/e2e/properties-setup.spec.ts`
@@ -194,7 +194,7 @@ monthly expected rent labelled expected, ₹26,250.00 from month 13, deposit hel
 - [ ] T061 [US2] Link agreement and ID-copy documents through F09 (ID copies sensitive) in `backend/pfm/properties/application/tenancy_documents.py`
 - [ ] T062 [US2] Publish the initial rent schedule and expected rent to the forecast port in `backend/pfm/properties/application/outputs.py`
 - [ ] T063 [P] [US2] Tenancy form with agreement suggestions to confirm in `frontend/src/app/properties/[id]/tenancies/new/page.tsx`
-- [ ] T064 [P] [US2] Tenancy page (terms, schedule labelled expected, next escalation, masked identifiers) in `frontend/src/app/properties/[id]/tenancies/[tenancyId]/page.tsx`
+- [x] T064 [P] [US2] Tenancy page (terms, schedule labelled expected, next escalation, masked identifiers) in `frontend/src/app/properties/[id]/tenancies/[tenancyId]/page.tsx`
 - [ ] T065 [P] [US2] Playwright and axe tests for US2 screens in `frontend/tests/e2e/tenancy.spec.ts`
 
 **Checkpoint**: US1 and US2 work together.
@@ -233,7 +233,7 @@ and handle advance rent, waivers and late fees.
 - [ ] T081 [US3] Overdue detection and F10 reminders in `backend/pfm/properties/infrastructure/tasks/overdue.py`
 - [ ] T082 [US3] Implement rent-collection endpoints (arrears, proposals, matches, reverse, adjustments, late-fee rule, payment methods) in `backend/pfm/properties/api/rent.py`
 - [ ] T083 [P] [US3] Build the `ArrearsAgeing` component (icon plus label buckets) in `frontend/src/components/properties/ArrearsAgeing.tsx`
-- [ ] T084 [P] [US3] Arrears page and match-proposals queue in `frontend/src/app/properties/arrears/page.tsx`
+- [x] T084 [P] [US3] Arrears page and match-proposals queue in `frontend/src/app/properties/arrears/page.tsx`
 - [ ] T085 [P] [US3] Record cash rent and manual match dialogs in `frontend/src/app/properties/[id]/rent/page.tsx`
 - [ ] T086 [P] [US3] Late-fee rule and payment-method forms in `frontend/src/app/properties/[id]/tenancies/[tenancyId]/settings/page.tsx`
 - [ ] T087 [P] [US3] Playwright and axe tests for US3 screens in `frontend/tests/e2e/rent.spec.ts`

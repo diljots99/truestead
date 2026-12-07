@@ -41,3 +41,19 @@ describe("ArrearsAgeing", () => {
     expect(screen.getAllByText("₹0.00").length).toBe(3);
   });
 });
+
+import { outstanding, rentStatusWords, tenancyStatusWords, ticketStatusWords } from "@/lib/properties";
+
+describe("status wording", () => {
+  it("names each state in words", () => {
+    expect(rentStatusWords("partly_received")).toBe("Part received");
+    expect(rentStatusWords("mystery")).toBe("mystery");
+    expect(ticketStatusWords("in_progress")).toBe("In progress");
+    expect(tenancyStatusWords("closed")).toBe("Moved out");
+  });
+
+  it("computes what is left on a month without going negative", () => {
+    expect(outstanding({ amount: "25000.0000", received: "15000" })).toBe("10000.00");
+    expect(outstanding({ amount: "100", received: "150" })).toBe("0.00");
+  });
+});

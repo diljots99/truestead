@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -27,6 +28,10 @@ async function View({ id }: { id: string }) {
       <header>
         <h1 className="font-serif text-3xl font-semibold">{property.name}</h1>
         <p className="text-fg-secondary">{usageWords(property.use)}</p>
+        <nav aria-label="Property sections" className="mt-2 flex gap-4 text-sm">
+          <Link className="text-fg-link underline" href={`/properties/${id}/tenancies`}>Tenancies</Link>
+          <Link className="text-fg-link underline" href={`/properties/${id}/tickets`}>Repairs</Link>
+        </nav>
       </header>
       <section aria-labelledby="units-h" className="space-y-2">
         <h2 id="units-h" className="text-xl font-semibold">Units</h2>
