@@ -99,6 +99,7 @@ INSTALLED_APPS = [
     "pfm.health.infrastructure",
     "pfm.optimizer.infrastructure",
     "pfm.goals.infrastructure",
+    "pfm.properties.infrastructure",
 ]
 
 MIDDLEWARE = [

@@ -84,6 +84,13 @@ APPEND_ONLY_TABLES = (
     "goal_emergency_snapshot",
     "goal_spend_link",
     "goal_outcome",
+    "property_share_set",
+    "tenancy_term",
+    "rent_adjustment",
+    "payment_allocation",
+    "late_fee_rule",
+    "deposit_event",
+    "property_grant",
 )
 
 
