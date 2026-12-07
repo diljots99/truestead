@@ -23,10 +23,11 @@ owes, earns and spends, kept in one honest book of record.*
 ---
 
 > [!IMPORTANT]
-> **Truestead is in the design phase.** All 21 feature specifications and the first implementation plan
-> (F01 Ledger core, 106 tasks) are written and reviewed; application code starts next. Everything in
-> this repository, from the constitution to the API contract, was produced in the open with an AI
-> pair and a human owner making every decision. Follow along in the [roadmap](docs/roadmap.md).
+> **Truestead is under active development (pre-alpha).** All feature specifications, plans and task
+> lists are written; features 001 to 013 are built in part and on `main`, and 014 onward are in
+> progress or not started. Everything in this repository, from the constitution to the API contract,
+> was produced in the open with an AI pair and a human owner making every decision. See the
+> [roadmap](docs/roadmap.md) for status and the [handoff](docs/handoff.md) to continue the work.
 
 ## What Truestead is
 
@@ -54,31 +55,33 @@ figure as a fact that must be traceable to evidence:
 ## Features
 
 Twenty-one features, specified and sequenced into six build stages. Each links to its full
-specification.
+specification. Status as of 2026-12-04; task counts are ticked over total in each feature's
+`tasks.md`. For the live picture and how to continue, see [docs/handoff.md](docs/handoff.md) and
+[docs/roadmap.md](docs/roadmap.md).
 
 | Stage | Feature | Spec | Status |
 |---|---|---|---|
-| **1. Foundation** | F01 Ledger core: double-entry journal, corrections by reversal, splits, transfers, recurring items, period locking | [spec](specs/001-ledger-core/spec.md) · [plan](specs/001-ledger-core/plan.md) · [tasks](specs/001-ledger-core/tasks.md) | Planned, ready to build |
-| | F02 Accounts & reconciliation | [spec](specs/002-account-management/spec.md) | Specified |
-| | F09 Document vault | [spec](specs/003-document-vault/spec.md) | Specified |
-| | F03 Statement & email ingestion (PDF, CSV, Excel, email; Indian bank parsers) | [spec](specs/004-statement-ingestion/spec.md) | Specified |
-| **2. Control** | F04 Categorisation & budgets | [spec](specs/005-categorisation-budgets/spec.md) | Specified |
-| | F19 Credit cards | [spec](specs/006-credit-cards/spec.md) | Specified |
-| | F05 Loans (floating rates, EMI, foreclosure) | [spec](specs/007-loan-management/spec.md) | Specified |
-| | F10 Bills, obligations & subscriptions | [spec](specs/008-bills-obligations/spec.md) | Specified |
-| | F06 Investment portfolio (MF, stocks, FD, EPF/PPF/NPS, gold) | [spec](specs/009-investment-portfolio/spec.md) | Specified |
-| **3. Insight** | F07 Net worth dashboard | [spec](specs/010-net-worth-dashboard/spec.md) | Specified |
-| | F17 Financial reports | [spec](specs/011-financial-reports/spec.md) | Specified |
-| | F11 Cash flow forecast (30/60/90 days, 6 months) | [spec](specs/012-cash-flow-forecast/spec.md) | Specified |
-| | F12 Financial health score | [spec](specs/013-financial-health-score/spec.md) | Specified |
-| **4. Planning** | F08 Financial goals | [spec](specs/014-financial-goals/spec.md) | Specified |
-| | F13 EMI optimizer | [spec](specs/015-emi-optimizer/spec.md) | Specified |
-| | F14 Tax planner (old vs new regime) | [spec](specs/016-tax-planner/spec.md) | Specified |
-| **5. Records & property** | F15 Asset register & warranties | [spec](specs/017-asset-register-warranty/spec.md) | Specified |
-| | F16 Insurance manager | [spec](specs/018-insurance-manager/spec.md) | Specified |
-| | F22 Property management (tenants, meters, rent and utility bills) | [spec](specs/019-property-management/spec.md) | Specified |
-| | F20 Credit score tracking | [spec](specs/020-credit-score-tracking/spec.md) | Specified |
-| **6. Assistant** | F18 AI financial assistant (explains, never acts) | [spec](specs/021-ai-financial-assistant/spec.md) | Specified, clarification pending |
+| **1. Foundation** | F01 Ledger core: double-entry journal, corrections by reversal, splits, transfers, recurring items, period locking | [spec](specs/001-ledger-core/spec.md) · [plan](specs/001-ledger-core/plan.md) · [tasks](specs/001-ledger-core/tasks.md) | Implemented (106 of 111 tasks) |
+| | F02 Accounts & reconciliation | [spec](specs/002-account-management/spec.md) | Partly built (93 of 132 tasks) |
+| | F09 Document vault | [spec](specs/003-document-vault/spec.md) | Essentials built (129 of 138) |
+| | F03 Statement & email ingestion (PDF, CSV, Excel, email; Indian bank parsers) | [spec](specs/004-statement-ingestion/spec.md) | Essentials built (63 of 71) |
+| **2. Control** | F04 Categorisation & budgets | [spec](specs/005-categorisation-budgets/spec.md) | Essentials built (139 of 150) |
+| | F19 Credit cards | [spec](specs/006-credit-cards/spec.md) | Essentials built (110 of 117) |
+| | F05 Loans (floating rates, EMI, foreclosure) | [spec](specs/007-loan-management/spec.md) | Essentials built (119 of 128) |
+| | F10 Bills, obligations & subscriptions | [spec](specs/008-bills-obligations/spec.md) | Essentials built (143 of 155) |
+| | F06 Investment portfolio (MF, stocks, FD, EPF/PPF/NPS, gold) | [spec](specs/009-investment-portfolio/spec.md) | Essentials built (127 of 145) |
+| **3. Insight** | F07 Net worth dashboard | [spec](specs/010-net-worth-dashboard/spec.md) | Built (85 of 97) |
+| | F17 Financial reports | [spec](specs/011-financial-reports/spec.md) | Partly built (72 of 98) |
+| | F11 Cash flow forecast (30/60/90 days, 6 months) | [spec](specs/012-cash-flow-forecast/spec.md) | Built (118 of 133) |
+| | F12 Financial health score | [spec](specs/013-financial-health-score/spec.md) | Built (70 of 76) |
+| **4. Planning** | F08 Financial goals | [spec](specs/014-financial-goals/spec.md) | In progress (draft PR 53) |
+| | F13 EMI optimizer | [spec](specs/015-emi-optimizer/spec.md) | In progress (draft PR 54) |
+| | F14 Tax planner (old vs new regime) | [spec](specs/016-tax-planner/spec.md) | Planned and tasked |
+| **5. Records & property** | F15 Asset register & warranties | [spec](specs/017-asset-register-warranty/spec.md) | Planned and tasked |
+| | F16 Insurance manager | [spec](specs/018-insurance-manager/spec.md) | Planned and tasked |
+| | F22 Property management (tenants, meters, rent and utility bills) | [spec](specs/019-property-management/spec.md) | Planned and tasked |
+| | F20 Credit score tracking | [spec](specs/020-credit-score-tracking/spec.md) | Planned and tasked |
+| **6. Assistant** | F18 AI financial assistant (explains, never acts) | [spec](specs/021-ai-financial-assistant/spec.md) | Planned and tasked; clarification pending |
 
 Feature numbers (F01–F22) come from the [feature catalogue](docs/requirements/feature-catalogue.md);
 spec folders are numbered in the order they were written. F21 (GST) is deliberately deferred.
@@ -283,8 +286,8 @@ Details and the reasoning behind the order: [docs/roadmap.md](docs/roadmap.md).
 | [Constitution](.specify/memory/constitution.md) | The rules every feature must follow |
 | [Feature catalogue](docs/requirements/feature-catalogue.md) | Every feature and the requirements behind it |
 | [Requirements register](docs/requirements/requirements-register.md) | The owner's requirements, word for word |
-| [F01 quickstart](specs/001-ledger-core/quickstart.md) | Setup and 15 validation scenarios for the ledger |
-| [F01 API contract](specs/001-ledger-core/contracts/openapi.yaml) | The `/api/v1` ledger API |
+| [F01 quickstart](specs/001-ledger-core/quickstart.md) | Implemented (106 of 111 tasks) |
+| [F01 API contract](specs/001-ledger-core/contracts/openapi.yaml) | Implemented (106 of 111 tasks) |
 
 ## Contributing
 

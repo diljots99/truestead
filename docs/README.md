@@ -7,7 +7,9 @@ Start here to find your way around the project.
 | Document | Read it when you want to… |
 |---|---|
 | [Project README](../README.md) | get the overview in five minutes |
+| [Handoff](handoff.md) | pick the work up: current status, work in flight, open questions, how to continue |
 | [Roadmap](roadmap.md) | know what is built, what is next and why in that order |
+| [Pending work](pending-work.md) | see the tasks deferred for lack of a running stack, live services, tooling or people |
 | [Feature catalogue](requirements/feature-catalogue.md) | see every feature and the owner's requirements behind it |
 | [Requirements register](requirements/requirements-register.md) | trace a feature back to the owner's original words |
 
