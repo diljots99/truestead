@@ -15,7 +15,7 @@ urlpatterns = [
     path("asset-suggestions/<uuid:suggestion_id>/dismiss", v.SuggestionDismissView.as_view()),
     path("asset-suggestions/<uuid:suggestion_id>/prefill", v.SuggestionPrefillView.as_view()),
     path("durable-merchants", v.MerchantsView.as_view()),
-    path("coverage", v.CoverageView.as_view()),
+    path("warranty-coverage", v.CoverageView.as_view()),
     path(f"{A}/covers", v.CoversView.as_view()),
     path("covers/<uuid:cover_id>", v.CoverDetailView.as_view()),
     path("covers/<uuid:cover_id>/renew", v.CoverRenewView.as_view()),

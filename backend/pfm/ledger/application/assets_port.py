@@ -199,7 +199,7 @@ def create_asset_account(
         external_ref=external_ref,
     )
     accounts_port.set_parties(account.id, holders, responsible)
-    return account.id
+    return account.id  # type: ignore[no-any-return]
 
 
 def set_parties(

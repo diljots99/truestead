@@ -35,7 +35,7 @@ def link(
             row.id,
             after={"kind": kind, "external_id": str(external_id)},
         )
-    return row
+    return row  # type: ignore[no-any-return]
 
 
 def fundings_json(asset: Asset) -> list[dict[str, str]]:

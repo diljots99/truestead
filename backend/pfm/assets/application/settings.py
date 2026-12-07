@@ -35,7 +35,7 @@ def get_settings() -> AssetSettings:
         row.durable_category_ids = [str(c) for c in assets_port.ensure_durable_categories()]
         row.categories_resolved = True
         row.save()
-    return row
+    return row  # type: ignore[no-any-return]
 
 
 def overrides() -> dict[str, Decimal]:

@@ -20,17 +20,17 @@ from pfm.audit.application.services import AuditActor
 from pfm.common.problems import Conflict, NotVisible
 from pfm.identity.application.membership import Actor
 from pfm.ledger.application import assets_port
-from pfm.ledger.application.events import EntriesPosted
+from pfm.ledger.application.events import CategoryTagged, EntriesPosted
 
 SWEEP_DAYS = 31
 
 
 def evaluate(info: assets_port.LineInfo) -> AssetSuggestion | None:
     """Create the suggestion for one purchase line when the rule says so (idempotent per line)."""
-    if info.settled or info.is_pending:
+    if info.settled or info.is_pending or info.side != "D":
         return None
     existing = AssetSuggestion.objects.filter(line_id=info.line_id).first()
-    if existing is not None:
+    if existing is not None and existing.state != "open":
         return None
     cfg = asset_settings.get_settings()
     free = capitalisable_remaining(info.amount, [core.linked_to_line(info.line_id)])
@@ -46,7 +46,12 @@ def evaluate(info: assets_port.LineInfo) -> AssetSuggestion | None:
     )
     if reason is None:
         return None
-    return AssetSuggestion.objects.create(
+    if existing is not None:  # a category arrived after the merchant matched: sharpen the reason
+        if existing.reason != reason:
+            existing.reason = reason
+            existing.save()
+        return None
+    return AssetSuggestion.objects.create(  # type: ignore[no-any-return]
         line_id=info.line_id,
         entry_id=info.entry_id,
         amount=info.amount,
@@ -60,6 +65,13 @@ def on_entries_posted(event: EntriesPosted) -> None:
     """Subscribed to the ledger's EntriesPosted event: look at the new purchase lines."""
     for info in assets_port.entry_lines(event.entry_id):
         evaluate(info)
+
+
+def on_category_tagged(event: CategoryTagged) -> None:
+    """A line was (re)categorised after posting: a durable category can now make it a suggestion."""
+    for info in assets_port.lines_by_ids([event.line_id]).values():
+        if info.account_type == "expense" and not info.settled:
+            evaluate(info)
 
 
 def mark_stale() -> int:
@@ -99,8 +111,7 @@ def open_suggestions(actor: Actor) -> list[AssetSuggestion]:
         and (
             seen is None
             or visible[r.line_id].account_id in seen
-            or (visible[r.line_id].account_type == "expense"
-            and actor.is_owner)
+            or (visible[r.line_id].account_type == "expense" and actor.is_owner)
         )
     ]
 
@@ -110,7 +121,7 @@ def get(actor: Actor, suggestion_id: Any) -> AssetSuggestion:
     if row is None:
         raise NotVisible("No such suggestion.")
     assets_port.get_line(actor, row.line_id)
-    return row
+    return row  # type: ignore[no-any-return]
 
 
 @transaction.atomic

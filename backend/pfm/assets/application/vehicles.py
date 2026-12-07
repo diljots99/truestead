@@ -66,7 +66,7 @@ def put_vehicle(
         row.id,
         after={"fuel_type": row.fuel_type, "registration_last4": row.registration_last4},
     )
-    return row
+    return row  # type: ignore[no-any-return]
 
 
 def vehicle_json(row: VehicleDetails) -> dict[str, Any]:
@@ -113,7 +113,7 @@ def put_property(
         row.id,
         after={"property_type": row.property_type, "city": row.city},
     )
-    return row
+    return row  # type: ignore[no-any-return]
 
 
 def property_json(row: PropertyDetails) -> dict[str, Any]:
@@ -170,7 +170,7 @@ def add_expiry(
             "renews": str(supersedes_id) if supersedes_id else None,
         },
     )
-    return row
+    return row  # type: ignore[no-any-return]
 
 
 def current_expiries(asset: Asset) -> list[AssetExpiry]:

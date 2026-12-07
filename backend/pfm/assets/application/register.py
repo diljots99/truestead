@@ -7,6 +7,7 @@ purchase links. The original purchase entry is never edited (FR-002)."""
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import uuid
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -113,7 +114,7 @@ def link_purchases(
             asset.ledger_account_id,
             amount,
             f"Registered as asset {asset.name}",
-            already_moved=lambda lid=line.line_id: core.linked_to_line(lid),
+            already_moved=functools.partial(core.linked_to_line, line.line_id),
         )
         out.append(
             AssetPurchaseLink.objects.create(

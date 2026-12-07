@@ -73,3 +73,22 @@ def principal_audit(request: Request) -> AuditActor:
     if request.headers.get("X-Principal-Type") == "assistant":
         return AuditActor("assistant", base.actor_id, base.channel, base.request_id)
     return base
+
+
+def need_day(value: Any, field: str = "date") -> dt.date:
+    found = day(value, field, True)
+    assert found is not None
+    return found
+
+
+def need_uid(value: Any, field: str = "id") -> uuid.UUID:
+    found = uid(value)
+    if found is None:
+        raise Problem(f"Enter {field.replace('_', ' ')}.")
+    return found
+
+
+def need_dec(value: Any, field: str = "amount") -> Decimal:
+    found = dec(value, field, True)
+    assert found is not None
+    return found

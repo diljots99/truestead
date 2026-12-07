@@ -7,6 +7,7 @@ carried value* (an estimate, unknown when no value was known). One transaction, 
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import uuid
 from decimal import Decimal
 from typing import Any
@@ -100,20 +101,33 @@ def dispose(actor: Actor, audit: AuditActor, asset: Asset, data: dict[str, Any])
     receipt_line = data.get("proceeds_line_id")
     carried = valuations.for_asset(asset, on)
     cost = core.cost(asset) if asset.capitalised else ZERO
-    row = AssetDisposal(
-        asset=asset,
-        type=kind,
-        disposal_date=on,
-        state="completed",
-        recipient_person_id=data.get("recipient_person_id"),
-        recipient_text=data.get("recipient_text"),
-        replacement_asset_id=data.get("replacement_asset_id"),
-        carried_value=carried.value,
-        carried_value_method=carried.method if carried.known else None,
-        carried_value_date=carried.value_date,
-        insurance_claim_note=data.get("insurance_claim_note"),
-        created_by=audit.actor_id,
-    )
+    fields: dict[str, Any] = {
+        "type": kind,
+        "disposal_date": on,
+        "state": "completed",
+        "proceeds": None,
+        "proceeds_entry_id": None,
+        "proceeds_line_id": None,
+        "recipient_person_id": data.get("recipient_person_id"),
+        "recipient_text": data.get("recipient_text"),
+        "replacement_asset_id": data.get("replacement_asset_id"),
+        "carried_value": carried.value,
+        "carried_value_method": carried.method if carried.known else None,
+        "carried_value_date": carried.value_date,
+        "ledger_result": ZERO,
+        "gain_loss": None,
+        "closing_entry_id": None,
+        "reclass_entry_id": None,
+        "insurance_claim_note": data.get("insurance_claim_note"),
+        "created_by": audit.actor_id,
+    }
+    row = AssetDisposal.objects.filter(asset=asset, state="reversed").first()
+    if row is None:  # a reversed disposal is reused, so the asset can be disposed of again
+        row = AssetDisposal(asset=asset, **fields)
+    else:
+        for name, value in fields.items():
+            setattr(row, name, value)
+        row.created_at = core.now()
     if kind == "sold":
         if proceeds is None:
             raise Problem("Enter what the asset sold for.")
@@ -253,7 +267,7 @@ def complete_proceeds(
         row.id,
         after={"state": "completed", "proceeds": str(proceeds)},
     )
-    return row
+    return row  # type: ignore[no-any-return]
 
 
 @transaction.atomic
@@ -265,17 +279,41 @@ def reverse_disposal(actor: Actor, audit: AuditActor, asset: Asset) -> AssetDisp
     if row.state == "pending_proceeds":
         row.state = "reversed"
     elif row.type == "returned":
-        for link in [lk for lk in core.purchase_links(asset) if lk.kind == "reversal"]:
-            rev = assets_port.reverse_entry(
-                actor, link.posting_entry_id, f"Return undone: {asset.name}", audit
-            )
+        # the cost goes back into the asset: capitalise each source line again (or its opening)
+        assert asset.ledger_account_id is not None
+        assets_port.reopen_account(asset.ledger_account_id)
+        links = core.purchase_links(asset)
+        reinstated = {lk.reverses_link_id for lk in links if lk.kind != "reversal"}
+        returned = [lk for lk in links if lk.kind == "reversal" and lk.id not in reinstated]
+        for link in returned:
+            if link.source_line_id is not None:
+                entry_id = assets_port.capitalise_line(
+                    actor,
+                    audit,
+                    link.source_line_id,
+                    asset.ledger_account_id,
+                    Decimal(link.amount),
+                    f"Return undone: {asset.name}",
+                    already_moved=functools.partial(core.linked_to_line, link.source_line_id),
+                )
+                kind = "reclassification"
+            else:
+                entry_id = assets_port.post_opening(
+                    actor,
+                    asset.ledger_account_id,
+                    asset.purchase_date or core.today(),
+                    Decimal(link.amount),
+                    audit,
+                )
+                kind = "opening_balance"
             AssetPurchaseLink.objects.create(
                 asset=asset,
-                kind="reclassification",
+                kind=kind,
                 source_line_id=link.source_line_id,
                 source_entry_id=link.source_entry_id,
-                posting_entry_id=rev,
+                posting_entry_id=entry_id,
                 amount=link.amount,
+                reverses_link_id=link.id,  # re-instates that reversal
                 created_by=audit.actor_id,
             )
         row.state = "reversed"
@@ -292,7 +330,7 @@ def reverse_disposal(actor: Actor, audit: AuditActor, asset: Asset) -> AssetDisp
     asset.replaced_by_asset_id = None
     asset.save()
     audit_log.record(audit, "correct", "asset_disposal", row.id, after={"state": "reversed"})
-    return row
+    return row  # type: ignore[no-any-return]
 
 
 def disposal_json(row: AssetDisposal | None) -> dict[str, Any] | None:

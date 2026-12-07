@@ -30,7 +30,7 @@ def get_claim(actor: Actor, claim_id: uuid.UUID) -> AssetClaim:
     if claim is None:
         raise NotVisible("No such claim.")
     core.get_asset(actor, claim.asset_id)
-    return claim
+    return claim  # type: ignore[no-any-return]
 
 
 @transaction.atomic
@@ -63,7 +63,7 @@ def create(actor: Actor, audit: AuditActor, asset: Asset, data: dict[str, Any]) 
         claim=claim, status="open", note="Claim logged", created_by=audit.actor_id
     )
     audit_log.record(audit, "create", "asset_claim", claim.id, after={"issue": issue})
-    return claim
+    return claim  # type: ignore[no-any-return]
 
 
 @transaction.atomic
@@ -85,7 +85,7 @@ def add_event(
         event.id,
         after={"claim": str(claim.id), "status": status},
     )
-    return event
+    return event  # type: ignore[no-any-return]
 
 
 def documents_needed(claim: AssetClaim) -> list[str]:

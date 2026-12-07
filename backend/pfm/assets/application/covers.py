@@ -27,7 +27,7 @@ def get_cover(actor: Actor, cover_id: uuid.UUID) -> AssetCover:
     if cover is None:
         raise NotVisible("No such cover.")
     core.get_asset(actor, cover.asset_id)
-    return cover
+    return cover  # type: ignore[no-any-return]
 
 
 def _money(value: Any, field: str) -> Decimal | None:
@@ -92,7 +92,7 @@ def create(actor: Actor, audit: AuditActor, asset: Asset, data: dict[str, Any]) 
     audit_log.record(
         audit, "create", "asset_cover", cover.id, after={"kind": kind, "end_date": str(end)}
     )
-    return cover
+    return cover  # type: ignore[no-any-return]
 
 
 @transaction.atomic
@@ -164,7 +164,7 @@ def renew(
         new.id,
         after={"renews": str(cover.id), "end_date": str(new_end)},
     )
-    return new
+    return new  # type: ignore[no-any-return]
 
 
 @transaction.atomic
@@ -188,7 +188,7 @@ def link_payment(
         audit_log.record(
             audit, "link", "asset_cover_payment", row.id, after={"entry_id": str(entry_id)}
         )
-    return row
+    return row  # type: ignore[no-any-return]
 
 
 @transaction.atomic
@@ -215,7 +215,7 @@ def log_visit(
         row.id,
         after={"date": str(visit_date), "status": status},
     )
-    return row
+    return row  # type: ignore[no-any-return]
 
 
 def visits_summary(cover: AssetCover) -> dict[str, Any] | None:

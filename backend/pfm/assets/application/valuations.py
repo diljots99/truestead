@@ -101,7 +101,7 @@ def add_valuation(
     audit_log.record(
         audit, "record", "asset_valuation", row.id, after={"value": str(value), "method": method}
     )
-    return row
+    return row  # type: ignore[no-any-return]
 
 
 def history(asset: Asset) -> list[AssetValuation]:
@@ -172,7 +172,7 @@ def submit_proposal(
         row.id,
         after={"value": str(value), "source": source},
     )
-    return row
+    return row  # type: ignore[no-any-return]
 
 
 def expire_stale(on: dt.date | None = None) -> int:
@@ -193,7 +193,7 @@ def get_proposal(actor: Actor, proposal_id: uuid.UUID) -> AssetValuationProposal
     if row is None:
         raise NotVisible("No such proposal.")
     core.get_asset(actor, row.asset_id)
-    return row
+    return row  # type: ignore[no-any-return]
 
 
 @transaction.atomic
@@ -223,7 +223,7 @@ def accept(actor: Actor, audit: AuditActor, proposal: AssetValuationProposal) ->
         proposal.id,
         after={"valuation_id": str(row.id)},
     )
-    return row
+    return row  # type: ignore[no-any-return]
 
 
 @transaction.atomic

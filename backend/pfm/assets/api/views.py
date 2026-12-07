@@ -10,7 +10,17 @@ from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from pfm.assets.api.common import AssetView, body, day, dec, principal_audit, uid
+from pfm.assets.api.common import (
+    AssetView,
+    body,
+    day,
+    dec,
+    need_day,
+    need_dec,
+    need_uid,
+    principal_audit,
+    uid,
+)
 from pfm.assets.application import (
     claims,
     core,
@@ -42,15 +52,12 @@ def parse_lines(raw: Any) -> list[register.PurchaseInput]:
     for item in raw or []:
         if not isinstance(item, dict) or "line_id" not in item:
             raise Problem("Each purchase needs a line_id.")
-        out.append(register.PurchaseInput(uid(item["line_id"]), dec(item.get("amount"))))  # type: ignore[arg-type]
+        out.append(register.PurchaseInput(need_uid(item["line_id"]), dec(item.get("amount"))))
     return out
 
 
 def parse_components(raw: Any) -> list[tuple[str, Decimal, str | None]]:
-    return [
-        (str(c.get("kind")), dec(c.get("amount"), "cost part", True), c.get("note"))  # type: ignore[misc]
-        for c in (raw or [])
-    ]
+    return [(str(c.get("kind")), need_dec(c.get("amount")), c.get("note")) for c in (raw or [])]
 
 
 def parse_holders(raw: Any) -> holders.RawShares | None:
@@ -58,18 +65,22 @@ def parse_holders(raw: Any) -> holders.RawShares | None:
         return None
     return [
         (
-            uid(h["person_id"]),
-            dec(h.get("legal_pct"), "legal share", True),
+            need_uid(h["person_id"]),
+            need_dec(h.get("legal_pct")),
             dec(h.get("responsibility_pct")),
-        )  # type: ignore[misc]
+        )
         for h in raw
     ]
+
+
+def query_dict(request: Request) -> dict[str, str]:
+    return {k: str(v) for k, v in request.query_params.items()}
 
 
 class AssetsView(AssetView):
     def get(self, request: Request) -> Response:
         actor = request_actor(request)
-        return Response(queries.list_assets(actor, {k: v for k, v in request.query_params.items()}))
+        return Response(queries.list_assets(actor, query_dict(request)))
 
     @idempotent
     def post(self, request: Request) -> Response:
@@ -120,7 +131,9 @@ class AssetsView(AssetView):
             holders=parse_holders(data.get("holders")),
             acquired_for_person_id=uid(data.get("acquired_for_person_id")),
             gold_jewellery=bool(data.get("gold_jewellery")),
-            fundings=[(f["kind"], uid(f["external_id"])) for f in data.get("fundings", [])],  # type: ignore[misc]
+            fundings=[
+                (str(f["kind"]), need_uid(f["external_id"])) for f in data.get("fundings", [])
+            ],
         )
         asset = register.register(actor, audit_actor(request), new)
         return Response(queries.asset_json(asset, actor, detail=True), status=CREATED)
@@ -184,8 +197,12 @@ class FundingsView(AssetView):
         asset = core.get_asset(actor, asset_id)
         data = body(request, {"kind", "external_id"})
         row = fundings.link(
-            actor, audit_actor(request), asset, str(data.get("kind")), uid(data.get("external_id"))
-        )  # type: ignore[arg-type]
+            actor,
+            audit_actor(request),
+            asset,
+            str(data.get("kind")),
+            need_uid(data.get("external_id")),
+        )
         return Response(
             {"id": str(row.id), "kind": row.kind, "external_id": str(row.external_id)},
             status=CREATED,
@@ -207,8 +224,8 @@ class ReadingsView(AssetView):
     def post(self, request: Request) -> Response:
         data = body(request, {"document_id", "transaction_total"})
         return Response(
-            readings.read(uid(data.get("document_id")), dec(data.get("transaction_total")))
-        )  # type: ignore[arg-type]
+            readings.read(need_uid(data.get("document_id")), dec(data.get("transaction_total")))
+        )
 
 
 class SuggestionsView(AssetView):
@@ -238,9 +255,7 @@ class MerchantsView(AssetView):
 
 class CoverageView(AssetView):
     def get(self, request: Request) -> Response:
-        return Response(
-            queries.coverage_view(request_actor(request), dict(request.query_params.items()))
-        )
+        return Response(queries.coverage_view(request_actor(request), query_dict(request)))
 
 
 def cover_data(raw: dict[str, Any]) -> dict[str, Any]:
@@ -317,9 +332,9 @@ class CoverRenewView(AssetView):
             actor,
             audit_actor(request),
             cover,
-            day(data.get("end_date"), "end date", True),
+            need_day(data.get("end_date")),
             data.get("cost"),
-        )  # type: ignore[arg-type]
+        )
         return Response(covers.cover_json(new), status=CREATED)
 
 
@@ -349,10 +364,10 @@ class CoverVisitsView(AssetView):
             actor,
             audit_actor(request),
             cover,
-            day(data.get("visit_date"), "visit date", True),
+            need_day(data.get("visit_date")),
             data.get("note"),
             data.get("status", "done"),
-        )  # type: ignore[arg-type]
+        )
         return Response({"id": str(row.id), "visits": covers.visits_summary(cover)}, status=CREATED)
 
 
@@ -420,10 +435,10 @@ class ValuationsView(AssetView):
             actor,
             audit_actor(request),
             asset,
-            dec(data.get("value"), "value", True),  # type: ignore[arg-type]
+            need_dec(data.get("value")),
             str(data.get("method")),
             str(data.get("source", "")),
-            day(data.get("value_date"), "value date", True),  # type: ignore[arg-type]
+            need_day(data.get("value_date")),
             uid(data.get("document_id")),
         )
         return Response(
@@ -471,11 +486,11 @@ class ProposalsView(AssetView):
         row = valuations.submit_proposal(
             audit,
             asset,
-            dec(data.get("proposed_value"), "proposed value", True),  # type: ignore[arg-type]
+            need_dec(data.get("proposed_value")),
             str(data.get("method_note", "")),
             str(data.get("source", "")),
-            day(data.get("source_date"), "source date", True),
-            audit.actor_type,  # type: ignore[arg-type]
+            need_day(data.get("source_date")),
+            audit.actor_type,
         )
         return Response(proposal_json(row), status=CREATED)
 
@@ -567,7 +582,7 @@ class ExpiriesView(AssetView):
             audit_actor(request),
             asset,
             str(data.get("kind")),
-            day(data.get("due_date"), "due date", True),  # type: ignore[arg-type]
+            need_day(data.get("due_date")),
             data.get("reminder_lead_days"),
             uid(data.get("supersedes_id")),
             uid(data.get("document_id")),
@@ -630,8 +645,8 @@ class DisposalProceedsView(AssetView):
         asset = core.get_asset(actor, asset_id)
         data = body(request, {"proceeds_line_id"})
         row = disposal.complete_proceeds(
-            actor, audit_actor(request), asset, uid(data.get("proceeds_line_id"))
-        )  # type: ignore[arg-type]
+            actor, audit_actor(request), asset, need_uid(data.get("proceeds_line_id"))
+        )
         return Response(disposal.disposal_json(row))
 
 

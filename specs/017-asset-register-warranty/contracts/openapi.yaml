@@ -153,7 +153,7 @@ paths:
       responses:
         '200': { description: Merchants, content: { application/json: { schema: { type: array, items: { type: object, required: [display_name], properties: { display_name: { type: string }, suggested_category: { $ref: '#/components/schemas/AssetCategory' } } } } } } }
 
-  /coverage:
+  /warranty-coverage:
     get:
       tags: [Cover]
       summary: Register-wide coverage view (FR-008)
