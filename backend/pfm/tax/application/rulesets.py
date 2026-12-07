@@ -365,7 +365,7 @@ def _flatten(content: dict[str, Any]) -> dict[str, str]:
         if tail:
             if isinstance(value, list):
                 value = next((x for x in value if x.get("id") == tail), None)
-            elif isinstance(value, dict):
+            else:
                 value = value.get(tail)
         out[rid] = model.canonical_json(value) if value is not None else ""
     return out

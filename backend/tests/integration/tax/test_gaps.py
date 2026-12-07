@@ -243,3 +243,35 @@ def test_tie_out_rules_for_each_document_kind() -> None:
     assert docs.tie_out(
         AisDocument("ais", FY, (AisRow("interest", "A", d, d, D(5), D(1)),), D(9), D(7))
     )
+
+
+def test_example_mismatch_and_empty_carry_forward_and_skipping_a_revoked_version(
+    tax_client: Any, person: Any, household: Any, fakes: Any
+) -> None:
+    from pfm.audit.application.services import AuditActor
+
+    bad = synthetic()
+    first = bad["worked_examples"][0]
+    regime = next(iter(first["expected"]))
+    key = next(iter(first["expected"][regime]))
+    first["expected"][regime][key] = "123456789"
+    res = examples.run(model.parse(bad))
+    assert res[0].differences[0].field == f"{regime}.{key}"
+
+    v1 = publish(household)
+    post(tax_client, f"/people/{person}/snapshots", {"financial_year": FY, "as_of": ASOF})
+    assert owner_entries.carry_forward_suggestion(person, FY + 1) is None  # nothing to carry
+    v2 = publish(household, _with_extra("s_x2"))
+    v3 = publish(household, _with_extra("s_x3"))
+    rulesets.revoke(owner_actor(), AuditActor("user", "1", "api", ""), v3)
+    snap = m.Snapshot.objects.get()
+    newer = rulesets.newer_approved(snap.rule_set_version)
+    assert newer is not None and newer.version.id == v2.id and v1.version == 1
+
+
+def _with_extra(name: str) -> dict[str, Any]:
+    c = synthetic()
+    c["sections"][name] = copy.deepcopy(c["sections"]["s_invest"])
+    c["sections"][name]["group"] = None
+    c["sources"][f"sections.{name}"] = c["sources"]["sections.s_invest"]
+    return c
