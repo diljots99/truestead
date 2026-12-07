@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
 import { ArrearsAgeing } from "@/components/properties/ArrearsAgeing";
+import { LateFeeForm } from "@/components/properties/LateFeeForm";
+import { ReceiptForm } from "@/components/properties/ReceiptForm";
 import { Alert } from "@/components/ui/Alert";
 import { serverGet } from "@/lib/bff";
 import { formatMoney } from "@/lib/format/money";
@@ -67,6 +69,14 @@ export default async function TenancyPage({ params }: { params: Promise<{ tenanc
             ))}
           </tbody>
         </table>
+      </section>
+      <section aria-labelledby="receipt-h" className="space-y-2">
+        <h2 id="receipt-h" className="text-xl font-semibold">Rent receipt</h2>
+        <ReceiptForm tenancyId={tenancyId} />
+      </section>
+      <section aria-labelledby="fee-h" className="space-y-2">
+        <h2 id="fee-h" className="text-xl font-semibold">Late fees</h2>
+        <LateFeeForm tenancyId={tenancyId} />
       </section>
     </div>
   );
