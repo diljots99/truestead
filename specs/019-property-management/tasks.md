@@ -99,8 +99,8 @@ helpers. No user story can start until this phase is done.
 - [ ] T016 [P] Add reference files `backend/pfm/properties/infrastructure/reference/property_types_v1.json` and `meter_utilities_v1.json` (data-model.md "Shared reference data")
 - [x] T017 Implement the pure `AccessPolicy` domain service with the closed area enum and read or write levels in `backend/pfm/properties/domain/access.py` (data-model.md PropertyGrant.areas, PropertyGrant.status, PropertyGrant.expires_on)
 - [ ] T018 [P] Implement the port adapters for F15, F10, F05, F16, F09 and F02 in `backend/pfm/properties/application/ports.py` (calls other modules' `application` layers only)
-- [ ] T019 Create migration `0001_foundation` with `PropertyGrant` and the shared columns, RLS policy and append-only trigger helpers in `backend/pfm/properties/infrastructure/migrations/0001_foundation.py` (data-model.md PropertyGrant)
-- [ ] T020 [P] Implement the audit adapter (record names for every audited event in data-model.md "Audit") in `backend/pfm/properties/application/audit.py`
+- [x] T019 Create migration `0001_foundation` with `PropertyGrant` and the shared columns, RLS policy and append-only trigger helpers in `backend/pfm/properties/infrastructure/migrations/0001_foundation.py` (data-model.md PropertyGrant)
+- [x] T020 [P] Implement the audit adapter (record names for every audited event in data-model.md "Audit") in `backend/pfm/properties/application/audit.py`
 - [ ] T021 [P] Implement the cursor-paged repository base and tenant-scoped manager in `backend/pfm/properties/infrastructure/repositories/base.py`
 
 **Checkpoint**: foundation ready; user-story phases can start.
@@ -138,8 +138,8 @@ costs; they see only that and their added cost is Inferred.
 
 ### Tests first
 
-- [ ] T032 [P] [US1] Unit and Hypothesis tests for share sets (sum to 100, effective dating, per-person figures sum to the whole) in `backend/tests/property/properties/test_shares.py`
-- [ ] T033 [P] [US1] Integration test: enabling management twice returns `property_already_managed`; no duplicate of the F15 asset in `backend/tests/integration/properties/test_managed_property.py`
+- [x] T032 [P] [US1] Unit and Hypothesis tests for share sets (sum to 100, effective dating, per-person figures sum to the whole) in `backend/tests/property/properties/test_shares.py`
+- [x] T033 [P] [US1] Integration test: enabling management twice returns `property_already_managed`; no duplicate of the F15 asset in `backend/tests/integration/properties/test_managed_property.py`
 - [ ] T034 [P] [US1] Contract tests for `/properties`, `/properties/{id}`, `/properties/{id}/shares`, `/properties/{id}/units` in `backend/tests/contract/test_properties_contract.py`
 - [x] T035 [P] [US1] Co-owner access tests (areas, levels, expiry, revoke, Inferred pending entry posts nothing) in `backend/tests/isolation/properties/test_coowner_access.py`
 - [ ] T181 [P] [US1] Isolation tests for member visibility (a member sees only properties they hold or bear; the owner sees all) in `backend/tests/isolation/properties/test_member_visibility.py`
@@ -147,10 +147,10 @@ costs; they see only that and their added cost is Inferred.
 ### Implementation
 
 - [x] T036 [US1] Models and migration `0002_properties_units` for `ManagedProperty`, `PropertyShareSet`, `Unit`, `PendingEntry` in `backend/pfm/properties/infrastructure/migrations/0002_properties_units.py` (data-model.md ManagedProperty.asset_id, ManagedProperty.use, PropertyShareSet.kind, PropertyShareSet.shares, Unit.status, Unit.asking_rent)
-- [ ] T037 [US1] Implement share-set domain logic using `pfm.common.allocation` in `backend/pfm/properties/domain/shares.py`
-- [ ] T038 [US1] Implement property application services (enable, update, change use, person in charge, tenant contact, occupancy computed from tenancies) in `backend/pfm/properties/application/properties.py`
-- [ ] T039 [US1] Implement unit services in `backend/pfm/properties/application/units.py` Include `PATCH /units/{id}`.
-- [ ] T040 [US1] Implement owner endpoints for properties, shares, units in `backend/pfm/properties/api/properties.py`
+- [x] T037 [US1] Implement share-set domain logic using `pfm.common.allocation` in `backend/pfm/properties/domain/shares.py`
+- [x] T038 [US1] Implement property application services (enable, update, change use, person in charge, tenant contact, occupancy computed from tenancies) in `backend/pfm/properties/application/properties.py`
+- [x] T039 [US1] Implement unit services in `backend/pfm/properties/application/units.py` Include `PATCH /units/{id}`.
+- [x] T040 [US1] Implement owner endpoints for properties, shares, units in `backend/pfm/properties/api/properties.py`
 - [x] T041 [US1] Implement pending co-owner entries (create as Inferred, owner confirm or reject, post through templates only on confirm) in `backend/pfm/properties/application/pending_entries.py` and `backend/pfm/properties/api/pending.py` Per the accepted interim default (OQ-14), pending entries are labelled Inferred, shown on the Access tab and in the co-owner's own view, and are not in the P&L; keep this rule behind one function so the final rule can change without a data migration.
 - [ ] T180 [US1] Apply the F01 per-member visibility (FR-021, F01 FR-040a–c): the owner sees all properties; other household members see only properties they hold or are responsible for, in every owner endpoint query, in `backend/pfm/properties/application/visibility.py`
 - [ ] T042 [US1] Implement co-owner portal endpoints `/shared/{propertyId}/costs` (read and write), `/tickets`, `/documents` in `backend/pfm/properties/api/portal/shared.py`
@@ -177,20 +177,20 @@ monthly expected rent labelled expected, ₹26,250.00 from month 13, deposit hel
 ### Tests first
 
 - [x] T049 [P] [US2] Unit and Hypothesis tests for `build_schedule` and escalation (25,000 → 26,250.00; monotone; anchor dates; term versions) in `backend/tests/property/properties/test_schedule.py`
-- [ ] T050 [P] [US2] Integration tests for the overlapping-tenancy exclusion constraint (refused unless `shared`) in `backend/tests/integration/properties/test_tenancy_overlap.py`
-- [ ] T051 [P] [US2] Tests that tenant identifiers are stored encrypted, shown masked, and absent from logs and audit in `backend/tests/integration/properties/test_tenant_identifiers.py` Extend the same test to staff and vendor contacts and ID numbers (FR-005).
+- [x] T050 [P] [US2] Integration tests for the overlapping-tenancy exclusion constraint (refused unless `shared`) in `backend/tests/integration/properties/test_tenancy_overlap.py`
+- [x] T051 [P] [US2] Tests that tenant identifiers are stored encrypted, shown masked, and absent from logs and audit in `backend/tests/integration/properties/test_tenant_identifiers.py` Extend the same test to staff and vendor contacts and ID numbers (FR-005).
 - [ ] T052 [P] [US2] Contract tests for `/properties/{id}/tenancies`, `/tenancies/{id}`, `/tenancies/{id}/rent`, `/tenancies/suggestions` in `backend/tests/contract/test_tenancies_contract.py`
 - [ ] T053 [P] [US2] Reader tests: the built-in 11-month agreement reader returns suggestions only and nothing is saved until confirmed in `backend/tests/unit/properties/test_agreement_reader.py`
 
 ### Implementation
 
-- [ ] T054 [US2] Models and migration `0003_tenancies` for `TenantParty`, `TenantVpa`, `Tenancy`, `TenancyTerm`, `RentDue`, `RentAdjustment` with `btree_gist` exclusion constraint in `backend/pfm/properties/infrastructure/migrations/0003_tenancies.py` (data-model.md Tenancy.status, Tenancy.shared, TenancyTerm.due_day, TenancyTerm.escalation_kind, TenancyTerm.escalation_interval_months, RentDue.period, RentDue.basis) Also cite data-model.md TenantParty.phone_ciphertext, data-model.md TenantParty.pan_ciphertext, data-model.md TenantParty.upi_vpa_blind, data-model.md Tenancy.collection_account_id, data-model.md TenancyTerm.base_rent, and data-model.md Tenancy "Constraints" (generated `occupancy_range` and the exclusion constraint).
+- [x] T054 [US2] Models and migration `0003_tenancies` for `TenantParty`, `TenantVpa`, `Tenancy`, `TenancyTerm`, `RentDue`, `RentAdjustment` with `btree_gist` exclusion constraint in `backend/pfm/properties/infrastructure/migrations/0003_tenancies.py` (data-model.md Tenancy.status, Tenancy.shared, TenancyTerm.due_day, TenancyTerm.escalation_kind, TenancyTerm.escalation_interval_months, RentDue.period, RentDue.basis) Also cite data-model.md TenantParty.phone_ciphertext, data-model.md TenantParty.pan_ciphertext, data-model.md TenantParty.upi_vpa_blind, data-model.md Tenancy.collection_account_id, data-model.md TenancyTerm.base_rent, and data-model.md Tenancy "Constraints" (generated `occupancy_range` and the exclusion constraint).
 - [x] T055 [US2] Implement `build_schedule` and escalation in `backend/pfm/properties/domain/schedule.py`
-- [ ] T056 [US2] Implement tenancy services (create with deposit account, change terms as a new version, notice) in `backend/pfm/properties/application/tenancies.py`
+- [x] T056 [US2] Implement tenancy services (create with deposit account, change terms as a new version, notice) in `backend/pfm/properties/application/tenancies.py`
 - [x] T057 [US2] Nightly schedule extension job (12 months ahead) in `backend/pfm/properties/infrastructure/tasks/schedule.py`
 - [ ] T058 [US2] Agreement-end reminder (45 days, adjustable) and rent due obligations through the F10 port in `backend/pfm/properties/application/reminders.py`
 - [ ] T059 [US2] Implement the agreement reader: built-in 11-month reader, connector and own-key paths per F03 reader rules in `backend/pfm/properties/infrastructure/readers/rent_agreement.py` and suggestions endpoint in `backend/pfm/properties/api/tenancies.py`
-- [ ] T060 [US2] Implement tenancy and rent-schedule endpoints in `backend/pfm/properties/api/tenancies.py` Include `POST /tenancies/{id}/notice` and `PATCH /tenancies/{id}/details`.
+- [x] T060 [US2] Implement tenancy and rent-schedule endpoints in `backend/pfm/properties/api/tenancies.py` Include `POST /tenancies/{id}/notice` and `PATCH /tenancies/{id}/details`.
 - [ ] T061 [US2] Link agreement and ID-copy documents through F09 (ID copies sensitive) in `backend/pfm/properties/application/tenancy_documents.py`
 - [ ] T062 [US2] Publish the initial rent schedule and expected rent to the forecast port in `backend/pfm/properties/application/outputs.py`
 - [ ] T063 [P] [US2] Tenancy form with agreement suggestions to confirm in `frontend/src/app/properties/[id]/tenancies/new/page.tsx`
@@ -214,9 +214,9 @@ and handle advance rent, waivers and late fees.
 - [x] T066 [P] [US3] Hypothesis tests for `allocate_payment` (oldest first, never exceeds the payment, surplus becomes advance) in `backend/tests/property/properties/test_allocation.py`
 - [x] T067 [P] [US3] Hypothesis tests that ageing buckets partition the overdue amount in `backend/tests/property/properties/test_ageing.py`
 - [x] T068 [P] [US3] Unit tests for late-fee computation (fixed, per day, percent, cap, grace, effective date, no rule means none) in `backend/tests/unit/properties/test_late_fee.py`
-- [ ] T069 [P] [US3] Integration tests for matching: auto-match only for a sole candidate; reversal restores state; match is atomic in `backend/tests/integration/properties/test_matching.py` Include: one credit that could belong to several tenancies is never auto-matched, only manually (OQ-7).
+- [x] T069 [P] [US3] Integration tests for matching: auto-match only for a sole candidate; reversal restores state; match is atomic in `backend/tests/integration/properties/test_matching.py` Include: one credit that could belong to several tenancies is never auto-matched, only manually (OQ-7).
 - [ ] T070 [P] [US3] Contract tests for `/arrears`, `/rent-matches*`, `/rent-dues/{id}/adjustments`, `/tenancies/{id}/late-fee-rule` in `backend/tests/contract/test_rent_contract.py`
-- [ ] T071 [P] [US3] Acceptance test SC-001 on seeded cases in `backend/tests/acceptance/properties/test_sc001_rent_status.py`
+- [x] T071 [P] [US3] Acceptance test SC-001 on seeded cases in `backend/tests/acceptance/properties/test_sc001_rent_status.py`
 
 ### Implementation
 
@@ -225,14 +225,14 @@ and handle advance rent, waivers and late fees.
 - [x] T074 [P] [US3] Implement arrears ageing in `backend/pfm/properties/domain/ageing.py`
 - [x] T075 [P] [US3] Implement `compute_late_fee` in `backend/pfm/properties/domain/late_fee.py`
 - [ ] T076 [US3] Implement the `EntriesPosted` subscriber that proposes matches (VPA blind index, payer, amount, date) in `backend/pfm/properties/application/match_proposals.py`
-- [ ] T077 [US3] Implement the atomic match service (reclassify with templates, write allocations, advance rent, audit, reversal) in `backend/pfm/properties/application/matching.py`
+- [x] T077 [US3] Implement the atomic match service (reclassify with templates, write allocations, advance rent, audit, reversal) in `backend/pfm/properties/application/matching.py`
 - [ ] T078 [US3] Implement cash receipts against an F02 wallet in `backend/pfm/properties/application/cash_receipts.py`
 - [ ] T079 [US3] Implement rent adjustments (waive or reduce with reason) in `backend/pfm/properties/application/rent_adjustments.py`
 - [x] T080 [US3] Implement late-fee rule versions and the nightly job adding fee lines to the next bill (idempotent) in `backend/pfm/properties/application/late_fees.py` and `backend/pfm/properties/infrastructure/tasks/late_fees.py`
 - [x] T186 [US3] Implement the nightly release of advance rent to income (`advance_rent_release`) in `backend/pfm/properties/infrastructure/tasks/advance_rent.py`, with a test that the liability reaches zero exactly as months arrive in `backend/tests/integration/properties/test_advance_rent_release.py` (data-model.md PaymentAllocation.item_type)
 - [x] T081 [US3] Overdue detection and F10 reminders in `backend/pfm/properties/infrastructure/tasks/overdue.py`
 - [ ] T082 [US3] Implement rent-collection endpoints (arrears, proposals, matches, reverse, adjustments, late-fee rule, payment methods) in `backend/pfm/properties/api/rent.py`
-- [ ] T083 [P] [US3] Build the `ArrearsAgeing` component (icon plus label buckets) in `frontend/src/components/properties/ArrearsAgeing.tsx`
+- [x] T083 [P] [US3] Build the `ArrearsAgeing` component (icon plus label buckets) in `frontend/src/components/properties/ArrearsAgeing.tsx`
 - [x] T084 [P] [US3] Arrears page and match-proposals queue in `frontend/src/app/properties/arrears/page.tsx`
 - [ ] T085 [P] [US3] Record cash rent and manual match dialogs in `frontend/src/app/properties/[id]/rent/page.tsx`
 - [ ] T086 [P] [US3] Late-fee rule and payment-method forms in `frontend/src/app/properties/[id]/tenancies/[tenancyId]/settings/page.tsx`
@@ -252,20 +252,20 @@ deductions offset related costs, unit vacant; excess deductions become an amount
 ### Tests first
 
 - [x] T088 [P] [US4] Hypothesis tests that the deposit ledger balance is zero after any valid settlement and the excess becomes a receivable in `backend/tests/property/properties/test_settlement.py`
-- [ ] T089 [P] [US4] Integration tests for the atomic settle (failure leaves nothing) and the F10 refund obligation in `backend/tests/integration/properties/test_move_out.py`
+- [x] T089 [P] [US4] Integration tests for the atomic settle (failure leaves nothing) and the F10 refund obligation in `backend/tests/integration/properties/test_move_out.py`
 - [ ] T090 [P] [US4] Contract tests for `/tenancies/{id}/deposit`, `/move-out`, `/move-out/settle` in `backend/tests/contract/test_deposit_contract.py` Also `/tenancies/{id}/deposit/receipts`.
 - [ ] T091 [P] [US4] Acceptance test SC-002 (deposits never income; exact clear) in `backend/tests/acceptance/properties/test_sc002_deposits.py`
 
 ### Implementation
 
-- [ ] T092 [US4] Models and migration `0005_deposits` for `DepositEvent`, `MoveOut` in `backend/pfm/properties/infrastructure/migrations/0005_deposits.py` (data-model.md DepositEvent.kind, DepositEvent.amount, MoveOut.status) Also cite data-model.md MoveOut.moved_out_on, data-model.md DepositEvent.link_type.
+- [x] T092 [US4] Models and migration `0005_deposits` for `DepositEvent`, `MoveOut` in `backend/pfm/properties/infrastructure/migrations/0005_deposits.py` (data-model.md DepositEvent.kind, DepositEvent.amount, MoveOut.status) Also cite data-model.md MoveOut.moved_out_on, data-model.md DepositEvent.link_type.
 - [x] T093 [US4] Implement `settle_deposit` domain function in `backend/pfm/properties/domain/settlement.py`
-- [ ] T094 [US4] Implement deposit receipt matching (cash wallet or credit, liability not income) in `backend/pfm/properties/application/deposits.py`
+- [x] T094 [US4] Implement deposit receipt matching (cash wallet or credit, liability not income) in `backend/pfm/properties/application/deposits.py`
 - [ ] T182 [US4] Implement `POST /tenancies/{id}/deposit/receipts` (deposit from a posted credit or a cash wallet, posts `deposit_received`, never income) in `backend/pfm/properties/api/deposits.py` (data-model.md DepositEvent.kind, DepositEvent.amount)
 - [ ] T183 [US4] Implement the agreed lock-in penalty (`POST /tenancies/{id}/lock-in-penalty`: an `other` bill line owed by the tenant, income when received, or a move-out deduction) with a test in `backend/pfm/properties/application/lock_in_penalty.py` and `backend/tests/integration/properties/test_lock_in_penalty.py` (data-model.md TenantBillLine.kind)
-- [ ] T095 [US4] Implement the move-out draft and atomic settle (posts, closes tenancy, vacates unit, creates refund obligation, arrears applied) in `backend/pfm/properties/application/move_out.py`
+- [x] T095 [US4] Implement the move-out draft and atomic settle (posts, closes tenancy, vacates unit, creates refund obligation, arrears applied) in `backend/pfm/properties/application/move_out.py`
 - [ ] T096 [US4] Block closing a tenancy with an open settlement or deposit balance, and block F15 disposal while a tenancy is active, in `backend/pfm/properties/application/guards.py`
-- [ ] T097 [US4] Implement deposit and move-out endpoints in `backend/pfm/properties/api/deposits.py`
+- [x] T097 [US4] Implement deposit and move-out endpoints in `backend/pfm/properties/api/deposits.py`
 - [ ] T098 [P] [US4] Move-out wizard (inspection, photos, deductions, refund) in `frontend/src/app/properties/[id]/tenancies/[tenancyId]/move-out/page.tsx`
 - [ ] T099 [P] [US4] Playwright and axe tests in `frontend/tests/e2e/move-out.spec.ts`
 
@@ -342,7 +342,7 @@ documents in the vault, cost in the P&L; tenant-borne cost becomes a billed reim
 - [ ] T123 [US6] Implement the invoice reader (common vendor invoices, suggestions only) in `backend/pfm/properties/infrastructure/readers/vendor_invoice.py`
 - [x] T124 [US6] Implement cost handling (owner repairs expense, or tenant-borne receivable queued for the next bill) in `backend/pfm/properties/application/ticket_costs.py` The tenant-borne path (billed reimbursement) needs Phase 13 (T151); until then it records the amount owed and queues it, and the US6 independent test for that path runs after Phase 13.
 - [x] T125 [US6] Implement ticket endpoints in `backend/pfm/properties/api/tickets.py` Include `GET /tickets/{id}`.
-- [ ] T126 [P] [US6] Tickets list and ticket page in `frontend/src/app/properties/[id]/tickets/page.tsx`
+- [x] T126 [P] [US6] Tickets list and ticket page in `frontend/src/app/properties/[id]/tickets/page.tsx`
 
 ---
 
@@ -367,7 +367,7 @@ advance owed by staff, cost split by shares; vendor shows services, tickets and 
 - [x] T133 [US7] Implement vendor services in `backend/pfm/properties/application/vendors.py`
 - [x] T134 [US7] Implement staff and vendor endpoints (no messaging endpoints exist) in `backend/pfm/properties/api/staff.py` and `backend/pfm/properties/api/vendors.py` Include `PATCH /staff/{id}`, `POST /staff/{id}/payments` and `GET /vendors/{id}/payments`. Staff and vendor contacts and ID numbers use the encrypted-field helper (T015) and are returned masked; ID copies are linked as sensitive F09 documents (FR-005).
 - [ ] T187 [US7] Implement the staff pay-record reader (suggestions only, owner confirms, FR-003a) in `backend/pfm/properties/infrastructure/readers/staff_pay_record.py` with a test in `backend/tests/unit/properties/test_staff_pay_reader.py`
-- [ ] T135 [P] [US7] Staff and vendor screens in `frontend/src/app/staff/page.tsx` and `frontend/src/app/vendors/page.tsx`
+- [x] T135 [P] [US7] Staff and vendor screens in `frontend/src/app/staff/page.tsx` and `frontend/src/app/vendors/page.tsx`
 
 ---
 
@@ -467,7 +467,7 @@ per legal share; F11 gets the schedule with escalations and end dates.
 - [ ] T175 Verify 100% line and branch coverage for `pfm.properties` and fix gaps
 - [ ] T176 [P] Run the DESIGN_RULES.md pre-ship checklist and the token lint on all F22 screens; record results in `specs/019-property-management/checklists/ui.md`
 - [ ] T177 Run the quickstart scenarios 1–26 and record actual times against the estimates in `specs/019-property-management/quickstart.md`
-- [ ] T178 [P] Update `docs/architecture.md` with the `properties` module and the guest portal
+- [x] T178 [P] Update `docs/architecture.md` with the `properties` module and the guest portal
 - [ ] T179 Record the accepted open-question decisions (owner decision 2 Dec 2026: all plan defaults accepted; OQ-14 is an interim rule that can be revisited) in `specs/019-property-management/plan.md` and keep the defaults visible in the code comments and tests that implement them (T041, T080, T105, T139, T153)
 
 ---

@@ -320,6 +320,19 @@ Shared-file changes, all additive: settings app entry, root URL include, `pfm.co
 
 ## 019 Property
 
+Ticked: 87 of 189. Everything below is unbuilt or unverified and is deferred, with its task IDs. Nothing partial is exposed: unbuilt integrations refuse with HTTP 503 and are covered by tests.
+
+- **Guest portal and co-owner portal (identity principals, portal API, pages):** T022, T023, T024, T025, T026, T028, T030, T031, T042, T046, T047, T142, T145, T148, T149, T156, T158, T159, T161, T162, T164, T180, T181.
+- **Tenant bills, proofs, notifications and bill receipts:** T146, T147, T153, T154, T155, T157, T160, T163, T184, T185.
+- **Ledger templates and obligations not yet wired (recharges, staff advances, late-fee income, property obligations):** T010, T013, T014, T018, T111, T112, T113, T114, T115, T117, T119, T128.
+- **Rent, tenancy and deposit extras (cash receipts, adjustments, proposals, lock-in penalty, agreement reader, F10 reminders, forecast output):** T058, T059, T061, T062, T063, T070, T072, T076, T078, T079, T082, T085, T086, T096, T098, T182, T183, T187, T123, T188.
+- **Reports and outputs (rental income, tax outputs, P&L tab, receipts page):** T138, T143, T165, T166, T168, T169, T170.
+- **Remaining frontend screens and forms:** T044, T109, T110.
+- **Contract, acceptance, audit and performance tests:** T034, T052, T053, T090, T091, T102, T103, T129, T173, T174, T189, T011, T021.
+- **Tooling that needs CI, Docker or people (Playwright and axe, quickstart timings, schemathesis, Mailpit, typed clients, fixtures, design checklist, decision record):** T003, T004, T005, T006, T007, T016, T048, T065, T087, T099, T175, T176, T177, T179.
+
+Detail on what is built and what each deferred area needs:
+
 Built and tested: pure domain rules; ledger posting and tagging for rent, advance rent and deposits; the asset adapter (property name and legal holders from F15); late-fee rules and nightly fee lines; rent receipts in the vault; tables with RLS and append-only history; encrypted, masked identifiers; tenancy and rent schedule; oldest-first matching with reversal; arrears; deposits and move-out; meters and utility billing; tenant bills; tickets, vendors, staff and advances; P&L; grants and pending co-owner entries; nightly job logic; owner API; read-only screens for properties, tenancies, rent, repairs, staff and vendors. `pfm.properties` is at 100% line and branch coverage.
 
 - **Port adapters (T013, T014, T018).** Wired: F15 asset, the ledger (rent match and reversal, advance release, deposit received, settlement, property lines, loan interest from tagged lines), valuation, and the F10 refund reminder. The ledger side is `pfm.ledger.application.property_port` with two system accounts, the property categories and a `line_property_tag` table. Still to do: the other five posting templates (`recharge_billed`, `recharge_received`, `late_fee_received`, `staff_advance`, `staff_advance_recovery`) and the services that would call them; matching a tenant payment to a bill; a cash deposit with no posted credit; the F05 loan adapter (no loan-to-property link exists, so loan interest comes from entries the owner tags); landlord PAN. A deposit shortfall is booked as a recovery because the deduction it covers is not recorded.

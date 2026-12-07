@@ -324,3 +324,22 @@ Three modules, each with `domain`, `application`, `infrastructure` and `api` lay
 - **F10 reminders:** pulls `/asset-reminders` (warranty, AMC and expiry items with their lead days). **F07 net worth:** reads `/asset-values`; unknown values are counted, never zero.
 - **F18 assistant:** a distinct read-mostly principal (`X-Principal-Type: assistant`) that can only propose valuations; a person accepts. The research brief carries a closed field set.
 - **F19 (EMI) and F22 (property):** a funding link stores the loan or card EMI id; property details carry co-owners and a sealed address.
+
+## Property management (F22)
+
+`pfm.properties` follows the usual layers (`api -> application -> infrastructure -> domain`); the
+domain is pure Python and no other module imports it. It reaches other modules only through ports in
+`application/ports.py`, bound at start-up in `infrastructure/wiring.py`: the asset register (names
+and legal holders), the ledger (`pfm.ledger.application.property_port`), F10 obligations (the deposit
+refund reminder) and reporting. An unbound port refuses with HTTP 503 rather than recording something
+that never reached the ledger.
+
+- **Cash basis.** Expected rent is a plan (`rent_due`). Rent is income only when a posted credit is
+  matched to it, by reclassifying the credit to rental income. A surplus is a liability (rent
+  received in advance) released as its month arrives. Deposits are liabilities, never income.
+- **Property tag.** `line_property_tag` ties ledger lines to a property, unit and tenancy; the P&L
+  reads those lines. Loan interest sits below net operating income and comes from tagged
+  loan-interest entries.
+- **Identifiers.** Tenant phone, PAN and ID numbers are AES-256-GCM encrypted with a per-household
+  key, shown masked, and found through an HMAC blind index.
+- **Guest portal.** Not built yet; see `docs/pending-work.md` under "## 019 Property".
