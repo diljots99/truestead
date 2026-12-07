@@ -45,9 +45,6 @@ class PlatformTokenAuthentication(BaseAuthentication):
         request._ts_audit_override = ("assistant", f"grant:{grant.id}")  # type: ignore[attr-defined]
         return (user, grant)
 
-    def authenticate_header(self, request: Request) -> str:
-        return "Bearer"
-
     @staticmethod
     def _owner(grant: AssistantGrant) -> Any:
         from django.contrib.auth import get_user_model
