@@ -32,6 +32,7 @@ def get() -> CreditSetting:
     row: CreditSetting | None = CreditSetting.objects.first()
     if row is None:
         row = CreditSetting.objects.create(non_reporting_kinds=list(DEFAULT_NON_REPORTING))
+        row.refresh_from_db()
     return row
 
 
