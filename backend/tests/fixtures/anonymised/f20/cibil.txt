@@ -1,0 +1,46 @@
+CIBIL TransUnion credit report
+Report No: SYN-CIBIL-1
+Report Date: 20-11-2026
+Score: 742 (300-900)
+
+PERSONAL DETAILS
+Name: A Synthetic Person
+PAN: ZZZZZ9999Z
+Mobile: 9000000000
+
+SUMMARY
+Accounts: 2
+Active: 2
+Closed: 0
+Enquiries: 1
+Total sanctioned: 5200000
+Total balance: 4350000
+Total overdue: 5000
+
+ACCOUNTS
+Account 1
+Lender: HDFC Bank Ltd
+Type: Housing Loan
+Number: XXXX1234
+Opened: 15-03-2021
+Reported: 31-10-2026
+Sanctioned: 5000000
+Balance: 4200000
+Overdue: 0
+Status: Standard
+Payments: 2026-09:0 2026-10:0
+Account 2
+Lender: ICICI Bank
+Type: Credit Card
+Number: XXXX5678
+Opened: 10-01-2020
+Reported: 05-11-2026
+Sanctioned: 200000
+Limit: 200000
+Balance: 150000
+Overdue: 5000
+Status: Standard
+Payments: 2026-09:0 2026-10:30
+
+ENQUIRIES
+Enquiry: 14-09-2026 | Bajaj Finance | Personal loan | 200000
