@@ -117,7 +117,7 @@ confined by grants (research R10, R11). Needed by the co-owner part of US1 and b
 - [ ] T024 [US1] Add `GuestPrincipal` model and migration in `backend/pfm/identity/infrastructure/models/guest.py` (data-model.md GuestPrincipal.status, GuestPrincipal.email_blind)
 - [ ] T025 [US1] Implement guest application services (invite, enrol, login, disable) in `backend/pfm/identity/application/guests.py` and routes in `backend/pfm/identity/api/guest_auth.py` (portal `/enrol`, `/me`)
 - [ ] T026 [US1] Implement `GuestAuthentication` and `PortalPermission` (checks an active, unexpired grant at object level) in `backend/pfm/properties/api/portal/permissions.py` Every guest view and change writes an audit record (never sampled).
-- [ ] T027 [US1] Implement grant services (create with invitation, revoke, expire job, manager-within-own-grant rule) in `backend/pfm/properties/application/grants.py`
+- [x] T027 [US1] Implement grant services (create with invitation, revoke, expire job, manager-within-own-grant rule) in `backend/pfm/properties/application/grants.py`
 - [ ] T028 [US1] Implement owner grant endpoints (`/properties/{id}/grants`, `/grants/{id}/revoke`) in `backend/pfm/properties/api/grants.py`
 - [ ] T029 [US1] Add the Celery job that marks expired grants and kills their sessions in `backend/pfm/properties/infrastructure/tasks/grants.py`
 - [ ] T030 [P] [US1] Build the `GrantEditor` component (area by read or read-write, expiry, status) with all states in `frontend/src/components/properties/GrantEditor.tsx`
@@ -141,7 +141,7 @@ costs; they see only that and their added cost is Inferred.
 - [ ] T032 [P] [US1] Unit and Hypothesis tests for share sets (sum to 100, effective dating, per-person figures sum to the whole) in `backend/tests/property/properties/test_shares.py`
 - [ ] T033 [P] [US1] Integration test: enabling management twice returns `property_already_managed`; no duplicate of the F15 asset in `backend/tests/integration/properties/test_managed_property.py`
 - [ ] T034 [P] [US1] Contract tests for `/properties`, `/properties/{id}`, `/properties/{id}/shares`, `/properties/{id}/units` in `backend/tests/contract/test_properties_contract.py`
-- [ ] T035 [P] [US1] Co-owner access tests (areas, levels, expiry, revoke, Inferred pending entry posts nothing) in `backend/tests/isolation/properties/test_coowner_access.py`
+- [x] T035 [P] [US1] Co-owner access tests (areas, levels, expiry, revoke, Inferred pending entry posts nothing) in `backend/tests/isolation/properties/test_coowner_access.py`
 - [ ] T181 [P] [US1] Isolation tests for member visibility (a member sees only properties they hold or bear; the owner sees all) in `backend/tests/isolation/properties/test_member_visibility.py`
 
 ### Implementation
@@ -151,7 +151,7 @@ costs; they see only that and their added cost is Inferred.
 - [ ] T038 [US1] Implement property application services (enable, update, change use, person in charge, tenant contact, occupancy computed from tenancies) in `backend/pfm/properties/application/properties.py`
 - [ ] T039 [US1] Implement unit services in `backend/pfm/properties/application/units.py` Include `PATCH /units/{id}`.
 - [ ] T040 [US1] Implement owner endpoints for properties, shares, units in `backend/pfm/properties/api/properties.py`
-- [ ] T041 [US1] Implement pending co-owner entries (create as Inferred, owner confirm or reject, post through templates only on confirm) in `backend/pfm/properties/application/pending_entries.py` and `backend/pfm/properties/api/pending.py` Per the accepted interim default (OQ-14), pending entries are labelled Inferred, shown on the Access tab and in the co-owner's own view, and are not in the P&L; keep this rule behind one function so the final rule can change without a data migration.
+- [x] T041 [US1] Implement pending co-owner entries (create as Inferred, owner confirm or reject, post through templates only on confirm) in `backend/pfm/properties/application/pending_entries.py` and `backend/pfm/properties/api/pending.py` Per the accepted interim default (OQ-14), pending entries are labelled Inferred, shown on the Access tab and in the co-owner's own view, and are not in the P&L; keep this rule behind one function so the final rule can change without a data migration.
 - [ ] T180 [US1] Apply the F01 per-member visibility (FR-021, F01 FR-040a–c): the owner sees all properties; other household members see only properties they hold or are responsible for, in every owner endpoint query, in `backend/pfm/properties/application/visibility.py`
 - [ ] T042 [US1] Implement co-owner portal endpoints `/shared/{propertyId}/costs` (read and write), `/tickets`, `/documents` in `backend/pfm/properties/api/portal/shared.py`
 - [ ] T043 [P] [US1] Property list and property page shell (tabs, occupancy, arrears total) in `frontend/src/app/properties/page.tsx` and `frontend/src/app/properties/[id]/page.tsx`
