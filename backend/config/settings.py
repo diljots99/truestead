@@ -65,6 +65,9 @@ SECRET_KEY = env("DJANGO_SECRET_KEY", "insecure-dev-only-key" if DEBUG else None
 CSRF_TRUSTED_ORIGINS = [
     o for o in env("CSRF_TRUSTED_ORIGINS", "http://localhost:3000").split(",") if o
 ]
+# The Django admin lists users and sign-in records only (no household data is registered in it).
+# It is on in development and off unless asked for elsewhere.
+ENABLE_DJANGO_ADMIN = env_bool("ENABLE_DJANGO_ADMIN", DEBUG)
 ALLOWED_HOSTS = [h for h in env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
 
 INSTALLED_APPS = [
@@ -73,6 +76,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.admin",  # development-only; see ENABLE_DJANGO_ADMIN and config/urls.py
     "rest_framework",
     "drf_spectacular",
     "allauth",

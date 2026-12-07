@@ -98,3 +98,33 @@ describe("AppShell navigation groups", () => {
     expect(screen.getByRole("link", { name: "Net worth" })).toHaveAttribute("href", "/net-worth");
   });
 });
+
+describe("AppShell admin link", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("links to the Django admin in development", () => {
+    mockScheme(false);
+    render(
+      <AppShell>
+        <p>Body</p>
+      </AppShell>,
+    );
+    expect(screen.getByRole("link", { name: "Django admin (development)" })).toHaveAttribute("href", "/admin/");
+  });
+
+  it("does not link to it in a production build", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.resetModules();
+    const { AppShell: ProductionShell } = await import("@/components/layout/AppShell");
+    mockScheme(false);
+    render(
+      <ProductionShell>
+        <p>Body</p>
+      </ProductionShell>,
+    );
+    expect(screen.queryByRole("link", { name: "Django admin (development)" })).toBeNull();
+  });
+});

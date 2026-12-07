@@ -170,6 +170,9 @@ function NavLinks({ items }: { items: readonly NavItem[] }) {
   );
 }
 
+/** The Django admin is a development tool; production builds do not show a link to it. */
+const SHOW_ADMIN_LINK = process.env.NODE_ENV !== "production";
+
 const GROUP_TITLE_CLASS = "px-2 text-xs font-semibold text-fg-muted";
 /** Sidebar + topbar navigation (design-system/components.md "Sidebar + Topbar navigation"). */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -193,6 +196,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <summary className={`${GROUP_TITLE_CLASS} cursor-pointer list-none py-1`}>{group.title}</summary>
                 <div className="mt-1">
                   <NavLinks items={group.items} />
+                  {SHOW_ADMIN_LINK ? (
+                    // A full page load: the admin is a Django page, not part of this app.
+                    <a href="/admin/" className={LINK_CLASS}>
+                      <ShieldCheck aria-hidden="true" className="size-5" />
+                      Django admin (development)
+                    </a>
+                  ) : null}
                 </div>
               </details>
             ) : (

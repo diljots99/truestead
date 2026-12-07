@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import RequestFactory
@@ -84,3 +85,45 @@ def test_seed_dev_household(db: None, settings: Any, tmp_path: Path, fixed_clock
     assert "OWNER_PASSWORD=" in creds and "MEMBER_PASSWORD=" in creds
     with pytest.raises(CommandError):
         call_command("seed_dev_household", stdout=StringIO())
+
+
+def test_create_household_makes_an_empty_household(
+    db: None, settings: Any, tmp_path: Path, fixed_clock: Any
+) -> None:
+    settings.BASE_DIR = tmp_path / "backend"
+    out = StringIO()
+    call_command(
+        "create_household",
+        email=" Me@Example.test ",
+        household="Our home",
+        name="Asha",
+        admin=True,
+        stdout=out,
+    )
+    assert "written to .env.local-users" in out.getvalue()
+    creds = (tmp_path / ".env.local-users").read_text(encoding="utf-8")
+    assert "OWNER_EMAIL=me@example.test" in creds and "OWNER_PASSWORD=" in creds
+    user = get_user_model().objects.get(email="me@example.test")
+    assert user.is_staff and user.is_superuser
+    with pytest.raises(CommandError, match="already exists"):
+        call_command("create_household", email="me@example.test", stdout=StringIO())
+
+
+def test_create_household_needs_a_real_email_and_no_admin_by_default(
+    db: None, settings: Any, tmp_path: Path, fixed_clock: Any
+) -> None:
+    settings.BASE_DIR = tmp_path / "backend"
+    with pytest.raises(CommandError, match="real email"):
+        call_command("create_household", email="nope", stdout=StringIO())
+    call_command("create_household", email="plain@example.test", stdout=StringIO())
+    user = get_user_model().objects.get(email="plain@example.test")
+    assert not user.is_staff and not user.is_superuser
+
+
+def test_the_django_admin_asks_anonymous_visitors_to_sign_in(
+    db: None, client: Any, settings: Any
+) -> None:
+    if not settings.ENABLE_DJANGO_ADMIN:  # pragma: no cover - only when the admin is switched off
+        pytest.skip("The Django admin is switched off here.")
+    response = client.get("/admin/")
+    assert response.status_code == 302 and "/admin/login/" in response["Location"]
