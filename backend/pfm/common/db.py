@@ -94,6 +94,10 @@ APPEND_ONLY_TABLES = (
     "meter_reading",
     "meter_change",
     "utility_billing_run",
+    "ticket_invoice",
+    "staff_assignment",
+    "staff_advance",
+    "staff_advance_recovery",
 )
 
 

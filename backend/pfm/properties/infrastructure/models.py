@@ -454,3 +454,136 @@ class TenantBillLine(Base):
     class Meta:
         db_table = "tenant_bill_line"
         base_manager_name = "unscoped"
+
+
+class Vendor(Base):
+    name = models.CharField(max_length=120)
+    services = models.JSONField(default=list)
+    contact_ciphertext = models.BinaryField(null=True, blank=True)
+    contact_last4 = models.CharField(max_length=4, null=True, blank=True)
+    identity_document_ids = models.JSONField(default=list)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "vendor"
+        base_manager_name = "unscoped"
+
+
+class Ticket(Base):
+    property = models.ForeignKey(ManagedProperty, on_delete=models.PROTECT, related_name="+")
+    unit_id = models.UUIDField(null=True, blank=True)
+    issue = models.TextField()
+    reporter_person_id = models.UUIDField(null=True, blank=True)
+    reported_on = models.DateField()
+    priority = models.CharField(max_length=10, default="normal")
+    status = models.CharField(max_length=12, default="open")
+    vendor = models.ForeignKey(
+        Vendor, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    cost_bearer = models.CharField(max_length=10, default="owner")
+    photo_document_ids = models.JSONField(default=list)
+    done_note = models.TextField(null=True, blank=True)
+    history = models.JSONField(default=list)
+
+    class Meta:
+        db_table = "ticket"
+        base_manager_name = "unscoped"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=["open", "approved", "in_progress", "done", "cancelled"]),
+                name="ticket_status",
+            ),
+            models.CheckConstraint(
+                condition=Q(priority__in=["low", "normal", "high", "urgent"]),
+                name="ticket_priority",
+            ),
+            models.CheckConstraint(
+                condition=Q(cost_bearer__in=["owner", "tenant"]), name="ticket_bearer"
+            ),
+        ]
+
+
+class TicketQuote(Base):
+    ticket = models.ForeignKey(Ticket, on_delete=models.PROTECT, related_name="+")
+    vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT, related_name="+")
+    amount = _money()
+    document_id = models.UUIDField(null=True, blank=True)
+    approved = models.BooleanField(default=False)
+    approved_by = models.UUIDField(null=True, blank=True)
+
+    class Meta:
+        db_table = "ticket_quote"
+        base_manager_name = "unscoped"
+
+
+class TicketInvoice(Base):
+    ticket = models.ForeignKey(Ticket, on_delete=models.PROTECT, related_name="+")
+    amount = _money()
+    document_id = models.UUIDField(null=True, blank=True)
+    payment_entry_id = models.UUIDField(null=True, blank=True)
+    matched_difference = _money(null=True, blank=True)
+
+    class Meta:
+        db_table = "ticket_invoice"
+        base_manager_name = "unscoped"
+
+
+class StaffMember(Base):
+    name = models.CharField(max_length=120)
+    role = models.CharField(max_length=60)
+    contact_ciphertext = models.BinaryField(null=True, blank=True)
+    contact_last4 = models.CharField(max_length=4, null=True, blank=True)
+    id_ciphertext = models.BinaryField(null=True, blank=True)
+    id_last4 = models.CharField(max_length=4, null=True, blank=True)
+    pay_amount = _money()
+    pay_frequency = models.CharField(max_length=10, default="monthly")
+    pay_day = models.SmallIntegerField(null=True, blank=True)
+    pay_method = models.CharField(max_length=40, default="")
+    status = models.CharField(max_length=10, default="active")
+
+    class Meta:
+        db_table = "staff_member"
+        base_manager_name = "unscoped"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(pay_frequency__in=["monthly", "per_visit"]), name="staff_frequency"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=["active", "ended"]), name="staff_status"
+            ),
+        ]
+
+
+class StaffAssignment(Base):
+    staff = models.ForeignKey(StaffMember, on_delete=models.PROTECT, related_name="+")
+    property = models.ForeignKey(ManagedProperty, on_delete=models.PROTECT, related_name="+")
+    share_percent = models.DecimalField(max_digits=9, decimal_places=6)
+    effective_from = models.DateField()
+
+    class Meta:
+        db_table = "staff_assignment"
+        base_manager_name = "unscoped"
+
+
+class StaffAdvance(Base):
+    staff = models.ForeignKey(StaffMember, on_delete=models.PROTECT, related_name="+")
+    amount = _money()
+    paid_on = models.DateField()
+    entry_id = models.UUIDField(null=True, blank=True)
+    recovery_plan = models.JSONField(default=dict)
+
+    class Meta:
+        db_table = "staff_advance"
+        base_manager_name = "unscoped"
+        constraints = [models.CheckConstraint(condition=Q(amount__gt=0), name="advance_positive")]
+
+
+class StaffAdvanceRecovery(Base):
+    advance = models.ForeignKey(StaffAdvance, on_delete=models.PROTECT, related_name="+")
+    amount = _money()
+    recovered_on = models.DateField()
+
+    class Meta:
+        db_table = "staff_advance_recovery"
+        base_manager_name = "unscoped"
+        constraints = [models.CheckConstraint(condition=Q(amount__gt=0), name="recovery_positive")]

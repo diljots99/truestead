@@ -331,16 +331,16 @@ documents in the vault, cost in the P&L; tenant-borne cost becomes a billed reim
 
 ### Tests first
 
-- [ ] T118 [P] [US6] Unit tests for ticket state transitions and the invoice-versus-payment difference in `backend/tests/unit/properties/test_tickets.py`
+- [x] T118 [P] [US6] Unit tests for ticket state transitions and the invoice-versus-payment difference in `backend/tests/unit/properties/test_tickets.py`
 - [ ] T119 [P] [US6] Integration tests for cost bearer postings in `backend/tests/integration/properties/test_ticket_costs.py`
 - [ ] T120 [P] [US6] Contract tests for `/tickets*` in `backend/tests/contract/test_tickets_contract.py`
 
 ### Implementation
 
-- [ ] T121 [US6] Models and migration `0008_tickets` for `Ticket`, `TicketQuote`, `TicketInvoice` in `backend/pfm/properties/infrastructure/migrations/0008_tickets.py` (data-model.md Ticket.status, Ticket.priority, Ticket.cost_bearer)
-- [ ] T122 [US6] Implement ticket services and transitions in `backend/pfm/properties/application/tickets.py`
+- [x] T121 [US6] Models and migration `0008_tickets` for `Ticket`, `TicketQuote`, `TicketInvoice` in `backend/pfm/properties/infrastructure/migrations/0008_tickets.py` (data-model.md Ticket.status, Ticket.priority, Ticket.cost_bearer)
+- [x] T122 [US6] Implement ticket services and transitions in `backend/pfm/properties/application/tickets.py`
 - [ ] T123 [US6] Implement the invoice reader (common vendor invoices, suggestions only) in `backend/pfm/properties/infrastructure/readers/vendor_invoice.py`
-- [ ] T124 [US6] Implement cost handling (owner repairs expense, or tenant-borne receivable queued for the next bill) in `backend/pfm/properties/application/ticket_costs.py` The tenant-borne path (billed reimbursement) needs Phase 13 (T151); until then it records the amount owed and queues it, and the US6 independent test for that path runs after Phase 13.
+- [x] T124 [US6] Implement cost handling (owner repairs expense, or tenant-borne receivable queued for the next bill) in `backend/pfm/properties/application/ticket_costs.py` The tenant-borne path (billed reimbursement) needs Phase 13 (T151); until then it records the amount owed and queues it, and the US6 independent test for that path runs after Phase 13.
 - [ ] T125 [US6] Implement ticket endpoints in `backend/pfm/properties/api/tickets.py` Include `GET /tickets/{id}`.
 - [ ] T126 [P] [US6] Tickets list and ticket page in `frontend/src/app/properties/[id]/tickets/page.tsx`
 
@@ -355,16 +355,16 @@ advance owed by staff, cost split by shares; vendor shows services, tickets and 
 
 ### Tests first
 
-- [ ] T127 [P] [US7] Hypothesis tests that staff shares sum to 100 and cost splits sum to the payment in `backend/tests/property/properties/test_staff_shares.py`
+- [x] T127 [P] [US7] Hypothesis tests that staff shares sum to 100 and cost splits sum to the payment in `backend/tests/property/properties/test_staff_shares.py`
 - [ ] T128 [P] [US7] Integration tests for advances and recoveries postings in `backend/tests/integration/properties/test_staff_advances.py`
 - [ ] T129 [P] [US7] Contract tests for `/staff*`, `/vendors*` in `backend/tests/contract/test_staff_vendors_contract.py`
 
 ### Implementation
 
-- [ ] T130 [US7] Models and migration `0009_staff_vendors` for `StaffMember`, `StaffAssignment`, `StaffAdvance`, `StaffAdvanceRecovery`, `Vendor` in `backend/pfm/properties/infrastructure/migrations/0009_staff_vendors.py` (data-model.md StaffMember.pay_frequency, StaffAssignment.share_percent, Vendor.services) Also cite data-model.md StaffMember.pay_day, data-model.md StaffMember.status, data-model.md StaffAdvance.amount.
-- [ ] T131 [US7] Implement staff services (pay obligation via F10, payments tagged with property by share, cash payments) in `backend/pfm/properties/application/staff.py`
-- [ ] T132 [US7] Implement advances and recovery in `backend/pfm/properties/application/staff_advances.py`
-- [ ] T133 [US7] Implement vendor services in `backend/pfm/properties/application/vendors.py`
+- [x] T130 [US7] Models and migration `0009_staff_vendors` for `StaffMember`, `StaffAssignment`, `StaffAdvance`, `StaffAdvanceRecovery`, `Vendor` in `backend/pfm/properties/infrastructure/migrations/0009_staff_vendors.py` (data-model.md StaffMember.pay_frequency, StaffAssignment.share_percent, Vendor.services) Also cite data-model.md StaffMember.pay_day, data-model.md StaffMember.status, data-model.md StaffAdvance.amount.
+- [x] T131 [US7] Implement staff services (pay obligation via F10, payments tagged with property by share, cash payments) in `backend/pfm/properties/application/staff.py`
+- [x] T132 [US7] Implement advances and recovery in `backend/pfm/properties/application/staff_advances.py`
+- [x] T133 [US7] Implement vendor services in `backend/pfm/properties/application/vendors.py`
 - [ ] T134 [US7] Implement staff and vendor endpoints (no messaging endpoints exist) in `backend/pfm/properties/api/staff.py` and `backend/pfm/properties/api/vendors.py` Include `PATCH /staff/{id}`, `POST /staff/{id}/payments` and `GET /vendors/{id}/payments`. Staff and vendor contacts and ID numbers use the encrypted-field helper (T015) and are returned masked; ID copies are linked as sensitive F09 documents (FR-005).
 - [ ] T187 [US7] Implement the staff pay-record reader (suggestions only, owner confirms, FR-003a) in `backend/pfm/properties/infrastructure/readers/staff_pay_record.py` with a test in `backend/tests/unit/properties/test_staff_pay_reader.py`
 - [ ] T135 [P] [US7] Staff and vendor screens in `frontend/src/app/staff/page.tsx` and `frontend/src/app/vendors/page.tsx`

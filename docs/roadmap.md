@@ -79,7 +79,7 @@ Keep the paperwork of a household in one place.
 |---|---|---|---|
 | F15 Asset register & warranties | [017](../specs/017-asset-register-warranty/) | 0 / 86 | Planned and tasked; OQ1 gain basis open |
 | F16 Insurance manager | [018](../specs/018-insurance-manager/) | 0 / 114 | Planned and tasked; Q8 open |
-| F22 Property management | [019](../specs/019-property-management/) | 22 / 189 | Backend core on a draft PR: domain rules, tables, tenancy, rent matching, deposits and move-out, owner API for those. Not built: guest portal, bills, meters, tickets, staff, P&L endpoints, frontend; ledger and asset adapters. OQ-14 interim rule |
+| F22 Property management | [019](../specs/019-property-management/) | 38 / 189 | Backend core on a draft PR: domain rules, tables, tenancy, rent matching, deposits and move-out, owner API for those. Not built: guest portal, bills, meters, tickets, staff, P&L endpoints, frontend; ledger and asset adapters. OQ-14 interim rule |
 | F20 Credit score tracking | [020](../specs/020-credit-score-tracking/) | 0 / 118 | Planned and tasked; not started |
 
 ### Stage 6: Assistant
