@@ -339,9 +339,10 @@ def process(report_id: uuid.UUID, audit: AuditActor = SYSTEM) -> BureauReport:
         after={"state": "recorded", "bureau": report.bureau, "accounts": len(outcome.accounts)},
     )
     crosscheck.run(report, audit)
-    from pfm.credit.application import suggestions
+    from pfm.credit.application import disputes, suggestions
 
     suggestions.generate(report)
+    disputes.suggest_resolutions(report)
     reminders.reschedule(report.member_id)
     return report
 
