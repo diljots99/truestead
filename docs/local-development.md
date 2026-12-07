@@ -55,6 +55,37 @@ optional.
 To run the tests against this same database: `cd backend; uv run pytest`. `start-db.ps1` already
 set `TEST_DATABASE_URL`; tests use their own `test_truestead` database on it, never your data.
 
+## Your own data (a second database) and the Django admin
+
+The quick start gives you a **sample** household. To try the app with **your own** data, use a
+separate database so the sample stays untouched. Keep real statements and numbers on your machine
+only: the database lives in `backend/.pgdata`, which is git-ignored, and nothing real may ever be
+committed or put in `tests/` (see `CLAUDE.md`).
+
+```powershell
+cd backend
+uv run python tools/create_database.py truestead_real   # prints the DATABASE_URL to use
+```
+
+Put that `DATABASE_URL=...` line in `backend/.env` (replace the existing one; keep the old line in a
+comment to switch back), then restart the backend and run:
+
+```powershell
+uv run python manage.py migrate
+uv run python manage.py db_grants
+uv run python manage.py create_household --email you@example.com --household "Our home" --name "Your name" --admin
+```
+
+The command creates an empty household and one owner (no sample data). The password is written to
+`.env.local-users` at the repository root (git-ignored), never printed. `--admin` also lets that user
+sign in to the Django admin. Sign in at <http://localhost:3000> with that email.
+
+**Django admin** (development only): open <http://localhost:3000/admin/> or the "Django admin
+(development)" link at the bottom of the Settings group in the sidebar. It lists users and sign-in
+records only; household data (the ledger and so on) is deliberately not registered there, because it
+is protected by row-level security and write-once triggers. It is on when `DJANGO_DEBUG=1` and can be
+set with `ENABLE_DJANGO_ADMIN=0|1`. Production builds do not show the link.
+
 ## Prerequisites
 
 | Tool | Version | Used for |
