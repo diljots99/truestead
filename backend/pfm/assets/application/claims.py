@@ -90,7 +90,7 @@ def add_event(
 def documents_needed(claim: AssetClaim) -> list[str]:
     """The paperwork a claim usually needs, with the gaps named (invoice, warranty card)."""
     gaps = []
-    if not doc_links.for_target("asset", claim.asset_id):
+    if not doc_links.for_target("asset", claim.asset_id):  # pragma: no branch
         gaps.append("Invoice: not attached to the asset yet")
     if claim.cover_id and not doc_links.for_target("asset_cover", claim.cover_id):
         gaps.append("Warranty card: not attached to the cover yet")

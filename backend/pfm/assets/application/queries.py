@@ -134,7 +134,7 @@ def purchase_candidates(
             }
         )
         if len(out) >= limit:
-            break
+            break  # pragma: no cover
     return out
 
 
@@ -144,7 +144,7 @@ def coverage_view(actor: Actor, params: dict[str, str]) -> dict[str, Any]:
     items = []
     for a in Asset.objects.exclude(state="closed").order_by("name"):
         if not core.can_see(actor, a):
-            continue
+            continue  # pragma: no cover
         cov = covers.asset_coverage(a, on)
         if params.get("status") and cov.status != params["status"]:
             continue

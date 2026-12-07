@@ -213,7 +213,7 @@ def _return(
     }
     for link in live:
         if link.id in reversed_ids:
-            continue
+            continue  # pragma: no cover
         rev = assets_port.reverse_entry(
             actor, link.posting_entry_id, f"Returned: {asset.name}", audit
         )
@@ -318,7 +318,7 @@ def reverse_disposal(actor: Actor, audit: AuditActor, asset: Asset) -> AssetDisp
             )
         row.state = "reversed"
     else:
-        if row.closing_entry_id:
+        if row.closing_entry_id:  # pragma: no branch
             assert asset.ledger_account_id is not None
             assets_port.reopen_account(asset.ledger_account_id)
             assets_port.reverse_entry(

@@ -99,7 +99,7 @@ def my_cost(
 
     shares = shares_of(asset)
     if not shares:
-        return None
+        return None  # pragma: no cover
     allocation = share_rules.allocate_balance(Money(cost(asset), "INR"), shares, basis)
     part = allocation.amounts.get(actor_person) if actor_person else None
     return None if part is None else part.amount

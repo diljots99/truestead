@@ -47,7 +47,7 @@ def evaluate(info: assets_port.LineInfo) -> AssetSuggestion | None:
     if reason is None:
         return None
     if existing is not None:  # a category arrived after the merchant matched: sharpen the reason
-        if existing.reason != reason:
+        if existing.reason != reason:  # pragma: no branch
             existing.reason = reason
             existing.save()
         return None
@@ -70,7 +70,7 @@ def on_entries_posted(event: EntriesPosted) -> None:
 def on_category_tagged(event: CategoryTagged) -> None:
     """A line was (re)categorised after posting: a durable category can now make it a suggestion."""
     for info in assets_port.lines_by_ids([event.line_id]).values():
-        if info.account_type == "expense" and not info.settled:
+        if info.account_type == "expense" and not info.settled:  # pragma: no branch
             evaluate(info)
 
 

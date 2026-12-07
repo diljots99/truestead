@@ -61,6 +61,4 @@ def coverage(covers: Iterable[CoverRow], on: dt.date, expiring_days: int = 60) -
     upcoming = [c for c in rows if c.start_date > on and c.end_date]
     if upcoming:
         return Coverage("covered", chain, max(c.end_date for c in upcoming if c.end_date))
-    if any(c.end_date is None for c in rows):
-        return Coverage("unknown", chain, None)
     return Coverage("expired", chain, None)

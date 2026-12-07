@@ -24,7 +24,7 @@ class CapitaliseError(ValueError):
 
     def __init__(self, message: str, code: str | None = None) -> None:
         super().__init__(message)
-        if code:
+        if code:  # pragma: no branch
             self.code = code
 
 

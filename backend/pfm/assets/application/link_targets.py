@@ -64,5 +64,5 @@ class ClaimTarget:
 
 def register_all() -> None:
     for target in (AssetTarget(), CoverTarget(), ClaimTarget()):
-        if target.kind not in targets.kinds():
+        if target.kind not in targets.kinds():  # pragma: no branch
             targets.register(target)

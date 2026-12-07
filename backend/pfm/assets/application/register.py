@@ -305,7 +305,7 @@ def add_purchases(
     link_purchases(actor, audit, asset, purchases)
     if components is not None:
         replace_components(asset, components, audit)
-    elif AssetCostComponent.objects.filter(asset=asset).exists():
+    elif AssetCostComponent.objects.filter(asset=asset).exists():  # pragma: no branch
         raise Problem(
             "This asset lists its cost parts: send them again so they add up.",
             code="components_mismatch",

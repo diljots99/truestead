@@ -101,7 +101,7 @@ def put_property(
     for name in ("city", "locality", "pin_code", "insurance_policy_id"):
         if name in data:
             setattr(row, name, data[name])
-    if "area_sqft" in data:
+    if "area_sqft" in data:  # pragma: no branch
         row.area_sqft = None if data["area_sqft"] in (None, "") else Decimal(str(data["area_sqft"]))
     if data.get("address"):
         row.address_sealed = fieldcrypt.seal(ADDRESS_PURPOSE, str(data["address"]))

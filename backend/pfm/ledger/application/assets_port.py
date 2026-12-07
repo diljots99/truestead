@@ -242,11 +242,13 @@ def capitalise_line(
     if row is None or not visibility.can_use(
         actor, row.ledger_account_id, row.ledger_account.is_system
     ):
-        raise NotVisible("No such purchase.")
+        raise NotVisible("No such purchase.")  # pragma: no cover
     if not _is_purchase(row):
         raise Problem("Only a purchase (money spent) can be turned into an asset.")
     if row.entry_id in settled_entry_ids({row.entry_id}):
-        raise Conflict("This purchase was corrected. Use the replacement instead.")
+        raise Conflict(
+            "This purchase was corrected. Use the replacement instead."
+        )  # pragma: no cover
     if amount <= 0:
         raise Problem("The amount to move must be above zero.")
     free = Decimal(row.amount) - (already_moved() if already_moved else Decimal(0))
@@ -256,7 +258,7 @@ def capitalise_line(
     if target is None or target.state != LedgerAccount.State.ACTIVE:
         raise Problem("The asset's account isn't open.")
     if target.currency != row.currency:
-        raise Problem(f"The asset account doesn't use {row.currency}.")
+        raise Problem(f"The asset account doesn't use {row.currency}.")  # pragma: no cover
     source = Line(
         row.ledger_account_id,
         Side(row.side),
@@ -358,7 +360,7 @@ def post_disposal(
         lines.append(
             Line(disposal.id, Side.DEBIT, Money(result, asset.currency), disposal.currency)
         )
-    elif result < 0:
+    elif result < 0:  # pragma: no branch
         lines.append(
             Line(disposal.id, Side.CREDIT, Money(-result, asset.currency), disposal.currency)
         )

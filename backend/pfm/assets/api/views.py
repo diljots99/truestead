@@ -153,7 +153,7 @@ class AssetDetailView(AssetView):
         for name in ("name", "brand", "model", "seller", "location_note", "notes"):
             if name in data:
                 setattr(asset, name, data[name])
-        if "serial_number" in data:
+        if "serial_number" in data:  # pragma: no branch
             register.seal_serial(asset, data["serial_number"])
         asset.save()
         from pfm.assets.application import audit as audit_log

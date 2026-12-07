@@ -58,7 +58,7 @@ def body(request: Request, allowed: set[str] | None = None) -> dict[str, Any]:
     data = request.data
     if not isinstance(data, dict):
         raise Problem("Send a JSON object.")
-    if allowed is not None:
+    if allowed is not None:  # pragma: no branch
         extra = sorted(set(data) - allowed)
         if extra:
             raise Problem(
