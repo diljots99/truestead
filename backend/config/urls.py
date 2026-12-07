@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView
 
@@ -29,3 +31,6 @@ urlpatterns = [
     path("api/v1/", include("pfm.credit.api.urls")),
     path("accounts/", include("allauth.urls")),
 ]
+
+if settings.ENABLE_DJANGO_ADMIN:
+    urlpatterns += [path("admin/", admin.site.urls)]
