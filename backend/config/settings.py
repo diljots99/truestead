@@ -101,6 +101,7 @@ INSTALLED_APPS = [
     "pfm.tax.infrastructure",
     "pfm.optimizer.infrastructure",
     "pfm.goals.infrastructure",
+    "pfm.properties.infrastructure",
     "pfm.insurance.infrastructure",
     "pfm.credit.infrastructure",
 ]

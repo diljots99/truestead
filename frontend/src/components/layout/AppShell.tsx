@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
+  Building2,
   Archive,
   ArrowLeftRight,
   BookOpen,
@@ -51,6 +52,7 @@ const NAV = [
   { href: "/net-worth", label: "Net worth", icon: Wallet },
   { href: "/health-score", label: "Health score", icon: Gauge },
   { href: "/goals", label: "Goals", icon: Target },
+  { href: "/properties", label: "Properties", icon: Building2 },
   { href: "/cash-flow", label: "What you saved", icon: Coins },
   { href: "/forecast", label: "Forecast", icon: LineChart },
   { href: "/tax", label: "Tax planner", icon: Calculator },

@@ -22,6 +22,7 @@ app.autodiscover_tasks(
         "pfm.health.infrastructure",
         "pfm.tax.infrastructure",
         "pfm.goals.infrastructure",
+        "pfm.properties.infrastructure",
         "pfm.insurance.infrastructure",
         "pfm.credit.infrastructure",
     ]
@@ -29,6 +30,7 @@ app.autodiscover_tasks(
 
 app.conf.task_routes = {"documents.extract_text": {"queue": "extraction"}}
 app.conf.beat_schedule = {
+    "properties-nightly": {"task": "properties.nightly", "schedule": 24 * 60 * 60},
     "insurance-evaluate": {"task": "insurance.evaluate", "schedule": 24 * 60 * 60},
     "insurance-verify-payments": {"task": "insurance.verify_payments", "schedule": 24 * 60 * 60},
     "goals-emergency-snapshots": {"task": "goals.snapshot_emergency_funds", "schedule": 24 * 60 * 60},
