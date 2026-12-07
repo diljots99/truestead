@@ -230,3 +230,27 @@ describe("SuggestionRow", () => {
     expect(await screen.findByText("Gone.")).toBeInTheDocument();
   });
 });
+
+describe("form edges", () => {
+  it("toggles warranty-only and back", () => {
+    const candidates = [{ line_id: "l1", date: "2026-11-10", description: "Washer", remaining: inr("1.00") }];
+    render(<RegisterForm candidates={candidates} />);
+    const box = screen.getByRole("checkbox");
+    fireEvent.click(box);
+    expect(screen.queryByLabelText("The purchase")).toBeNull();
+    fireEvent.click(box);
+    expect(screen.getByLabelText("The purchase")).toBeInTheDocument();
+  });
+  it("shows the refusal when closing fails after a preview", async () => {
+    const preview = { cost: null, proceeds: null, ledger_result: null, carried_value: null, gain_loss: null, gain_loss_known: false, labels: {} };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => preview })
+      .mockResolvedValueOnce({ ok: false, json: async () => ({ detail: "This asset is already closed." }) });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<DisposalForm assetId="a1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Show the figures" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Close this asset" }));
+    expect(await screen.findByText("This asset is already closed.")).toBeInTheDocument();
+  });
+});
