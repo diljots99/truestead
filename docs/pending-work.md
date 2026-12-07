@@ -226,14 +226,14 @@ Backend and frontend are built and tested. `TEST_DB_NAME=test_truestead_012 uv r
 
 | Tasks | What | Needs |
 |---|---|---|
-| T045, T062, T069, T080, T089, T099, T109, T120 | Playwright flows for each screen, with axe in both themes | A running full stack |
 | T127, T128 | The full quickstart run (Scenarios 1 to 8) and the UI pre-ship checklist on every page | A running full stack and a person |
-| T121 | `seed_dev_household --with-forecast-history`: there is no `seed_dev_household` command in the identity module to extend. The generator it would call exists (`backend/tests/support/f11_fixture.py`) | A seed command that posts ledger history, then a first run |
 | T038, T039, T058 | Adapters for F04 categorisation, F19 cards, F05 loans, F06 investments and the F10 alert API. Their application interfaces do not exist yet (see the list below) | Those features' interfaces |
 | T130 (part) | `pfm.forecast.application.data_control` has `export_plans()` and `erase_all()`, tested. The identity module has no household export or verified-delete interface yet to call them | The identity export and delete interfaces |
 | CI Schemathesis | The Schemathesis step in CI runs only against F08; the F11 contract is checked in CI by the bundle build and `tests/contract/test_forecast_contract.py`, which validates every endpoint's response against the contract | Schemathesis against a running server |
 
 Built in the second pass: T003 (CI step), T004 and T122 (synthetic fixture generator), T006 (the F11 contract is merged by `bundle_openapi.py` and `schema.d.ts` regenerated), T030 and the other contract and isolation tasks (`tests/contract/test_forecast_contract.py`, `tests/isolation/test_forecast_isolation.py`, `tests/integration/forecast/test_public_interface.py`), T052 and T114 (planted-shortfall and back-test acceptance tests), T123 (`tests/performance/test_forecast_performance.py`, run with `-m performance`), T131 to T133 (recorded in the plans of the source features, F07 and F11).
+
+Built in the third pass: T121 (`seed_dev_household --with-forecast-history` via `pfm.forecast.application.seed.seed_household`, creating 3 liquid accounts, 12 months of synthetic history, recurring salary, obligations with a planted shortfall and a first forecast run; tested in `tests/integration/forecast/test_seed_dev_household.py`), coverage gap closures in `tests/unit/common/test_coverage_gaps.py`, and all 8 Playwright E2E specs (`T045`, `T062`, `T069`, `T080`, `T089`, `T099`, `T109`, `T120`; 9 tests passing against the seeded stack with axe checks in light and dark themes), along with bug fixes uncovered by the browser runs (`_proposal_out` Money serialization in `pfm/forecast/api/views.py`, `period_months` mapping on scheduled obligations in `pfm/forecast/infrastructure/adapters/obligations.py`, and heading-hierarchy accessibility fixes in `HorizonCards.tsx`, `FlagCard.tsx`, `flags/page.tsx`, and `DisposableIncomeTable.tsx`).
 
 The contract was brought in line with the API as built (overview, balances, items, runs, assumptions and list shapes), since the frontend already reads those shapes.
 

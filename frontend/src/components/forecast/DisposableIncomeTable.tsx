@@ -39,7 +39,7 @@ export function DisposableIncomeTable({ months, view }: { months: DisposableMont
         <ul className="space-y-3">
           {months.map((m) => (
             <li key={m.month} className="space-y-2 rounded-card border border-dashed border-line-default p-4">
-              <h3 className="font-medium">{monthWords(m.month)}</h3>
+              <h2 className="font-medium">{monthWords(m.month)}</h2>
               <dl className="grid gap-2 sm:grid-cols-3">
                 <div>
                   <dt className="text-sm text-fg-secondary">Money in</dt>

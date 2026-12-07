@@ -43,11 +43,10 @@ export function ReviewSplitView({ importId, documentId, lines, matches, posted, 
       ? { page: selected.location.page, bbox: selected.location.bbox as [number, number, number, number] }
       : null;
 
-  async function correct() {
-    if (!selected) return;
+  async function correct(target: ExtractedLine) {
     setBusy(true);
     setError(null);
-    const result = await call(`/imports/${importId}/lines/${selected.id}`, "PATCH", {
+    const result = await call(`/imports/${importId}/lines/${target.id}`, "PATCH", {
       reason,
       amount: { amount, currency: "INR" },
     });
@@ -61,7 +60,9 @@ export function ReviewSplitView({ importId, documentId, lines, matches, posted, 
   }
 
   async function decide(matchId: string, decision: "confirm" | "reject") {
-    const result = await call(`/imports/${importId}/matches/bulk`, "POST", { decisions: [{ match_id: matchId, decision }] });
+    const result = await call(`/imports/${importId}/matches/bulk`, "POST", {
+      decisions: [{ match_id: matchId, decision }],
+    });
     if (!result.ok) setError(result.data.detail ?? "That decision was not saved.");
     else router.refresh();
   }
@@ -79,11 +80,21 @@ export function ReviewSplitView({ importId, documentId, lines, matches, posted, 
             <caption className="sr-only">Lines read from the statement</caption>
             <thead className="sticky top-0 bg-surface-sunken">
               <tr>
-                <th scope="col" className="p-2">#</th>
-                <th scope="col" className="p-2">Date</th>
-                <th scope="col" className="p-2">Narration</th>
-                <th scope="col" className="p-2 text-right">Amount</th>
-                <th scope="col" className="p-2">Status</th>
+                <th scope="col" className="p-2">
+                  #
+                </th>
+                <th scope="col" className="p-2">
+                  Date
+                </th>
+                <th scope="col" className="p-2">
+                  Narration
+                </th>
+                <th scope="col" className="p-2 text-right">
+                  Amount
+                </th>
+                <th scope="col" className="p-2">
+                  Status
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line-subtle">
@@ -92,10 +103,20 @@ export function ReviewSplitView({ importId, documentId, lines, matches, posted, 
                 return (
                   <tr key={l.id} className={selected?.id === l.id ? "bg-selected" : ""}>
                     <td className="p-2">
-                      <button type="button" className="underline" aria-pressed={selected?.id === l.id} onClick={() => { setSelected(l); setAmount(l.amount.amount); }}>
+                      <button
+                        type="button"
+                        className="underline"
+                        aria-pressed={selected?.id === l.id}
+                        onClick={() => {
+                          setSelected(l);
+                          setAmount(l.amount.amount);
+                        }}
+                      >
                         {l.ordinal}
                       </button>
-                      {breakOrdinal === l.ordinal && <span className="ml-1 text-danger-fg"> Breaks here</span>}
+                      {breakOrdinal === l.ordinal && (
+                        <span className="ml-1 text-danger-fg"> Breaks here</span>
+                      )}
                     </td>
                     <td className="p-2 whitespace-nowrap">{shortDate(l.line_date)}</td>
                     <td className="p-2">
@@ -109,16 +130,33 @@ export function ReviewSplitView({ importId, documentId, lines, matches, posted, 
                       )}
                       {match?.entry_summary && (
                         <span className="mt-1 block text-xs">
-                          Looks like your entry “{match.entry_summary.description}” on {shortDate(match.entry_summary.date)}.{" "}
-                          <button type="button" className="underline" onClick={() => void decide(match.id, "confirm")}>It is the same</button>{" · "}
-                          <button type="button" className="underline" onClick={() => void decide(match.id, "reject")}>It is a different payment</button>
+                          Looks like your entry “{match.entry_summary.description}” on{" "}
+                          {shortDate(match.entry_summary.date)}.{" "}
+                          <button
+                            type="button"
+                            className="underline"
+                            onClick={() => void decide(match.id, "confirm")}
+                          >
+                            It is the same
+                          </button>
+                          {" · "}
+                          <button
+                            type="button"
+                            className="underline"
+                            onClick={() => void decide(match.id, "reject")}
+                          >
+                            It is a different payment
+                          </button>
                         </span>
                       )}
                     </td>
                     <td className="p-2 text-right">
                       <Money value={l.amount} flow={l.direction === "credit" ? "in" : "out"} />
                     </td>
-                    <td className="p-2">{DUP_WORDS[l.dup_status] ?? l.dup_status}{l.corrected ? " · corrected" : ""}</td>
+                    <td className="p-2">
+                      {DUP_WORDS[l.dup_status] ?? l.dup_status}
+                      {l.corrected ? " · corrected" : ""}
+                    </td>
                   </tr>
                 );
               })}
@@ -130,21 +168,30 @@ export function ReviewSplitView({ importId, documentId, lines, matches, posted, 
             className="space-y-2 rounded-card border border-line-subtle bg-surface p-3"
             onSubmit={(e) => {
               e.preventDefault();
-              void correct();
+              void correct(selected);
             }}
           >
             <h3 className="font-semibold">Correct line {selected.ordinal}</h3>
             <label className="block text-sm">
               Amount
-              <input className={FIELD} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <input
+                className={FIELD}
+                inputMode="decimal"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
             </label>
             <label className="block text-sm">
               Why is it being corrected?
               <input className={FIELD} value={reason} onChange={(e) => setReason(e.target.value)} />
             </label>
             <div className="flex gap-2">
-              <button type="submit" className={BUTTON_PRIMARY} disabled={busy || !reason.trim() || !amount}>Save correction</button>
-              <button type="button" className={BUTTON_SECONDARY} onClick={() => setSelected(null)}>Cancel</button>
+              <button type="submit" className={BUTTON_PRIMARY} disabled={busy || !reason.trim() || !amount}>
+                Save correction
+              </button>
+              <button type="button" className={BUTTON_SECONDARY} onClick={() => setSelected(null)}>
+                Cancel
+              </button>
             </div>
           </form>
         )}

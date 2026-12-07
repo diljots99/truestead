@@ -32,12 +32,16 @@ containers =
     pfm.obligations
     pfm.notifications
     pfm.reporting
+    pfm.forecast
 exhaustive = False
 ignore_imports =
     pfm.*.infrastructure.apps -> pfm.**
     pfm.*.infrastructure.management.** -> pfm.**
     pfm.*.infrastructure.tasks -> pfm.**
     pfm.*.infrastructure.migrations.** -> pfm.**
+    pfm.forecast.infrastructure.wiring -> pfm.forecast.application.**
+    pfm.forecast.infrastructure.adapters -> pfm.forecast.application.**
+    pfm.forecast.infrastructure.adapters.** -> pfm.forecast.application.**
 
 [importlinter:contract:domain-pure]
 name = Domain code never imports Django or DRF
@@ -56,6 +60,7 @@ source_modules =
     pfm.obligations.domain
     pfm.notifications.domain
     pfm.reporting.domain
+    pfm.forecast.domain
 forbidden_modules =
     django
     rest_framework
@@ -658,6 +663,7 @@ source_modules =
     pfm.notifications
     pfm.networth
     pfm.reporting
+    pfm.forecast
 forbidden_modules =
     pfm.health
 allow_indirect_imports = True
@@ -695,6 +701,7 @@ forbidden_modules =
     pfm.budgets
     pfm.insights
     pfm.reporting
+    pfm.forecast
 allow_indirect_imports = True
 
 [importlinter:contract:forecast-is-a-leaf]
