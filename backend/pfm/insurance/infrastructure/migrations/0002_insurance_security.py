@@ -112,7 +112,7 @@ def fk_ops():  # type: ignore[no-untyped-def]
 class Migration(migrations.Migration):
     dependencies = [
         ("insurance", "0001_insurance_core"),
-        ("ledger", "0017_insurance_reference"),
+        ("ledger", "0018_insurance_reference"),
         ("identity", "0005_reporting_f11"),
         ("documents", "0001_documents"),
     ]
