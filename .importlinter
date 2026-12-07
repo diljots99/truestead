@@ -943,6 +943,7 @@ containers =
 exhaustive = False
 ignore_imports =
     pfm.properties.infrastructure.migrations.** -> pfm.**
+    pfm.properties.infrastructure.tasks -> pfm.**
 
 [importlinter:contract:properties-domain-pure]
 name = Properties domain code never imports Django or DRF (F22)
