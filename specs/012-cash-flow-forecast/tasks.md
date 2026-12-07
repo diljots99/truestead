@@ -168,8 +168,8 @@ outflows − everyday allowance, and each item lists its source (quickstart.md S
 - [X] T042 [P] [US1] Frontend: `ProjectionChart` in frontend/src/components/forecast/ProjectionChart.tsx and its test. Dashed expected line, shaded low-to-high band, zero and minimum lines, flag markers, total plus up to 4 selected accounts, no dual axis, validated palette order, direct labels and a **table view** toggle. Written reason and every state per research.md R17 (default, hover, focus-visible with keyboard-reachable points and Tooltip, active selecting a date, disabled n/a, loading Skeleton with `aria-busy`, error with Retry, empty Empty State). Tokens only (Principle XII).
 - [X] T043 [P] [US1] Frontend: `HorizonCards` in frontend/src/components/forecast/HorizonCards.tsx: cards for 30, 60, 90 days, 6 months and 12 months, each with the Money "(estimate)" label and `RangeText`; Vitest tests for every state
 - [X] T044 [US1] Frontend: the overview page frontend/src/app/forecast/page.tsx (header "Projection" Badge, freshness line, stale-account Alert, `HorizonCards`, `ProjectionChart`, link to assumptions, `StaleRunAlert`) a "may go below zero" note on month-end points whose lowest balance is under zero (no alert; plan.md Q6), and the items page frontend/src/app/forecast/items/page.tsx (Table: date, item, account, amount or range, source, Exact or Estimated Badge; filters). Page template per design-system/patterns.md; copy follows docs/brand/brand-guidelines.md.
-- [ ] T121 [US1] Extend `seed_dev_household` with `--with-forecast-history` in backend/pfm/identity/infrastructure/management/commands/seed_dev_household.py using the T122 fixtures, and start a first forecast run after seeding (quickstart.md Setup)
-- [ ] T045 [US1] Playwright e2e in frontend/tests/e2e/forecast-overview.spec.ts: open `/forecast` on the fixture; horizons, labels and ranges present; chart table view reachable by keyboard; axe with zero violations in light and dark mode
+- [X] T121 [US1] Extend `seed_dev_household` with `--with-forecast-history` in backend/pfm/identity/infrastructure/management/commands/seed_dev_household.py using the T122 fixtures, and start a first forecast run after seeding (quickstart.md Setup)
+- [X] T045 [US1] Playwright e2e in frontend/tests/e2e/forecast-overview.spec.ts: open `/forecast` on the fixture; horizons, labels and ranges present; chart table view reachable by keyboard; axe with zero violations in light and dark mode
 
 **Checkpoint**: the 30/60/90-day outlook works on its own with the fixture. This is the MVP.
 
@@ -208,7 +208,7 @@ Scenario 2).
 - [X] T059 [US2] Implement `GET /forecast/flags` (state filter, cursor) and `GET /forecast/flags/{flagId}` in backend/pfm/forecast/api/flags.py (contracts/openapi.yaml `/forecast/flags*`)
 - [X] T060 [P] [US2] Frontend: `FlagCard` in frontend/src/components/forecast/FlagCard.tsx (warning icon plus "Below zero" or "Below minimum", cause, shortfall, surplus accounts, the guidance text labelled "Guidance", no action button that moves money); Vitest tests for every state
 - [X] T061 [US2] Frontend: flags list in the overview and frontend/src/app/forecast/flags/page.tsx, and the minimum-balance editor in frontend/src/app/forecast/settings/page.tsx (Form layout and Input money variant; validation on blur, not while typing)
-- [ ] T062 [US2] Playwright e2e in frontend/tests/e2e/forecast-flags.spec.ts: the planted flag appears with guidance; a recorded transfer clears it; axe clean in both themes
+- [X] T062 [US2] Playwright e2e in frontend/tests/e2e/forecast-flags.spec.ts: the planted flag appears with guidance; a recorded transfer clears it; axe clean in both themes
 
 **Checkpoint**: US1 and US2 work independently; the headline warning feature is complete.
 
@@ -233,7 +233,7 @@ remainder, with annual items in both views and SIPs listed separately.
 - [X] T066 [US3] Implement monthly disposable income in backend/pfm/forecast/domain/savings.py (extends the module started in T035): committed class totals, both annual views, planned investing list
 - [X] T067 [US3] Implement `GET /forecast/disposable-income` (`from_month`, `months`, `view`, `basis`; default view from the settings) in backend/pfm/forecast/api/disposable.py (contracts/openapi.yaml `/forecast/disposable-income`; FR-014)
 - [X] T068 [P] [US3] Frontend: `DisposableIncomeTable` in frontend/src/components/forecast/DisposableIncomeTable.tsx with the "actual month" or "monthly equivalent" Radio, each committed item linking to its source; page frontend/src/app/forecast/disposable-income/page.tsx; Vitest tests for every state
-- [ ] T069 [US3] Playwright e2e in frontend/tests/e2e/forecast-disposable.spec.ts: view switch moves the annual premium; axe clean in both themes
+- [X] T069 [US3] Playwright e2e in frontend/tests/e2e/forecast-disposable.spec.ts: view switch moves the annual premium; axe clean in both themes
 
 **Checkpoint**: US1–US3 work independently.
 
@@ -265,7 +265,7 @@ typical day; delaying one credit shows "expected, not yet received" (quickstart.
 - [X] T077 [US4] Implement planned-item CRUD in backend/pfm/forecast/application/planning.py (base items only here; scenario items arrive in US7) and feed confirmed streams, F01 recurring income, deposit maturities and planned items into the snapshot in backend/pfm/forecast/application/snapshot.py (FR-002, FR-019)
 - [X] T078 [US4] Implement `GET /forecast/income-status`, `GET /forecast/income-proposals`, `POST /forecast/income-proposals/{proposalId}/confirm` and `/dismiss` (Idempotency-Key) in backend/pfm/forecast/api/income.py, and `GET/POST /forecast/planned-items`, `PATCH /forecast/planned-items/{itemId}` in backend/pfm/forecast/api/planned.py (contracts/openapi.yaml; every creating POST requires and honours an Idempotency-Key)
 - [X] T079 [US4] Frontend: `IncomeProposalCard` and `LateIncomeNotice` in frontend/src/components/forecast/ (confirm and dismiss; "expected, not yet received" with the 7-day effect); the planned-items form (rent, expected expense) in frontend/src/app/forecast/settings/page.tsx; Vitest tests for every state
-- [ ] T080 [US4] Playwright e2e in frontend/tests/e2e/forecast-income.spec.ts: confirm a proposal; a late salary shows its effect; add owner-entered rent; axe clean in both themes
+- [X] T080 [US4] Playwright e2e in frontend/tests/e2e/forecast-income.spec.ts: confirm a proposal; a late salary shows its effect; add owner-entered rent; axe clean in both themes
 
 **Checkpoint**: US1–US4 work independently; expected income is complete.
 
@@ -293,7 +293,7 @@ held constant, loan outstanding per F05); year-end savings equals actual to date
 - [X] T086 [US5] Add `six_month_position(basis)` and `year_end_savings(basis)` to backend/pfm/forecast/application/public.py (FR-016; research.md R16)
 - [X] T087 [US5] Implement `GET /forecast/year-end-savings` and `GET /forecast/six-month-position` in backend/pfm/forecast/api/outputs.py (contracts/openapi.yaml; FR-015, FR-016)
 - [X] T088 [US5] Frontend: `PositionCard` in frontend/src/components/forecast/PositionCard.tsx (projected net worth, liquid money, loan outstanding, each labelled "Estimate" with range and assumptions) and `YearEndSavingsCard` (actual and projected parts separate); add both to frontend/src/app/forecast/page.tsx; Vitest tests for every state
-- [ ] T089 [US5] Playwright e2e in frontend/tests/e2e/forecast-position.spec.ts: values match the fixture; axe clean in both themes
+- [X] T089 [US5] Playwright e2e in frontend/tests/e2e/forecast-position.spec.ts: values match the fixture; axe clean in both themes
 
 **Checkpoint**: F07 can consume the six-month position through the public interface.
 
@@ -321,7 +321,7 @@ identical figures (quickstart.md Scenario 1 step 5, Scenario 6).
 - [X] T096 [US6] Implement the plain-language assumptions list in backend/pfm/forecast/application/runs.py: starting balances and dates, each income and obligation with its source, spending method and period, items held constant, items excluded or not tracked
 - [X] T097 [US6] Implement `GET /forecast/assumptions`, `GET /forecast/spending-estimates` and `PUT /forecast/outliers/{entryId}/decision` in backend/pfm/forecast/api/assumptions.py and backend/pfm/forecast/api/spending.py (contracts/openapi.yaml)
 - [X] T098 [P] [US6] Frontend: `AssumptionsList` in frontend/src/components/forecast/AssumptionsList.tsx, the assumptions page frontend/src/app/forecast/assumptions/page.tsx, and the spending and outlier page frontend/src/app/forecast/spending/page.tsx (include or exclude an outlier); Vitest tests for every state
-- [ ] T099 [US6] Playwright e2e in frontend/tests/e2e/forecast-assumptions.spec.ts: assumptions match inputs; include an outlier and see the estimate change; stale-account warning shown; axe clean in both themes
+- [X] T099 [US6] Playwright e2e in frontend/tests/e2e/forecast-assumptions.spec.ts: assumptions match inputs; include an outlier and see the estimate change; stale-account warning shown; axe clean in both themes
 
 **Checkpoint**: US1–US6 work independently; the forecast is explainable and reproducible.
 
@@ -349,7 +349,7 @@ affected date and horizon, and the base is unchanged (quickstart.md Scenario 5).
 - [X] T106 [US7] Implement scenario CRUD and comparison in backend/pfm/forecast/application/scenarios.py: computed on read from the current base snapshot; differences by day and by horizon; new and cleared flags; scenario planned items reuse `PlannedItem` with `scenario_id`
 - [X] T107 [US7] Implement the scenario endpoints in backend/pfm/forecast/api/scenarios.py: `GET/POST /forecast/scenarios`, `GET/PATCH /forecast/scenarios/{scenarioId}`, `POST /forecast/scenarios/{scenarioId}/planned-items`, `POST .../overrides`, `DELETE .../overrides/{overrideId}`, `GET .../comparison` (contracts/openapi.yaml; FR-018; every creating POST requires and honours an Idempotency-Key)
 - [X] T108 [P] [US7] Frontend: `ScenarioCompare` in frontend/src/components/forecast/ScenarioCompare.tsx (delta Table by horizon and date, new flags, a "Scenario, not a plan of record" label), the scenario list and editor pages frontend/src/app/forecast/scenarios/page.tsx and frontend/src/app/forecast/scenarios/[id]/page.tsx; Vitest tests for every state
-- [ ] T109 [US7] Playwright e2e in frontend/tests/e2e/forecast-scenarios.spec.ts: create, compare, reload and see the base unchanged; axe clean in both themes
+- [X] T109 [US7] Playwright e2e in frontend/tests/e2e/forecast-scenarios.spec.ts: create, compare, reload and see the base unchanged; axe clean in both themes
 
 **Checkpoint**: US1–US7 work independently.
 
@@ -378,7 +378,7 @@ figures equal the computed differences (quickstart.md Scenario 7).
 - [X] T117 [US8] Implement `GET /forecast/accuracy` and `GET /forecast/accuracy/records` in backend/pfm/forecast/api/accuracy.py (contracts/openapi.yaml; FR-021)
 - [X] T118 [US8] Add the management command `replay_forecast_history --weeks N` in backend/pfm/forecast/infrastructure/management/commands/replay_forecast_history.py for fixtures and tests (quickstart.md Scenario 7)
 - [X] T119 [P] [US8] Frontend: `AccuracySummary` and the records Table in frontend/src/components/forecast/AccuracySummary.tsx and frontend/src/app/forecast/accuracy/page.tsx, with an Empty State "Not enough history yet" below 8 measured comparisons; Vitest tests for every state
-- [ ] T120 [US8] Playwright e2e in frontend/tests/e2e/forecast-accuracy.spec.ts: empty state, then figures after the replay; axe clean in both themes
+- [X] T120 [US8] Playwright e2e in frontend/tests/e2e/forecast-accuracy.spec.ts: empty state, then figures after the replay; axe clean in both themes
 
 **Checkpoint**: all eight stories work independently.
 

@@ -40,3 +40,12 @@ class TransferUnlinked:
     tenant_id: uuid.UUID
     account_ids: tuple[uuid.UUID, ...]
     entry_ids: tuple[uuid.UUID, ...]
+
+
+@dataclass(frozen=True)
+class AccountClosed:
+    """An account was closed (F14 goals end-date its sources); sent in the closing transaction."""
+
+    tenant_id: uuid.UUID
+    account_id: uuid.UUID
+    close_date: dt.date

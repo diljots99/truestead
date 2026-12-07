@@ -31,10 +31,12 @@ class ForecastHeadlineSource:
 
 def register() -> None:
     from pfm.common import events, registry
-    from pfm.forecast.application import ports, refresh
+    from pfm.forecast.application import ports, refresh, seed
     from pfm.forecast.infrastructure.adapters import default_ports
+    from pfm.identity.application import membership
     from pfm.ledger.application.events import EntriesPosted
 
     ports.set_factory(default_ports)
     events.register(EntriesPosted, refresh.on_event)
     registry.register_source("forecast", ForecastHeadlineSource())
+    membership.on_seed_forecast_history(seed.seed_household)
