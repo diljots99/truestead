@@ -10,7 +10,6 @@ from typing import Any
 
 import pytest
 
-from pfm.tax.application import rulesets
 from pfm.tax.domain.types import DeductionItem, SalaryItem, SourceRef
 from tests.support.tax import FY, approved, audit, fakes, person, publish, synthetic, tax_client  # noqa: F401
 from tests.support.tax_api import get, post, put

@@ -137,7 +137,7 @@ def test_same_content_reapproved_reuses_the_version(household: Any, audit: Any) 
 
 
 def test_only_the_owner_manages_rule_sets(member: Any, approved: Any, fakes: Any) -> None:
-    client, membership = member
+    client, _membership = member
     assert (
         post(
             client, "/rule-set-drafts", {"assessment_year": AY, "content": synthetic()}
@@ -210,7 +210,7 @@ def test_a_tampered_snapshot_does_not_reproduce(
     ).json()["id"]
     with (
         connection.cursor() as cur,
-        pytest.raises(Exception, match="append-only|permission denied"),
+        pytest.raises(Exception, match=r"append-only|permission denied"),
     ):
         cur.execute("UPDATE tax_estimate_snapshot SET label='x' WHERE id=%s", [sid])
 

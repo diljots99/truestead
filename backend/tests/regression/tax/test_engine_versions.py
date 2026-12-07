@@ -3,10 +3,9 @@ old one, never replace it, so saved estimates stay reproducible."""
 
 from __future__ import annotations
 
-from tests.support.tax import synthetic
-
 from pfm.tax.domain.rules import examples, model
 from pfm.tax.domain.types import ENGINE_VERSION
+from tests.support.tax import synthetic
 
 
 def test_engine_1_reproduces_every_worked_example_of_the_synthetic_rule_set() -> None:

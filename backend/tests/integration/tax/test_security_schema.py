@@ -1,3 +1,4 @@
+# ruff: noqa: F811
 """RLS, append-only guarantees, the publish function's grants, and that nothing files a return."""
 
 from __future__ import annotations

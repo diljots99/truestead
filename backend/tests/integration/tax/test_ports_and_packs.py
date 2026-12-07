@@ -16,7 +16,8 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 
 from pfm.documents.application import services as vault
-from pfm.tax.application import packs, ports as tax_ports
+from pfm.tax.application import packs
+from pfm.tax.application import ports as tax_ports
 from pfm.tax.domain.types import DeductionItem, SalaryItem, SourceRef
 from pfm.tax.infrastructure import models as m
 from pfm.tax.infrastructure import ports_impl as impl
@@ -122,7 +123,7 @@ def test_a_pack_that_cannot_be_built_is_marked_failed(
     done = packs.build(actor, audit, pack)
     assert done.status == "failed" and "vault down" in done.failure_reason
     assert done.xlsx_document_id is None
-    with pytest.raises(Exception, match="as_of"):
+    with pytest.raises(Exception, match=r"as_of"):
         packs.request(actor, audit, person, FY, {"as_of": "nope"})
 
 

@@ -16,18 +16,17 @@ from pfm.tax.application import (
     estimates,
     owner_entries,
     packs,
-    ports as tax_ports,
     profile,
     rulesets,
 )
-from pfm.tax.application.ports import TaxDeducted
 from pfm.tax.application.payments import dedupe_tds
+from pfm.tax.application.ports import TaxDeducted
 from pfm.tax.domain import documents as docs
 from pfm.tax.domain.documents import AisDocument, AisRow
 from pfm.tax.domain.foreign import ForeignHolding
 from pfm.tax.domain.reconcile import PlatformFact
 from pfm.tax.domain.rules import examples, model
-from pfm.tax.domain.types import GainItem, SalaryItem, SourceRef
+from pfm.tax.domain.types import GainItem, SourceRef
 from pfm.tax.infrastructure import models as m
 from pfm.tax.infrastructure import pdf_pack
 from tests.support.tax import FY, approved, audit, fakes, person, publish, synthetic, tax_client  # noqa: F401
@@ -212,7 +211,6 @@ def test_diff_reports_removed_rules_and_a_revoked_newer_version_is_not_offered(
     assert [c["change"] for c in changes] == ["removed"]
     post(tax_client, f"/people/{person}/snapshots", {"financial_year": FY, "as_of": ASOF})
     actor = owner_actor()
-    audit = tax_ports  # not used
     from pfm.audit.application.services import AuditActor
 
     rulesets.revoke(actor, AuditActor("user", "1", "api", ""), v2)
