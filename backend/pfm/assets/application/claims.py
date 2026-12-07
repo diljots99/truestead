@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import datetime as dt
 import uuid
 from decimal import Decimal
 from typing import Any
@@ -122,7 +121,3 @@ def claim_json(claim: AssetClaim) -> dict[str, Any]:
 
 def claims_of(asset: Asset) -> list[AssetClaim]:
     return list(AssetClaim.objects.filter(asset=asset).order_by("-claim_date", "-created_at"))
-
-
-def _unused(_: dt.date) -> None:  # keeps the datetime import honest for typing helpers
-    return None

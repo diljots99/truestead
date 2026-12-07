@@ -349,6 +349,12 @@ paths:
         '201': { description: Recorded, content: { application/json: { schema: { $ref: '#/components/schemas/Disposal' } } } }
         '409': { description: already_disposed, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
         '422': { description: 'proceeds_line_not_income, proceeds_exceed_receipt, replacement_missing', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+    delete:
+      tags: [Disposal]
+      summary: Undo a disposal (a return puts the cost back into the asset)
+      responses:
+        '200': { description: Undone, content: { application/json: { schema: { $ref: '#/components/schemas/Disposal' } } } }
+        '409': { description: nothing to undo, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
   /assets/{assetId}/disposal/proceeds:
     parameters: [ { $ref: '#/components/parameters/AssetId' } ]
     post:
