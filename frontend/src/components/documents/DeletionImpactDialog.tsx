@@ -59,7 +59,7 @@ export function DeletionImpactDialog({
   }
 
   return (
-    <dialog ref={dialog} aria-labelledby="delete-title" onClose={onClose} className="max-w-xl rounded-card border border-line-subtle bg-surface p-5 text-fg-primary backdrop:bg-black/40">
+    <dialog ref={dialog} aria-labelledby="delete-title" onClose={onClose} className="max-w-xl rounded-card border border-line-subtle bg-surface p-5 text-fg-primary backdrop:bg-scrim">
       <h2 id="delete-title" className="text-lg font-semibold">
         Delete this document?
       </h2>

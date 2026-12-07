@@ -433,7 +433,7 @@ def render(tokens, all_tokens, resolve):
         twc(f"money-{k}", f"color-money-{k}")
     for i in range(1, 6):
         twc(f"series-{i}", f"color-data-series-{i}")
-    twc("grid", "color-data-grid"); twc("axis", "color-data-axis")
+    twc("grid", "color-data-grid"); twc("axis", "color-data-axis"); twc("scrim", "color-scrim")
     tw += [
         '  --font-sans: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Devanagari", "Noto Sans Gurmukhi", "Noto Naskh Arabic", "Noto Nastaliq Urdu", system-ui, sans-serif;',
         '  --font-serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;',
