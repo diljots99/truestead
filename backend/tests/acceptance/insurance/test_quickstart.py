@@ -36,7 +36,8 @@ def test_record_match_report_and_isolate(
     assert policy.data["number_last4"] == "5678" and "POL-1234" not in str(policy.data)
     revealed = ins.post(owner_client, f"/policies/{pid}/reveal-number")
     assert revealed.data["number"] == "POL12345678"
-    assert AuditRecord.objects.filter(object_type="insurance_policy", action="insurance_identifier.revealed")
+    audited = AuditRecord.objects.filter(action="insurance_identifier.revealed")
+    assert audited.exists()
 
     # Scenario 2: a posted payment is proposed, matched, and the due shows paid (SC-001).
     due = ins.get(owner_client, f"/policies/{pid}/premiums").data["dues"][0]

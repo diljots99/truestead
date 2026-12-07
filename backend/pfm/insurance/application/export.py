@@ -21,6 +21,6 @@ def export_data() -> dict[str, Any]:
     out: dict[str, Any] = {}
     for model in apps.get_app_config("insurance").get_models():
         fields = [f for f in model._meta.concrete_fields if not isinstance(f, models.BinaryField)]
-        rows = model.objects.order_by("pk").values(*[f.attname for f in fields])
+        rows = model._default_manager.order_by("pk").values(*[f.attname for f in fields])
         out[model._meta.db_table] = [{k: _value(v) for k, v in row.items()} for row in rows]
     return out
