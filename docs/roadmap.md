@@ -69,7 +69,7 @@ Decide what to do next.
 |---|---|---|---|
 | F08 Financial goals | [014](../specs/014-financial-goals/) | 106 / 116 | Essentials built (PR 53) |
 | F13 EMI optimizer | [015](../specs/015-emi-optimizer/) | 80 / 93 | Essentials built (PR 54) |
-| F14 Tax planner | [016](../specs/016-tax-planner/) | 0 / 147 | Planned and tasked; not started |
+| F14 Tax planner | [016](../specs/016-tax-planner/) | 111 / 147 on branch | **In progress**: draft PR 58, not on `main`. Engine, rule-set workflow, services, API and the planner screens are built; readers for Form 16, AIS and 26AS, live ledger and deposit facts, and the browser tests are deferred (see pending-work) |
 
 ### Stage 5: Records & property
 

@@ -16,6 +16,7 @@ ALLOWED = {
     "/payment-credits/{}/assign",
     "/cards/{}/outside-payments",
     "/covers/{}/payments",  # links a payment already made to a cover: no money moves
+    "/tax/people/{}/payments",  # links a ledger entry already posted as tax paid
     "/calculators/part-payment",
 }  # a calculator: it moves no money
 
