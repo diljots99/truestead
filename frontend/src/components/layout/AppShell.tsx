@@ -69,6 +69,7 @@ const NAV = [
   { href: "/imports", label: "Statements", icon: FileText },
   { href: "/transfers", label: "Transfers", icon: ArrowLeftRight },
   { href: "/insurance", label: "Insurance", icon: ShieldCheck },
+  { href: "/credit", label: "Credit", icon: Gauge },
   { href: "/coverage", label: "Coverage", icon: CalendarRange },
   { href: "/people", label: "People", icon: Users },
   { href: "/record", label: "Record", icon: PlusCircle },
