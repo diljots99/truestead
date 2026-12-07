@@ -116,7 +116,9 @@ def test_tasks_process_and_recheck(household: Any, seeded: Any, owner_member: An
     tenant = str(household["tenant"].id)
     doc = make_document()
     seeded.reader.results[doc] = sample_result()
-    row = reports.create(actor_of(household["owner"]), audit_of(household["owner"]), doc, owner_member, None)
+    row = reports.create(
+        actor_of(household["owner"]), audit_of(household["owner"]), doc, owner_member, None
+    )
     assert tasks.read_report(tenant, str(row.id)) == "recorded"
     assert tasks.recheck_member(tenant, str(owner_member)) == 1
 
@@ -136,11 +138,16 @@ def test_access_rules(household: Any, owner_member: Any) -> None:
     spouse = add_member(make_user("sp2@example.test"), "Spouse")
     s = actor_for(spouse.user_id)
     assert access.can_view_member(owner, spouse.person_id)
-    assert access.can_view_member(s, spouse.person_id) and not access.can_view_member(s, owner_member)
+    assert access.can_view_member(s, spouse.person_id) and not access.can_view_member(
+        s, owner_member
+    )
     assert access.visible_member_ids(s) == {spouse.person_id}
     assert spouse.person_id in access.visible_member_ids(owner)
     guest = dataclasses.replace(s, role="guest")
-    assert not access.can_view_member(guest, spouse.person_id) and access.visible_member_ids(guest) == set()
+    assert (
+        not access.can_view_member(guest, spouse.person_id)
+        and access.visible_member_ids(guest) == set()
+    )
     with pytest.raises(errors.NotFound):
         access.require_member(s, owner_member)
     with pytest.raises(errors.Forbidden):
@@ -155,15 +162,28 @@ def test_link_targets(household: Any, seeded: Any, owner_member: Any) -> None:
     assert t.exists(r.id) and not t.exists(uuid.uuid4())
     assert "CIBIL report" in t.labels([r.id])[r.id]
     assert t.visible_to(owner, [r.id]) == {r.id}
-    dp = Dispute.objects.create(member_id=owner_member, bureau="cibil", raised_on=dt.date(2026, 11, 1),
-                                flag=None, status="open") if False else None
+    dp = (
+        Dispute.objects.create(
+            member_id=owner_member,
+            bureau="cibil",
+            raised_on=dt.date(2026, 11, 1),
+            flag=None,
+            status="open",
+        )
+        if False
+        else None
+    )
     assert dp is None and not d.exists(uuid.uuid4())
     assert d.labels([]) == {} and d.visible_to(owner, []) == set()
 
 
 def test_ports_defaults_and_registry() -> None:
     ports.reset()
-    assert ports.reader() is not None and ports.reminders() is not None and ports.directory() is not None
+    assert (
+        ports.reader() is not None
+        and ports.reminders() is not None
+        and ports.directory() is not None
+    )
     ports.reset()
 
 
@@ -173,23 +193,60 @@ def test_dispute_resolution_is_suggested_when_a_newer_report_drops_the_account(
     user = household["owner"]
     first = record_report(user, owner_member, seeded.reader, sample_result())
     union = ReportAccount.objects.get(report=first, lender_name__startswith="Union")
-    flag = CrossCheckFlag.objects.get(report=first, kind="unknown_account", subject_key__startswith=bytes(union.tradeline_key).hex())
-    d = disputes.create(actor_of(user), audit_of(user), {"bureau": "cibil", "raised_on": dt.date(2026, 11, 21), "flag_id": flag.id})
+    flag = CrossCheckFlag.objects.get(
+        report=first,
+        kind="unknown_account",
+        subject_key__startswith=bytes(union.tradeline_key).hex(),
+    )
+    d = disputes.create(
+        actor_of(user),
+        audit_of(user),
+        {"bureau": "cibil", "raised_on": dt.date(2026, 11, 21), "flag_id": flag.id},
+    )
     enq = ReportEnquiry.objects.get(report=first, lender_name__startswith="Unknown")
-    d2 = disputes.create(actor_of(user), audit_of(user), {"bureau": "cibil", "raised_on": dt.date(2026, 11, 21), "enquiry_id": enq.id})
+    d2 = disputes.create(
+        actor_of(user),
+        audit_of(user),
+        {"bureau": "cibil", "raised_on": dt.date(2026, 11, 21), "enquiry_id": enq.id},
+    )
     icici = ReportAccount.objects.get(report=first, lender_name__startswith="ICICI")
-    d3 = disputes.create(actor_of(user), audit_of(user), {"bureau": "cibil", "raised_on": dt.date(2026, 11, 21), "report_account_id": icici.id})
+    d3 = disputes.create(
+        actor_of(user),
+        audit_of(user),
+        {"bureau": "cibil", "raised_on": dt.date(2026, 11, 21), "report_account_id": icici.id},
+    )
     with pytest.raises(errors.Invalid):
-        disputes.create(actor_of(user), audit_of(user), {"bureau": "cibil", "raised_on": dt.date(2026, 11, 21)})
+        disputes.create(
+            actor_of(user), audit_of(user), {"bureau": "cibil", "raised_on": dt.date(2026, 11, 21)}
+        )
     with pytest.raises(errors.NotFound):
-        disputes.create(actor_of(user), audit_of(user), {"bureau": "cibil", "raised_on": dt.date(2026, 11, 21), "report_account_id": uuid.uuid4()})
-    newer = sample_result(report_date=dt.date(2026, 12, 20), report_ref="SYN-N", accounts=(HDFC,), enquiries=())
+        disputes.create(
+            actor_of(user),
+            audit_of(user),
+            {
+                "bureau": "cibil",
+                "raised_on": dt.date(2026, 11, 21),
+                "report_account_id": uuid.uuid4(),
+            },
+        )
+    newer = sample_result(
+        report_date=dt.date(2026, 12, 20), report_ref="SYN-N", accounts=(HDFC,), enquiries=()
+    )
     record_report(user, owner_member, seeded.reader, newer)
     for x in (d, d2, d3):
         x.refresh_from_db()
-        assert x.resolution_suggested_by_report_id is not None, (x.flag_id, x.enquiry_id, x.report_account_id)
+        assert x.resolution_suggested_by_report_id is not None, (
+            x.flag_id,
+            x.enquiry_id,
+            x.report_account_id,
+        )
     disputes.update(actor_of(user), audit_of(user), d.id, {"status": "resolved"})
-    disputes.update(actor_of(user), audit_of(user), d2.id, {"status": "rejected", "resolved_on": dt.date(2026, 12, 21)})
+    disputes.update(
+        actor_of(user),
+        audit_of(user),
+        d2.id,
+        {"status": "rejected", "resolved_on": dt.date(2026, 12, 21)},
+    )
     disputes.update(actor_of(user), audit_of(user), d2.id, {"status": "open"})
     assert disputes.get(actor_of(user), d.id).status == "resolved"
     assert flags.get(actor_of(user), flag.id).state in ("resolved", "cleared", "disputed")
@@ -200,10 +257,24 @@ def test_dispute_for_late_and_adverse_flags(household: Any, seeded: Any, owner_m
     first = record_report(user, owner_member, seeded.reader, sample_result())
     kinds = set(CrossCheckFlag.objects.filter(report=first).values_list("kind", flat=True))
     made = []
-    for f in CrossCheckFlag.objects.filter(report=first, kind__in=("late_payment", "adverse_status", "high_utilisation")):
-        made.append(disputes.create(actor_of(user), audit_of(user), {"bureau": "cibil", "raised_on": dt.date(2026, 11, 21), "flag_id": f.id}))
+    for f in CrossCheckFlag.objects.filter(
+        report=first, kind__in=("late_payment", "adverse_status", "high_utilisation")
+    ):
+        made.append(
+            disputes.create(
+                actor_of(user),
+                audit_of(user),
+                {"bureau": "cibil", "raised_on": dt.date(2026, 11, 21), "flag_id": f.id},
+            )
+        )
     assert kinds and made
     fixed = dataclasses.replace(ICICI, months=ICICI.months[:1], overdue_amount=None)
-    record_report(user, owner_member, seeded.reader,
-                  sample_result(report_date=dt.date(2026, 12, 20), report_ref="SYN-M", accounts=(HDFC, fixed)))
+    record_report(
+        user,
+        owner_member,
+        seeded.reader,
+        sample_result(
+            report_date=dt.date(2026, 12, 20), report_ref="SYN-M", accounts=(HDFC, fixed)
+        ),
+    )
     assert disputes.list_for(actor_of(user), "open")

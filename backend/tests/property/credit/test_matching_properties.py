@@ -67,7 +67,10 @@ def test_weak_and_unresolved_evidence_cases() -> None:
     assert match_account(unmapped, [full]).state == "possible_match"
     nameless = AccountFacts(None, "home_loan", "1234", d, D("5000000"))
     assert match_account(nameless, [full]).state == "possible_match"
-    assert match_account(dataclasses.replace(nameless, last4=None, open_date=None), [full]).state == "unknown"
+    assert (
+        match_account(dataclasses.replace(nameless, last4=None, open_date=None), [full]).state
+        == "unknown"
+    )
     far = cand(1, "HDFC", "home_loan", "1234", d + dt.timedelta(days=400), D("1"))
     assert match_account(facts, [far]).state == "possible_match"  # one strong point only
 
@@ -80,7 +83,9 @@ def test_a_dropped_account_is_always_caught(i: int) -> None:
 
 
 @given(st.integers(1, 9_000_000), st.integers(1, 9_000_000), st.integers(10, 90))
-def test_payment_brings_utilisation_to_threshold_and_a_paisa_less_does_not(b: int, lim: int, pct: int) -> None:
+def test_payment_brings_utilisation_to_threshold_and_a_paisa_less_does_not(
+    b: int, lim: int, pct: int
+) -> None:
     balance, limit, threshold = D(b) / 100, D(lim) / 100, D(pct) / 100
     pay = payment_to_threshold(balance, limit, threshold)
     after = utilisation(balance - pay, limit)
@@ -110,27 +115,45 @@ def test_opened_and_closed_are_mirror_images(a: set[str], b: set[str]) -> None:
     fwd = diff_reports(snap(sorted(a), set()), snap(sorted(b), set()))
     back = diff_reports(snap(sorted(b), set()), snap(sorted(a), set()))
     assert {i.description for i in fwd if i.kind == "account_opened"} == {
-        i.description.replace("no longer appears", "appears") for i in back if i.kind == "account_closed"
-    } or len([i for i in fwd if i.kind == "account_opened"]) == len([i for i in back if i.kind == "account_closed"])
+        i.description.replace("no longer appears", "appears")
+        for i in back
+        if i.kind == "account_closed"
+    } or len([i for i in fwd if i.kind == "account_opened"]) == len(
+        [i for i in back if i.kind == "account_closed"]
+    )
 
 
 def test_diff_covers_every_change_kind_and_has_no_cause_field() -> None:
     old = Snapshot(
         700,
-        (SnapAccount("a", "A", None, D(100), D(1000), True, "normal", frozenset()),
-         SnapAccount("gone", "G", None, None, None, False, "normal", frozenset())),
-        frozenset({"e1"}), {"e1": "Old Enq"},
+        (
+            SnapAccount("a", "A", None, D(100), D(1000), True, "normal", frozenset()),
+            SnapAccount("gone", "G", None, None, None, False, "normal", frozenset()),
+        ),
+        frozenset({"e1"}),
+        {"e1": "Old Enq"},
     )
     new = Snapshot(
         720,
-        (SnapAccount("a", "A", None, D(500), D(2000), True, "adverse", frozenset({"2026-10"})),
-         SnapAccount("fresh", "F", None, None, None, False, "normal", frozenset())),
-        frozenset({"e2"}), {"e2": "New Enq"},
+        (
+            SnapAccount("a", "A", None, D(500), D(2000), True, "adverse", frozenset({"2026-10"})),
+            SnapAccount("fresh", "F", None, None, None, False, "normal", frozenset()),
+        ),
+        frozenset({"e2"}),
+        {"e2": "New Enq"},
     )
     kinds = {i.kind for i in diff_reports(old, new)}
     assert kinds == {
-        "score_changed", "account_opened", "account_closed", "balance_changed", "limit_changed",
-        "utilisation_changed", "new_late_payment", "new_adverse_status", "enquiry_added", "enquiry_dropped",
+        "score_changed",
+        "account_opened",
+        "account_closed",
+        "balance_changed",
+        "limit_changed",
+        "utilisation_changed",
+        "new_late_payment",
+        "new_adverse_status",
+        "enquiry_added",
+        "enquiry_dropped",
     }
     fields = {f.name for f in dataclasses.fields(diff_reports(old, new)[0])}
     assert not fields & {"cause", "reason", "because"}
@@ -143,30 +166,83 @@ def test_banned_content_never_appears_in_any_suggestion() -> None:
     from pfm.credit.domain.suggestions import FlagFact, OpenDispute, RevolvingAccount
 
     inputs = SuggestionInputs(
-        "cibil", dt.date(2020, 1, 1), dt.date(2026, 11, 30), "r1",
-        revolving=(RevolvingAccount("k1", "Some Bank", D("90"), D("100"), "row 1"),
-                   RevolvingAccount("k2", "Other Bank", D("80"), D("100"), "row 2", dt.date(2026, 12, 5))),
+        "cibil",
+        dt.date(2020, 1, 1),
+        dt.date(2026, 11, 30),
+        "r1",
+        revolving=(
+            RevolvingAccount("k1", "Some Bank", D("90"), D("100"), "row 1"),
+            RevolvingAccount("k2", "Other Bank", D("80"), D("100"), "row 2", dt.date(2026, 12, 5)),
+        ),
         flags=(
-            FlagFact("1", "unknown_account", "k", {"lender": "L", "account_type": "T", "open_date": None}, "open"),
-            FlagFact("2", "unrecognised_enquiry", "e", {"lender": "L", "enquiry_date": "2026-01-01"}, "open"),
-            FlagFact("3", "late_payment", "k:2026-10", {"lender": "L", "month": "2026-10", "days_past_due": 30}, "open"),
+            FlagFact(
+                "1",
+                "unknown_account",
+                "k",
+                {"lender": "L", "account_type": "T", "open_date": None},
+                "open",
+            ),
+            FlagFact(
+                "2",
+                "unrecognised_enquiry",
+                "e",
+                {"lender": "L", "enquiry_date": "2026-01-01"},
+                "open",
+            ),
+            FlagFact(
+                "3",
+                "late_payment",
+                "k:2026-10",
+                {"lender": "L", "month": "2026-10", "days_past_due": 30},
+                "open",
+            ),
             FlagFact("4", "adverse_status", "k", {"lender": "L", "status": "Settled"}, "open"),
             FlagFact("5", "overdue_amount", "k", {"lender": "L", "overdue": "50"}, "open"),
-            FlagFact("6", "balance_difference", "k",
-                     {"lender": "L", "report_balance": "10", "platform_balance": "20", "difference": "-10"}, "open"),
-            FlagFact("7", "balance_difference", "k2",
-                     {"lender": "L", "report_balance": "30", "platform_balance": "20", "difference": "10"}, "open"),
+            FlagFact(
+                "6",
+                "balance_difference",
+                "k",
+                {
+                    "lender": "L",
+                    "report_balance": "10",
+                    "platform_balance": "20",
+                    "difference": "-10",
+                },
+                "open",
+            ),
+            FlagFact(
+                "7",
+                "balance_difference",
+                "k2",
+                {
+                    "lender": "L",
+                    "report_balance": "30",
+                    "platform_balance": "20",
+                    "difference": "10",
+                },
+                "open",
+            ),
             FlagFact("8", "unknown_account", "k3", {"lender": "L"}, "cleared"),
         ),
-        disputes=(OpenDispute("d1", "cibil", dt.date(2026, 1, 1), dt.date(2026, 1, 1)),
-                  OpenDispute("d2", "cibil", dt.date(2026, 11, 1), dt.date(2026, 11, 1))),
+        disputes=(
+            OpenDispute("d1", "cibil", dt.date(2026, 1, 1), dt.date(2026, 1, 1)),
+            OpenDispute("d2", "cibil", dt.date(2026, 11, 1), dt.date(2026, 11, 1)),
+        ),
     )
     specs = derive_suggestions(inputs)
     assert {s.rule_id for s in specs} == set(reference.templates())
-    banned = re.compile(r"will rise|boost|improve your score|increase your score|\bscore (?:by|of) \d", re.I)
+    banned = re.compile(
+        r"will rise|boost|improve your score|increase your score|\bscore (?:by|of) \d", re.I
+    )
     for s in specs:
         assert not banned.search(s.text)
     off = dataclasses.replace(inputs, rule_switches={"high_utilisation": False})
     assert not [s for s in derive_suggestions(off) if s.rule_id.startswith("high_utilisation")]
-    assert derive_suggestions(dataclasses.replace(inputs, revolving=(), flags=(), disputes=(),
-                                                  report_date=dt.date(2026, 11, 1))) == []
+    assert (
+        derive_suggestions(
+            dataclasses.replace(
+                inputs, revolving=(), flags=(), disputes=(), report_date=dt.date(2026, 11, 1)
+            )
+        )
+        == []
+    )

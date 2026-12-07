@@ -36,14 +36,24 @@ def test_check_catches_each_kind_of_mismatch() -> None:
         dataclasses.replace(base, score=None),
         dataclasses.replace(base, report_date=None),
         dataclasses.replace(base, score_status="no_score_insufficient_history", score=5),
-        dataclasses.replace(base, accounts=(dataclasses.replace(HDFC, lender_name=" "), ICICI, UNION)),
         dataclasses.replace(
-            base,
-            accounts=(dataclasses.replace(HDFC, months=HDFC.months + HDFC.months[:1]), ICICI, UNION),
+            base, accounts=(dataclasses.replace(HDFC, lender_name=" "), ICICI, UNION)
         ),
         dataclasses.replace(
             base,
-            accounts=(dataclasses.replace(HDFC, months=(ReadMonth(dt.date(2027, 1, 1), 0),)), ICICI, UNION),
+            accounts=(
+                dataclasses.replace(HDFC, months=HDFC.months + HDFC.months[:1]),
+                ICICI,
+                UNION,
+            ),
+        ),
+        dataclasses.replace(
+            base,
+            accounts=(
+                dataclasses.replace(HDFC, months=(ReadMonth(dt.date(2027, 1, 1), 0),)),
+                ICICI,
+                UNION,
+            ),
         ),
     ]
     for case in cases:
@@ -55,7 +65,9 @@ def test_closed_accounts_are_counted_by_status_or_date() -> None:
     closed = dataclasses.replace(UNION, close_date=dt.date(2026, 1, 1))
     named = dataclasses.replace(HDFC, bureau_status="Closed")
     r = sample_result(accounts=(named, ICICI, closed))
-    r = dataclasses.replace(r, summary=dataclasses.replace(r.summary, closed_account_count=2, active_account_count=1))
+    r = dataclasses.replace(
+        r, summary=dataclasses.replace(r.summary, closed_account_count=2, active_account_count=1)
+    )
     assert reading_check(r).passed
 
 
@@ -72,7 +84,9 @@ def test_classify_and_month_class() -> None:
     assert classify(HDFC).platform_kind == "home_loan" and classify(ICICI).revolving
     w = dataclasses.replace(HDFC, bureau_status="Written Off")
     assert classify(w).status_class == "adverse" and classify(w).adverse_label == "written_off"
-    assert classify(dataclasses.replace(HDFC, close_date=dt.date(2026, 1, 1))).status_class == "closed"
+    assert (
+        classify(dataclasses.replace(HDFC, close_date=dt.date(2026, 1, 1))).status_class == "closed"
+    )
     assert classify(ReadAccount("a", "Odd", bureau_status="?")).status_class == "unknown"
     assert month_class(None, None) == "no_data" and month_class(0, None) == "on_time"
     assert month_class(30, None) == "late" and month_class(None, "LOSS") == "adverse"
@@ -80,9 +94,13 @@ def test_classify_and_month_class() -> None:
 
 def test_keys_are_stable_and_distinct() -> None:
     a = tradeline_input("cibil", "HDFC Bank Ltd", "Housing Loan", dt.date(2021, 3, 15), "XXXX1234")
-    assert a == tradeline_input("cibil", "hdfc bank", "housing loan", dt.date(2021, 3, 15), "xxxx1234")
+    assert a == tradeline_input(
+        "cibil", "hdfc bank", "housing loan", dt.date(2021, 3, 15), "xxxx1234"
+    )
     assert a != tradeline_input("cibil", "HDFC Bank", "Housing Loan", None, None)
-    assert enquiry_input("cibil", TODAY, "X Ltd", None, None) != enquiry_input("cibil", TODAY, "X Ltd", "p", D("1"))
+    assert enquiry_input("cibil", TODAY, "X Ltd", None, None) != enquiry_input(
+        "cibil", TODAY, "X Ltd", "p", D("1")
+    )
     assert report_ref_input("cibil", "abc", TODAY, 1, 1, 1).startswith("ref|")
     assert report_ref_input("cibil", None, None, None, 1, 1).startswith("fallback|")
 
@@ -94,9 +112,17 @@ def test_reference_datasets_load() -> None:
 
 def _acct(**over: object) -> flags.AccountView:
     fields: dict[str, object] = dict(
-        key="k", lender_name="L", ownership="individual", match_state="matched", status_class="normal",
-        adverse_label=None, bureau_status="Standard", close_date=None, date_reported=TODAY,
-        current_balance=D("100"), overdue_amount=None,
+        key="k",
+        lender_name="L",
+        ownership="individual",
+        match_state="matched",
+        status_class="normal",
+        adverse_label=None,
+        bureau_status="Standard",
+        close_date=None,
+        date_reported=TODAY,
+        current_balance=D("100"),
+        overdue_amount=None,
     )
     fields.update(over)
     return flags.AccountView(**fields)  # type: ignore[arg-type]
@@ -107,8 +133,13 @@ def _kinds(view: flags.ReportView, s: flags.FlagSettings | None = None) -> list[
 
 
 def test_flag_rules() -> None:
-    plat = flags.PlatformView({"kind": "loan", "id": "1"}, D("90"), True, dt.date(2026, 1, 1),
-                              {"2026-10": "on_time", "2026-09": "late"})
+    plat = flags.PlatformView(
+        {"kind": "loan", "id": "1"},
+        D("90"),
+        True,
+        dt.date(2026, 1, 1),
+        {"2026-10": "on_time", "2026-09": "late"},
+    )
     months = (
         flags.MonthView(dt.date(2026, 10, 1), 30, None, "late"),
         flags.MonthView(dt.date(2026, 9, 1), 30, None, "late"),
@@ -119,24 +150,43 @@ def test_flag_rules() -> None:
     view = flags.ReportView(TODAY, "mismatch", (acct,))
     got = flags.derive_flags(view)
     kinds = sorted(f.kind for f in got)
-    assert kinds == sorted([
-        "late_payment", "late_payment", "late_payment", "overdue_amount", "balance_difference",
-        "closed_reported_open", "guarantor_or_joint", "identity_mismatch",
-    ])
+    assert kinds == sorted(
+        [
+            "late_payment",
+            "late_payment",
+            "late_payment",
+            "overdue_amount",
+            "balance_difference",
+            "closed_reported_open",
+            "guarantor_or_joint",
+            "identity_mismatch",
+        ]
+    )
     verdicts = {f.details["month"]: f.details["platform"] for f in got if f.kind == "late_payment"}
     assert verdicts == {"2026-10": "disagrees", "2026-09": "agrees", "2026-08": "unknown"}
-    assert _kinds(view, flags.FlagSettings(rule_switches={"late_payment": False, "identity_mismatch": False}))[:1] != ["late_payment"]
+    assert _kinds(
+        view, flags.FlagSettings(rule_switches={"late_payment": False, "identity_mismatch": False})
+    )[:1] != ["late_payment"]
 
 
 def test_unknown_possible_adverse_enquiry_missing_and_coverage() -> None:
     adverse = _acct(key="a", match_state="unknown", status_class="adverse", bureau_status="Settled")
     possible = _acct(key="b", match_state="possible_match")
     gap = _acct(key="c", match_state="unknown", coverage_gap=True)
-    enq = (flags.EnquiryView("e1", "X", TODAY, "not_recognised"), flags.EnquiryView("e2", "Y", TODAY, "recognised"))
+    enq = (
+        flags.EnquiryView("e1", "X", TODAY, "not_recognised"),
+        flags.EnquiryView("e2", "Y", TODAY, "recognised"),
+    )
     miss = (flags.MissingView({"kind": "loan", "id": "9"}, "Kotak loan"),)
     view = flags.ReportView(TODAY, "match", (adverse, possible, gap), enq, miss)
     assert _kinds(view) == sorted(
-        ["unknown_account", "adverse_status", "possible_match_unconfirmed", "unrecognised_enquiry", "missing_from_report"]
+        [
+            "unknown_account",
+            "adverse_status",
+            "possible_match_unconfirmed",
+            "unrecognised_enquiry",
+            "missing_from_report",
+        ]
     )
 
 
@@ -181,7 +231,14 @@ def test_mask_for_external_removes_identifiers_but_keeps_facts() -> None:
         "Aadhaar 1234 5678 9012\nFlat no 4 Some Road\n"
     )
     out = masking.mask_for_external(text)
-    for secret in ("ABCDE1234F", "9876543210", "me@example.test", "5000123456", "A Person", "Some Road"):
+    for secret in (
+        "ABCDE1234F",
+        "9876543210",
+        "me@example.test",
+        "5000123456",
+        "A Person",
+        "Some Road",
+    ):
         assert secret not in out
     assert "HDFC Bank Ltd" in out and "4,200,000" in out and "…3456" in out
     assert masking.mask_for_external("no section here 9876543210").count("PHONE-1") == 1
@@ -193,8 +250,12 @@ def test_dispute_rules() -> None:
     assert disputes.account_corrected(False, False) and disputes.account_corrected(True, True)
     assert not disputes.account_corrected(True, False)
     assert disputes.late_month_corrected(True, 0) and not disputes.late_month_corrected(True, 30)
-    assert disputes.adverse_corrected(True, "normal") and not disputes.adverse_corrected(True, "adverse")
-    assert disputes.balance_corrected(True, D("0.5"), D("1")) and not disputes.balance_corrected(True, None, D("1"))
+    assert disputes.adverse_corrected(True, "normal") and not disputes.adverse_corrected(
+        True, "adverse"
+    )
+    assert disputes.balance_corrected(True, D("0.5"), D("1")) and not disputes.balance_corrected(
+        True, None, D("1")
+    )
     assert disputes.enquiry_corrected(False) and not disputes.enquiry_corrected(True)
 
 
