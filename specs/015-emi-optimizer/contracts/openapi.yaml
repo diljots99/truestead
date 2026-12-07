@@ -106,6 +106,15 @@ paths:
         '200': { description: Saved result beside current result, content: { application/json: { schema: { $ref: '#/components/schemas/Recomputation' } } } }
         '404': { $ref: '#/components/responses/Problem' }
 
+  /optimizer/analyses/{id}/restoration:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [Analyses]
+      summary: Bring back an analysis removed less than 30 days ago
+      responses:
+        '200': { description: Restored, content: { application/json: { schema: { $ref: '#/components/schemas/AnalysisDetail' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
   /optimizer/plans:
     get:
       tags: [Plans]
@@ -218,7 +227,8 @@ components:
         emergency_target_confirm_needed: { type: boolean }
         dues_30d: { $ref: '#/components/schemas/Money' }
         tier_capacity: { $ref: '#/components/schemas/Money' }
-        forecast_capacity: { oneOf: [ { $ref: '#/components/schemas/Money' }, { $ref: '#/components/schemas/Unknown' } ] }
+        forecast_capacity: { description: 'Null when the forecast was not checked; forecast_reason says why', allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
+        forecast_reason: { type: string, nullable: true }
         capacity: { $ref: '#/components/schemas/Money' }
         limiting_date: { type: string, format: date, nullable: true }
         limiting_reason: { type: string, enum: [tier, forecast, none] }
@@ -248,16 +258,16 @@ components:
         kind: { type: string, enum: [loan, card_emi, card_revolving] }
         label: { type: string }
         legal_holder_note: { type: string, nullable: true }
-        responsibility_share: { $ref: '#/components/schemas/Rate' }
+        responsibility_share: { allOf: [ { $ref: '#/components/schemas/Rate' } ], nullable: true }
         outstanding_principal: { $ref: '#/components/schemas/Money' }
         closing_amount: { $ref: '#/components/schemas/Money' }
         nominal_rate: { $ref: '#/components/schemas/Rate' }
-        effective_rate: { $ref: '#/components/schemas/Rate' }
+        effective_rate: { allOf: [ { $ref: '#/components/schemas/Rate' } ], nullable: true }
         tax_effect: { type: string, enum: [applied, not_applicable, unknown] }
         tax_note: { type: string, nullable: true }
         charge:
           type: object
-          properties: { rate: { $ref: '#/components/schemas/Rate' }, gst_rate: { $ref: '#/components/schemas/Rate' }, rate_on_amount: { $ref: '#/components/schemas/Rate' } }
+          properties: { rate: { allOf: [ { $ref: '#/components/schemas/Rate' } ], nullable: true }, gst_rate: { $ref: '#/components/schemas/Rate' }, rate_on_amount: { allOf: [ { $ref: '#/components/schemas/Rate' } ], nullable: true } }
         restrictions: { type: object, additionalProperties: true }
         eligibility:
           type: object
@@ -266,8 +276,8 @@ components:
             status: { type: string, enum: [eligible, not_eligible] }
             reason: { type: string, nullable: true }
             eligible_from: { type: string, format: date, nullable: true }
-        net_saving_per_rupee: { $ref: '#/components/schemas/Rate' }
-        alternative_difference_pp: { $ref: '#/components/schemas/Rate' }
+        net_saving_per_rupee: { allOf: [ { $ref: '#/components/schemas/Rate' } ], nullable: true }
+        alternative_difference_pp: { allOf: [ { $ref: '#/components/schemas/Rate' } ], nullable: true }
         data_status: { type: string, enum: [current, stale, unknown] }
         last_reconciled_on: { type: string, format: date, nullable: true }
 
@@ -276,16 +286,16 @@ components:
       required: [mode]
       properties:
         mode: { type: string, enum: [lump_sum, monthly_extra] }
-        amount: { $ref: '#/components/schemas/Money' }
-        monthly_extra: { $ref: '#/components/schemas/Money' }
+        amount: { allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
+        monthly_extra: { allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
         source_account_ids: { type: array, items: { type: string, format: uuid } }
         owner_order: { type: array, items: { type: string, format: uuid } }
         allocation_override:
           type: array
           items: { type: object, required: [loan_id, amount], properties: { loan_id: { type: string, format: uuid }, amount: { $ref: '#/components/schemas/Money' }, option: { $ref: '#/components/schemas/Option' } } }
         objective_ranking: { type: array, minItems: 5, maxItems: 5, items: { $ref: '#/components/schemas/Objective' } }
-        objective_weights: { type: object, additionalProperties: { $ref: '#/components/schemas/Money' } }
-        alternative_return: { $ref: '#/components/schemas/Rate' }
+        objective_weights: { type: object, additionalProperties: { $ref: '#/components/schemas/Rate' } }
+        alternative_return: { allOf: [ { $ref: '#/components/schemas/Rate' } ], nullable: true }
         rollover: { type: boolean }
         include_legal_view: { type: boolean }
       additionalProperties: false
@@ -322,10 +332,12 @@ components:
             loans_closed: { type: array, items: { type: object, properties: { loan_id: { type: string, format: uuid }, date: { type: string, format: date } } } }
             debt_free_date: { type: string, format: date, nullable: true }
             liquidity_kept: { $ref: '#/components/schemas/Money' }
-        normalised: { type: object, additionalProperties: { $ref: '#/components/schemas/Money' } }
+        normalised: { type: object, additionalProperties: { $ref: '#/components/schemas/Rate' } }
         weighted_score: { $ref: '#/components/schemas/Rate' }
-        disposable_income_change: { oneOf: [ { $ref: '#/components/schemas/Money' }, { $ref: '#/components/schemas/Unknown' } ] }
-        debt_component_change: { oneOf: [ { $ref: '#/components/schemas/Rate' }, { $ref: '#/components/schemas/Unknown' } ] }
+        disposable_income_change: { description: 'Null when the forecast or income is not known', allOf: [ { $ref: '#/components/schemas/Money' } ], nullable: true }
+        debt_component_change: { description: 'Null when the financial health score is not available', allOf: [ { $ref: '#/components/schemas/Rate' } ], nullable: true }
+        effects_reason: { type: string, nullable: true, description: 'Why the disposable-income and debt effects are unknown' }
+        note: { type: string, nullable: true }
         monthly_flags: { type: array, items: { type: object, properties: { month: { type: string, format: date }, status: { type: string, enum: [shortfall, not_checked] } } } }
 
     Result:
@@ -345,7 +357,7 @@ components:
             strategy_id: { type: string }
             why: { type: array, items: { type: string } }
             gives_up: { type: array, items: { type: object, properties: { objective: { $ref: '#/components/schemas/Objective' }, best_strategy_id: { type: string }, gap: { type: string } } } }
-        alternative_return: { $ref: '#/components/schemas/AlternativeReturn' }
+        alternative_return: { allOf: [ { $ref: '#/components/schemas/AlternativeReturn' } ], nullable: true }
         trade_offs: { type: array, items: { type: string } }
         assumptions: { type: array, items: { $ref: '#/components/schemas/Assumption' } }
         flags: { type: array, items: { type: string } }
@@ -440,10 +452,11 @@ components:
       type: object
       properties:
         objective_ranking: { type: array, minItems: 5, maxItems: 5, items: { $ref: '#/components/schemas/Objective' } }
-        objective_weights: { type: object, nullable: true, additionalProperties: { $ref: '#/components/schemas/Money' } }
+        objective_weights: { type: object, nullable: true, additionalProperties: { $ref: '#/components/schemas/Rate' } }
         default_source_account_ids: { type: array, nullable: true, items: { type: string, format: uuid } }
         default_alternative_return: { oneOf: [ { $ref: '#/components/schemas/Rate' }, { type: 'null' } ] }
         rollover_assumed: { type: boolean }
+        person_id: { type: string, format: uuid, readOnly: true, description: 'The signed-in member, for entering their own tax inputs' }
     TaxInput:
       type: object
       required: [person_id, assessment_year, regime]

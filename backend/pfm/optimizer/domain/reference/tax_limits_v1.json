@@ -1,0 +1,13 @@
+{
+  "dataset_version": "tax_limits_v1",
+  "source": "Section 24(b), Income-tax Act 1961: interest on a loan for a self-occupied house, up to Rs 2,00,000 a year under the old regime. Interim reference data owned by the EMI optimizer until the Tax planner takes it over; confirm the provision that applies to the year.",
+  "limits": [
+    {
+      "assessment_year": "2027-28",
+      "regime": "old",
+      "head": "home_loan_interest_self_occupied",
+      "section": "24(b)",
+      "annual_limit": "200000.00"
+    }
+  ]
+}

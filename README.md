@@ -74,8 +74,8 @@ specification. Status as of 2026-12-04; task counts are ticked over total in eac
 | | F17 Financial reports | [spec](specs/011-financial-reports/spec.md) | Partly built (72 of 98) |
 | | F11 Cash flow forecast (30/60/90 days, 6 months) | [spec](specs/012-cash-flow-forecast/spec.md) | Built (118 of 133) |
 | | F12 Financial health score | [spec](specs/013-financial-health-score/spec.md) | Built (70 of 76) |
-| **4. Planning** | F08 Financial goals | [spec](specs/014-financial-goals/spec.md) | In progress (draft PR 53) |
-| | F13 EMI optimizer | [spec](specs/015-emi-optimizer/spec.md) | In progress (draft PR 54) |
+| **4. Planning** | F08 Financial goals | [spec](specs/014-financial-goals/spec.md) | Essentials built (106 of 116) |
+| | F13 EMI optimizer | [spec](specs/015-emi-optimizer/spec.md) | Essentials built (80 of 93) |
 | | F14 Tax planner (old vs new regime) | [spec](specs/016-tax-planner/spec.md) | Planned and tasked |
 | **5. Records & property** | F15 Asset register & warranties | [spec](specs/017-asset-register-warranty/spec.md) | Planned and tasked |
 | | F16 Insurance manager | [spec](specs/018-insurance-manager/spec.md) | Planned and tasked |

@@ -38,6 +38,7 @@ import {
   Share2,
   Package,
   ShieldCheck,
+  Target,
 } from "lucide-react";
 
 import { LiveAlertsBadge } from "@/components/alerts/LiveAlertsBadge";
@@ -48,6 +49,7 @@ const NAV = [
   { href: "/", label: "At a glance", icon: Gauge },
   { href: "/net-worth", label: "Net worth", icon: Wallet },
   { href: "/health-score", label: "Health score", icon: Gauge },
+  { href: "/goals", label: "Goals", icon: Target },
   { href: "/cash-flow", label: "What you saved", icon: Coins },
   { href: "/forecast", label: "Forecast", icon: LineChart },
   { href: "/accounts", label: "Accounts", icon: Landmark },
@@ -56,6 +58,7 @@ const NAV = [
   { href: "/loans", label: "Loans", icon: HandCoins },
   { href: "/assets", label: "Assets", icon: Package },
   { href: "/warranties", label: "Warranties", icon: ShieldCheck },
+  { href: "/optimizer", label: "Prepay loans", icon: Scale },
   { href: "/dues", label: "What is due", icon: CalendarCheck },
   { href: "/upcoming", label: "Coming up", icon: CalendarClock },
   { href: "/obligations", label: "Bills and payments", icon: Receipt },

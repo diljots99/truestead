@@ -18,6 +18,7 @@ from pfm.obligations.application import read_model, upcoming
 
 OPEN = ("expected", "received", "overdue", "partly_paid")
 SOURCE_KIND = {"emi": "emi", "card_bill": "card_bill"}
+PERIOD_MONTHS = {"quarterly": 3, "half_yearly": 6, "yearly": 12}
 
 
 def _money(value: Any) -> Decimal | None:
@@ -65,6 +66,11 @@ class Obligations:
                     label=occ.obligation.payee_label,
                     commitment_class="other" if kind == "other" else "committed",
                     expense_amount=ZERO if kind == "card_bill" or amount is None else amount,
+                    period_months=(
+                        occ.terms.interval_n
+                        if occ.terms.schedule_kind == "every_n_months" and occ.terms.interval_n
+                        else PERIOD_MONTHS.get(occ.terms.schedule_kind, 1)
+                    ),
                 )
             )
         return out

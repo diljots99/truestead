@@ -54,12 +54,36 @@ def test_obligations_adapter(owner_client: Any, folks: Any, bank: Any) -> None:
         "Water",
         terms={"paying_account_id": bank["id"], "amount_is_fixed": False, "amount": None},
     )
+    new_obligation(
+        owner_client,
+        folks,
+        "Insurance",
+        terms={
+            "paying_account_id": bank["id"],
+            "schedule_kind": "yearly",
+            "anchor_date": "2026-12-15",
+        },
+    )
+    new_obligation(
+        owner_client,
+        folks,
+        "Bi-monthly",
+        terms={
+            "paying_account_id": bank["id"],
+            "schedule_kind": "every_n_months",
+            "interval_n": 2,
+            "anchor_date": "2026-12-20",
+        },
+    )
     items = obligations.Obligations().items(TODAY, D(2027, 3, 1), states())
     names = {i.label for i in items}
     assert "City Power" in names and "No account" not in names
     power = next(i for i in items if i.label == "City Power")
     assert power.amount == Decimal("1200.00") and power.direction == "out"
     assert power.account_id == bank["id"] and power.source_kind == "obligation"
+    assert power.period_months == 1
+    assert next(i for i in items if i.label == "Insurance").period_months == 12
+    assert next(i for i in items if i.label == "Bi-monthly").period_months == 2
     assert obligations.Obligations().items(TODAY, D(2027, 3, 1), []) == []
 
 

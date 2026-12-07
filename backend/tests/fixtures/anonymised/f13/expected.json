@@ -1,0 +1,37 @@
+{
+  "_note": "Synthetic. 'hand' values are worked by hand from the spec and quickstart; 'regression' values are the engine's output on this household, pinned so a change is noticed.",
+  "hand": {
+    "capacity": "200310.00",
+    "effective_rate": {
+      "a-home": "0.059500",
+      "b-personal": "0.135",
+      "c-card": "0.15",
+      "d-gold": "0.09"
+    },
+    "personal_loan_charge_with_gst": "0.0236",
+    "tier_capacity_arithmetic": "950000 + 0 - 654690 - 95000"
+  },
+  "regression": {
+    "as_of": "2026-12-01",
+    "avalanche_allocations": {
+      "a-home": "200000.00"
+    },
+    "avalanche_order": [
+      "a-home"
+    ],
+    "net_saving_per_rupee": {
+      "a-home": "1.654809",
+      "b-personal": "0.368455",
+      "c-card": "0.109416",
+      "d-gold": "0.172176",
+      "e-card-revolving": "0.205545",
+      "f-private": "0.000000"
+    },
+    "proposal": "mixed:1",
+    "strategy_count": 27
+  },
+  "request": {
+    "amount": "200000",
+    "mode": "lump_sum"
+  }
+}

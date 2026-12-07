@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-12-04. Source of truth for task counts: the `tasks.md` in each `specs/NNN-*/`
+Last updated: 2026-12-07. Source of truth for task counts: the `tasks.md` in each `specs/NNN-*/`
 folder on `main`. Deferred work is in [pending-work.md](pending-work.md); how to continue is in
 [handoff.md](handoff.md).
 
@@ -16,9 +16,9 @@ are built in the order listed.
 | Constitution | v1.8.0 (live PR and small commits rule added) |
 | Specifications (22) | Written; clarification done for all except F18 AI assistant (021) |
 | Plans, tasks, analysis and owner decisions for 005 to 021 | Done and merged (PRs 1 to 34); 6 questions still open, listed in [handoff.md](handoff.md) |
-| Implementation 001 to 013 | On `main`: essentials built, tails deferred (table below) |
-| Implementation 014 and 015 | In progress on branches with draft PRs 53 and 54; not on `main` |
-| Implementation 016 to 022 | Not started |
+| Implementation 001 to 015 | On `main`: essentials built, tails deferred (table below) |
+| Implementation 016 and 017 | Started; draft PRs 58 and 59; stopped by a weekly usage limit |
+| Implementation 018 to 022 | Not started |
 
 "Done" below means tasks ticked in `tasks.md` out of the total. Unticked tasks are mostly Playwright
 runs, usability and performance runs, live services and tooling that need a running stack or people;
@@ -58,7 +58,7 @@ See the whole picture.
 |---|---|---|---|
 | F07 Net worth dashboard | [010](../specs/010-net-worth-dashboard/) | 85 / 97 | Built (PR 45); Q1 member attribution open, plan default used |
 | F17 Financial reports | [011](../specs/011-financial-reports/) | 72 / 98 | Partly built (PR 48); see [pending work](pending-work.md#011-financial-reports-f11) |
-| F11 Cash flow forecast | [012](../specs/012-cash-flow-forecast/) | 118 / 133 | Built (PR 51); a draft PR (55) adds tests to close repo-wide coverage gaps |
+| F11 Cash flow forecast | [012](../specs/012-cash-flow-forecast/) | 118 / 133 | Built (PR 51); tests to close repo-wide coverage gaps merged (PR 55) |
 | F12 Financial health score | [013](../specs/013-financial-health-score/) | 70 / 76 | Built (PR 49); Q14 open, plan default used |
 
 ### Stage 4: Planning
@@ -67,8 +67,8 @@ Decide what to do next.
 
 | Feature | Spec | Tasks done | Status |
 |---|---|---|---|
-| F08 Financial goals | [014](../specs/014-financial-goals/) | 96 / 116 on branch | **In progress**: draft PR 53, not on `main` |
-| F13 EMI optimizer | [015](../specs/015-emi-optimizer/) | 80 / 93 on branch | **In progress**: draft PR 54, not on `main` |
+| F08 Financial goals | [014](../specs/014-financial-goals/) | 106 / 116 | Essentials built (PR 53) |
+| F13 EMI optimizer | [015](../specs/015-emi-optimizer/) | 80 / 93 | Essentials built (PR 54) |
 | F14 Tax planner | [016](../specs/016-tax-planner/) | 0 / 147 | Planned and tasked; not started |
 
 ### Stage 5: Records & property
