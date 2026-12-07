@@ -57,7 +57,9 @@ def _check_rate(audit: AuditActor) -> dt.datetime:
     return now
 
 
-def reveal_number(actor: Actor, audit: AuditActor, policy_id) -> tuple[str, dt.datetime]:  # type: ignore[no-untyped-def]
+def reveal_number(
+    actor: Actor, audit: AuditActor, policy_id: uuid.UUID
+) -> tuple[str, dt.datetime]:
     policy, _vis = access.require(actor, policy_id, "details")
     if not actor.is_owner and actor.person_id != policy.proposer_person_id:
         raise errors.Forbidden("Only the owner or the proposer can see the full number.")
