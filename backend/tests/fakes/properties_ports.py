@@ -101,10 +101,11 @@ class Fakes:
 @contextmanager
 def bound() -> Iterator[Fakes]:
     fakes = Fakes()
-    for name in ("asset", "ledger", "obligations", "reporting"):
+    before = {n: ports._bound.get(n) for n in ("asset", "ledger", "obligations", "reporting")}
+    for name in before:
         ports.bind(name, fakes)
     try:
         yield fakes
     finally:
-        for name in ("asset", "ledger", "obligations", "reporting"):
-            ports.bind(name, None)
+        for name, old in before.items():
+            ports.bind(name, old)

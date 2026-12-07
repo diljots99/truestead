@@ -1149,6 +1149,8 @@ exhaustive = False
 ignore_imports =
     pfm.properties.infrastructure.migrations.** -> pfm.**
     pfm.properties.infrastructure.tasks -> pfm.**
+    pfm.properties.infrastructure.adapters.** -> pfm.**
+    pfm.properties.infrastructure.wiring -> pfm.**
 
 [importlinter:contract:properties-domain-pure]
 name = Properties domain code never imports Django or DRF (F22)
@@ -1186,9 +1188,13 @@ forbidden_modules =
     pfm.loans.domain
     pfm.loans.infrastructure
     pfm.loans.api
+    pfm.assets.domain
+    pfm.assets.infrastructure
+    pfm.assets.api
 allow_indirect_imports = True
 ignore_imports =
     pfm.properties.infrastructure.migrations.** -> pfm.**
+    pfm.properties.infrastructure.adapters.** -> pfm.**
 
 [importlinter:contract:properties-is-a-leaf]
 name = No other module imports properties (F22)

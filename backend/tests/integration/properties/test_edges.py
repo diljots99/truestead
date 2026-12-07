@@ -25,10 +25,13 @@ BASE = "/api/v1"
 
 
 def test_unbound_ports_refuse_loudly() -> None:
+    real = ports._bound.get("asset")
+    ports.bind("asset", None)
     with pytest.raises(PortUnavailable):
         ports.ledger().get_credit(uuid.uuid4())
     with pytest.raises(PortUnavailable):
         ports.asset().get_property_asset(uuid.uuid4())
+    ports.bind("asset", real)
     with pytest.raises(PortUnavailable):
         ports.obligations().create_refund_obligation(uuid.uuid4(), D(1), TODAY, "INR")
     ports.bind("ledger", object())
