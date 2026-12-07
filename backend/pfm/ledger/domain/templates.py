@@ -630,3 +630,58 @@ def investment_cost_adjustment(
     if cost_increased:
         return (_line(gain_account, Side.DEBIT, amount), _line(holding, Side.CREDIT, amount))
     return (_line(holding, Side.DEBIT, amount), _line(gain_account, Side.CREDIT, amount))
+
+
+@template("claim_receivable")
+def claim_receivable(
+    *,
+    amount: Money,
+    receivable: AccountRef,
+    expense_account: AccountRef,
+    category_id: uuid.UUID | None = None,
+    memo: str = "",
+) -> tuple[Line, ...]:
+    """A reimbursement claim was filed (F16): D receivable from insurers / C the expense it covers.
+
+    Spending falls by the claimed amount until the insurer pays or disallows it."""
+    if receivable.type != "asset":
+        raise ValueError("The receivable from insurers is an asset account")
+    if expense_account.type != "expense":
+        raise ValueError("A claim is set against an expense account")
+    return (
+        _line(receivable, Side.DEBIT, amount),
+        _line(expense_account, Side.CREDIT, amount, category_id=category_id, memo=memo),
+    )
+
+
+@template("claim_settlement")
+def claim_settlement(
+    *, amount: Money, credit_account: AccountRef, receivable: AccountRef
+) -> tuple[Line, ...]:
+    """The insurer paid: the bank credit, which arrived as uncategorised income, clears the
+    receivable. D uncategorised income / C receivable from insurers."""
+    if credit_account.type != "income":
+        raise ValueError("The insurer's payment is moved out of an income account")
+    if receivable.type != "asset":
+        raise ValueError("The receivable from insurers is an asset account")
+    return (_line(credit_account, Side.DEBIT, amount), _line(receivable, Side.CREDIT, amount))
+
+
+@template("claim_writeback")
+def claim_writeback(
+    *,
+    amount: Money,
+    expense_account: AccountRef,
+    receivable: AccountRef,
+    category_id: uuid.UUID | None = None,
+    memo: str = "",
+) -> tuple[Line, ...]:
+    """Part of a claim was disallowed or rejected: the spending comes back. D expense / C receivable."""
+    if expense_account.type != "expense":
+        raise ValueError("A written-back claim returns to an expense account")
+    if receivable.type != "asset":
+        raise ValueError("The receivable from insurers is an asset account")
+    return (
+        _line(expense_account, Side.DEBIT, amount, category_id=category_id, memo=memo),
+        _line(receivable, Side.CREDIT, amount),
+    )

@@ -37,6 +37,9 @@ ACCOUNT_ARGS = (
     "source",
     "destination",
     "equity",
+    "receivable",
+    "credit_account",
+    "expense_account",
 )
 
 __all__ = ["create_backing_account", "derived_context", "post_event", "reverse_entry"]
