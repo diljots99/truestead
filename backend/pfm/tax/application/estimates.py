@@ -14,7 +14,7 @@ from pfm.audit.application.services import AuditActor
 from pfm.common.clock import household_today
 from pfm.identity.application.membership import Actor
 from pfm.tax.application import access, auditing, codec, errors, facts, payments, profile, rulesets
-from pfm.tax.application.ports import Ports, get_ports
+from pfm.tax.application.ports import Ports
 from pfm.tax.application.present import (
     ESTIMATE_LABEL,
     assessment_label,
@@ -256,7 +256,3 @@ def refresh(actor: Actor, audit: AuditActor, snap: m.Snapshot) -> m.Snapshot:
         supersedes=snap,
         resolved=newer,
     )
-
-
-def get_default_ports() -> Ports:
-    return get_ports()

@@ -70,7 +70,8 @@ class OwnerEntriesView(TaxView):
     def get(self, request: Request, person_id: uuid.UUID) -> Response:
         rows = owner_entries.list_entries(self.actor(request), person_id, fy(request))
         page, nxt = cursor_page(rows, request)
-        return Response({"items": page, "next_cursor": nxt})
+        suggestion = owner_entries.carry_forward_suggestion(person_id, fy(request))
+        return Response({"items": page, "next_cursor": nxt, "carry_forward_suggestion": suggestion})
 
     @idempotent
     def post(self, request: Request, person_id: uuid.UUID) -> Response:

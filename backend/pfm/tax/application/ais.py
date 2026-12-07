@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import hashlib
 import uuid
-from decimal import Decimal
 from typing import Any
 
 from pfm.audit.application.services import AuditActor
@@ -243,14 +242,3 @@ def add_note(
         {"id": str(row.id), "state": state},
     )
     return item
-
-
-def total_unexplained(imp: m.AisImport) -> Decimal:
-    return sum(
-        (
-            i.reported_amount - (i.platform_amount or Decimal(0))
-            for i in imp.items.all()
-            if i.match_status != "matched" and not _explained(i)[0]
-        ),
-        Decimal(0),
-    )

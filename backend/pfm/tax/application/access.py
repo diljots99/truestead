@@ -21,7 +21,3 @@ def require_view(actor: Actor, person_id: uuid.UUID) -> None:
 def require_owner(actor: Actor) -> None:
     if not actor.is_owner:
         raise errors.Forbidden("Only the household owner can do this.")
-
-
-def visible_people(actor: Actor, people: list[uuid.UUID]) -> list[uuid.UUID]:
-    return people if actor.is_owner else [p for p in people if p == actor.person_id]

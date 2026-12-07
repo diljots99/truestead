@@ -3,7 +3,6 @@ currency; the frontend does no arithmetic on it."""
 
 from __future__ import annotations
 
-import datetime as dt
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
@@ -78,7 +77,3 @@ def computation_json(c: Computation, names: dict[str, str]) -> dict[str, Any]:
 def comparison_json(old: Computation, new: Computation) -> dict[str, Any]:
     c = cmp.compare(old, new)
     return {"lower_regime": c.lower_regime, "difference": money_req(c.difference)}
-
-
-def basis(as_of: dt.date | None, today: dt.date) -> dt.date:
-    return as_of or today

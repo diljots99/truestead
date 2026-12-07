@@ -11,7 +11,6 @@ from pfm.audit.application.services import AuditActor
 from pfm.common.clock import household_today
 from pfm.identity.application.membership import Actor
 from pfm.tax.application import access, auditing, errors, facts, rulesets
-from pfm.tax.application.ports import get_ports
 from pfm.tax.application.present import money, money_req
 from pfm.tax.domain import deductions as ded
 from pfm.tax.domain import engine, slabs
@@ -112,7 +111,3 @@ def classify(
         {"id": str(row.id), "decision": decision, "section": section, "financial_year": fy},
     )
     return sections(actor, person_id, fy)
-
-
-def ports_available() -> bool:
-    return get_ports() is not None

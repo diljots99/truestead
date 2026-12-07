@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import datetime as dt
-import uuid
 from typing import Any
 
 from rest_framework.request import Request
@@ -79,7 +78,3 @@ def cursor_page(rows: list[Any], request: Request) -> tuple[list[Any], str | Non
     from pfm.common.api import paging
 
     return paging.paginate(rows, request.query_params.get("cursor"))
-
-
-def uid(value: Any) -> uuid.UUID:
-    return value if isinstance(value, uuid.UUID) else uuid.UUID(str(value))

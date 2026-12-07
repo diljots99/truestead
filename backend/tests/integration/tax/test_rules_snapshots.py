@@ -60,9 +60,16 @@ def test_draft_check_approve_revoke_and_ca_verify(
     assert get(tax_client, f"/rule-sets/{rid}").json()["content"]["assessment_year"] == AY
     assert get(tax_client, f"/rule-sets/{uuid.uuid4()}").status_code == 404
 
-    ca = post(tax_client, f"/rule-sets/{rid}/ca-verifications", {"verifier_name": " A CA ", "verified_on": "2090-05-01", "note": "ok"})
+    ca = post(
+        tax_client,
+        f"/rule-sets/{rid}/ca-verifications",
+        {"verifier_name": " A CA ", "verified_on": "2090-05-01", "note": "ok"},
+    )
     assert ca.status_code == 201 and ca.json()["verifier_name"] == "A CA"
-    assert get(tax_client, f"/rule-sets/{rid}").json()["approval_state"] == "owner_approved_ca_verified"
+    assert (
+        get(tax_client, f"/rule-sets/{rid}").json()["approval_state"]
+        == "owner_approved_ca_verified"
+    )
     for body in ({"verifier_name": "x"}, {"verifier_name": " ", "verified_on": "2090-05-01"}):
         assert post(tax_client, f"/rule-sets/{rid}/ca-verifications", body).status_code == 422
 
@@ -77,8 +84,12 @@ def test_draft_check_approve_revoke_and_ca_verify(
     explicit = get(tax_client, f"/rule-sets/{v2['id']}/diff", against=rid).json()
     assert explicit["against"] == rid
     first = get(tax_client, f"/rule-sets/{rid}/diff").json()["changes"]
-    assert first and {c["change"] for c in first} == {"added"}  # the first version has no predecessor
-    assert [c["rule_id"] for c in explicit["changes"]] == ["sections.s_employer_pension.limit"] or explicit["changes"]
+    assert first and {c["change"] for c in first} == {
+        "added"
+    }  # the first version has no predecessor
+    assert [c["rule_id"] for c in explicit["changes"]] == [
+        "sections.s_employer_pension.limit"
+    ] or explicit["changes"]
 
     rev = post(tax_client, f"/rule-sets/{v2['id']}/revoke-approval")
     assert rev.json()["approval_state"] == "revoked"
@@ -97,10 +108,17 @@ def test_drafts_bad_inputs_and_no_source_and_failing_examples(
     tax_client: Any, household: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert post(tax_client, "/rule-set-drafts", {"content": {}}).status_code == 422
-    assert post(tax_client, "/rule-set-drafts", {"assessment_year": AY, "content": "x"}).status_code == 422
-    bad = post(tax_client, "/rule-set-drafts", {"assessment_year": AY, "content": {"nope": 1}}).json()
+    assert (
+        post(tax_client, "/rule-set-drafts", {"assessment_year": AY, "content": "x"}).status_code
+        == 422
+    )
+    bad = post(
+        tax_client, "/rule-set-drafts", {"assessment_year": AY, "content": {"nope": 1}}
+    ).json()
     assert bad["status"] == "invalid" and bad["schema_errors"]
-    mismatch = post(tax_client, "/rule-set-drafts", {"assessment_year": AY + 1, "content": synthetic()}).json()
+    mismatch = post(
+        tax_client, "/rule-set-drafts", {"assessment_year": AY + 1, "content": synthetic()}
+    ).json()
     assert mismatch["status"] == "invalid"
     failing = synthetic()
     failing["worked_examples"][0]["expected"]["total_tax"] = "1"
@@ -120,7 +138,12 @@ def test_same_content_reapproved_reuses_the_version(household: Any, audit: Any) 
 
 def test_only_the_owner_manages_rule_sets(member: Any, approved: Any, fakes: Any) -> None:
     client, membership = member
-    assert post(client, "/rule-set-drafts", {"assessment_year": AY, "content": synthetic()}).status_code == 403
+    assert (
+        post(
+            client, "/rule-set-drafts", {"assessment_year": AY, "content": synthetic()}
+        ).status_code
+        == 403
+    )
     assert get(client, "/rule-set-drafts").status_code == 403
     assert post(client, f"/rule-sets/{approved.id}/revoke-approval").status_code == 403
     assert get(client, "/rule-sets").status_code == 200  # reading approved rules is allowed
@@ -171,7 +194,9 @@ def test_snapshots_freeze_reproduce_and_refresh(
     assert preview["available"] and preview["newer_rule_set"]["version"] == 2
     new = post(tax_client, f"/snapshots/{sid}/refresh")
     assert new.status_code == 201 and new.json()["supersedes_id"] == sid
-    assert get(tax_client, f"/snapshots/{sid}").json()["reproduces"] is True  # the old one is untouched
+    assert (
+        get(tax_client, f"/snapshots/{sid}").json()["reproduces"] is True
+    )  # the old one is untouched
 
 
 def test_a_tampered_snapshot_does_not_reproduce(
@@ -180,8 +205,13 @@ def test_a_tampered_snapshot_does_not_reproduce(
     from django.db import connection
 
     seed(fakes)
-    sid = post(tax_client, f"/people/{person}/snapshots", {"financial_year": FY, "as_of": ASOF}).json()["id"]
-    with connection.cursor() as cur, pytest.raises(Exception, match="append-only|permission denied"):
+    sid = post(
+        tax_client, f"/people/{person}/snapshots", {"financial_year": FY, "as_of": ASOF}
+    ).json()["id"]
+    with (
+        connection.cursor() as cur,
+        pytest.raises(Exception, match="append-only|permission denied"),
+    ):
         cur.execute("UPDATE tax_estimate_snapshot SET label='x' WHERE id=%s", [sid])
 
 
@@ -189,7 +219,9 @@ def test_snapshot_still_reproduces_after_revocation(
     tax_client: Any, person: Any, approved: Any, fakes: Any
 ) -> None:
     seed(fakes)
-    sid = post(tax_client, f"/people/{person}/snapshots", {"financial_year": FY, "as_of": ASOF}).json()["id"]
+    sid = post(
+        tax_client, f"/people/{person}/snapshots", {"financial_year": FY, "as_of": ASOF}
+    ).json()["id"]
     post(tax_client, f"/rule-sets/{approved.id}/revoke-approval")
     assert get(tax_client, f"/snapshots/{sid}").json()["reproduces"] is True
     assert get(tax_client, f"/people/{person}/estimate", financial_year=FY).status_code == 409
@@ -200,28 +232,52 @@ def test_snapshot_still_reproduces_after_revocation(
 
 def test_what_if_changes_nothing(tax_client: Any, person: Any, approved: Any, fakes: Any) -> None:
     seed(fakes)
-    before = (m.Snapshot.objects.count(), m.OwnerEntry.objects.count(), m.DeductionClassification.objects.count())
+    before = (
+        m.Snapshot.objects.count(),
+        m.OwnerEntry.objects.count(),
+        m.DeductionClassification.objects.count(),
+    )
     url = f"/people/{person}/what-ifs?financial_year={FY}&as_of={ASOF}"
     amt = lambda v: {"amount": v, "currency": "INR"}  # noqa: E731
-    r = post(tax_client, url, {"items": [
-        {"kind": "deduction", "section": "s_invest", "amount": amt("50000"), "label": "ELSS"},
-        {"kind": "deduction", "section": "nope", "amount": amt("100")},
-        {"kind": "income", "amount": amt("10000")},
-        {"kind": "exemption", "section": "e_travel", "amount": amt("1000")},
-    ]})
+    r = post(
+        tax_client,
+        url,
+        {
+            "items": [
+                {
+                    "kind": "deduction",
+                    "section": "s_invest",
+                    "amount": amt("50000"),
+                    "label": "ELSS",
+                },
+                {"kind": "deduction", "section": "nope", "amount": amt("100")},
+                {"kind": "income", "amount": amt("10000")},
+                {"kind": "exemption", "section": "e_travel", "amount": amt("1000")},
+            ]
+        },
+    )
     assert r.status_code == 200
     body = r.json()
     assert "scenario" in body["scenario_label"].lower() or body["scenario_label"]
     assert {x["regime"] for x in body["regimes"]} == {"old", "new"}
     assert after_counts() == before
-    for bad in ({}, {"items": []}, {"items": [{"kind": "x", "amount": amt("1")}]},
-                {"items": [{"kind": "income", "amount": amt("-1")}]}, {"items": [{"kind": "income"}]},
-                {"items": [{"kind": "income", "amount": amt("1")}] * 51}):
+    for bad in (
+        {},
+        {"items": []},
+        {"items": [{"kind": "x", "amount": amt("1")}]},
+        {"items": [{"kind": "income", "amount": amt("-1")}]},
+        {"items": [{"kind": "income"}]},
+        {"items": [{"kind": "income", "amount": amt("1")}] * 51},
+    ):
         assert post(tax_client, url, bad).status_code == 422
 
 
 def after_counts() -> tuple[int, int, int]:
-    return (m.Snapshot.objects.count(), m.OwnerEntry.objects.count(), m.DeductionClassification.objects.count())
+    return (
+        m.Snapshot.objects.count(),
+        m.OwnerEntry.objects.count(),
+        m.DeductionClassification.objects.count(),
+    )
 
 
 def test_planning_facts(tax_client: Any, person: Any, approved: Any, fakes: Any) -> None:
@@ -234,41 +290,86 @@ def test_planning_facts(tax_client: Any, person: Any, approved: Any, fakes: Any)
 # --- AIS ------------------------------------------------------------------------------------
 
 
-def test_ais_import_reconcile_and_notes(tax_client: Any, person: Any, approved: Any, fakes: Any) -> None:
+def test_ais_import_reconcile_and_notes(
+    tax_client: Any, person: Any, approved: Any, fakes: Any
+) -> None:
     doc = uuid.uuid4()
     p1, p2 = dt.date(2090, 4, 1), dt.date(2091, 3, 31)
     fakes.documents.ais_docs[doc] = AisDocument(
-        "ais", FY,
-        (AisRow("interest", "Bank A", p1, p2, D(1000), D(100), "k1"), AisRow("dividend", "Co B", p1, p2, D(500), None, "k2")),
-        D(1500), D(100), "builtin",
+        "ais",
+        FY,
+        (
+            AisRow("interest", "Bank A", p1, p2, D(1000), D(100), "k1"),
+            AisRow("dividend", "Co B", p1, p2, D(500), None, "k2"),
+        ),
+        D(1500),
+        D(100),
+        "builtin",
     )
     fakes.investments.platform = [
-        PlatformFact("dividend", "Co B", D(450), SourceRef("investments", "dividend", "d1"), "Co B dividend"),
-        PlatformFact("interest", "Bank Z", D(10), SourceRef("deposits", "interest", "i1"), "Bank Z"),
+        PlatformFact(
+            "dividend", "Co B", D(450), SourceRef("investments", "dividend", "d1"), "Co B dividend"
+        ),
+        PlatformFact(
+            "interest", "Bank Z", D(10), SourceRef("deposits", "interest", "i1"), "Bank Z"
+        ),
     ]
     url = f"/people/{person}/ais-imports"
     r = post(tax_client, url, {"document_id": str(doc), "kind": "ais", "financial_year": FY})
     assert r.status_code == 201 and r.json()["status"] == "read" and r.json()["item_count"] == 2
     imp = r.json()["id"]
-    assert post(tax_client, url, {"document_id": str(doc), "kind": "ais", "financial_year": FY}).status_code == 409
+    assert (
+        post(
+            tax_client, url, {"document_id": str(doc), "kind": "ais", "financial_year": FY}
+        ).status_code
+        == 409
+    )
     for bad in ({}, {"document_id": "x", "kind": "ais", "financial_year": FY}):
         assert post(tax_client, url, bad).status_code == 422
-    assert post(tax_client, url, {"document_id": str(uuid.uuid4()), "kind": "bogus", "financial_year": FY}).status_code == 422
+    assert (
+        post(
+            tax_client,
+            url,
+            {"document_id": str(uuid.uuid4()), "kind": "bogus", "financial_year": FY},
+        ).status_code
+        == 422
+    )
     rec = get(tax_client, f"/ais-imports/{imp}/reconciliation").json()
     assert len(rec["items"]) == 2 and rec["platform_only"]
     statuses = {i["match_status"] for i in rec["items"]}
     assert statuses <= {"matched", "differs", "missing_in_platform"} and statuses != {"matched"}
     un = get(tax_client, f"/ais-imports/{imp}/reconciliation", status="unexplained").json()
     assert un["items"] and un["platform_only"] == []
-    assert get(tax_client, f"/ais-imports/{imp}/reconciliation", status="platform_only").json()["items"] == []
-    assert get(tax_client, f"/ais-imports/{imp}/reconciliation", status="differs").status_code == 200
+    assert (
+        get(tax_client, f"/ais-imports/{imp}/reconciliation", status="platform_only").json()[
+            "items"
+        ]
+        == []
+    )
+    assert (
+        get(tax_client, f"/ais-imports/{imp}/reconciliation", status="differs").status_code == 200
+    )
     item = un["items"][0]["id"]
     assert post(tax_client, f"/ais-items/{item}/note", {"state": "explained"}).status_code == 422
     assert post(tax_client, f"/ais-items/{item}/note", {"state": "bogus"}).status_code == 422
-    ok = post(tax_client, f"/ais-items/{item}/note", {"state": "explained", "note": "sold early", "linked_fact_ref": {"module": "investments", "kind": "x", "id": 1}})
+    ok = post(
+        tax_client,
+        f"/ais-items/{item}/note",
+        {
+            "state": "explained",
+            "note": "sold early",
+            "linked_fact_ref": {"module": "investments", "kind": "x", "id": 1},
+        },
+    )
     assert ok.json()["explained"] is True
-    assert post(tax_client, f"/ais-items/{item}/note", {"state": "reopened"}).json()["explained"] is False
-    assert post(tax_client, f"/ais-items/{uuid.uuid4()}/note", {"state": "reopened"}).status_code == 404
+    assert (
+        post(tax_client, f"/ais-items/{item}/note", {"state": "reopened"}).json()["explained"]
+        is False
+    )
+    assert (
+        post(tax_client, f"/ais-items/{uuid.uuid4()}/note", {"state": "reopened"}).status_code
+        == 404
+    )
     assert get(tax_client, f"/ais-imports/{uuid.uuid4()}/reconciliation").status_code == 404
     listed = get(tax_client, url, financial_year=FY).json()["items"]
     assert listed[0]["id"] == imp and get(tax_client, url).status_code == 200
@@ -279,33 +380,58 @@ def test_ais_that_does_not_tie_out_keeps_no_items_and_unreadable_fails(
 ) -> None:
     doc = uuid.uuid4()
     d = dt.date(2090, 5, 1)
-    fakes.documents.ais_docs[doc] = AisDocument("ais", FY, (AisRow("interest", "A", d, d, D(10)),), D(99))
+    fakes.documents.ais_docs[doc] = AisDocument(
+        "ais", FY, (AisRow("interest", "A", d, d, D(10)),), D(99)
+    )
     url = f"/people/{person}/ais-imports"
     r = post(tax_client, url, {"document_id": str(doc), "kind": "ais", "financial_year": FY}).json()
     assert r["status"] == "needs_review" and r["item_count"] == 0
-    f = post(tax_client, url, {"document_id": str(uuid.uuid4()), "kind": "form_26as", "financial_year": FY}).json()
+    f = post(
+        tax_client,
+        url,
+        {"document_id": str(uuid.uuid4()), "kind": "form_26as", "financial_year": FY},
+    ).json()
     assert f["status"] == "failed" and f["reader"] == "none"
 
 
 # --- isolation --------------------------------------------------------------------------------
 
 
-def test_member_sees_only_their_own(member: Any, tax_client: Any, person: Any, approved: Any, fakes: Any) -> None:
+def test_member_sees_only_their_own(
+    member: Any, tax_client: Any, person: Any, approved: Any, fakes: Any
+) -> None:
     client, membership = member
     fakes.people.known.add(membership.person_id)
     mine, theirs = membership.person_id, person
     assert get(client, f"/people/{mine}/profile").status_code == 200
-    for path in ("profile", "estimate", "deductions", "paid", "advance-tax", "owner-entries", "snapshots", "planning-facts", "ais-imports", "packs"):
+    for path in (
+        "profile",
+        "estimate",
+        "deductions",
+        "paid",
+        "advance-tax",
+        "owner-entries",
+        "snapshots",
+        "planning-facts",
+        "ais-imports",
+        "packs",
+    ):
         r = get(client, f"/people/{theirs}/{path}", financial_year=FY)
         assert r.status_code == 403, path
     assert get(client, f"/people/{uuid.uuid4()}/profile").status_code == 404
     seed(fakes)
-    assert get(tax_client, f"/people/{mine}/estimate", financial_year=FY).status_code == 200  # the owner sees all
-    sid = post(tax_client, f"/people/{theirs}/snapshots", {"financial_year": FY, "as_of": ASOF}).json()["id"]
+    assert (
+        get(tax_client, f"/people/{mine}/estimate", financial_year=FY).status_code == 200
+    )  # the owner sees all
+    sid = post(
+        tax_client, f"/people/{theirs}/snapshots", {"financial_year": FY, "as_of": ASOF}
+    ).json()["id"]
     assert get(client, f"/snapshots/{sid}").status_code == 403
 
 
-def test_another_household_sees_nothing(other_household: Any, household: Any, approved: Any, fakes: Any) -> None:
+def test_another_household_sees_nothing(
+    other_household: Any, household: Any, approved: Any, fakes: Any
+) -> None:
     from rest_framework.test import APIClient
 
     from pfm.common import tenancy

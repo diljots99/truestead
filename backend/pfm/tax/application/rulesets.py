@@ -14,7 +14,7 @@ from typing import Any
 from django.db import connection, transaction
 
 from pfm.audit.application.services import AuditActor
-from pfm.common.clock import get_clock, household_today
+from pfm.common.clock import get_clock
 from pfm.common.ids import uuid7
 from pfm.identity.application.membership import Actor
 from pfm.tax.application import access, auditing, errors
@@ -397,7 +397,3 @@ def newer_approved(version: m.RuleSetVersion) -> Resolved | None:
         if approval_state(v) in (OWNER_APPROVED, CA_VERIFIED):
             return resolve_version(v)
     return None
-
-
-def today() -> dt.date:
-    return household_today()
