@@ -14,7 +14,7 @@ describe("routing helpers", () => {
     expect(needsSignIn("/review", false)).toBe(true);
     expect(needsSignIn("/", false)).toBe(true);
     expect(needsSignIn("/review", true)).toBe(false);
-    for (const open of ["/sign-in", "/accounts/login/", "/api/v1/schema", "/_next/static/x.js", "/favicon.ico"]) {
+    for (const open of ["/sign-in", "/accounts/login/", "/api/v1/schema", "/_next/static/x.js", "/favicon.ico", "/admin/login/", "/static/admin/css/base.css"]) {
       expect(needsSignIn(open, false)).toBe(false);
     }
   });
