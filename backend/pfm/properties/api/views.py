@@ -22,6 +22,7 @@ from pfm.identity.application.membership import current_tenant
 from pfm.properties.application import (
     bills,
     deposits,
+    late_fees,
     matching,
     meters,
     pnl,
@@ -331,6 +332,41 @@ class UnmatchView(PropertiesView):
             audit_actor(request), uid(body(request).get("entry_id"), "entry_id")
         )
         return Response({"reversed": n})
+
+
+class LateFeeRuleView(PropertiesView):
+    def get(self, request: Request, tenancy_id: uuid.UUID) -> Response:
+        t = tenancies.get_tenancy(tenancy_id)
+        return Response([late_fee_json(r) for r in late_fees.history(t)])
+
+    def put(self, request: Request, tenancy_id: uuid.UUID) -> Response:
+        t = tenancies.get_tenancy(tenancy_id)
+        d = body(request)
+        row = late_fees.set_rule(
+            audit_actor(request),
+            t,
+            list(d.get("covers") or []),
+            int(d.get("grace_days", 0)),
+            str(d.get("basis", "")),
+            dec(d.get("value"), "value"),
+            day(d.get("applies_from"), "applies_from"),
+            dec(d["cap"], "cap") if d.get("cap") else None,
+            bool(d.get("active", True)),
+        )
+        return Response(late_fee_json(row), status=http.HTTP_201_CREATED)
+
+
+def late_fee_json(r: Any) -> dict[str, Any]:
+    return {
+        "id": str(r.id),
+        "covers": r.covers,
+        "grace_days": r.grace_days,
+        "basis": r.basis,
+        "value": str(r.value),
+        "cap": None if r.cap is None else str(r.cap),
+        "applies_from": str(r.applies_from),
+        "active": r.active,
+    }
 
 
 class DepositView(PropertiesView):

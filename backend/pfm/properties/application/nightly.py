@@ -11,7 +11,7 @@ from decimal import Decimal
 
 from django.db import transaction
 
-from pfm.properties.application import grants, ports, rent, tenancies
+from pfm.properties.application import grants, late_fees, ports, rent, tenancies
 from pfm.properties.application.audit import SYSTEM, AuditActor
 from pfm.properties.domain import allocation
 from pfm.properties.infrastructure import models as m
@@ -25,6 +25,7 @@ class NightlyResult:
     started: int
     advance_released: Decimal
     grants_expired: int
+    late_fee_lines: int = 0
 
 
 @transaction.atomic
@@ -56,7 +57,7 @@ def release_advance(actor: AuditActor, tenancy: m.Tenancy, today: dt.date) -> De
 
 
 def run(today: dt.date, actor: AuditActor = SYSTEM) -> NightlyResult:
-    added = started = 0
+    added = started = fees = 0
     released = ZERO
     for t in m.Tenancy.objects.exclude(status="closed"):
         added += tenancies.extend_schedule(t, today)
@@ -65,5 +66,7 @@ def run(today: dt.date, actor: AuditActor = SYSTEM) -> NightlyResult:
             t.save()
             started += 1
         released += release_advance(actor, t, today)
+        if t.status != "upcoming":
+            fees += late_fees.apply_nightly(actor, t, today)
     expired = grants.expire_due(actor, today)
-    return NightlyResult(added, started, released, expired)
+    return NightlyResult(added, started, released, expired, fees)

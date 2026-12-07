@@ -228,7 +228,7 @@ and handle advance rent, waivers and late fees.
 - [ ] T077 [US3] Implement the atomic match service (reclassify with templates, write allocations, advance rent, audit, reversal) in `backend/pfm/properties/application/matching.py`
 - [ ] T078 [US3] Implement cash receipts against an F02 wallet in `backend/pfm/properties/application/cash_receipts.py`
 - [ ] T079 [US3] Implement rent adjustments (waive or reduce with reason) in `backend/pfm/properties/application/rent_adjustments.py`
-- [ ] T080 [US3] Implement late-fee rule versions and the nightly job adding fee lines to the next bill (idempotent) in `backend/pfm/properties/application/late_fees.py` and `backend/pfm/properties/infrastructure/tasks/late_fees.py`
+- [x] T080 [US3] Implement late-fee rule versions and the nightly job adding fee lines to the next bill (idempotent) in `backend/pfm/properties/application/late_fees.py` and `backend/pfm/properties/infrastructure/tasks/late_fees.py`
 - [x] T186 [US3] Implement the nightly release of advance rent to income (`advance_rent_release`) in `backend/pfm/properties/infrastructure/tasks/advance_rent.py`, with a test that the liability reaches zero exactly as months arrive in `backend/tests/integration/properties/test_advance_rent_release.py` (data-model.md PaymentAllocation.item_type)
 - [x] T081 [US3] Overdue detection and F10 reminders in `backend/pfm/properties/infrastructure/tasks/overdue.py`
 - [ ] T082 [US3] Implement rent-collection endpoints (arrears, proposals, matches, reverse, adjustments, late-fee rule, payment methods) in `backend/pfm/properties/api/rent.py`
