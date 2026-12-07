@@ -54,6 +54,12 @@ def request(
         ).first()
         if snapshot is None:
             raise errors.NotFound("That saved estimate does not exist for this person and year.")
+    as_of = data.get("as_of")
+    if isinstance(as_of, str) and as_of:
+        try:
+            as_of = dt.date.fromisoformat(as_of)
+        except ValueError as exc:
+            raise errors.Invalid("as_of must be a date like 2026-11-30.") from exc
     full = bool(data.get("include_full_pan"))
     if full and not actor.is_owner:
         raise errors.Forbidden("Only the household owner can include a full PAN.")
@@ -61,7 +67,7 @@ def request(
         person_id=person_id,
         financial_year=fy,
         snapshot=snapshot,
-        basis_date=data.get("as_of") or household_today(),
+        basis_date=as_of or household_today(),
         pan_mode="full" if full else "masked",
         requested_by=str(audit.actor_id),
     )
