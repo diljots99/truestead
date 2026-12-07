@@ -278,3 +278,13 @@ def test_dispute_for_late_and_adverse_flags(household: Any, seeded: Any, owner_m
         ),
     )
     assert disputes.list_for(actor_of(user), "open")
+
+
+def test_document_text_returns_the_extracted_text(household: Any) -> None:
+    from pfm.documents.application import extraction
+
+    doc = make_document("text-read")
+    assert extraction.document_text(doc) is None
+    extraction.extract(doc)
+    text = extraction.document_text(doc)
+    assert text is not None and "synthetic credit report" in text
