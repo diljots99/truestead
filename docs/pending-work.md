@@ -301,10 +301,10 @@ Shared-file changes, all additive: settings app entry, root URL include, `pfm.co
 
 ## 019 Property
 
-Built and tested (backend only): pure domain rules, tables and RLS, encrypted identifiers, tenancy and rent schedule, oldest-first matching with reversal, arrears, rent adjustments, deposits and atomic move-out, and an owner API for them. `pfm.properties` is at 100% line and branch coverage.
+Built and tested: pure domain rules; tables with RLS and append-only history; encrypted, masked identifiers; tenancy and rent schedule; oldest-first matching with reversal; arrears; deposits and move-out; meters and utility billing; tenant bills; tickets, vendors, staff and advances; P&L; grants and pending co-owner entries; nightly job logic; owner API; read-only screens for properties, tenancies, rent, repairs, staff and vendors. `pfm.properties` is at 100% line and branch coverage.
 
-- **Port adapters (T018, T013, T014, T012).** Ledger posting templates, the property entry tag, category nodes, and the F15 asset, F10 obligation and F05 loan adapters. Until wired the ports raise `PortUnavailable` (HTTP 503), so rent matching and settlement work only against fakes. Needs F15 (017), F16 (018) and the F01 template work.
+- **Port adapters (T012 to T014, T018).** Ledger templates, the property entry tag, category nodes, and the F15 asset, F10 obligation, F05 loan and valuation adapters. Until wired the ports refuse with `PortUnavailable` (HTTP 503), so matching, settlement, advance release and P&L work only against fakes. Needs F15 (017), F16 (018) and the F01 template work.
 - **`btree_gist` overlap constraint (T054).** The embedded dev Postgres lacks the extension; the migration adds the constraint only where it exists and the application enforces the same rule. Verify on the CI Postgres 17.
-- **Not started (need the features above or are large):** guest portal and grants (Phase 3), meters and utility billing, obligations, tickets, staff and vendors, P&L endpoints, tenant bills and proofs, rent receipts, late-fee jobs, nightly jobs, the frontend, Playwright and axe runs, quickstart timings, schemathesis, performance tests.
-- **OQ-14** uses the plan's interim default: pending co-owner entries are not in the P&L.
-
+- **Not built:** guest principals, portal and tenant pages (Phase 3 and 13: T022 to T026, T028, T031, T042, T142, T145 to T149, T153 to T164); notification port and channel preferences (T154, T184, T185); receipts PDF (T155, T167 to T170); agreement, invoice and pay-record readers (T059, T123, T187); late-fee rule endpoints and overdue reminders (T080, T081 reminders); F10 obligations and recharge posting (T113 to T115, T058); forecast and tax outputs (T062, T168); forms and dialogs in the frontend (create, match, move-out wizard, grant editor); remaining contract, performance and audit-coverage tests.
+- **Needs a running stack or people:** Playwright and axe runs (T048, T065, T087, T099, T164), quickstart timings (T177), schemathesis (T006), UI checklist (T176), Mailpit (T005).
+- **OQ-14** uses the plan's interim default: pending co-owner entries are not in the P&L (`pnl.include_pending`).
