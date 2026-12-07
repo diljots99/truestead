@@ -458,8 +458,8 @@ per legal share; F11 gets the schedule with escalations and end dates.
 
 ## Phase 15: Polish & Cross-Cutting Concerns
 
-- [ ] T171 [P] Isolation tests across households for every owner and portal endpoint (SC-007) in `backend/tests/isolation/properties/test_cross_household.py`
-- [ ] T172 [P] Contract scan: no endpoint initiates or collects a payment, no staff or vendor messaging, no credential, OTP, PIN or CVV fields, no full identifier fields in any response schema in `backend/tests/contract/test_safety_scan.py`
+- [x] T171 [P] Isolation tests across households for every owner and portal endpoint (SC-007) in `backend/tests/isolation/properties/test_cross_household.py`
+- [x] T172 [P] Contract scan: no endpoint initiates or collects a payment, no staff or vendor messaging, no credential, OTP, PIN or CVV fields, no full identifier fields in any response schema in `backend/tests/contract/test_safety_scan.py`
 - [ ] T173 [P] Performance tests: arrears for 30 units under 1 s, P&L for 10 properties under 1 s in `backend/tests/performance/properties/test_perf.py`
 - [ ] T174 [P] Log allow-list and audit masking checks for identifiers in `backend/tests/integration/properties/test_log_masking.py`
 - [ ] T188 [P] Acceptance test SC-005: agreement-end, property obligation and staff pay reminders are created at the configured lead times in `backend/tests/acceptance/properties/test_sc005_reminders.py`
