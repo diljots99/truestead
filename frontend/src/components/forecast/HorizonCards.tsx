@@ -18,7 +18,7 @@ export function HorizonCards({ horizons }: { horizons: Horizon[] }) {
           key={h.key}
           className="space-y-1 rounded-card border border-dashed border-line-default bg-surface-sunken p-4"
         >
-          <h3 className="text-sm font-medium text-fg-secondary">{horizonWords(h.key)}</h3>
+          <h2 className="text-sm font-medium text-fg-secondary">{horizonWords(h.key)}</h2>
           <p className="font-serif text-xl font-semibold">
             <RangeText range={h} />
           </p>

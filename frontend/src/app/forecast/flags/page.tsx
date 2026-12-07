@@ -19,7 +19,9 @@ async function FlagsView() {
       {page.results.length === 0 ? (
         <p className="text-sm text-fg-secondary">No shortfalls are projected.</p>
       ) : (
-        page.results.map((f) => <FlagCard key={`${f.account_id}-${f.first_breach_date}`} flag={f} />)
+        page.results.map((f) => (
+          <FlagCard key={`${f.account_id}-${f.first_breach_date}`} flag={f} heading="h2" />
+        ))
       )}
     </div>
   );

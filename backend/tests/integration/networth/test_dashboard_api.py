@@ -504,3 +504,17 @@ def test_cash_change_is_unknown_when_a_source_fails_and_explanation_with_flows(
     monkeypatch.setattr(networth_adapter.AccountsContributor, "positions", down)
     month = api("/cash-flow/2026-11").json()
     assert month["where_it_went"]["change_in_cash"] is None
+
+
+def test_tile_says_not_built_when_no_module_registers_a_forecast(
+    api: Any, register: Any, sources: Any
+) -> None:
+    from pfm.common import registry
+
+    register(nickname="HDFC", opening_balance=inr("1000.00"))
+    registry._sources.pop("forecast", None)
+    assert api("").json()["forecast"] == {
+        "available": False,
+        "reason": "forecast_not_built",
+        "projection": False,
+    }
