@@ -86,6 +86,15 @@ records only; household data (the ledger and so on) is deliberately not register
 is protected by row-level security and write-once triggers. It is on when `DJANGO_DEBUG=1` and can be
 set with `ENABLE_DJANGO_ADMIN=0|1`. Production builds do not show the link.
 
+## One command for everything (Windows)
+
+From the repository root, `dev.cmd` starts PostgreSQL, applies migrations and opens the backend
+(8000) and frontend (3000) in their own windows. It uses the database `truestead_real` (created
+if missing); `dev.cmd truestead` runs on the sample database instead.
+
+`create-user.cmd you@example.com [database] ["Your name"]` creates a household owner who is also a
+Django superuser, with a generated password written to `.env.local-users` (it replaces that file).
+
 ## Prerequisites
 
 | Tool | Version | Used for |
