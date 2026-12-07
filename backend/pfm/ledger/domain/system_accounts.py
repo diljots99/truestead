@@ -16,4 +16,5 @@ SYSTEM_ACCOUNTS: tuple[tuple[str, str, str], ...] = (
     ("SYS-INVEST-TRANSIT", "Investment cash in transit", "asset"),
     ("SYS-UNTRACKED-FUNDING", "Funded from untracked source", "equity"),
     ("SYS-LOAN-PURCHASE-PENDING", "Loan-funded purchases pending asset", "asset"),
+    ("SYS-ASSET-DISPOSAL", "Asset disposals (not income or spending)", "equity"),
 )

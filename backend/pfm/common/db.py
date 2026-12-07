@@ -78,6 +78,12 @@ APPEND_ONLY_TABLES = (
     "health_snapshot",
     "health_component_result",
     "health_component_input",
+    "asset_holding_version",
+    "asset_holding_share",
+    "asset_purchase_link",
+    "asset_claim_event",
+    "asset_valuation",
+    "asset_expiry",
 )
 
 

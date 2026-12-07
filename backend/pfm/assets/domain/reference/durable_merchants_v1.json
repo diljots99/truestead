@@ -1,0 +1,19 @@
+{
+  "dataset_version": "durable_merchants_v1",
+  "merchants": [
+    {"name": "CROMA", "display": "Croma", "category": "electronics"},
+    {"name": "RELIANCE DIGITAL", "display": "Reliance Digital", "category": "electronics"},
+    {"name": "VIJAY SALES", "display": "Vijay Sales", "category": "electronics"},
+    {"name": "APPLE STORE", "display": "Apple Store", "category": "electronics"},
+    {"name": "SAMSUNG", "display": "Samsung", "category": "electronics"},
+    {"name": "IKEA", "display": "IKEA", "category": "furniture"},
+    {"name": "PEPPERFRY", "display": "Pepperfry", "category": "furniture"},
+    {"name": "URBAN LADDER", "display": "Urban Ladder", "category": "furniture"},
+    {"name": "GODREJ INTERIO", "display": "Godrej Interio", "category": "furniture"},
+    {"name": "BAJAJ ELECTRICALS", "display": "Bajaj Electricals", "category": "appliance"},
+    {"name": "LG ELECTRONICS", "display": "LG Electronics", "category": "appliance"},
+    {"name": "TATA MOTORS", "display": "Tata Motors", "category": "vehicle"},
+    {"name": "MARUTI SUZUKI", "display": "Maruti Suzuki", "category": "vehicle"},
+    {"name": "HERO MOTOCORP", "display": "Hero MotoCorp", "category": "vehicle"}
+  ]
+}
