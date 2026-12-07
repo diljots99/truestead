@@ -69,6 +69,7 @@ pfm/<module>/
 | `obligations` | Bills, EMIs, rent, insurance and subscriptions as schedules with occurrences, matching of posted payments, advance coverage, reminder rules, autopay low-balance warnings. Never initiates a payment | F08 |
 | `notifications` | Alerts, channels (in-app, email, browser push, Telegram), verification, quiet hours, delivery retries and history. Allow-listed message templates carry no account numbers | F08 |
 | `tax` | Tax estimate under both regimes from approved, sourced rule sets; snapshots that reproduce exactly; advance tax; AIS and 26AS reconciliation; a summary pack for a chartered accountant. It never files or pays | F14 |
+| `credit` | Credit bureau reports you upload: reads each one, proves it against its own totals before recording anything, matches every account to your own records (matched, possible, unknown), flags differences, tracks enquiries and disputes, keeps a score history per bureau and gives rule-based suggestions with their facts. Visible only to the member and the household owner, no grants. It never connects to a bureau, never changes a record and never predicts a score | F20 |
 | `forecast` | Cash-flow projections: a pure deterministic engine over a stored snapshot, runs that can be replayed, shortfall flags with guidance, disposable income, year-end savings, the six-month position, what-if scenarios and a record of how accurate past forecasts were. It never moves money | F11 |
 | `accounts`, `budgets`, `cards`, `loans`, `investments`, … | One module per later feature | F02 onward |
 
