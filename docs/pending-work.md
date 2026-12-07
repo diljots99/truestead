@@ -298,3 +298,13 @@ Findings worth a look by their owners:
 - **Not F13:** global frontend coverage is below 100% from earlier features (`components/documents` and `components/imports`); none of it is optimizer code.
 
 Shared-file changes, all additive: settings app entry, root URL include, `pfm.common.db` append-only table (`optimizer_analysis`), `.importlinter` (four contracts), `pyproject.toml` (E501 and B008 ignores for the optimizer), `tools/check_no_float_money.py` (optimizer is a money package), the Prepay loans nav item in `AppShell.tsx`, `optimizerApi.ts` in the vitest coverage exclusions, and F13 in `tests/contract/test_schema.py`.
+
+## 019 Property
+
+Built and tested (backend only): pure domain rules, tables and RLS, encrypted identifiers, tenancy and rent schedule, oldest-first matching with reversal, arrears, rent adjustments, deposits and atomic move-out, and an owner API for them. `pfm.properties` is at 100% line and branch coverage.
+
+- **Port adapters (T018, T013, T014, T012).** Ledger posting templates, the property entry tag, category nodes, and the F15 asset, F10 obligation and F05 loan adapters. Until wired the ports raise `PortUnavailable` (HTTP 503), so rent matching and settlement work only against fakes. Needs F15 (017), F16 (018) and the F01 template work.
+- **`btree_gist` overlap constraint (T054).** The embedded dev Postgres lacks the extension; the migration adds the constraint only where it exists and the application enforces the same rule. Verify on the CI Postgres 17.
+- **Not started (need the features above or are large):** guest portal and grants (Phase 3), meters and utility billing, obligations, tickets, staff and vendors, P&L endpoints, tenant bills and proofs, rent receipts, late-fee jobs, nightly jobs, the frontend, Playwright and axe runs, quickstart timings, schemathesis, performance tests.
+- **OQ-14** uses the plan's interim default: pending co-owner entries are not in the P&L.
+

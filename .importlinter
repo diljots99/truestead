@@ -942,11 +942,6 @@ containers =
     pfm.properties
 exhaustive = False
 ignore_imports =
-    pfm.properties.infrastructure.management.** -> pfm.**
-    pfm.properties.infrastructure.adapters.** -> pfm.properties.application.**
-    pfm.properties.infrastructure.adapters -> pfm.properties.application.**
-    pfm.properties.infrastructure.tasks -> pfm.**
-    pfm.properties.infrastructure.wiring -> pfm.**
     pfm.properties.infrastructure.migrations.** -> pfm.**
 
 [importlinter:contract:properties-domain-pure]
