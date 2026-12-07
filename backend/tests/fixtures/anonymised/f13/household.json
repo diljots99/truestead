@@ -1,0 +1,359 @@
+{
+  "alternative_default": null,
+  "as_of": "2026-12-01",
+  "debt_health": {
+    "monthly_emis": "60000",
+    "monthly_income": "200000",
+    "reason": null,
+    "status": "current"
+  },
+  "dues": {
+    "amount": "95000",
+    "items": [],
+    "reason": null
+  },
+  "emergency": {
+    "amount": "654690",
+    "confirm_needed": false,
+    "method": "goal",
+    "months": 6,
+    "reason": null
+  },
+  "forecast": {
+    "disposable_income_monthly": null,
+    "low_path": [],
+    "monthly_surplus": [],
+    "reason": "Not checked.",
+    "status": "unchecked"
+  },
+  "liquidity": {
+    "accessible_with_notice": "0",
+    "available_now": "950000",
+    "holdings": [
+      {
+        "amount": "100000",
+        "asset_type": "equity",
+        "growth_rate": "0.12"
+      }
+    ],
+    "notice_days": null,
+    "reason": null,
+    "source_account_ids": [],
+    "status": "current"
+  },
+  "loans": [
+    {
+      "accrued_interest": null,
+      "charge_rate": null,
+      "data_status": "current",
+      "emi": "19694.79",
+      "gst_rate": "0",
+      "kind": "loan",
+      "label": "Loan a-home",
+      "last_reconciled_on": null,
+      "legal_holder_note": null,
+      "loan_id": "a-home",
+      "next_due": null,
+      "nominal_rate": "0.085",
+      "outstanding_principal": "2000000",
+      "person_id": "00000000-0000-0000-0000-0000000000a1",
+      "rate_type": "fixed",
+      "remaining_months": 180,
+      "responsibility_share": "1",
+      "restrictions": {
+        "lock_in_end": null,
+        "max_per_prepayment": null,
+        "max_per_year": null,
+        "min_prepayment": null,
+        "permitted_options": [
+          "reduce_tenure",
+          "reduce_emi"
+        ],
+        "used_this_year": "0"
+      },
+      "simulator_state": {
+        "as_of": "2026-12-01",
+        "charge_rule": {},
+        "emi_day": 5,
+        "emi_up": false,
+        "method": "monthly_reducing",
+        "outstanding": "2000000",
+        "paid_this_year": "0",
+        "terms": [
+          {
+            "annual_rate": "8.5",
+            "effective_from": "2026-12-01",
+            "emi": null,
+            "tenure_months": 180
+          }
+        ]
+      },
+      "tax_category": "home_loan_self_occupied"
+    },
+    {
+      "accrued_interest": null,
+      "charge_rate": "0.02",
+      "data_status": "current",
+      "emi": "10180.59",
+      "gst_rate": "0.18",
+      "kind": "loan",
+      "label": "Loan b-personal",
+      "last_reconciled_on": null,
+      "legal_holder_note": null,
+      "loan_id": "b-personal",
+      "next_due": null,
+      "nominal_rate": "0.135",
+      "outstanding_principal": "300000",
+      "person_id": "00000000-0000-0000-0000-0000000000a1",
+      "rate_type": "fixed",
+      "remaining_months": 36,
+      "responsibility_share": "1",
+      "restrictions": {
+        "lock_in_end": null,
+        "max_per_prepayment": null,
+        "max_per_year": null,
+        "min_prepayment": null,
+        "permitted_options": [
+          "reduce_tenure",
+          "reduce_emi"
+        ],
+        "used_this_year": "0"
+      },
+      "simulator_state": {
+        "as_of": "2026-12-01",
+        "charge_rule": {
+          "free_amount_per_year": null,
+          "minimum_charge": null,
+          "percent": "2",
+          "tax_percent": "18"
+        },
+        "emi_day": 5,
+        "emi_up": false,
+        "method": "monthly_reducing",
+        "outstanding": "300000",
+        "paid_this_year": "0",
+        "terms": [
+          {
+            "annual_rate": "13.5",
+            "effective_from": "2026-12-01",
+            "emi": null,
+            "tenure_months": 36
+          }
+        ]
+      },
+      "tax_category": "none"
+    },
+    {
+      "accrued_interest": null,
+      "charge_rate": null,
+      "data_status": "current",
+      "emi": "13538.75",
+      "gst_rate": "0",
+      "kind": "card_emi",
+      "label": "Loan c-card",
+      "last_reconciled_on": null,
+      "legal_holder_note": null,
+      "loan_id": "c-card",
+      "next_due": null,
+      "nominal_rate": "0.15",
+      "outstanding_principal": "150000",
+      "person_id": "00000000-0000-0000-0000-0000000000a1",
+      "rate_type": "fixed",
+      "remaining_months": 12,
+      "responsibility_share": "1",
+      "restrictions": {
+        "lock_in_end": null,
+        "max_per_prepayment": null,
+        "max_per_year": null,
+        "min_prepayment": null,
+        "permitted_options": [
+          "reduce_tenure",
+          "reduce_emi"
+        ],
+        "used_this_year": "0"
+      },
+      "simulator_state": {
+        "as_of": "2026-12-01",
+        "charge_rule": {},
+        "emi_day": 5,
+        "emi_up": false,
+        "method": "monthly_reducing",
+        "outstanding": "150000",
+        "paid_this_year": "0",
+        "terms": [
+          {
+            "annual_rate": "15",
+            "effective_from": "2026-12-01",
+            "emi": null,
+            "tenure_months": 12
+          }
+        ]
+      },
+      "tax_category": "none"
+    },
+    {
+      "accrued_interest": null,
+      "charge_rate": null,
+      "data_status": "current",
+      "emi": "18273.90",
+      "gst_rate": "0",
+      "kind": "loan",
+      "label": "Loan d-gold",
+      "last_reconciled_on": null,
+      "legal_holder_note": null,
+      "loan_id": "d-gold",
+      "next_due": null,
+      "nominal_rate": "0.09",
+      "outstanding_principal": "400000",
+      "person_id": "00000000-0000-0000-0000-0000000000a1",
+      "rate_type": "fixed",
+      "remaining_months": 24,
+      "responsibility_share": "1",
+      "restrictions": {
+        "lock_in_end": null,
+        "max_per_prepayment": null,
+        "max_per_year": null,
+        "min_prepayment": null,
+        "permitted_options": [
+          "reduce_tenure",
+          "reduce_emi"
+        ],
+        "used_this_year": "0"
+      },
+      "simulator_state": {
+        "as_of": "2026-12-01",
+        "charge_rule": {},
+        "emi_day": 5,
+        "emi_up": false,
+        "method": "monthly_reducing",
+        "outstanding": "400000",
+        "paid_this_year": "0",
+        "terms": [
+          {
+            "annual_rate": "9",
+            "effective_from": "2026-12-01",
+            "emi": null,
+            "tenure_months": 24
+          }
+        ]
+      },
+      "tax_category": "none"
+    },
+    {
+      "accrued_interest": null,
+      "charge_rate": null,
+      "data_status": "current",
+      "emi": "8036.97",
+      "gst_rate": "0",
+      "kind": "card_revolving",
+      "label": "Card revolving",
+      "last_reconciled_on": null,
+      "legal_holder_note": null,
+      "loan_id": "e-card-revolving",
+      "next_due": null,
+      "nominal_rate": "0.36",
+      "outstanding_principal": "80000",
+      "person_id": "00000000-0000-0000-0000-0000000000a1",
+      "rate_type": "fixed",
+      "remaining_months": 12,
+      "responsibility_share": "1",
+      "restrictions": {
+        "lock_in_end": null,
+        "max_per_prepayment": null,
+        "max_per_year": null,
+        "min_prepayment": null,
+        "permitted_options": [
+          "reduce_tenure",
+          "reduce_emi"
+        ],
+        "used_this_year": "0"
+      },
+      "simulator_state": {
+        "as_of": "2026-12-01",
+        "charge_rule": {},
+        "emi_day": 5,
+        "emi_up": false,
+        "method": "monthly_reducing",
+        "outstanding": "80000",
+        "paid_this_year": "0",
+        "terms": [
+          {
+            "annual_rate": "36",
+            "effective_from": "2026-12-01",
+            "emi": null,
+            "tenure_months": 12
+          }
+        ]
+      },
+      "tax_category": "none"
+    },
+    {
+      "accrued_interest": null,
+      "charge_rate": null,
+      "data_status": "current",
+      "emi": "5000.00",
+      "gst_rate": "0",
+      "kind": "loan",
+      "label": "Private loan from a relative",
+      "last_reconciled_on": null,
+      "legal_holder_note": null,
+      "loan_id": "f-private",
+      "next_due": null,
+      "nominal_rate": "0",
+      "outstanding_principal": "100000",
+      "person_id": "00000000-0000-0000-0000-0000000000a1",
+      "rate_type": "fixed",
+      "remaining_months": 20,
+      "responsibility_share": "1",
+      "restrictions": {
+        "lock_in_end": null,
+        "max_per_prepayment": null,
+        "max_per_year": null,
+        "min_prepayment": null,
+        "permitted_options": [
+          "reduce_tenure",
+          "reduce_emi"
+        ],
+        "used_this_year": "0"
+      },
+      "simulator_state": {
+        "as_of": "2026-12-01",
+        "charge_rule": {},
+        "emi_day": 5,
+        "emi_up": false,
+        "method": "monthly_reducing",
+        "outstanding": "100000",
+        "paid_this_year": "0",
+        "terms": [
+          {
+            "annual_rate": "0",
+            "effective_from": "2026-12-01",
+            "emi": null,
+            "tenure_months": 20
+          }
+        ]
+      },
+      "tax_category": "none"
+    }
+  ],
+  "notes": [],
+  "tax": {
+    "limits": [
+      {
+        "annual_limit": "200000",
+        "head": "home_loan_self_occupied",
+        "regime": "old"
+      }
+    ],
+    "persons": [
+      {
+        "marginal_rate": "0.30",
+        "person_id": "00000000-0000-0000-0000-0000000000a1",
+        "regime": "old",
+        "remaining_80c": "50000"
+      }
+    ],
+    "rule_version": "tax_limits_v1",
+    "source": "owner_entered"
+  }
+}

@@ -246,3 +246,33 @@ Three modules, each with `domain`, `application`, `infrastructure` and `api` lay
 - **No money movement.** A suggestion is guidance text. The only writes are plans and settings, plus
   creating an F01 recurring income item when the owner confirms a proposed salary.
 
+
+## EMI optimizer (F13)
+
+- **Engine.** `pfm.optimizer.domain` is pure (it imports only `pfm.common`): capacity, tax effect per
+  financial year, cost profiles, strategies, scoring and the month-by-month mode. Money is `Decimal`; a
+  result serialises to canonical JSON with a SHA-256 `inputs_hash`, so a saved analysis can be reproduced
+  from its stored snapshot and request (`engine_version` is stored and a change is labelled on reopen).
+- **One simulator.** The optimizer has no amortisation code. It calls F05's pure, month-resolved
+  `pfm.loans.application.simulator.simulate_state` (several dated prepayments on one loan) through the
+  `Simulator` port; with one prepayment it gives exactly `calculators.part_payment`'s figures (a parity test).
+- **Ports.** `pfm.optimizer.application.ports` names every input: loan book (F05), card EMI plans (F19),
+  liquidity tiers and dues (F07), forecast low path and 12-month surplus (F11), debt health (F12), reminders
+  (F10), emergency target, growth rates and tax context. `snapshot.build()` is the only code that calls them;
+  a failing port becomes a note and an "Unknown" figure, never a zero. Where the owning feature does not exist
+  yet (F08 goals, F14 tax planner, growth rates) a fallback reads the owner's own inputs and says so.
+- **Stored data.** Saved analyses are append-only (a database trigger); removal is a separate state row, and
+  restore works for 30 days. Plans keep only the owner's choices: progress is derived on read from the
+  prepayments recorded in F05. A member sees only what they saved themselves, because a saved result names
+  loans their own view might not show; the owner sees all.
+- **No money movement.** Nothing here pays anything. Every result carries a disclaimer and its assumptions;
+  the contract test fails if any schema property looks like a payment.
+- **AI-assistant context (cross-plan ask for F21).** Optimizer tables are excluded from any assistant context
+  unless the owner opts in: `pfm.optimizer.ai_context.EXCLUDED_TABLES` lists them and a boundary test pins
+  the list. F21 must read that list rather than keep its own.
+- **Cross-plan asks (T091 to T093).** F05 now ships the multi-prepayment simulator above (and should add
+  lock-in, minimum prepayment, per-year maximum and permitted-option fields to the loan so the optimizer can
+  use them); F14 takes over `domain/reference/tax_limits_v1.json` and the regime, marginal rate and 80C room
+  (the `TaxContext` port flips `owns_inputs` and the owner-entered rows are then ignored); F11 supplies the
+  low path and surplus (already read through `ForecastLowPath`); F10 supplies the monthly reminder (already
+  an obligation of kind "other" owned by the optimizer).

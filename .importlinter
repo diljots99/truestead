@@ -805,3 +805,127 @@ source_modules =
 forbidden_modules =
     pfm.goals
 allow_indirect_imports = True
+
+[importlinter:contract:optimizer-layers]
+name = Optimizer layers point one way: api -> application -> infrastructure -> domain (F13)
+type = layers
+layers =
+    api
+    application
+    infrastructure
+    domain
+containers =
+    pfm.optimizer
+exhaustive = False
+ignore_imports =
+    pfm.optimizer.infrastructure.management.** -> pfm.**
+    pfm.optimizer.infrastructure.adapters.** -> pfm.optimizer.application.ports
+    pfm.optimizer.infrastructure.adapters -> pfm.optimizer.application.ports
+    pfm.optimizer.infrastructure.wiring -> pfm.optimizer.application.ports
+    pfm.optimizer.infrastructure.migrations.** -> pfm.**
+
+[importlinter:contract:optimizer-domain-pure]
+name = Optimizer domain imports only the common kernel, no Django and no other module (F13)
+type = forbidden
+source_modules =
+    pfm.optimizer.domain
+forbidden_modules =
+    django
+    rest_framework
+    pfm.ledger
+    pfm.accounts
+    pfm.identity
+    pfm.audit
+    pfm.documents
+    pfm.ingestion
+    pfm.cards
+    pfm.loans
+    pfm.investments
+    pfm.obligations
+    pfm.notifications
+    pfm.networth
+    pfm.forecast
+    pfm.health
+    pfm.categorisation
+    pfm.budgets
+    pfm.insights
+    pfm.reporting
+    pfm.optimizer.application
+    pfm.optimizer.infrastructure
+    pfm.optimizer.api
+
+[importlinter:contract:optimizer-through-application]
+name = Optimizer reaches other modules only through their application layers (F13)
+type = forbidden
+source_modules =
+    pfm.optimizer
+forbidden_modules =
+    pfm.ledger.domain
+    pfm.ledger.infrastructure
+    pfm.ledger.api
+    pfm.accounts.domain
+    pfm.accounts.infrastructure
+    pfm.accounts.api
+    pfm.identity.domain
+    pfm.identity.infrastructure
+    pfm.identity.api
+    pfm.audit.domain
+    pfm.audit.infrastructure
+    pfm.audit.api
+    pfm.cards.domain
+    pfm.cards.infrastructure
+    pfm.cards.api
+    pfm.loans.infrastructure
+    pfm.loans.api
+    pfm.investments.domain
+    pfm.investments.infrastructure
+    pfm.investments.api
+    pfm.networth.domain
+    pfm.networth.infrastructure
+    pfm.networth.api
+    pfm.obligations.domain
+    pfm.obligations.infrastructure
+    pfm.obligations.api
+    pfm.forecast.domain
+    pfm.forecast.infrastructure
+    pfm.forecast.api
+    pfm.health.domain
+    pfm.health.infrastructure
+    pfm.health.api
+    pfm.documents
+    pfm.ingestion
+    pfm.categorisation
+    pfm.budgets
+    pfm.insights
+    pfm.reporting
+allow_indirect_imports = True
+ignore_imports =
+    pfm.optimizer.infrastructure.migrations.** -> pfm.**
+    # The three adapters below read a type or a row the owning module has no public name for yet;
+    # each reads through that module's application layer for everything else.
+    pfm.optimizer.infrastructure.adapters.debt_health -> pfm.health.domain.types
+    pfm.optimizer.infrastructure.adapters.loan_book -> pfm.loans.infrastructure.models
+    pfm.optimizer.infrastructure.adapters.reminders -> pfm.obligations.infrastructure.models
+
+[importlinter:contract:optimizer-is-a-leaf]
+name = No other module imports the optimizer; the assistant stays out of it too (F13, FR-018)
+type = forbidden
+source_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.documents
+    pfm.identity
+    pfm.audit
+    pfm.ingestion
+    pfm.cards
+    pfm.loans
+    pfm.investments
+    pfm.obligations
+    pfm.notifications
+    pfm.networth
+    pfm.reporting
+    pfm.forecast
+    pfm.health
+forbidden_modules =
+    pfm.optimizer
+allow_indirect_imports = True

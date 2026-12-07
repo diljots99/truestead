@@ -274,3 +274,27 @@ Backend, frontend components and pages are built and tested; the items below nee
 **Generated API client (T006):** the F14 contract is in the schema-diff test, but `pnpm generate:api` was not rerun; `lib/goals.ts` holds hand-written types like the health module.
 
 **Shared-file changes, all additive:** settings app entry, root URL include, celery autodiscover and two beat entries, `AccountClosed` event published from `close_account`, `pfm.common.db` append-only table list (five goal tables), `.importlinter` (four contracts, one ignore line for `fixture_ports`), the Goals nav item in `AppShell.tsx`, and the F14 contract in `tests/contract/test_schema.py`.
+## 015 EMI optimizer
+
+Backend and frontend are built and tested. `TEST_DB_NAME=test_truestead_015 uv run --with pytest-xdist pytest -n 4 --cov=pfm --cov-branch -m 'not performance' -p no:cacheprovider` keeps `pfm.optimizer` at 100% line and branch; F05 gained the pure multi-prepayment simulator (`pfm.loans.domain.simulation`, `pfm.loans.application.simulator`) with a parity test against `calculators.part_payment`. Frontend: `pnpm typecheck` and `pnpm lint` pass and every file under `components/optimizer/` and `lib/optimizer.ts` is at 100%.
+
+| Tasks | What | Needs |
+|---|---|---|
+| T031, T058, T062, T070, T080 (e2e part) | Playwright flows with axe in both themes (`e2e/optimizer-*.spec.ts`): the pages and components exist and are unit-tested | A running full stack |
+| T086 | The DESIGN_RULES.md pre-ship checklist on the four screens (light and dark, 375 px and 1280 px, keyboard, screen reader) | A running full stack and a person |
+| T089 | The full quickstart run with estimated and actual times (`load_f13_fixtures --sample` is built and tested) | A running full stack |
+| T021 (part) | The regenerated TypeScript client and the CI OpenAPI diff for F13: the optimizer UI uses plain `fetch` helpers and the contract is checked by `tests/contract/test_optimizer_contract.py`; F13's contract is not in `tools/bundle_openapi.py` (F12's is not either) | CI change |
+| T074 (part) | The 30-day purge task for removed analyses. `optimizer_analysis` is append-only with DELETE revoked from the app role, so the purge cannot run as the app; restore simply refuses after 30 days and the rows stay | A purge role or a decision to keep them |
+| T016 (part) | `emergency_target.py` (F08 goals) and `growth_rates.py` adapters: F08 goals and growth rates do not exist, so `ComputedEmergencyTarget` (six months of EMIs, confirm needed) and `NoGrowthRates` stand in | F08 goals, a growth-rate source |
+
+Findings worth a look by their owners:
+
+- **F05 loan restrictions.** The loan has no lock-in, minimum prepayment, per-year maximum or permitted-option fields, so `Restrictions()` is empty for every real loan (the domain and its tests handle all four). F05 should add them.
+- **F05 `reduce_emi` on a loan with a stated EMI.** The existing engine keeps a term's explicit EMI, so "keep the end date, lower the EMI" gives the same figures as "keep the EMI" for such loans (`calculators.part_payment` behaves the same). The optimizer matches F05 as asked; F05 may want to fix the engine.
+- **F19 revolving balances.** Cards expose EMI plans only, so a revolving balance is not listed; the screen says so.
+- **F14 hand-over.** Flip `TaxContext.owns_inputs`; `PUT /optimizer/tax-inputs` then answers 409 and the stored rows are ignored. The limits file is `domain/reference/tax_limits_v1.json` (24(b), AY 2027-28, owner to confirm each year).
+- **F21 hand-over.** Read `pfm.optimizer.ai_context.EXCLUDED_TABLES`.
+- **Contract changes made while building (all in `specs/015-emi-optimizer/contracts/openapi.yaml`):** `POST /optimizer/analyses/{id}/restoration`; `normalised` and `objective_weights` are rates, not money; unknowns are `null` (with `forecast_reason`) rather than an `Unknown` object; `effects_reason` and `person_id` (settings) added.
+- **Not F13:** global frontend coverage is below 100% from earlier features (`components/documents` and `components/imports`); none of it is optimizer code.
+
+Shared-file changes, all additive: settings app entry, root URL include, `pfm.common.db` append-only table (`optimizer_analysis`), `.importlinter` (four contracts), `pyproject.toml` (E501 and B008 ignores for the optimizer), `tools/check_no_float_money.py` (optimizer is a money package), the Prepay loans nav item in `AppShell.tsx`, `optimizerApi.ts` in the vitest coverage exclusions, and F13 in `tests/contract/test_schema.py`.
