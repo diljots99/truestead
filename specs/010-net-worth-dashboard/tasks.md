@@ -272,3 +272,7 @@ them; resolving one moves it into the totals.
 
 All tasks use `- [ ] Txxx [P?] [USn?] description with file path`. Setup, Foundational and Polish
 tasks carry no story label.
+
+## Cross-feature note from F13 (EMI optimizer)
+
+F13 (`specs/015-emi-optimizer`, Q7) wants liquidity tier amounts, notice days, penalties and the asset-type breakdown from this feature's public interface.

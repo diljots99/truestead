@@ -328,3 +328,7 @@ average savings and disposable income, as facts.
 **Then** US2 and US3 (the other P1 stories) to complete the owner's emergency-fund and projection needs,
 **then** US4, US5, US6. Build upstream ports against fakes first; swap in real adapters as F06, F07, F11,
 F12 and the EMI figures appear.
+
+## Cross-feature note from F13 (EMI optimizer)
+
+F13 (`specs/015-emi-optimizer`, Q8, Q13) wants the emergency target with its method and the default growth rates from this feature's public interface. Until then F13 uses a computed six-months-of-EMIs target (`ComputedEmergencyTarget`) and no growth rates (`NoGrowthRates`); replace them with `emergency_target.py` and `growth_rates.py` adapters in `backend/pfm/optimizer/infrastructure/adapters/`.

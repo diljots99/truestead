@@ -468,3 +468,7 @@ Then:     T044 → T045                                (pages, e2e)
   interface exists (plan.md Q1, agreed).
 - Never commit real financial data; fixtures are anonymised test values only (CLAUDE.md).
 - No task initiates a payment or transfer; suggestions are guidance only (Principle VI).
+
+## Cross-feature note from F13 (EMI optimizer)
+
+F13 (`specs/015-emi-optimizer`) reads `pfm.forecast.application.public` for the 90-day low path per account with minimum balances and the 12-month monthly surplus. Keep those two outputs in the public interface.

@@ -262,7 +262,6 @@ Backend and frontend are built and tested. `TEST_DB_NAME=test_truestead_015 uv r
 | T021 (part) | The regenerated TypeScript client and the CI OpenAPI diff for F13: the optimizer UI uses plain `fetch` helpers and the contract is checked by `tests/contract/test_optimizer_contract.py`; F13's contract is not in `tools/bundle_openapi.py` (F12's is not either) | CI change |
 | T074 (part) | The 30-day purge task for removed analyses. `optimizer_analysis` is append-only with DELETE revoked from the app role, so the purge cannot run as the app; restore simply refuses after 30 days and the rows stay | A purge role or a decision to keep them |
 | T016 (part) | `emergency_target.py` (F08 goals) and `growth_rates.py` adapters: F08 goals and growth rates do not exist, so `ComputedEmergencyTarget` (six months of EMIs, confirm needed) and `NoGrowthRates` stand in | F08 goals, a growth-rate source |
-| T091, T092, T093 | Spec amendments inside other features' own plans and tasks: F05's `007-loan-management` plan should record the simulator that now exists (the fake in `tests/unit/optimizer/fakes.py` is kept as the contract fake for pure-domain tests); F14 (`016-tax-planner`) takes over the tax limits file and tax inputs; F11, F10, F07 and F08 add the extra reads listed in T093 | The owning features' planning |
 
 Findings worth a look by their owners:
 
