@@ -1,15 +1,14 @@
-import { Linter } from "eslint";
+import { Linter, type ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
-// @ts-expect-error: plain ESM rule module without type declarations
 import plugin from "../../../tools/eslint-rules/no-raw-design-values.mjs";
 
 const linter = new Linter();
-const config = [
+const config: Linter.Config[] = [
   {
     files: ["**/*.tsx"],
     languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
-    plugins: { truestead: plugin },
+    plugins: { truestead: plugin as unknown as ESLint.Plugin },
     rules: { "truestead/no-raw-design-values": "error" },
   },
 ];
