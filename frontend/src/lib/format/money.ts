@@ -45,6 +45,25 @@ export function formatMoney(money: ApiMoney, options: { signed?: boolean } = {})
   return { text: `${prefix}${body}`, spoken: `${spokenSign}${fixed} ${unit}`, sign };
 }
 
+const LAKH = new Decimal("100000");
+const CRORE = new Decimal("10000000");
+
+/**
+ * Short form for tight spaces: "₹12.35 L" (lakh) or "₹1.23 Cr" (crore) for INR amounts of a lakh or
+ * more. Anything smaller, or in another currency, keeps the exact text. `exact` is always the full
+ * figure, for a tooltip, so the abbreviation never hides the real amount.
+ */
+export function formatMoneyCompact(money: ApiMoney, options: { signed?: boolean } = {}): FormattedMoney & { exact: string } {
+  const full = formatMoney(money, options);
+  const value = new Decimal(money.amount);
+  const abs = value.abs();
+  if (money.currency !== "INR" || abs.lessThan(LAKH)) return { ...full, exact: full.text };
+  const crore = abs.greaterThanOrEqualTo(CRORE);
+  const short = abs.div(crore ? CRORE : LAKH).toFixed(2, Decimal.ROUND_HALF_UP);
+  const prefix = value.isNegative() ? MINUS : options.signed ? "+" : "";
+  return { ...full, text: `${prefix}₹${short} ${crore ? "Cr" : "L"}`, exact: full.text };
+}
+
 /** Parse what a person typed ("1,23,456.78") into an exact decimal string, or null. */
 export function parseAmountInput(input: string): string | null {
   const cleaned = input.replace(/[,\s₹]/g, "");
