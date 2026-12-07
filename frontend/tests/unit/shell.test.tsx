@@ -82,3 +82,19 @@ describe("api client helpers", () => {
     }
   });
 });
+
+describe("AppShell navigation groups", () => {
+  it("groups links under headings and keeps settings collapsed", () => {
+    mockScheme(false);
+    render(
+      <AppShell>
+        <p>Body</p>
+      </AppShell>,
+    );
+    for (const name of ["Overview", "Money", "Bills and dues", "Plan ahead", "Own and protect", "Day to day", "Records and reports"]) {
+      expect(screen.getByRole("heading", { name })).toBeInTheDocument();
+    }
+    expect(screen.getByText("Settings").closest("details")).not.toHaveAttribute("open");
+    expect(screen.getByRole("link", { name: "Net worth" })).toHaveAttribute("href", "/net-worth");
+  });
+});
