@@ -19,7 +19,18 @@ from pfm.common.api.household import IsHouseholdMember, audit_actor, require_own
 from pfm.common.clock import household_today
 from pfm.common.problems import Problem
 from pfm.identity.application.membership import current_tenant
-from pfm.properties.application import deposits, matching, properties, rent, tenancies
+from pfm.properties.application import (
+    bills,
+    deposits,
+    matching,
+    meters,
+    pnl,
+    properties,
+    rent,
+    staff,
+    tenancies,
+    tickets,
+)
 from pfm.properties.application.errors import (
     AlreadyManaged,
     Conflict,
@@ -28,6 +39,7 @@ from pfm.properties.application.errors import (
     PropertyError,
 )
 from pfm.properties.domain.shares import Share
+from pfm.properties.infrastructure import crypto
 from pfm.properties.infrastructure import models as m
 
 
@@ -354,3 +366,261 @@ class SettleView(PropertiesView):
             audit_actor(request), t, today(), uid(acct, "refund_account_id") if acct else None
         )
         return Response({"refund": str(r.refund), "shortfall": str(r.shortfall)})
+
+
+# ---- meters, bills, tickets, staff, P&L (T108, T116 to T141, T157)
+
+
+def _unit_id(raw: Any) -> uuid.UUID | None:
+    return uid(raw, "unit_id") if raw else None
+
+
+class MetersView(PropertiesView):
+    def get(self, request: Request, property_id: uuid.UUID) -> Response:
+        p = properties.get_property(property_id)
+        items = [
+            {
+                "id": str(x.id),
+                "kind": x.kind,
+                "utility": x.utility,
+                "unit_id": str(x.unit_id) if x.unit_id else None,
+                "identifier": crypto.mask(x.identifier_last4),
+            }
+            for x in m.Meter.objects.filter(property=p)
+        ]
+        return Response({"items": items})
+
+    def post(self, request: Request, property_id: uuid.UUID) -> Response:
+        p = properties.get_property(property_id)
+        d = body(request)
+        x = meters.add_meter(
+            audit_actor(request),
+            p,
+            str(d.get("kind", "")),
+            str(d.get("utility", "")),
+            _unit_id(d.get("unit_id")),
+            d.get("identifier"),
+        )
+        return Response({"id": str(x.id)}, status=http.HTTP_201_CREATED)
+
+
+class ReadingsView(PropertiesView):
+    def post(self, request: Request, meter_id: uuid.UUID) -> Response:
+        meter = meters.get_meter(meter_id)
+        d = body(request)
+        r = meters.record_reading(
+            audit_actor(request),
+            meter,
+            day(d.get("reading_date"), "reading_date"),
+            dec(d.get("value"), "value"),
+        )
+        return Response({"id": str(r.id)}, status=http.HTTP_201_CREATED)
+
+
+class UtilityBillingView(PropertiesView):
+    def post(self, request: Request, property_id: uuid.UUID) -> Response:
+        p = properties.get_property(property_id)
+        d = body(request)
+        run = meters.run_billing(
+            audit_actor(request),
+            p,
+            str(d.get("utility", "")),
+            day(d.get("period_start"), "period_start"),
+            day(d.get("period_end"), "period_end"),
+            flat_rate=dec(d["flat_rate"], "flat_rate") if d.get("flat_rate") else None,
+            main_bill_total=dec(d["main_bill_total"], "main_bill_total")
+            if d.get("main_bill_total")
+            else None,
+            dry_run=bool(d.get("dry_run", False)),
+        )
+        return Response(
+            {"rate": str(run.rate), "rate_source": run.rate_source, "lines": run.lines},
+            status=http.HTTP_200_OK if d.get("dry_run") else http.HTTP_201_CREATED,
+        )
+
+
+def present_bill(b: m.TenantBill) -> dict[str, Any]:
+    return {
+        "id": str(b.id),
+        "number": b.number,
+        "status": b.status,
+        "period": str(b.period),
+        "total": str(b.total),
+        "lines": [
+            {
+                "kind": x.kind,
+                "amount": str(x.amount),
+                "description": x.description,
+                "computation": x.computation,
+            }
+            for x in bills.lines_of(b)
+        ],
+    }
+
+
+class BillsView(PropertiesView):
+    def get(self, request: Request, tenancy_id: uuid.UUID) -> Response:
+        t = tenancies.get_tenancy(tenancy_id)
+        rows = m.TenantBill.objects.filter(tenancy=t).order_by("-period")
+        return Response({"items": [present_bill(b) for b in rows]})
+
+    def post(self, request: Request, tenancy_id: uuid.UUID) -> Response:
+        t = tenancies.get_tenancy(tenancy_id)
+        b = bills.draft_bill(audit_actor(request), t, day(body(request).get("period"), "period"))
+        return Response(present_bill(b), status=http.HTTP_201_CREATED)
+
+
+class BillIssueView(PropertiesView):
+    def post(self, request: Request, bill_id: uuid.UUID) -> Response:
+        b = bills.issue(audit_actor(request), bills.get_bill(bill_id), today())
+        return Response(present_bill(b))
+
+
+class BillVoidView(PropertiesView):
+    def post(self, request: Request, bill_id: uuid.UUID) -> Response:
+        b = bills.void(
+            audit_actor(request), bills.get_bill(bill_id), str(body(request).get("reason", ""))
+        )
+        return Response(present_bill(b))
+
+
+def present_ticket(t: m.Ticket) -> dict[str, Any]:
+    return {
+        "id": str(t.id),
+        "issue": t.issue,
+        "status": t.status,
+        "priority": t.priority,
+        "cost_bearer": t.cost_bearer,
+        "history": t.history,
+    }
+
+
+class TicketsView(PropertiesView):
+    def get(self, request: Request, property_id: uuid.UUID) -> Response:
+        p = properties.get_property(property_id)
+        return Response({"items": [present_ticket(t) for t in m.Ticket.objects.filter(property=p)]})
+
+    def post(self, request: Request, property_id: uuid.UUID) -> Response:
+        p = properties.get_property(property_id)
+        d = body(request)
+        t = tickets.open_ticket(
+            audit_actor(request),
+            p,
+            str(d.get("issue", "")),
+            today(),
+            str(d.get("priority", "normal")),
+            _unit_id(d.get("unit_id")),
+            str(d.get("cost_bearer", "owner")),
+        )
+        return Response(present_ticket(t), status=http.HTTP_201_CREATED)
+
+
+class TicketDetailView(PropertiesView):
+    def get(self, request: Request, ticket_id: uuid.UUID) -> Response:
+        return Response(present_ticket(tickets.get_ticket(ticket_id)))
+
+
+class TicketTransitionView(PropertiesView):
+    def post(self, request: Request, ticket_id: uuid.UUID) -> Response:
+        d = body(request)
+        t = tickets.transition(
+            audit_actor(request),
+            tickets.get_ticket(ticket_id),
+            str(d.get("to", "")),
+            today(),
+            d.get("note"),
+        )
+        return Response(present_ticket(t))
+
+
+class StaffListView(PropertiesView):
+    def get(self, request: Request) -> Response:
+        items = [
+            {
+                "id": str(s.id),
+                "name": s.name,
+                "role": s.role,
+                "status": s.status,
+                "id_number": crypto.mask(s.id_last4),
+                "pay_amount": str(s.pay_amount),
+            }
+            for s in m.StaffMember.objects.all()
+        ]
+        return Response({"items": items})
+
+    def post(self, request: Request) -> Response:
+        d = body(request)
+        s = staff.add_staff(
+            audit_actor(request),
+            current_tenant().id,
+            str(d.get("name", "")),
+            str(d.get("role", "")),
+            dec(d.get("pay_amount", "0"), "pay_amount"),
+            str(d.get("pay_frequency", "monthly")),
+            d.get("pay_day"),
+            d.get("contact"),
+            d.get("id_number"),
+        )
+        return Response({"id": str(s.id)}, status=http.HTTP_201_CREATED)
+
+
+class VendorsView(PropertiesView):
+    def get(self, request: Request) -> Response:
+        items = [
+            {
+                "id": str(v.id),
+                "name": v.name,
+                "services": v.services,
+                "contact": crypto.mask(v.contact_last4),
+            }
+            for v in m.Vendor.objects.all()
+        ]
+        return Response({"items": items})
+
+    def post(self, request: Request) -> Response:
+        d = body(request)
+        v = staff.add_vendor(
+            audit_actor(request),
+            current_tenant().id,
+            str(d.get("name", "")),
+            list(d.get("services", [])),
+            d.get("contact"),
+        )
+        return Response({"id": str(v.id)}, status=http.HTTP_201_CREATED)
+
+
+class PnlView(PropertiesView):
+    def get(self, request: Request, property_id: uuid.UUID) -> Response:
+        p = properties.get_property(property_id)
+        q = request.query_params
+        start, end = pnl.financial_year(today())
+        if q.get("from"):
+            start = day(q["from"], "from")
+        if q.get("to"):
+            end = day(q["to"], "to")
+        res = pnl.compute(p, start, end, q.get("view", "total"))
+        x = res.pnl
+
+        def pct(v: Decimal | None) -> str | None:
+            return None if v is None else str(v)
+
+        return Response(
+            {
+                "label": "Calculation",
+                "period": {"from": str(start), "to": str(end)},
+                "rental_income": str(x.rental_income),
+                "expenses": {k: str(v) for k, v in x.expenses.items()},
+                "noi": str(x.noi),
+                "loan_interest": str(x.loan_interest),
+                "after_interest": str(x.after_interest),
+                "gross_yield": pct(x.gross_yield),
+                "net_yield": pct(x.net_yield),
+                "vacancy_loss": None if x.vacancy_loss is None else str(x.vacancy_loss),
+                "unknown": {"yield": x.gross_yield is None, "vacancy_loss": x.vacancy_loss is None},
+                "valuation": {
+                    "source": res.valuation_source,
+                    "as_of": None if res.valuation_as_of is None else str(res.valuation_as_of),
+                },
+                "by_person": {str(k): str(v.rental_income) for k, v in res.by_person.items()},
+            }
+        )

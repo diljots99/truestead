@@ -293,7 +293,7 @@ shared meter splits to the exact total; a lower reading is refused without a met
 - [x] T105 [US10] Implement `bill_utility` and rate derivation (OQ-1 default; flat-rate override) in `backend/pfm/properties/domain/utility.py`
 - [x] T106 [US10] Implement meter and reading services with the lower-reading rule in `backend/pfm/properties/application/meters.py`
 - [x] T107 [US10] Implement the utility billing run (dry run, run, estimated lines) reading the main bill occurrence from F10 in `backend/pfm/properties/application/utility_billing.py`
-- [ ] T108 [US10] Implement meter and billing endpoints in `backend/pfm/properties/api/meters.py`
+- [x] T108 [US10] Implement meter and billing endpoints in `backend/pfm/properties/api/meters.py`
 - [ ] T109 [P] [US10] Build `MeterReadingEntry` (reading, photo, units used) in `frontend/src/components/properties/MeterReadingEntry.tsx`
 - [ ] T110 [P] [US10] Meters and utility billing page in `frontend/src/app/properties/[id]/meters/page.tsx`
 
@@ -317,7 +317,7 @@ electricity tracked for dues only; owner items in F10 and the P&L.
 - [ ] T113 [US5] Model and migration `0007_obligation_links` for `PropertyObligationLink` in `backend/pfm/properties/infrastructure/migrations/0007_obligation_links.py` (data-model.md PropertyObligationLink.kind, PropertyObligationLink.payer, PropertyObligationLink.recharge_to_tenant)
 - [ ] T114 [US5] Implement obligation services (create through the F10 port, link existing, tag payments with the property, F16 insurance link) in `backend/pfm/properties/application/obligations.py`
 - [ ] T115 [US5] Implement the recharge posting (receivable plus recovery) when an owner-paid charge is recharged in `backend/pfm/properties/application/recharges.py`
-- [ ] T116 [US5] Implement obligation endpoints in `backend/pfm/properties/api/obligations.py`
+- [x] T116 [US5] Implement obligation endpoints in `backend/pfm/properties/api/obligations.py`
 - [ ] T117 [P] [US5] Bills tab per property and an all-properties bills list in `frontend/src/app/properties/[id]/bills/page.tsx`
 
 ---
@@ -333,7 +333,7 @@ documents in the vault, cost in the P&L; tenant-borne cost becomes a billed reim
 
 - [x] T118 [P] [US6] Unit tests for ticket state transitions and the invoice-versus-payment difference in `backend/tests/unit/properties/test_tickets.py`
 - [ ] T119 [P] [US6] Integration tests for cost bearer postings in `backend/tests/integration/properties/test_ticket_costs.py`
-- [ ] T120 [P] [US6] Contract tests for `/tickets*` in `backend/tests/contract/test_tickets_contract.py`
+- [x] T120 [P] [US6] Contract tests for `/tickets*` in `backend/tests/contract/test_tickets_contract.py`
 
 ### Implementation
 
@@ -341,7 +341,7 @@ documents in the vault, cost in the P&L; tenant-borne cost becomes a billed reim
 - [x] T122 [US6] Implement ticket services and transitions in `backend/pfm/properties/application/tickets.py`
 - [ ] T123 [US6] Implement the invoice reader (common vendor invoices, suggestions only) in `backend/pfm/properties/infrastructure/readers/vendor_invoice.py`
 - [x] T124 [US6] Implement cost handling (owner repairs expense, or tenant-borne receivable queued for the next bill) in `backend/pfm/properties/application/ticket_costs.py` The tenant-borne path (billed reimbursement) needs Phase 13 (T151); until then it records the amount owed and queues it, and the US6 independent test for that path runs after Phase 13.
-- [ ] T125 [US6] Implement ticket endpoints in `backend/pfm/properties/api/tickets.py` Include `GET /tickets/{id}`.
+- [x] T125 [US6] Implement ticket endpoints in `backend/pfm/properties/api/tickets.py` Include `GET /tickets/{id}`.
 - [ ] T126 [P] [US6] Tickets list and ticket page in `frontend/src/app/properties/[id]/tickets/page.tsx`
 
 ---
@@ -365,7 +365,7 @@ advance owed by staff, cost split by shares; vendor shows services, tickets and 
 - [x] T131 [US7] Implement staff services (pay obligation via F10, payments tagged with property by share, cash payments) in `backend/pfm/properties/application/staff.py`
 - [x] T132 [US7] Implement advances and recovery in `backend/pfm/properties/application/staff_advances.py`
 - [x] T133 [US7] Implement vendor services in `backend/pfm/properties/application/vendors.py`
-- [ ] T134 [US7] Implement staff and vendor endpoints (no messaging endpoints exist) in `backend/pfm/properties/api/staff.py` and `backend/pfm/properties/api/vendors.py` Include `PATCH /staff/{id}`, `POST /staff/{id}/payments` and `GET /vendors/{id}/payments`. Staff and vendor contacts and ID numbers use the encrypted-field helper (T015) and are returned masked; ID copies are linked as sensitive F09 documents (FR-005).
+- [x] T134 [US7] Implement staff and vendor endpoints (no messaging endpoints exist) in `backend/pfm/properties/api/staff.py` and `backend/pfm/properties/api/vendors.py` Include `PATCH /staff/{id}`, `POST /staff/{id}/payments` and `GET /vendors/{id}/payments`. Staff and vendor contacts and ID numbers use the encrypted-field helper (T015) and are returned masked; ID copies are linked as sensitive F09 documents (FR-005).
 - [ ] T187 [US7] Implement the staff pay-record reader (suggestions only, owner confirms, FR-003a) in `backend/pfm/properties/infrastructure/readers/staff_pay_record.py` with a test in `backend/tests/unit/properties/test_staff_pay_reader.py`
 - [ ] T135 [P] [US7] Staff and vendor screens in `frontend/src/app/staff/page.tsx` and `frontend/src/app/vendors/page.tsx`
 
@@ -381,14 +381,14 @@ advance owed by staff, cost split by shares; vendor shows services, tickets and 
 ### Tests first
 
 - [x] T136 [P] [US8] Unit and Hypothesis tests for `compute_pnl` (spec numbers, per-share sums, unknown value, vacancy loss unknown without rent) in `backend/tests/property/properties/test_pnl.py`
-- [ ] T137 [P] [US8] Contract tests for `/properties/{id}/pnl` and `/pnl/lines` in `backend/tests/contract/test_pnl_contract.py`
+- [x] T137 [P] [US8] Contract tests for `/properties/{id}/pnl` and `/pnl/lines` in `backend/tests/contract/test_pnl_contract.py`
 - [ ] T138 [P] [US8] Acceptance test SC-003 in `backend/tests/acceptance/properties/test_sc003_pnl.py`
 
 ### Implementation
 
 - [x] T139 [US8] Implement `compute_pnl`, yields and vacancy loss in `backend/pfm/properties/domain/pnl.py`
 - [x] T140 [US8] Implement the P&L service (ledger lines by property tag, loan interest from F05, valuation from F15, per-share allocation) in `backend/pfm/properties/application/pnl.py`
-- [ ] T141 [US8] Implement P&L and drill-down endpoints in `backend/pfm/properties/api/reports.py`
+- [x] T141 [US8] Implement P&L and drill-down endpoints in `backend/pfm/properties/api/reports.py`
 - [ ] T142 [US8] Add the co-owner portal P&L (own share only) in `backend/pfm/properties/api/portal/shared.py`
 - [ ] T143 [P] [US8] P&L tab with period, view and drill-down in `frontend/src/app/properties/[id]/pnl/page.tsx`
 
