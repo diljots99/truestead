@@ -36,6 +36,7 @@ import {
   Wallet,
   Coins,
   Share2,
+  Target,
 } from "lucide-react";
 
 import { LiveAlertsBadge } from "@/components/alerts/LiveAlertsBadge";
@@ -46,6 +47,7 @@ const NAV = [
   { href: "/", label: "At a glance", icon: Gauge },
   { href: "/net-worth", label: "Net worth", icon: Wallet },
   { href: "/health-score", label: "Health score", icon: Gauge },
+  { href: "/goals", label: "Goals", icon: Target },
   { href: "/cash-flow", label: "What you saved", icon: Coins },
   { href: "/forecast", label: "Forecast", icon: LineChart },
   { href: "/accounts", label: "Accounts", icon: Landmark },

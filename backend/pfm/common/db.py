@@ -78,6 +78,11 @@ APPEND_ONLY_TABLES = (
     "health_snapshot",
     "health_component_result",
     "health_component_input",
+    "goal_rate_assumption",
+    "goal_earmark_change",
+    "goal_emergency_snapshot",
+    "goal_spend_link",
+    "goal_outcome",
 )
 
 

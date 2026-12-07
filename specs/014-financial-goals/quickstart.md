@@ -151,3 +151,20 @@ Run for `/goals`, `/goals/new`, `/goals/[id]` (all tabs) and `/goals/settings`:
 
 All automated gates pass; scenarios 1 to 15 pass (those marked "needs upstream" with fakes until the
 upstream modules ship, then re-run with the real adapters); the plan.md questions are resolved (owner accepted every default on 2 Dec 2026); and `/speckit-tasks` can be run.
+
+## Implementation notes (T105, T110)
+
+Results of running the scenarios against the fake ports and, where an interface exists, the real adapters.
+
+| Scenario | Proven by | Result |
+|---|---|---|
+| 1, 2, 3, 5, 6, 10, 12 | `backend/tests/acceptance/goals/test_quickstart_scenarios.py` (hand-computed figures from this file) | pass |
+| 4, 15 (holding sold) | `tests/integration/goals/test_real_holdings.py`, `test_sources.py::test_holding_sold_event` | pass; the investments module does not yet publish `HoldingSold` |
+| 6 (month-start job twice) | `tests/integration/goals/test_emergency.py` | pass |
+| 7 | `tests/integration/goals/test_projection.py`, `tests/unit/goals/test_worked_examples.py` (months 16 and 23, ₹40,000) | pass |
+| 8, 9 | `tests/integration/goals/test_completion.py` | pass |
+| 11 | `tests/integration/goals/test_flows.py::test_unknown_source_is_not_zero`, `test_emergency.py` | pass |
+| 13, 14 | `tests/integration/goals/test_sources.py::test_member_rules`, `tests/isolation/test_goals_isolation.py` | pass |
+| 15 (account closed) | `tests/integration/goals/test_real_adapters.py`, `test_sources.py` | pass |
+
+Constitution re-check against the built code: money and rates are `Decimal` end to end (`test_no_float.py`); Unknown stays Unknown and is never shown as zero (scenario 11); goals has no ledger write path and imports no other module's models (`test_boundaries.py`, import-linter contracts); history tables are append-only in the database; every state change writes an audit record (`test_audit_sweep.py`); there is no delete endpoint and no secret field (`test_goals_security.py`). The resolved questions OQ-1 to OQ-17 are implemented at their accepted defaults.
