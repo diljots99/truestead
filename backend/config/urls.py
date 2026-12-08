@@ -1,10 +1,11 @@
 from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
-from drf_spectacular.views import SpectacularAPIView
+
+from pfm.common.api.schema import CachedSpectacularAPIView
 
 urlpatterns = [
-    path("api/v1/schema", SpectacularAPIView.as_view(), name="schema"),
+    path("api/v1/schema", CachedSpectacularAPIView.as_view(), name="schema"),
     path("api/v1/", include("pfm.identity.api.urls")),
     path("api/v1/", include("pfm.documents.api.urls")),
     path("api/v1/", include("pfm.ledger.api.urls")),
