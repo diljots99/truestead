@@ -88,6 +88,12 @@ class Import(Stamped):
                 name="import_statement_only_when_posted",
             ),
         ]
+        indexes = [
+            models.Index(
+                fields=["tenant_id", "state", "-posted_at"], name="import_state_posted_idx"
+            ),
+            models.Index(fields=["tenant_id", "account_id"], name="import_account_idx"),
+        ]
 
 
 class ExtractedStatement(Stamped):
@@ -137,6 +143,7 @@ class ExtractedStatement(Stamped):
                 name="stmt_type_valid",
             ),
         ]
+        indexes = [models.Index(fields=["tenant_id", "period_end"], name="stmt_period_end_idx")]
 
 
 class ExtractedLine(Stamped):

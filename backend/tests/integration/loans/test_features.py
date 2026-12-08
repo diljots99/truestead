@@ -4,6 +4,7 @@ statements of account and tax: the application layer end to end."""
 from __future__ import annotations
 
 import datetime as dt
+import uuid
 from decimal import Decimal as D
 from typing import Any
 
@@ -770,6 +771,10 @@ def test_soa_gate_match_confirm_reconcile_and_break(
         soa.confirm(actor, audit, account, by_row[1])
     assert soa.try_reconcile(actor, audit, account, s)
     assert read_models.status_on(loan, account, DAY(2026, 6, 30)) == "Verified"
+    for lines in ((), ((uuid.uuid4(), DAY(2026, 6, 1)),)):  # nothing on this loan: no break
+        events.publish(EntriesPosted(loan.tenant_id, loan.id, "transfer", DAY(2026, 6, 1), lines))
+        s.refresh_from_db()
+        assert s.state == "reconciled"
     events.publish(
         EntriesPosted(
             loan.tenant_id,

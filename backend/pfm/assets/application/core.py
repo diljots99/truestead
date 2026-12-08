@@ -80,6 +80,15 @@ def linked_to_line(line_id: uuid.UUID) -> Decimal:
     return total
 
 
+def linked_to_lines(line_ids: list[uuid.UUID]) -> dict[uuid.UUID, Decimal]:
+    """`linked_to_line` for many lines in one query (lines with no link are left out)."""
+    total: dict[uuid.UUID, Decimal] = {}
+    for link in AssetPurchaseLink.objects.filter(source_line_id__in=line_ids):
+        amount = -Decimal(link.amount) if link.kind == "reversal" else Decimal(link.amount)
+        total[link.source_line_id] = total.get(link.source_line_id, Decimal(0)) + amount
+    return total
+
+
 def check_shares(
     raw: list[tuple[uuid.UUID, Decimal, Decimal | None]],
 ) -> tuple[share_rules.Share, ...]:

@@ -8,6 +8,7 @@ from typing import Any
 
 from django.db import connection, transaction
 
+from pfm.common import memo
 from pfm.common.ids import uuid7
 from pfm.common.tenancy import current_tenant_id, tenant_context
 from pfm.identity.infrastructure.models import Membership, Person, Tenant
@@ -75,7 +76,8 @@ def add_member(user: Any, display_name: str) -> Membership:
 
 
 def current_tenant() -> Tenant:
-    return Tenant.objects.get(id=current_tenant_id())
+    tenant_id = current_tenant_id()
+    return memo.cached(("tenant", tenant_id), lambda: Tenant.objects.get(id=tenant_id))
 
 
 _household_created_hooks: list[Any] = []
