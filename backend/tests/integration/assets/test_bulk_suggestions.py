@@ -43,3 +43,19 @@ def test_a_decided_suggestion_is_left_alone_and_a_new_line_is_looked_at(
     )
     suggestions.on_entries_posted_batch([event(household, decided.id), event(household, fresh.id)])
     assert AssetSuggestion.objects.get(line_id=line.id).state == "dismissed"
+
+
+def test_linked_to_lines_nets_reversals_per_line(monkeypatch: Any) -> None:
+    from decimal import Decimal
+    from types import SimpleNamespace
+
+    from pfm.assets.application import core
+
+    a, b = uuid.uuid4(), uuid.uuid4()
+    rows = [
+        SimpleNamespace(source_line_id=a, kind="reclassification", amount="100.00"),
+        SimpleNamespace(source_line_id=a, kind="reversal", amount="30.00"),
+        SimpleNamespace(source_line_id=b, kind="opening_balance", amount="5.00"),
+    ]
+    monkeypatch.setattr(core.AssetPurchaseLink.objects, "filter", lambda **kw: rows)
+    assert core.linked_to_lines([a, b, uuid.uuid4()]) == {a: Decimal("70.00"), b: Decimal("5.00")}

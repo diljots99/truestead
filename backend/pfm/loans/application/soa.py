@@ -337,6 +337,8 @@ def on_entries_posted(event: object) -> None:
 def on_entries_posted_batch(batch: list[Any]) -> None:
     """`on_entries_posted` for every event of a (bulk) posting, with one lookup of the periods."""
     lines = [line for event in batch for line in event.lines]
+    if not lines:
+        return
     earliest = min(day for _, day in lines)
     for soa in LoanSoa.objects.filter(
         state=LoanSoa.State.RECONCILED, period_end__gte=earliest
