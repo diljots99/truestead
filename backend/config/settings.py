@@ -121,6 +121,28 @@ MIDDLEWARE = [
     "pfm.common.middleware.TenantMiddleware",
 ]
 
+# --- Development profiling (docs/performance/slow-apis.md). Both are off unless DEBUG is on AND
+# the flag is set, so tests, CI and production never load them.
+# PROFILE_REQUESTS: our own middleware (pfm/common/profiling.py) logs slow requests to a temp file.
+ENABLE_PROFILING = DEBUG and env_bool("PROFILE_REQUESTS", False)
+# ENABLE_DEBUG_TOOLBAR: django-debug-toolbar (a dev dependency); JSON endpoints show up in its
+# history panel at /__debug__/, since it only injects its sidebar into HTML responses.
+ENABLE_DEBUG_TOOLBAR = DEBUG and env_bool("ENABLE_DEBUG_TOOLBAR", False)
+if ENABLE_PROFILING:
+    MIDDLEWARE.insert(0, "pfm.common.profiling.ProfilingMiddleware")
+if ENABLE_DEBUG_TOOLBAR:
+    INSTALLED_APPS += ["debug_toolbar"]
+    MIDDLEWARE.insert(
+        1 if ENABLE_PROFILING else 0, "debug_toolbar.middleware.DebugToolbarMiddleware"
+    )
+    INTERNAL_IPS = ["127.0.0.1", "::1"]
+    DEBUG_TOOLBAR_CONFIG = {
+        # Show the toolbar for HTML pages only on request, and keep every request (including
+        # JSON ones) in the history panel.
+        "SHOW_TOOLBAR_CALLBACK": "pfm.common.profiling.show_toolbar",
+        "RENDER_PANELS": False,
+    }
+
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 TEMPLATES = [
