@@ -224,7 +224,7 @@ def existing(holding: Holding, natural_key: str) -> InvestmentTransaction | None
 
 
 def _money(amount: Decimal, currency: str) -> Money:
-    return Money(money4(amount), currency)
+    return Money(money4(amount), currency).rounded()  # the ledger holds the currency's decimals
 
 
 def _set_posting(
