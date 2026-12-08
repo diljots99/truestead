@@ -36,7 +36,7 @@ urlpatterns = [
 if settings.ENABLE_DJANGO_ADMIN:
     urlpatterns += [path("admin/", admin.site.urls)]
 
-if settings.ENABLE_DEBUG_TOOLBAR:
+if settings.ENABLE_DEBUG_TOOLBAR:  # pragma: no cover - development only, needs django-debug-toolbar
     from debug_toolbar.toolbar import debug_toolbar_urls
 
     urlpatterns += debug_toolbar_urls()
