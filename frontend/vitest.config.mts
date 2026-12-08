@@ -29,6 +29,8 @@ export default defineConfig({
         "src/lib/optimizerApi.ts",
         "src/lib/f05-server.tsx",
         "src/proxy.ts",
+        // dev-only component gallery; exercised by the Playwright gallery and axe specs
+        "src/components/gallery/**",
       ],
       thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
     },

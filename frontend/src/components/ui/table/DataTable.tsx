@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
+import { useDensity } from "@/lib/density";
 
 import { EmptyState } from "../EmptyState";
 import { Skeleton } from "../Skeleton";
@@ -25,6 +26,7 @@ export interface DataTableProps<Row> {
   columns: Column<Row>[];
   rows: Row[];
   rowKey: (row: Row) => string;
+  /** Defaults to the user's page-wide density setting. */
   density?: "comfortable" | "compact";
   sort?: { key: string; direction: SortDirection };
   onSortChange?: (key: string, direction: SortDirection) => void;
@@ -50,7 +52,7 @@ export function DataTable<Row>({
   columns,
   rows,
   rowKey,
-  density = "comfortable",
+  density,
   sort,
   onSortChange,
   selected,
@@ -61,6 +63,7 @@ export function DataTable<Row>({
   empty,
   pagination,
 }: DataTableProps<Row>) {
+  const pageDensity = useDensity();
   if (loading) return <Skeleton label={`Loading ${caption}`} rows={5} />;
   if (error) {
     return (
@@ -82,7 +85,7 @@ export function DataTable<Row>({
 
   const selectable = Boolean(selected && onSelectedChange);
   const allSelected = selectable && rows.every((row) => selected!.has(rowKey(row)));
-  const rowPad = density === "compact" ? "min-h-9 py-1" : "min-h-12 py-2";
+  const rowPad = (density ?? pageDensity) === "compact" ? "min-h-9 py-1" : "min-h-12 py-2";
 
   function toggleAll() {
     onSelectedChange!(allSelected ? new Set() : new Set(rows.map(rowKey)));

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 // Applies the saved theme before first paint so there is no flash (specs/022 FR-010).
-const THEME_SCRIPT = `try{var t=localStorage.getItem("ts-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+const THEME_SCRIPT = `try{var d=document.documentElement,t=localStorage.getItem("ts-theme"),s=localStorage.getItem("ts-density");if(t==="light"||t==="dark")d.dataset.theme=t;if(s==="compact")d.dataset.density=s}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
