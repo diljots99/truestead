@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
+from collections.abc import Sequence
 from typing import Any
 
 from django.db.models import Count
@@ -66,36 +67,62 @@ def review_json(item: ReviewItem) -> dict[str, Any]:
     }
 
 
-def summary(imp: Import) -> dict[str, Any]:
-    st = ExtractedStatement.objects.filter(import_obj=imp).first()
-    reasons = list(
-        ReviewItem.objects.filter(import_obj=imp, state="open")
+def open_reasons(import_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, list[str]]:
+    """The open review reasons of each import, oldest first (one query for all of them)."""
+    out: dict[uuid.UUID, list[str]] = {i: [] for i in import_ids}
+    rows = (
+        ReviewItem.objects.filter(import_obj_id__in=list(import_ids), state="open")
         .order_by("created_at")
-        .values_list("reason", flat=True)
+        .values_list("import_obj_id", "reason")
     )
-    return {
-        "id": str(imp.id),
-        "document_id": str(imp.document_id),
-        "kind": imp.kind,
-        "source": imp.source,
-        "state": imp.state,
-        "stage": imp.stage,
-        "progress": imp.progress,
-        "account_id": str(imp.account_id) if imp.account_id else None,
-        "institution_code": st.institution_code if st else None,
-        "reader": f"{imp.reader_key}@{imp.reader_version}" if imp.reader_key else None,
-        "period_start": st.period_start if st else None,
-        "period_end": st.period_end if st else None,
-        "line_count": ExtractedLine.objects.filter(
-            import_obj=imp, extraction_version=st.extraction_version
-        ).count()
-        if st
-        else None,
-        "review_reasons": reasons,
-        "auto_posted": imp.auto_posted,
-        "posted_at": imp.posted_at,
-        "created_at": imp.created_at,
+    for import_id, reason in rows:
+        out[import_id].append(reason)
+    return out
+
+
+def summaries(imps: Sequence[Import]) -> list[dict[str, Any]]:
+    """`summary` for many imports in a constant number of queries (never one per import)."""
+    ids = [i.id for i in imps]
+    statements = {
+        st.import_obj_id: st for st in ExtractedStatement.objects.filter(import_obj_id__in=ids)
     }
+    reasons = open_reasons(ids)
+    counts: dict[tuple[uuid.UUID, int], int] = {
+        (import_id, version): n
+        for import_id, version, n in ExtractedLine.objects.filter(import_obj_id__in=ids)
+        .values_list("import_obj_id", "extraction_version")
+        .annotate(n=Count("id"))
+        .order_by()
+    }
+    out = []
+    for imp in imps:
+        st = statements.get(imp.id)
+        out.append(
+            {
+                "id": str(imp.id),
+                "document_id": str(imp.document_id),
+                "kind": imp.kind,
+                "source": imp.source,
+                "state": imp.state,
+                "stage": imp.stage,
+                "progress": imp.progress,
+                "account_id": str(imp.account_id) if imp.account_id else None,
+                "institution_code": st.institution_code if st else None,
+                "reader": f"{imp.reader_key}@{imp.reader_version}" if imp.reader_key else None,
+                "period_start": st.period_start if st else None,
+                "period_end": st.period_end if st else None,
+                "line_count": counts.get((imp.id, st.extraction_version), 0) if st else None,
+                "review_reasons": reasons[imp.id],
+                "auto_posted": imp.auto_posted,
+                "posted_at": imp.posted_at,
+                "created_at": imp.created_at,
+            }
+        )
+    return out
+
+
+def summary(imp: Import) -> dict[str, Any]:
+    return summaries([imp])[0]
 
 
 def detail(imp: Import) -> dict[str, Any]:
@@ -215,6 +242,13 @@ def matches(imp: Import) -> list[dict[str, Any]]:
     return out
 
 
+def _month_bounds(month: str) -> tuple[dt.date, dt.date]:
+    """First day of the month and of the next, so a date range (indexable) replaces EXTRACT."""
+    year, mon = (int(x) for x in month.split("-"))
+    first = dt.date(year, mon, 1)
+    return first, (first.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+
+
 def import_page(
     cursor: str | None,
     limit: int,
@@ -232,15 +266,18 @@ def import_page(
     if kind:
         qs = qs.filter(kind=kind)
     if month:
-        year, mon = (int(x) for x in month.split("-"))
-        qs = qs.filter(statement_data__period_end__year=year, statement_data__period_end__month=mon)
+        try:
+            first, after = _month_bounds(month)
+        except ValueError:  # not a real month: nothing matches
+            return {"results": [], "next_cursor": None}
+        qs = qs.filter(statement_data__period_end__gte=first, statement_data__period_end__lt=after)
     if cursor:
         qs = qs.filter(id__lt=uuid.UUID(cursor))
     rows = list(qs.order_by("-id")[: limit + 1])
     more = len(rows) > limit
     rows = rows[:limit]
     return {
-        "results": [summary(r) for r in rows],
+        "results": summaries(rows),
         "next_cursor": str(rows[-1].id) if more else None,
     }
 
@@ -259,12 +296,12 @@ def review_queue(cursor: str | None, limit: int) -> dict[str, Any]:
 
 
 def posted_today() -> list[dict[str, Any]]:
+    tz = _tz()
     today = household_today(current_tenant().time_zone)
-    out = []
-    for imp in Import.objects.filter(state="posted").order_by("-posted_at"):
-        if imp.posted_at and imp.posted_at.astimezone(_tz()).date() == today:
-            out.append(summary(imp))
-    return out
+    start = dt.datetime.combine(today, dt.time.min, tzinfo=tz)
+    end = dt.datetime.combine(today + dt.timedelta(days=1), dt.time.min, tzinfo=tz)
+    rows = Import.objects.filter(state="posted", posted_at__gte=start, posted_at__lt=end)
+    return summaries(list(rows.order_by("-posted_at")))
 
 
 def _tz() -> dt.tzinfo:
@@ -295,16 +332,20 @@ def set_settings(
 
 
 def month_overview(month: str) -> dict[str, Any]:
-    year, mon = (int(x) for x in month.split("-"))
+    first, after = _month_bounds(month)
+    accounts = accounts_support.open_accounts()
+    by_account: dict[uuid.UUID, list[Import]] = {a.id: [] for a in accounts}
+    month_imports = Import.objects.filter(
+        account_id__in=list(by_account),
+        statement_data__period_end__gte=first,
+        statement_data__period_end__lt=after,
+    ).order_by("-created_at")
+    for found in month_imports:
+        by_account[found.account_id].append(found)  # type: ignore[index]
     rows = []
-    for account in accounts_support.open_accounts():
-        imports = list(
-            Import.objects.filter(
-                account_id=account.id,
-                statement_data__period_end__year=year,
-                statement_data__period_end__month=mon,
-            ).order_by("-created_at")
-        )
+    shown: list[tuple[Any, str, Import | None]] = []
+    for account in accounts:
+        imports = by_account[account.id]
         posted = next((i for i in imports if i.state == "posted"), None)
         waiting = next((i for i in imports if i.state == "needs_review"), None)
         verified = next((i for i in imports if i.state == "ready"), None)
@@ -323,6 +364,9 @@ def month_overview(month: str) -> dict[str, Any]:
             status, imp = "missing", None
         else:
             status, imp = "not_expected", None
+        shown.append((account, status, imp))
+    reasons = open_reasons([imp.id for _, _, imp in shown if imp])
+    for account, status, imp in shown:
         rows.append(
             {
                 "account_id": str(account.id),
@@ -330,7 +374,7 @@ def month_overview(month: str) -> dict[str, Any]:
                 "last4": account.last4,
                 "status": status,
                 "import_id": str(imp.id) if imp else None,
-                "review_reasons": summary(imp)["review_reasons"] if imp else [],
+                "review_reasons": reasons[imp.id] if imp else [],
                 "coverage_link": "/coverage" if status == "missing" else None,
             }
         )
