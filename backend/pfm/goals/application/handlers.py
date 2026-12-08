@@ -44,6 +44,11 @@ def on_entries_posted(event: EntriesPosted) -> None:
     enqueue(event.tenant_id, affected_goal_ids())
 
 
+def on_entries_posted_batch(batch: list[EntriesPosted]) -> None:
+    """One evaluation per affected goal for a whole bulk posting, not one per entry."""
+    enqueue(batch[0].tenant_id, affected_goal_ids())
+
+
 def on_account_closed(event: AccountClosed) -> None:
     sources.end_for_closed_account(event.account_id, event.close_date)
 

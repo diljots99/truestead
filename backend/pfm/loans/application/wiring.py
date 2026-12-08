@@ -9,7 +9,7 @@ def connect() -> None:
     from pfm.loans.application import alerts, soa
     from pfm.loans.application import events as loan_events
 
-    events.register(EntriesPosted, soa.on_entries_posted)
+    events.register(EntriesPosted, soa.on_entries_posted, batch=soa.on_entries_posted_batch)
     events.register(loan_events.GoldRatePublished, alerts.on_gold_rate_published)
     from pfm.loans.application import adapters
 

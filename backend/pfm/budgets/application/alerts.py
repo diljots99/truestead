@@ -96,6 +96,10 @@ def on_entries_posted(event: EntriesPosted) -> None:
     _schedule(event)
 
 
+def on_entries_posted_batch(batch: list[EntriesPosted]) -> None:
+    _schedule(batch[0])
+
+
 def on_category_tagged(event: CategoryTagged) -> None:
     _schedule(event)
 

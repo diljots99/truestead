@@ -17,10 +17,13 @@ from typing import Any
 from django.db import transaction
 
 from pfm.audit.application.services import AuditActor
+from pfm.audit.application.services import batch as batch_audit
+from pfm.common import events, memo
 from pfm.common.money import Money
 from pfm.documents.application import links as document_links
 from pfm.identity.application.membership import Actor
 from pfm.ledger.application import accounts_port, periods, transactions
+from pfm.ledger.application.events import EntriesPosted
 from pfm.ledger.application.posting import PostingContext
 from pfm.ledger.infrastructure.models import (
     EntryStatus,
@@ -83,45 +86,50 @@ def post_lines(
     Raises if any line fails (a locked month, an unbalanced entry): nothing is kept.
     """
     out: dict[str, uuid.UUID] = {}
-    for line in lines:
-        ctx = PostingContext(
-            actor=audit,
-            source_type=JournalEntry.SourceType.DOCUMENT,
-            status=_status(status),
-            status_reason=reason,
-            source_ref_extra={
-                "document_id": str(document_id),
-                "import_id": str(import_id),
-                "line_key": line.key,
-                "origin": origin,
-                **({"page": line.locator["page"]} if line.locator.get("page") else {}),
-            },
-        )
-        money = Money(line.amount, currency)
-        debit = line.direction == "debit"
-        request = transactions.TransactionRequest(
-            kind="expense" if debit else "income",
-            date=line.date,
-            description=line.description[:500] or "Statement line",
-            amount=money,
-            from_account_id=ledger_account_id if debit else None,
-            to_account_id=None if debit else ledger_account_id,
-            reference=None,
-        )
-        entry = transactions.record(request, actor, ctx)
-        if line.reference:
-            accounts_port.add_reference(
-                entry.id, line.reference_kind, line.reference, "import", audit.actor_id
+    references: list[tuple[uuid.UUID, str, str]] = []
+    placed: list[tuple[uuid.UUID, dict[str, Any] | None]] = []
+    # One audit insert, one pass of each subscriber and one insert each for the references and
+    # links, instead of a handful of queries for every line.
+    with memo.scope(), batch_audit(), events.collect(EntriesPosted):
+        for line in lines:
+            ctx = PostingContext(
+                actor=audit,
+                source_type=JournalEntry.SourceType.DOCUMENT,
+                status=_status(status),
+                status_reason=reason,
+                source_ref_extra={
+                    "document_id": str(document_id),
+                    "import_id": str(import_id),
+                    "line_key": line.key,
+                    "origin": origin,
+                    **({"page": line.locator["page"]} if line.locator.get("page") else {}),
+                },
             )
-        document_links.link(
-            audit,
-            document_id,
-            "journal_entry",
-            entry.id,
-            locator={k: v for k, v in line.locator.items() if k in ("page", "row")} or None,
-            is_evidence=status == "Verified",
+            money = Money(line.amount, currency)
+            debit = line.direction == "debit"
+            request = transactions.TransactionRequest(
+                kind="expense" if debit else "income",
+                date=line.date,
+                description=line.description[:500] or "Statement line",
+                amount=money,
+                from_account_id=ledger_account_id if debit else None,
+                to_account_id=None if debit else ledger_account_id,
+                reference=None,
+            )
+            entry = transactions.record(request, actor, ctx)
+            if line.reference:
+                references.append((entry.id, line.reference_kind, line.reference))
+            placed.append(
+                (
+                    entry.id,
+                    {k: v for k, v in line.locator.items() if k in ("page", "row")} or None,
+                )
+            )
+            out[line.key] = entry.id
+        accounts_port.add_references(references, "import", audit.actor_id)
+        document_links.link_new(
+            audit, document_id, "journal_entry", placed, is_evidence=status == "Verified"
         )
-        out[line.key] = entry.id
     return out
 
 

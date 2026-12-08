@@ -20,6 +20,7 @@ from pfm.audit.application.services import AuditActor
 from pfm.common.clock import get_clock
 from pfm.common.money import Money
 from pfm.common.problems import NotVisible, Problem
+from pfm.common.tenancy import current_tenant_id
 from pfm.identity.application.membership import Actor
 from pfm.ledger.application import categories, corrections, links, posting, reclassification
 from pfm.ledger.application.categorisation import settled_entry_ids
@@ -230,6 +231,45 @@ def add_reference(
         entry_id=entry_id, kind=kind, value=normal, source=source, created_by=created_by
     )
     return reference
+
+
+def add_references(
+    items: Iterable[tuple[uuid.UUID, str, str]], source: str, created_by: str
+) -> int:
+    """`add_reference` for many (entry id, kind, value) rows of entries that exist, with one query
+    to find what is already there and one insert for the rest. Returns how many were added."""
+    if source not in EntryReference.Source.values:
+        raise Problem("Unknown reference kind or source.")
+    wanted: dict[tuple[uuid.UUID, str, str], None] = {}
+    for entry_id, kind, value in items:
+        normal = "".join(ch for ch in value.upper() if ch.isalnum())
+        if kind not in EntryReference.Kind.values:
+            raise Problem("Unknown reference kind or source.")
+        if not normal:
+            raise Problem("A reference needs letters or digits.")
+        wanted[(entry_id, kind, normal)] = None
+    if not wanted:
+        return 0
+    have = set(
+        EntryReference.objects.filter(entry_id__in={k[0] for k in wanted}).values_list(
+            "entry_id", "kind", "value"
+        )
+    )
+    fresh = [k for k in wanted if k not in have]
+    EntryReference.objects.bulk_create(
+        [
+            EntryReference(
+                tenant_id=current_tenant_id(),
+                entry_id=entry_id,
+                kind=kind,
+                value=value,
+                source=source,
+                created_by=created_by,
+            )
+            for entry_id, kind, value in fresh
+        ]
+    )
+    return len(fresh)
 
 
 def references_for(entry_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, list[tuple[str, str]]]:

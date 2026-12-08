@@ -13,8 +13,10 @@ from decimal import Decimal
 
 from django.db import transaction
 
+from pfm.common import memo
 from pfm.common.money import Money, MoneyError
 from pfm.common.problems import NotVisible, Problem
+from pfm.common.tenancy import current_tenant_id
 from pfm.identity.application import membership as people
 from pfm.identity.application.membership import Actor
 from pfm.ledger.application import accounts_port, categories, posting
@@ -78,7 +80,10 @@ class TransactionRequest:
 def _account(actor: Actor, account_id: uuid.UUID | None, role: str) -> LedgerAccount:
     if account_id is None:
         raise WrongAccount(f"Choose the account the money {role}.")
-    account: LedgerAccount | None = LedgerAccount.objects.filter(id=account_id).first()
+    account: LedgerAccount | None = memo.remember(
+        ("ledger_account", current_tenant_id(), account_id),
+        lambda: LedgerAccount.objects.filter(id=account_id).first(),
+    )
     if account is None or not can_use(actor, account.id, account.is_system):
         raise NotVisible("No such account.")
     if account.state != LedgerAccount.State.ACTIVE:

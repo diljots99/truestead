@@ -31,6 +31,26 @@ def on_entries_posted(event: EntriesPosted) -> None:
     transaction.on_commit(kick)
 
 
+def on_entries_posted_batch(batch: list[EntriesPosted]) -> None:
+    """Queue every new entry of a bulk posting with one insert and one worker kick."""
+    ids = [event.entry_id for event in batch]
+    queued = set(Queue.objects.filter(entry_id__in=ids).values_list("entry_id", flat=True))
+    tenant = batch[0].tenant_id
+    Queue.objects.bulk_create(
+        [Queue(tenant_id=tenant, entry_id=i) for i in dict.fromkeys(ids) if i not in queued]
+    )
+
+    def kick() -> None:
+        from pfm.categorisation.infrastructure.tasks import categorise_entries
+
+        try:
+            categorise_entries.delay(str(tenant))
+        except Exception:
+            log.warning("categorisation_enqueue_failed")
+
+    transaction.on_commit(kick)
+
+
 def process_pending(older_than_seconds: int = 0) -> int:
     """Categorise queued entries, one transaction per entry. Returns how many were handled."""
     pending = Queue.objects.filter(processed_at__isnull=True)

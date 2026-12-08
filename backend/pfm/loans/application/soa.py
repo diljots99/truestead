@@ -6,6 +6,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from decimal import Decimal
+from typing import Any
 
 from django.db import DatabaseError, transaction
 from django.utils import timezone
@@ -340,6 +341,26 @@ def on_entries_posted(event: object) -> None:
                 record_audit(
                     core_system(), "break", "loan_soa", soa.id, after={"reason": soa.broken_reason}
                 )
+
+
+def on_entries_posted_batch(batch: list[Any]) -> None:
+    """The same as `on_entries_posted` for every event of a bulk posting, with one lookup."""
+    lines = [line for event in batch for line in event.lines]
+    earliest = min(day for _, day in lines)
+    for soa in LoanSoa.objects.filter(
+        state=LoanSoa.State.RECONCILED, period_end__gte=earliest
+    ).select_related("loan"):
+        account = loan_port.system_loan_account(soa.loan.financial_account_id)
+        if account is not None and any(
+            ledger_id == account.ledger_account_id and day <= soa.period_end
+            for ledger_id, day in lines
+        ):
+            soa.state = LoanSoa.State.BROKEN
+            soa.broken_reason = "An entry was posted inside a reconciled period."
+            soa.save()
+            record_audit(
+                core_system(), "break", "loan_soa", soa.id, after={"reason": soa.broken_reason}
+            )
 
 
 def core_system() -> AuditActor:

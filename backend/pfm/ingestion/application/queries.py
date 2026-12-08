@@ -341,7 +341,7 @@ def month_overview(month: str) -> dict[str, Any]:
         statement_data__period_end__lt=after,
     ).order_by("-created_at")
     for found in month_imports:
-        by_account[found.account_id].append(found)  # type: ignore[index]
+        by_account[found.account_id].append(found)
     rows = []
     shown: list[tuple[Any, str, Import | None]] = []
     for account in accounts:

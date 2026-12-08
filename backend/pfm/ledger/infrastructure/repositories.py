@@ -8,6 +8,8 @@ from collections.abc import Iterable
 
 from django.db import connection
 
+from pfm.common import memo
+from pfm.common.tenancy import current_tenant_id
 from pfm.ledger.domain.entries import EntryDraft, Line
 from pfm.ledger.infrastructure.models import (
     EntryStatus,
@@ -28,7 +30,10 @@ def get_account(account_id: uuid.UUID) -> LedgerAccount:
 
 
 def system_account(code: str) -> LedgerAccount:
-    account: LedgerAccount = LedgerAccount.objects.get(code=code, is_system=True)
+    account: LedgerAccount = memo.remember(
+        ("system_account", current_tenant_id(), code),
+        lambda: LedgerAccount.objects.get(code=code, is_system=True),
+    )
     return account
 
 
