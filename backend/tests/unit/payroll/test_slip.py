@@ -92,9 +92,9 @@ def test_missing_month_table_totals_and_net_are_problems() -> None:
     no_table = slip.parse(["Employer", "Salary Slip for the month of Mar 25"])
     assert "The earnings and deductions table was not found." in no_table.problems
     lines = [line for line in gen.slip_lines() if not line.startswith("Gross Earnings")]
-    assert "The gross earnings and gross deductions line was not found." in slip.parse(
-        lines
-    ).problems
+    assert (
+        "The gross earnings and gross deductions line was not found." in slip.parse(lines).problems
+    )
     no_net = [line for line in gen.slip_lines() if line != "Net Payable"]
     assert "The net pay could not be read." in slip.parse(no_net).problems
     odd = [*gen.slip_lines()[:6], "???", *gen.slip_lines()[6:]]
@@ -119,3 +119,9 @@ def test_pick_credit_states() -> None:
     assert slip.pick_credit(near, month) == ("a", "matched")
     tie = [("a", dt.date(2025, 3, 30)), ("b", dt.date(2025, 4, 1))]
     assert slip.pick_credit(tie, month) == (None, "ambiguous")
+
+
+def test_a_net_payable_label_with_no_amount_beside_it_is_a_problem() -> None:
+    lines = [line for line in gen.slip_lines() if not line.startswith("Rs ")]
+    parsed = slip.parse(lines)
+    assert parsed.net is None and "The net pay could not be read." in parsed.problems

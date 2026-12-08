@@ -35,6 +35,7 @@ containers =
     pfm.forecast
     pfm.assets
     pfm.credit
+    pfm.payroll
 exhaustive = False
 ignore_imports =
     pfm.*.infrastructure.apps -> pfm.**
@@ -65,6 +66,7 @@ source_modules =
     pfm.forecast.domain
     pfm.assets.domain
     pfm.credit.domain
+    pfm.payroll.domain
 forbidden_modules =
     django
     rest_framework
@@ -1306,3 +1308,21 @@ forbidden_modules =
     pfm.credit.application.settings
     pfm.credit.application.suggestions
 allow_indirect_imports = True
+
+; ---------------------------------------------------------------- payroll (salary slips)
+[importlinter:contract:payroll-through-application]
+name = Payroll reaches other modules only through their application layer
+type = forbidden
+source_modules =
+    pfm.payroll
+forbidden_modules =
+    pfm.ledger.domain
+    pfm.ledger.infrastructure
+    pfm.ledger.api
+    pfm.ingestion.domain
+    pfm.ingestion.infrastructure
+    pfm.ingestion.api
+allow_indirect_imports = True
+ignore_imports =
+    pfm.payroll.infrastructure.migrations.** -> pfm.**
+    pfm.payroll.infrastructure.apps -> pfm.**
