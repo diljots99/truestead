@@ -165,6 +165,36 @@ def balances(
     return result
 
 
+def balance_series(ledger_account_id: uuid.UUID, days: Sequence[dt.date]) -> dict[dt.date, Money]:
+    """The balance of one account at the end of each of `days`, from one grouped query.
+
+    Equal to `balances([id], day)` for each day (posted lines only, natural direction), without
+    a query per day: the lines are summed per entry date once and accumulated.
+    """
+    account = LedgerAccount.objects.get(id=ledger_account_id)
+    per_date = (
+        JournalLine.objects.filter(
+            ledger_account_id=ledger_account_id,
+            entry__state=JournalEntry.State.POSTED,
+            entry__entry_date__lte=max(days),
+        )
+        .values("entry__entry_date")
+        .annotate(
+            d=Sum(Case(When(side="D", then=F("amount")), default=_ZERO)),
+            c=Sum(Case(When(side="C", then=F("amount")), default=_ZERO)),
+        )
+        .order_by("entry__entry_date")
+    )
+    rows = [(r["entry__entry_date"], r["d"], r["c"]) for r in per_date]
+    result: dict[dt.date, Money] = {}
+    for day in days:
+        debits = sum((d for when, d, _ in rows if when <= day), Decimal(0))
+        credits = sum((c for when, _, c in rows if when <= day), Decimal(0))
+        signed = debits - credits if account.type in DEBIT_NORMAL else credits - debits
+        result[day] = Money(signed, account.currency)
+    return result
+
+
 def lines_in_range(
     ledger_account_id: uuid.UUID, start: dt.date | None, end: dt.date | None
 ) -> list[PostedLine]:

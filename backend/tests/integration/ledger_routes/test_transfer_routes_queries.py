@@ -84,9 +84,7 @@ def test_proposals_that_share_a_line_list_each_other_in_list_order(
         inflow_account=volume["in"],
         reasons=[],
     )
-    rows = {
-        r["id"]: r for r in owner_client.get("/api/v1/transfer-proposals").json()["results"]
-    }
+    rows = {r["id"]: r for r in owner_client.get("/api/v1/transfer-proposals").json()["results"]}
     assert rows[str(twin.id)]["competing_proposal_ids"] == sorted(
         [str(mine[0].id), str(mine[1].id)],
         key=[r for r in rows].index,

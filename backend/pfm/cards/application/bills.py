@@ -14,7 +14,7 @@ from pfm.cards.application import payments as payments_reader
 from pfm.cards.application import settings as card_settings
 from pfm.cards.application.statements import current_day, current_statements, statement_json
 from pfm.cards.domain import bill_status, interest
-from pfm.cards.infrastructure.models import CardProfile, CardStatement
+from pfm.cards.infrastructure.models import CardCycleVersion, CardProfile, CardStatement
 from pfm.common.problems import NotVisible
 
 ZERO = Decimal(0)
@@ -30,6 +30,11 @@ def _bill(st: CardStatement) -> bill_status.Bill | None:
     return bill_status.Bill(st.id, st.statement_date, st.due_date, st.total_due, st.minimum_due)
 
 
+def known_bills(statements: list[CardStatement]) -> list[bill_status.Bill]:
+    """The statements that have a due date and a minimum due, as bills to evaluate."""
+    return [b for b in (_bill(s) for s in statements) if b is not None]
+
+
 def evaluate(
     profile: CardProfile,
     card: CardAccount,
@@ -39,14 +44,15 @@ def evaluate(
     force_confirmed: frozenset[uuid.UUID] = frozenset(),
 ) -> dict[str, Any]:
     """Statuses of every bill with a known due date, with their applications."""
-    statements = current_statements(profile)
-    bills = [b for b in (_bill(s) for s in statements) if b is not None]
+    statements = current_statements(profile, with_mismatches=True)
+    bills = known_bills(statements)
     read = payments_reader.read(
         profile, card, force_unconfirmed=force_unconfirmed, force_confirmed=force_confirmed
     )
     results, applications, unapplied = bill_status.evaluate(bills, read.payments, today)
     return {
         "statements": {s.id: s for s in statements},
+        "cycles": cycle_service.confirmed_versions(profile),
         "results": {r.bill_id: r for r in results},
         "applications": applications,
         "unapplied": unapplied,
@@ -61,15 +67,22 @@ def statuses(
 
 
 def _estimate(
-    profile: CardProfile, result: bill_status.BillResult, st: CardStatement, currency: str
+    profile: CardProfile,
+    result: bill_status.BillResult,
+    st: CardStatement,
+    currency: str,
+    cycles: list[CardCycleVersion],
 ) -> dict[str, Any] | None:
     """The interest estimate, only when interest will be charged and a rate is recorded."""
     if not result.interest_warning:
         return None
-    rate = cycle_service.rate_on(profile, st.statement_date)
+    rate = cycle_service.rate_on(profile, st.statement_date, cycles)
     if rate is None:
         return None
-    gst = cycle_service.gst_on(profile, st.statement_date) or card_settings.get().default_gst_rate
+    gst = (
+        cycle_service.gst_on(profile, st.statement_date, cycles)
+        or card_settings.get().default_gst_rate
+    )
     est = interest.estimate_interest(result.remaining, rate, gst)
     return {
         "fact_status": "derived",
@@ -117,7 +130,7 @@ def bill_json(
         }
     nxt = [s for s in ctx["statements"].values() if s.statement_date > st.statement_date]
     actual = min(nxt, key=lambda s: s.statement_date).interest if nxt else None
-    estimate = _estimate(profile, result, st, cur)
+    estimate = _estimate(profile, result, st, cur, ctx["cycles"])
     comparison = None
     if estimate is not None and actual is not None:
         diff = interest.actual_vs_estimate(actual, Decimal(estimate["interest"]["amount"]))
@@ -159,7 +172,7 @@ def bills_of(
 ) -> list[dict[str, Any]]:
     today = today or current_day()
     ctx = evaluate(profile, card, today)
-    return [bill_json(profile, card, s, ctx, today) for s in current_statements(profile)]
+    return [bill_json(profile, card, s, ctx, today) for s in ctx["statements"].values()]
 
 
 def one_bill(profile: CardProfile, card: CardAccount, statement_id: uuid.UUID) -> dict[str, Any]:

@@ -69,7 +69,9 @@ def seed_transfer_volume(
     in_l = LedgerAccount.objects.get(id=in_account.ledger_account_id)
     tenant = current_tenant_id()
 
-    def make(kind: str, count: int, label: str, tracked: Any, other: Any, side: str, off: int) -> list[JournalEntry]:
+    def make(
+        kind: str, count: int, label: str, tracked: Any, other: Any, side: str, off: int
+    ) -> list[JournalEntry]:
         entries = _entries(count, kind, label, off)
         JournalEntry.objects.bulk_create(entries)
         JournalLine.objects.bulk_create(_lines(entries, tracked, other, side))
@@ -121,5 +123,17 @@ def seed_transfer_volume(
     make("transfer", outside, "outside", out_l, transit, "C", 2000)
     make("expense", spending, "spend", out_l, expense, "C", 3000)
     JournalEntry.objects.filter(created_by="volume").update(
+        state="posted", posted_at=dt.datetime.now(dt.UTC)
+    )
+
+
+def seed_spending(ledger_account_id: Any, count: int, *, label: str = "card spend") -> None:
+    """`count` posted expense entries charged to one liability account (a card), bulk-inserted."""
+    expense = LedgerAccount.objects.get(code="SYS-HOUSEHOLD-EXPENSES")
+    card = LedgerAccount.objects.get(id=ledger_account_id)
+    entries = _entries(count, "expense", label, 5000)
+    JournalEntry.objects.bulk_create(entries)
+    JournalLine.objects.bulk_create(_lines(entries, card, expense, "C"))
+    JournalEntry.objects.filter(id__in=[e.id for e in entries]).update(
         state="posted", posted_at=dt.datetime.now(dt.UTC)
     )

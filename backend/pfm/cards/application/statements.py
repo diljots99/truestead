@@ -249,13 +249,18 @@ def record_statement(
     )
 
 
-def current_statements(profile: CardProfile) -> list[CardStatement]:
-    """Statements not superseded, newest statement date first."""
-    return list(
-        CardStatement.objects.filter(profile=profile, superseded_by__isnull=True).order_by(
-            "-statement_date"
-        )
-    )
+def current_statements(
+    profile: CardProfile, *, with_mismatches: bool = False
+) -> list[CardStatement]:
+    """Statements not superseded, newest statement date first.
+
+    `with_mismatches` reads every statement's mismatches in one extra query, for a caller that
+    is about to show them (otherwise each statement would query its own).
+    """
+    rows = CardStatement.objects.filter(profile=profile, superseded_by__isnull=True)
+    if with_mismatches:
+        rows = rows.prefetch_related("mismatches")
+    return list(rows.order_by("-statement_date"))
 
 
 def statement_json(st: CardStatement, currency: str = "INR") -> dict[str, object]:

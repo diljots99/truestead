@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import datetime as dt
+import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
 from pfm.accounts.application.card_port import CardAccount
-from pfm.cards.application import bills, emi, emi_posting
-from pfm.cards.infrastructure.models import CardProfile, EmiPlan
+from pfm.cards.application import bills, emi, fmt
+from pfm.cards.application import payments as payments_reader
+from pfm.cards.application.statements import current_statements
+from pfm.cards.domain import bill_status
+from pfm.cards.infrastructure.models import CardProfile, EmiInstalment, EmiPlan
 from pfm.ledger.application import accounts_port
 
 ZERO = Decimal(0)
@@ -23,19 +28,17 @@ class Owed:
     emi_derived: bool  # part of the EMI figure comes from plan memo, not the ledger
 
 
-def _memo_principal(profile: CardProfile, as_of: dt.date) -> Decimal:
+def _memo_principal(
+    plans: list[EmiPlan],
+    billed_by_plan: dict[uuid.UUID, list[tuple[dt.date, Decimal]]],
+    as_of: dt.date,
+) -> Decimal:
     """Remaining principal of open plans the ledger does not hold (no conversion credit)."""
     total = ZERO
-    for plan in EmiPlan.objects.filter(
-        profile=profile, conversion_posted=False, start_date__lte=as_of
-    ):
-        billed = sum(
-            (
-                i.principal_part
-                for i in plan.instalments.filter(statement__statement_date__lte=as_of)
-            ),
-            ZERO,
-        )
+    for plan in plans:
+        if plan.start_date > as_of:
+            continue
+        billed = sum((p for when, p in billed_by_plan.get(plan.id, []) if when <= as_of), ZERO)
         total += (
             max(plan.principal - billed, ZERO) if plan.state != EmiPlan.State.COMPLETED else ZERO
         )
@@ -43,17 +46,46 @@ def _memo_principal(profile: CardProfile, as_of: dt.date) -> Decimal:
 
 
 def owed_as_of(profile: CardProfile, card: CardAccount, as_of: dt.date) -> Owed:
-    card_balance = accounts_port.balances([card.ledger_account_id], as_of)[
-        card.ledger_account_id
-    ].amount
-    ledger_emi = emi_posting.emi_balance(profile, as_of)
-    memo = _memo_principal(profile, as_of)
-    open_billed = sum(
-        (Decimal(b["remaining"]["amount"]) for b in bills.open_bills(profile, card, as_of)), ZERO
+    return owed_series(profile, card, [as_of])[as_of]
+
+
+def owed_series(
+    profile: CardProfile, card: CardAccount, days: Sequence[dt.date]
+) -> dict[dt.date, Owed]:
+    """What is owed on the card at the end of each of `days`.
+
+    Everything that does not depend on the day (statements, payments, EMI plans, the balance
+    history) is read once, so a trend of 36 statements costs the queries of one reading, not 36.
+    """
+    days = sorted(set(days))
+    card_balance = accounts_port.balance_series(card.ledger_account_id, days)
+    emi_ledger = (
+        accounts_port.balance_series(profile.emi_ledger_account_id, days)
+        if profile.emi_ledger_account_id is not None
+        else None
     )
-    billed = min(open_billed, max(card_balance, ZERO))
-    emi_total = ledger_emi + memo
-    return Owed(billed, card_balance - billed, emi_total, card_balance + emi_total, memo > ZERO)
+    plans = list(EmiPlan.objects.filter(profile=profile, conversion_posted=False))
+    billed_by_plan: dict[uuid.UUID, list[tuple[dt.date, Decimal]]] = {}
+    for plan_id, when, principal in EmiInstalment.objects.filter(
+        plan__in=[p.id for p in plans]
+    ).values_list("plan_id", "statement__statement_date", "principal_part"):
+        billed_by_plan.setdefault(plan_id, []).append((when, principal))
+    known = bills.known_bills(current_statements(profile))
+    payments = payments_reader.read(profile, card).payments
+    result: dict[dt.date, Owed] = {}
+    for day in days:
+        balance = card_balance[day].amount
+        ledger_emi = emi_ledger[day].amount if emi_ledger is not None else ZERO
+        memo = _memo_principal(plans, billed_by_plan, day)
+        results, _, _ = bill_status.evaluate(known, payments, day)
+        open_billed = sum(
+            (Decimal(fmt.amount(r.remaining)) for r in results if r.status in bills.OPEN_STATUSES),
+            ZERO,
+        )
+        billed = min(open_billed, max(balance, ZERO))
+        emi_total = ledger_emi + memo
+        result[day] = Owed(billed, balance - billed, emi_total, balance + emi_total, memo > ZERO)
+    return result
 
 
 def owed_json(owed: Owed, currency: str) -> dict[str, object]:
@@ -66,4 +98,4 @@ def owed_json(owed: Owed, currency: str) -> dict[str, object]:
     }
 
 
-__all__ = ["Owed", "emi", "owed_as_of", "owed_json"]
+__all__ = ["Owed", "emi", "owed_as_of", "owed_json", "owed_series"]
