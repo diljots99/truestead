@@ -10,7 +10,6 @@ from rest_framework.test import APIClient
 
 from pfm.accounts.infrastructure.models import FinancialAccount
 from pfm.ledger.infrastructure.models import EntryNote, EntryStatus, JournalEntry
-from tests.integration.accounts.conftest import folks, inr, pair, register  # noqa: F401
 from tests.support.volume_transfers import seed_transfer_volume
 
 pytestmark = pytest.mark.django_db

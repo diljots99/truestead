@@ -70,5 +70,3 @@ def post_instalment_principal(
         description=f"EMI instalment {sequence} principal on {card.nickname}",
         ctx=_ctx(audit, "emi_instalment"),
     )
-
-

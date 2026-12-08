@@ -8,7 +8,6 @@ import pytest
 from rest_framework.test import APIClient
 
 from pfm.accounts.infrastructure.models import FinancialAccount, TransferMatch, TransferProposal
-from tests.integration.accounts.conftest import folks, inr, pair, register  # noqa: F401
 from tests.support.volume_transfers import seed_transfer_volume
 
 pytestmark = pytest.mark.django_db

@@ -13,7 +13,6 @@ from pfm.cards.application import owed
 from pfm.cards.infrastructure.models import CardProfile
 from tests.integration.cards.conftest import (
     call,
-    folks,  # noqa: F401
     make_card,
     record,
     spend,
@@ -26,7 +25,7 @@ MAX_TREND_QUERIES = 35  # 12 statements used to cost about 12 x 10 queries
 
 
 @pytest.fixture
-def cards(owner_client: APIClient, folks: dict[str, Any]) -> list[dict[str, Any]]:  # noqa: F811
+def cards(owner_client: APIClient, folks: dict[str, Any]) -> list[dict[str, Any]]:
     made = [make_card(owner_client, folks, f"Card {n}", f"10{n}0") for n in range(3)]
     for number, card in enumerate(made):
         seed_spending(card["ledger_account_id"], 150, label=f"spend {number}")
