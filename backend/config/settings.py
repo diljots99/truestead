@@ -65,7 +65,8 @@ SECRET_KEY = env("DJANGO_SECRET_KEY", "insecure-dev-only-key" if DEBUG else None
 CSRF_TRUSTED_ORIGINS = [
     o for o in env("CSRF_TRUSTED_ORIGINS", "http://localhost:3000").split(",") if o
 ]
-# The Django admin lists users and sign-in records only (no household data is registered in it).
+# The Django admin (development only) lists every model, view only except sign-in records, with no
+# secrets, and a superuser reads across households (pfm/common/dev_admin.py).
 # It is on in development and off unless asked for elsewhere.
 ENABLE_DJANGO_ADMIN = env_bool("ENABLE_DJANGO_ADMIN", DEBUG)
 ALLOWED_HOSTS = [h for h in env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
@@ -128,6 +129,13 @@ ENABLE_PROFILING = DEBUG and env_bool("PROFILE_REQUESTS", False)
 # ENABLE_DEBUG_TOOLBAR: django-debug-toolbar (a dev dependency); JSON endpoints show up in its
 # history panel at /__debug__/, since it only injects its sidebar into HTML responses.
 ENABLE_DEBUG_TOOLBAR = DEBUG and env_bool("ENABLE_DEBUG_TOOLBAR", False)
+# A superuser's admin pages read across households (development only; never when DEBUG is off,
+# even if the admin is switched on).
+if ENABLE_DJANGO_ADMIN and DEBUG:
+    MIDDLEWARE.insert(
+        MIDDLEWARE.index("pfm.common.middleware.TenantMiddleware"),
+        "pfm.common.dev_admin.DevCrossTenantAdminMiddleware",
+    )
 if ENABLE_PROFILING:
     MIDDLEWARE.insert(0, "pfm.common.profiling.ProfilingMiddleware")
 if ENABLE_DEBUG_TOOLBAR:
