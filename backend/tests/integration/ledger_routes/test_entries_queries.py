@@ -113,5 +113,7 @@ def test_the_list_can_run_oldest_first_and_search_descriptions(
     assert dates == sorted(dates) and {r["id"] for r in oldest} == {r["id"] for r in newest}
     word = newest[0]["description"].split()[0].upper()
     found = owner_client.get("/api/v1/entries", {"q": f"  {word} ", "page_size": 200}).json()
-    assert found["results"] and all(word.lower() in r["description"].lower() for r in found["results"])
+    assert found["results"] and all(
+        word.lower() in r["description"].lower() for r in found["results"]
+    )
     assert owner_client.get("/api/v1/entries", {"q": "zzz-no-such-text"}).json()["results"] == []
