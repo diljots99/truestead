@@ -22,13 +22,11 @@ def clear_schema_cache() -> None:
 
 class CachedSpectacularAPIView(SpectacularAPIView):
     def _get_schema_response(self, request: Request) -> Response:
-        version = self.api_version or request.version or self._get_version_parameter(request)
+        version = self.api_version or request.version or self._get_version_parameter(request)  # type: ignore[no-untyped-call]
         key = (version, request.GET.get("lang", ""))
         if key not in _generated:
-            _generated[key] = super()._get_schema_response(request).data
+            _generated[key] = super()._get_schema_response(request).data  # type: ignore[no-untyped-call]
+        filename = self._get_filename(request, version)  # type: ignore[no-untyped-call]
         return Response(
-            data=_generated[key],
-            headers={
-                "Content-Disposition": f'inline; filename="{self._get_filename(request, version)}"'
-            },
+            data=_generated[key], headers={"Content-Disposition": f'inline; filename="{filename}"'}
         )
