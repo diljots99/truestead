@@ -96,7 +96,7 @@ already records and proves.
 
 | Feature | Spec | Tasks done | Status |
 |---|---|---|---|
-| F22 Design system | [022](../specs/022-design-system/) | 0 / 32 | Planned and tasked; not started. Screens built so far follow `DESIGN_RULES.md` and use the tokens |
+| F22 Design system | [022](../specs/022-design-system/) | 22 / 32 | Token generator and CI check, raw-value lint rule, 25-component set with tests, Money (compact form), Freshness, status history, assistant patterns, dev gallery, density and theme toggles. Playwright, axe, usability and Figma items deferred (see pending work) |
 
 ## Deferred
 

@@ -22,16 +22,16 @@ confirm they fail.
 
 ## Phase 1: Setup
 
-- [ ] T001 Self-host fonts (IBM Plex Sans 400/500/600, Source Serif 4 600, IBM Plex Mono 400; OFL licence files included) and wire them with `next/font/local` in frontend/src/app/fonts.ts and frontend/public/fonts/
-- [ ] T002 [P] Initialise shadcn/ui for Tailwind v4 in CSS-variables mode (components.json, `src/components/ui`) in frontend/components.json
-- [ ] T003 [P] Add lucide-react and @axe-core/playwright to frontend/package.json
+- [x] T001 Self-host fonts (IBM Plex Sans 400/500/600, Source Serif 4 600, IBM Plex Mono 400; OFL licence files included) and wire them with `next/font/local` in frontend/src/app/fonts.ts and frontend/public/fonts/
+- [x] T002 [P] Initialise shadcn/ui for Tailwind v4 in CSS-variables mode (components.json, `src/components/ui`) in frontend/components.json
+- [x] T003 [P] Add lucide-react and @axe-core/playwright to frontend/package.json
 
 ## Phase 2: Foundational
 
-- [ ] T004 Move the token generator into the repository (resolve aliases, layering checks, exports, contrast table) at design-system/tools/build_tokens.py, generating design-system/tokens/theme.css, tailwind.css, figma-variables.json and the standalone preview docs/brand/brand-guidelines.html
-- [ ] T005 [P] pytest tests for the generator: missing alias fails, semantic raw colour fails, component-to-primitive reference fails, contrast below threshold fails, in design-system/tools/test_build_tokens.py
-- [ ] T006 Import design-system/tokens/tailwind.css from frontend/src/styles/globals.css and set `html { font-family: var(--font-sans) }`, `font-variant-numeric: tabular-nums` on money
-- [ ] T007 CI step: run the generator and fail if the generated files differ from the committed ones, in .github/workflows/ci.yml
+- [x] T004 Move the token generator into the repository (resolve aliases, layering checks, exports, contrast table) at design-system/tools/build_tokens.py, generating design-system/tokens/theme.css, tailwind.css, figma-variables.json and the standalone preview docs/brand/brand-guidelines.html
+- [x] T005 [P] pytest tests for the generator: missing alias fails, semantic raw colour fails, component-to-primitive reference fails, contrast below threshold fails, in design-system/tools/test_build_tokens.py
+- [x] T006 Import design-system/tokens/tailwind.css from frontend/src/styles/globals.css and set `html { font-family: var(--font-sans) }`, `font-variant-numeric: tabular-nums` on money
+- [x] T007 CI step: run the generator and fail if the generated files differ from the committed ones, in .github/workflows/ci.yml
 
 **Checkpoint**: tokens build, are checked and are available to the app.
 
@@ -43,9 +43,9 @@ confirm they fail.
 
 **Independent Test**: changing one token restyles every use; lint rejects a raw hex.
 
-- [ ] T008 [P] [US1] Lint test fixtures: a file with `#12564F`, `bg-teal-700` and `p-[13px]` must fail; a file with `bg-action-primary` must pass, in frontend/tests/unit/lint/no-raw-values.test.ts
-- [ ] T009 [US1] ESLint rule (or Tailwind plugin check) rejecting raw colour literals, Tailwind palette classes and arbitrary values outside design-system/, in frontend/eslint.config.mjs and frontend/tools/eslint-rules/no-raw-design-values.ts
-- [ ] T010 [US1] Theme every shadcn variable through the aliases in design-system/tokens/theme.css; remove shadcn's default palette from frontend/src/styles/globals.css
+- [x] T008 [P] [US1] Lint test fixtures: a file with `#12564F`, `bg-teal-700` and `p-[13px]` must fail; a file with `bg-action-primary` must pass, in frontend/tests/unit/lint/no-raw-values.test.ts
+- [x] T009 [US1] ESLint rule (or Tailwind plugin check) rejecting raw colour literals, Tailwind palette classes and arbitrary values outside design-system/, in frontend/eslint.config.mjs and frontend/tools/eslint-rules/no-raw-design-values.ts
+- [x] T010 [US1] Theme every shadcn variable through the aliases in design-system/tokens/theme.css; remove shadcn's default palette from frontend/src/styles/globals.css
 
 ---
 
@@ -55,12 +55,12 @@ confirm they fail.
 
 **Independent Test**: the gallery shows every component × state × theme × density.
 
-- [ ] T011 [P] [US2] Vitest tests per component for the keyboard contract and state rendering (button loading blocks repeat clicks, input error wiring with aria-describedby, dialog focus trap and return) in frontend/tests/unit/components/
-- [ ] T012 [US2] Add and theme controls: Button, IconButton, Input (with money variant), Textarea, Select, Combobox, Checkbox, Radio, Switch in frontend/src/components/ui/
-- [ ] T013 [US2] Add and theme display and overlays: Badge, Avatar, Card, Dialog, Drawer, Toast, Tooltip, Popover, Tabs in frontend/src/components/ui/
-- [ ] T014 [US2] Build Table with sort (aria-sort), cursor pagination, selection, density, skeleton, empty and error states, and the stacked mobile layout in frontend/src/components/ui/table/
+- [x] T011 [P] [US2] Vitest tests per component for the keyboard contract and state rendering (button loading blocks repeat clicks, input error wiring with aria-describedby, dialog focus trap and return) in frontend/tests/unit/components/
+- [x] T012 [US2] Add and theme controls: Button, IconButton, Input (with money variant), Textarea, Select, Combobox, Checkbox, Radio, Switch in frontend/src/components/ui/
+- [x] T013 [US2] Add and theme display and overlays: Badge, Avatar, Card, Dialog, Drawer, Toast, Tooltip, Popover, Tabs in frontend/src/components/ui/
+- [x] T014 [US2] Build Table with sort (aria-sort), cursor pagination, selection, density, skeleton, empty and error states, and the stacked mobile layout in frontend/src/components/ui/table/
 - [ ] T015 [US2] Build Sidebar + Topbar (skip link, scope switcher, as-of date, theme toggle, mobile bottom nav), Breadcrumbs, Form layout (error summary), Alert, Skeleton and Empty State in frontend/src/components/ui/ and frontend/src/components/layout/
-- [ ] T016 [US2] Dev-only gallery route rendering every component in all 8 states, both themes and both densities; excluded from production builds, in frontend/src/app/(dev)/design-system/page.tsx
+- [x] T016 [US2] Dev-only gallery route rendering every component in all 8 states, both themes and both densities; excluded from production builds, in frontend/src/app/(dev)/design-system/page.tsx
 
 ---
 
@@ -84,9 +84,9 @@ confirm they fail.
 **Independent Test**: Money renders +500, −450, 12345678.9 and Unknown correctly, visually and for
 screen readers.
 
-- [ ] T021 [P] [US4] Unit tests for money formatting: Indian grouping, U+2212 minus, ₹, two decimals, abbreviations (L, Cr) with exact tooltips, "Unknown", screen-reader text, decimal.js only, in frontend/tests/unit/format/money.test.ts
-- [ ] T022 [US4] Implement formatMoney and the Money component in frontend/src/lib/format/money.ts and frontend/src/components/truestead/Money.tsx
-- [ ] T023 [US4] Implement FactStatusBadge (icon + word, status history Popover) and Freshness line (stale over 35 days, per F07 FR-008) in frontend/src/components/truestead/
+- [x] T021 [P] [US4] Unit tests for money formatting: Indian grouping, U+2212 minus, ₹, two decimals, abbreviations (L, Cr) with exact tooltips, "Unknown", screen-reader text, decimal.js only, in frontend/tests/unit/format/money.test.ts
+- [x] T022 [US4] Implement formatMoney and the Money component in frontend/src/lib/format/money.ts and frontend/src/components/truestead/Money.tsx
+- [x] T023 [US4] Implement FactStatusBadge (icon + word, status history Popover) and Freshness line (stale over 35 days, per F07 FR-008) in frontend/src/components/truestead/
 
 ---
 
@@ -108,8 +108,8 @@ screen readers.
 **Independent Test**: the gallery renders an answer with an interpretation line, two citations, a
 "not in the data" answer and a processing label.
 
-- [ ] T026 [P] [US6] Component tests for the conversation log (role="log"), citation links and the polite live region in frontend/tests/unit/assistant/
-- [ ] T027 [US6] Implement the conversation, interpretation line, inline citation, "not in the data", processing-location label, clarifying question and suggestion-awaiting-confirmation patterns (adapting AI Elements where it fits) in frontend/src/components/truestead/assistant/
+- [x] T026 [P] [US6] Component tests for the conversation log (role="log"), citation links and the polite live region in frontend/tests/unit/assistant/
+- [x] T027 [US6] Implement the conversation, interpretation line, inline citation, "not in the data", processing-location label, clarifying question and suggestion-awaiting-confirmation patterns (adapting AI Elements where it fits) in frontend/src/components/truestead/assistant/
 
 ---
 
@@ -123,8 +123,8 @@ screen readers.
 
 - [ ] T029 Port the proof screen (design-system/examples/dashboard.html) to the real F07 dashboard route once F07 is planned, using only components
 - [ ] T030 Usability test with 5 participants on the dashboard and record screens (SC-006); record findings in specs/022-design-system/checklists/usability-round-1.md
-- [ ] T031 Footer and About page credit "Truestead by Diljot Singh" (FR-014) in frontend/src/components/layout/Footer.tsx
-- [ ] T032 Keep DESIGN_RULES.md's inventory in sync with frontend/src/components (add a test that lists exported components and compares them with the inventory) in frontend/tests/unit/design-rules-sync.test.ts
+- [x] T031 Footer and About page credit "Truestead by Diljot Singh" (FR-014) in frontend/src/components/layout/Footer.tsx
+- [x] T032 Keep DESIGN_RULES.md's inventory in sync with frontend/src/components (add a test that lists exported components and compares them with the inventory) in frontend/tests/unit/design-rules-sync.test.ts
 
 ---
 
