@@ -30,7 +30,7 @@ def get_account(account_id: uuid.UUID) -> LedgerAccount:
 
 
 def system_account(code: str) -> LedgerAccount:
-    account: LedgerAccount = memo.remember(
+    account: LedgerAccount = memo.cached(
         ("system_account", current_tenant_id(), code),
         lambda: LedgerAccount.objects.get(code=code, is_system=True),
     )

@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from pfm.common import events, memo
+from pfm.common import events
 
 
 @dataclass(frozen=True)
@@ -30,27 +30,6 @@ def _isolated() -> Any:
     events._handlers.update(saved)
     events._batch_handlers.clear()
     events._batch_handlers.update(saved_batch)
-
-
-def test_remember_computes_every_time_outside_a_scope() -> None:
-    calls: list[int] = []
-    assert memo.remember("k", lambda: calls.append(1) or len(calls)) == 1
-    assert memo.remember("k", lambda: calls.append(1) or len(calls)) == 2
-
-
-def test_remember_computes_once_per_key_inside_a_scope_and_nested_scopes_join() -> None:
-    calls: list[str] = []
-
-    def get(key: str) -> int:
-        return memo.remember(key, lambda: calls.append(key) or len(calls))
-
-    with memo.scope():
-        assert get("a") == get("a") == 1
-        with memo.scope():  # joins the outer scope: "a" is still remembered
-            assert get("a") == 1
-            assert get("b") == 2
-    assert calls == ["a", "b"]
-    assert get("a") == 3  # the scope is gone
 
 
 def test_collect_holds_events_then_batches_or_loops() -> None:

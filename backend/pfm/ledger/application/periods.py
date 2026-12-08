@@ -55,7 +55,7 @@ def _require_owner(actor: Actor) -> None:
 
 def is_locked(date: dt.date) -> bool:
     month = month_of(date)
-    return memo.remember(
+    return memo.cached(
         ("period_locked", current_tenant_id(), month),
         lambda: Period.objects.filter(month=month, state=Period.State.LOCKED).exists(),
     )

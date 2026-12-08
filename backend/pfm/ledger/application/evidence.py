@@ -7,6 +7,7 @@ edit adds a new note version. Everything is audited.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from django.db import transaction
@@ -71,19 +72,29 @@ def attach(
 
 def attachments_for(entry: JournalEntry) -> list[dict[str, object]]:
     """The entry's documents through the vault; a deleted source shows its marker (FR-030)."""
-    return [
-        {
-            "document_id": row["document_id"],
-            "sha256": row["sha256"],
-            "media_type": row["media_type"],
-            "size_bytes": row["size_bytes"],
-            "original_filename": row["original_filename"],
-            "is_evidence": row["is_evidence"],
-            "source_document_deleted": row["state"] == "document_deleted",
-            "marker": row["marker"],
-        }
-        for row in document_links.for_target("journal_entry", entry.id)
-    ]
+    return attachments_for_entries([entry.id]).get(entry.id, [])
+
+
+def attachments_for_entries(
+    entry_ids: Iterable[uuid.UUID],
+) -> dict[uuid.UUID, list[dict[str, object]]]:
+    """`attachments_for` for many entries in one query (an entry with none is absent)."""
+    return {
+        entry_id: [
+            {
+                "document_id": row["document_id"],
+                "sha256": row["sha256"],
+                "media_type": row["media_type"],
+                "size_bytes": row["size_bytes"],
+                "original_filename": row["original_filename"],
+                "is_evidence": row["is_evidence"],
+                "source_document_deleted": row["state"] == "document_deleted",
+                "marker": row["marker"],
+            }
+            for row in rows
+        ]
+        for entry_id, rows in document_links.for_targets("journal_entry", entry_ids).items()
+    }
 
 
 @transaction.atomic
@@ -107,9 +118,12 @@ def set_note(entry: JournalEntry, text: str, audit: AuditActor) -> EntryNote:
     return note
 
 
-def current_note(entry_id: uuid.UUID) -> str | None:
-    row = EntryNote.objects.filter(entry_id=entry_id).order_by("-version").first()
-    return row.text if row and row.text else None
+def current_notes(entry_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, str]:
+    """The latest non-empty note of each entry that has one, in one query."""
+    latest: dict[uuid.UUID, str] = {}
+    for row in EntryNote.objects.filter(entry_id__in=list(entry_ids)).order_by("version"):
+        latest[row.entry_id] = row.text  # a later version replaces an earlier one, even a blank
+    return {entry_id: text for entry_id, text in latest.items() if text}
 
 
 @transaction.atomic
@@ -147,8 +161,12 @@ def set_status(
     return row
 
 
-def status_history(entry_id: uuid.UUID) -> list[dict[str, str]]:
-    return [
-        {"status": r.status, "reason": r.reason, "recorded_at": r.recorded_at.isoformat()}
-        for r in EntryStatus.objects.filter(entry_id=entry_id).order_by("recorded_at", "id")
-    ]
+def status_histories(entry_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, list[dict[str, str]]]:
+    """Every status change of each entry that has any, oldest first, in one query."""
+    found: dict[uuid.UUID, list[dict[str, str]]] = {}
+    rows = EntryStatus.objects.filter(entry_id__in=list(entry_ids)).order_by("recorded_at", "id")
+    for r in rows:
+        found.setdefault(r.entry_id, []).append(
+            {"status": r.status, "reason": r.reason, "recorded_at": r.recorded_at.isoformat()}
+        )
+    return found

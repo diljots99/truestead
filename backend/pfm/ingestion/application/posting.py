@@ -60,7 +60,7 @@ def post_import(
     A statement has hundreds of lines, so the work is done in bulk: lookups are remembered for the
     duration, audit records are written together and the ledger's subscribers see the new entries
     in one batch. The result (entries, chain, status) is the same as posting line by line."""
-    with memo.scope(), batch_audit():
+    with memo.read_scope(), batch_audit():
         return _post_import(import_id, actor, audit, auto=auto)
 
 
@@ -131,9 +131,13 @@ def _post_import(import_id: uuid.UUID, actor: Actor, audit: AuditActor, *, auto:
     statement = accounts_support.create_import_statement(
         actor, audit, account.id, start, end, opening, closing, imp.document_id
     )
-    accounts_support.mark_cleared(
-        actor, audit, statement, [e for e in (*posted.values(), *confirmed_entries) if e]
-    )
+    # a line the card billed from before this period is posted but cannot be ticked on it
+    in_period = [
+        ln.entry_id
+        for ln in new
+        if ln.entry_id and (ln.line_date is None or start <= ln.line_date <= end)
+    ]
+    accounts_support.mark_cleared(actor, audit, statement, [*in_period, *confirmed_entries])
     if account.is_card:
         _record_card(st, account, imp, [e for e in posted.values()])
     alerts.confirm_matched(imp, matched)

@@ -77,7 +77,7 @@ def add_member(user: Any, display_name: str) -> Membership:
 
 def current_tenant() -> Tenant:
     tenant_id = current_tenant_id()
-    return memo.remember(("tenant", tenant_id), lambda: Tenant.objects.get(id=tenant_id))
+    return memo.cached(("tenant", tenant_id), lambda: Tenant.objects.get(id=tenant_id))
 
 
 _household_created_hooks: list[Any] = []

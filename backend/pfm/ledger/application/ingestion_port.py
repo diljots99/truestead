@@ -90,7 +90,7 @@ def post_lines(
     placed: list[tuple[uuid.UUID, dict[str, Any] | None]] = []
     # One audit insert, one pass of each subscriber and one insert each for the references and
     # links, instead of a handful of queries for every line.
-    with memo.scope(), batch_audit(), events.collect(EntriesPosted):
+    with memo.read_scope(), batch_audit(), events.collect(EntriesPosted):
         for line in lines:
             ctx = PostingContext(
                 actor=audit,

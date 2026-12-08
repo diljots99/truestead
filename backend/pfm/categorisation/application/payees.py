@@ -73,17 +73,33 @@ def aliases_of(payee: Payee) -> tuple[str, ...]:
 
 
 # ---------------------------------------------------------------- management (T075)
+def _payee_json(p: Payee) -> dict[str, Any]:
+    # `p.aliases.all()` reads the prefetched rows: no query per payee
+    return {
+        "id": str(p.id),
+        "name": p.name,
+        "is_person": p.is_person,
+        "person_id": str(p.person_id) if p.person_id else None,
+        "aliases": [a.value_normalised for a in p.aliases.all()],
+    }
+
+
 def list_payees() -> list[dict[str, Any]]:
-    return [
-        {
-            "id": str(p.id),
-            "name": p.name,
-            "is_person": p.is_person,
-            "person_id": str(p.person_id) if p.person_id else None,
-            "aliases": list(p.aliases.values_list("value_normalised", flat=True)),
-        }
-        for p in Payee.objects.filter(merged_into__isnull=True).order_by("name")
-    ]
+    """Every live payee with its aliases: two queries however many payees there are."""
+    rows = Payee.objects.filter(merged_into__isnull=True).prefetch_related("aliases")
+    return [_payee_json(p) for p in rows.order_by("name")]
+
+
+def payee_json(payee_id: uuid.UUID) -> dict[str, Any]:
+    """One live payee in the list shape (the detail route)."""
+    payee = (
+        Payee.objects.filter(id=payee_id, merged_into__isnull=True)
+        .prefetch_related("aliases")
+        .first()
+    )
+    if payee is None:
+        raise NotVisible("No such payee.")
+    return _payee_json(payee)
 
 
 def get_payee(payee_id: uuid.UUID) -> Payee:

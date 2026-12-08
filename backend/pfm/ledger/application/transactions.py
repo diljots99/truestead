@@ -80,7 +80,7 @@ class TransactionRequest:
 def _account(actor: Actor, account_id: uuid.UUID | None, role: str) -> LedgerAccount:
     if account_id is None:
         raise WrongAccount(f"Choose the account the money {role}.")
-    account: LedgerAccount | None = memo.remember(
+    account: LedgerAccount | None = memo.cached(
         ("ledger_account", current_tenant_id(), account_id),
         lambda: LedgerAccount.objects.filter(id=account_id).first(),
     )

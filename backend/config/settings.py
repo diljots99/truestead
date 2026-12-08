@@ -179,7 +179,8 @@ AUTHENTICATION_BACKENDS = [
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
 LOGIN_REDIRECT_URL = "/"  # the Next.js app home, not allauth's profile page
-LOGIN_URL = "/api/auth/login/"  # every Django path sits under /api (or /admin), never beside the app's pages
+# Every Django path sits under /api (or /admin), never beside the app's pages.
+LOGIN_URL = "/api/auth/login/"
 ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"

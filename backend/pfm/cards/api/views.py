@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import datetime as dt
 import uuid
 from typing import Any
 
@@ -48,7 +47,7 @@ def _card_json(actor: Any, card: card_port.CardAccount) -> dict[str, Any]:
     day = current_day()
     amounts = owed.owed_as_of(profile, card, day)
     threshold = card_settings.get().utilisation_threshold
-    util = utilisation_one(profile, card, day, threshold)
+    util = utilisation.of_owed(profile, amounts, day, threshold)
     latest = statements.current_statements(profile)[:1]
     return {
         "account_id": str(card.id),
@@ -70,10 +69,6 @@ def _card_json(actor: Any, card: card_port.CardAccount) -> dict[str, Any]:
         "latest_bill": bills.one_bill(profile, card, latest[0].id) if latest else None,
         "holders": holders.card_holders_json(actor, card.id)["holders"],
     }
-
-
-def utilisation_one(profile: Any, card: Any, day: dt.date, threshold: Any) -> Any:
-    return utilisation._one(profile, card, day, threshold)[1]
 
 
 def _page(rows: list[Any]) -> Response:

@@ -350,8 +350,7 @@ class PayeeDetailView(APIView):
     permission_classes = [IsHouseholdMember]
 
     def get(self, request: Request, payee_id: uuid.UUID) -> Response:
-        payee = payees.get_payee(payee_id)
-        return Response(next(p for p in payees.list_payees() if p["id"] == str(payee.id)))
+        return Response(payees.payee_json(payee_id))
 
     def patch(self, request: Request, payee_id: uuid.UUID) -> Response:
         require_owner(request)

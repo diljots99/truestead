@@ -17,6 +17,7 @@ from django.db import transaction
 from django.db.models import Case, DecimalField, Exists, F, OuterRef, Q, Sum, Value, When
 
 from pfm.audit.application.services import AuditActor
+from pfm.common import memo
 from pfm.common.clock import get_clock
 from pfm.common.money import Money
 from pfm.common.problems import NotVisible, Problem
@@ -139,6 +140,14 @@ def _tenant() -> uuid.UUID:
 def balances(
     ledger_account_ids: Sequence[uuid.UUID], as_of: dt.date | None
 ) -> dict[uuid.UUID, Money]:
+    ids = tuple(ledger_account_ids)
+    # inside a `read_scope()` a repeated question is answered from memory (a copy, to be safe)
+    return dict(memo.cached(("balances", ids, as_of), lambda: _balances(ids, as_of)))
+
+
+def _balances(
+    ledger_account_ids: Sequence[uuid.UUID], as_of: dt.date | None
+) -> dict[uuid.UUID, Money]:
     """Balance of each account in its natural direction, in one grouped query.
 
     An account with no posted lines has a zero balance; whether that means "Unknown" is the
@@ -163,6 +172,36 @@ def balances(
         debits, credits = (row["d"], row["c"]) if row else (Decimal(0), Decimal(0))
         signed = debits - credits if account.type in DEBIT_NORMAL else credits - debits
         result[account_id] = Money(signed, account.currency)
+    return result
+
+
+def balance_series(ledger_account_id: uuid.UUID, days: Sequence[dt.date]) -> dict[dt.date, Money]:
+    """The balance of one account at the end of each of `days`, from one grouped query.
+
+    Equal to `balances([id], day)` for each day (posted lines only, natural direction), without
+    a query per day: the lines are summed per entry date once and accumulated.
+    """
+    account = LedgerAccount.objects.get(id=ledger_account_id)
+    per_date = (
+        JournalLine.objects.filter(
+            ledger_account_id=ledger_account_id,
+            entry__state=JournalEntry.State.POSTED,
+            entry__entry_date__lte=max(days),
+        )
+        .values("entry__entry_date")
+        .annotate(
+            d=Sum(Case(When(side="D", then=F("amount")), default=_ZERO)),
+            c=Sum(Case(When(side="C", then=F("amount")), default=_ZERO)),
+        )
+        .order_by("entry__entry_date")
+    )
+    rows = [(r["entry__entry_date"], r["d"], r["c"]) for r in per_date]
+    result: dict[dt.date, Money] = {}
+    for day in days:
+        debits = sum((d for when, d, _ in rows if when <= day), Decimal(0))
+        credits = sum((c for when, _, c in rows if when <= day), Decimal(0))
+        signed = debits - credits if account.type in DEBIT_NORMAL else credits - debits
+        result[day] = Money(signed, account.currency)
     return result
 
 
@@ -369,8 +408,17 @@ def _posted_line(row: JournalLine) -> PostedLine:
     )
 
 
-def transfer_candidates(tracked_ledger_ids: Iterable[uuid.UUID]) -> list[TransferCandidate]:
+def transfer_candidates(
+    tracked_ledger_ids: Iterable[uuid.UUID],
+    *,
+    kinds: Iterable[str] = ("transfer", "income", "expense"),
+    line_ids: Iterable[uuid.UUID] | None = None,
+) -> list[TransferCandidate]:
     """Unlinked posted lines on tracked accounts that could pair up as an own-account transfer.
+
+    `kinds` and `line_ids` narrow what is read (a list that needs only one-sided transfers, or the
+    lines of a few proposals, must not load every expense on the account); each line qualifies on
+    its own, so narrowing never changes whether a line is returned.
 
     An entry qualifies when it has exactly two lines, one on a tracked account and the other on
     Transfer in transit or an income or expense account, was not corrected, and is not linked.
@@ -381,8 +429,10 @@ def transfer_candidates(tracked_ledger_ids: Iterable[uuid.UUID]) -> list[Transfe
     qs = JournalLine.objects.filter(
         ledger_account_id__in=tracked,
         entry__state=JournalEntry.State.POSTED,
-        entry__kind__in=("transfer", "income", "expense"),
+        entry__kind__in=list(kinds),
     ).select_related("entry")
+    if line_ids is not None:
+        qs = qs.filter(id__in=list(line_ids))
     rows = list(qs)
     entry_ids = {r.entry_id for r in rows}
     if not entry_ids:
@@ -443,6 +493,23 @@ def _linked_entry_ids(entry_ids: set[uuid.UUID]) -> set[uuid.UUID]:
         .values_list("from_entry_id", "to_entry_id")
     )
     return {e for pair in rows for e in pair}
+
+
+def lines_of_entries(
+    entry_ids: Iterable[uuid.UUID],
+) -> dict[tuple[uuid.UUID, uuid.UUID], PostedLine]:
+    """The first posted line of each (entry, ledger account), for many entries in one query."""
+    found: dict[tuple[uuid.UUID, uuid.UUID], PostedLine] = {}
+    rows = (
+        JournalLine.objects.filter(
+            entry_id__in=list(entry_ids), entry__state=JournalEntry.State.POSTED
+        )
+        .select_related("entry")
+        .order_by("line_no")
+    )
+    for row in rows:
+        found.setdefault((row.entry_id, row.ledger_account_id), _posted_line(row))
+    return found
 
 
 def entry_descriptions(entry_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, str]:
@@ -654,7 +721,7 @@ def one_sided_transfers(
     """Candidates whose other side is Transfer in transit and that were never reclassified away."""
     return [
         c
-        for c in transfer_candidates(tracked_ledger_ids)
+        for c in transfer_candidates(tracked_ledger_ids, kinds=("transfer",))
         if c.other_side == "transit" and c.line.entry_kind == "transfer"
     ]
 

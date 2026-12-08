@@ -1,41 +1,35 @@
-"""Short-lived lookup memo for one bulk operation (for example posting a whole statement).
+"""A read-only memo scope: inside it, the same question is asked of the database once.
 
-Inside `with memo.scope():` a lookup wrapped in `remember(key, compute)` runs once per key. Outside
-a scope `remember` just computes, so ordinary requests behave exactly as before. A scope belongs to
-one operation and one transaction: never keep one open across a request or share it between
-threads. Only read data the operation itself cannot change (the household, account rows, locks).
+An analysis such as the optimizer's asks for one account's balance from many places (every loan
+figure, health input and liquidity row). Wrap it in `read_scope()` and `cached()` answers repeats
+from memory. Nothing outlives the block, so a write afterwards is never hidden; do not write the
+data being cached from inside the block.
 """
 
 from __future__ import annotations
 
-import contextvars
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Hashable, Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any
 
-_store: contextvars.ContextVar[dict[Any, Any] | None] = contextvars.ContextVar(
-    "memo_store", default=None
-)
+_scope: ContextVar[dict[Hashable, Any] | None] = ContextVar("read_scope", default=None)
 
 
 @contextmanager
-def scope() -> Iterator[None]:
-    """Open a memo scope; a nested scope joins the outer one."""
-    if _store.get() is not None:
-        yield
-        return
-    token = _store.set({})
+def read_scope() -> Iterator[None]:
+    token = _scope.set({})
     try:
         yield
     finally:
-        _store.reset(token)
+        _scope.reset(token)
 
 
-def remember[T](key: Any, compute: Callable[[], T]) -> T:
-    """The value for `key`: computed once per scope, computed every time outside a scope."""
-    store = _store.get()
-    if store is None:
+def cached[T](key: Hashable, compute: Callable[[], T]) -> T:
+    """`compute()` once per `key` inside a `read_scope()`; outside one, every time."""
+    memo = _scope.get()
+    if memo is None:
         return compute()
-    if key not in store:
-        store[key] = compute()
-    return store[key]  # type: ignore[no-any-return]
+    if key not in memo:
+        memo[key] = compute()
+    return memo[key]  # type: ignore[no-any-return]
