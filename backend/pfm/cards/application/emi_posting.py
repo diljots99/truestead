@@ -70,12 +70,3 @@ def post_instalment_principal(
         description=f"EMI instalment {sequence} principal on {card.nickname}",
         ctx=_ctx(audit, "emi_instalment"),
     )
-
-
-def emi_balance(profile: CardProfile, as_of: dt.date | None = None) -> Decimal:
-    """Principal not yet billed in the ledger (zero when the card has no EMI account)."""
-    if profile.emi_ledger_account_id is None:
-        return Decimal(0)
-    return accounts_port.balances([profile.emi_ledger_account_id], as_of)[
-        profile.emi_ledger_account_id
-    ].amount

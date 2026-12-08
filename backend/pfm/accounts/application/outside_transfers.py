@@ -75,23 +75,17 @@ def _one_sided(actor: Actor) -> list[accounts_port.TransferCandidate]:
 def list_outside(actor: Actor) -> list[dict[str, Any]]:
     """One-sided transfers on tracked accounts with no open proposal and no link."""
     waiting = _open_proposal_lines()
-    tracked = repositories.accounts_by_ledger_ids(
-        {c.line.ledger_account_id for c in _one_sided(actor)}
-    )
+    found = [c for c in _one_sided(actor) if c.line.line_id not in waiting]
+    tracked = repositories.accounts_by_ledger_ids({c.line.ledger_account_id for c in found})
+    stored = accounts_port.references_for({c.line.entry_id for c in found})  # one query, not N
     results = []
-    for c in _one_sided(actor):
-        if c.line.line_id in waiting:
-            continue
+    for c in found:
+        account = tracked[c.line.ledger_account_id]
         loaded = candidates.Loaded(
-            candidate=_stub(c, tracked[c.line.ledger_account_id]),
+            candidate=_stub(c, account),
             source=c,
-            account=tracked[c.line.ledger_account_id],
-            references=tuple(
-                v
-                for _k, v in accounts_port.references_for([c.line.entry_id]).get(
-                    c.line.entry_id, []
-                )
-            ),
+            account=account,
+            references=tuple(v for _k, v in stored.get(c.line.entry_id, [])),
         )
         results.append(candidates.side_json(loaded))
     return results

@@ -93,7 +93,7 @@ export function DeletionImpactDialog({
       {reauth ? (
         <div className="mt-3">
           <Alert tone="warning" title="Confirm it's you first">
-            <a className="underline" href={`/accounts/reauthenticate/?next=${encodeURIComponent(window.location.pathname)}`}>
+            <a className="underline" href={`/api/auth/reauthenticate/?next=${encodeURIComponent(window.location.pathname)}`}>
               Confirm it&apos;s you
             </a>
           </Alert>

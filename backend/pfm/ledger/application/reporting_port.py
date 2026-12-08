@@ -14,7 +14,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
-from django.db.models import Case, DecimalField, F, Sum, Value, When
+from django.db.models import Case, DecimalField, Exists, F, OuterRef, Sum, Value, When
 
 from pfm.ledger.application.queries import DEBIT_NORMAL, _current_category_subquery, posted_lines
 from pfm.ledger.infrastructure.models import (
@@ -60,6 +60,8 @@ def period_totals(start: dt.date, end: dt.date) -> list[PeriodRow]:
     A line's amount is attributed to the asset or liability accounts of its entry pro rata over
     their counter lines (research R10). Two queries, whatever the size of the period.
     """
+    # Plain rows, not model instances: a year of lines is tens of thousands, and building a
+    # JournalLine and its entry and account for each cost more than the queries did.
     lines = list(
         posted_lines(end)
         .filter(
@@ -67,30 +69,32 @@ def period_totals(start: dt.date, end: dt.date) -> list[PeriodRow]:
             ledger_account__type__in=[LedgerAccount.Type.INCOME, LedgerAccount.Type.EXPENSE],
         )
         .annotate(cat=_current_category_subquery())  # type: ignore[no-untyped-call]
-        .select_related("entry", "ledger_account")
+        .values_list(
+            "entry_id", "amount", "side", "cat", "ledger_account__type", "entry__entry_date"
+        )
     )
     if not lines:
         return []
     counters: dict[uuid.UUID, list[tuple[uuid.UUID, Decimal]]] = {}
-    for leg in JournalLine.objects.filter(
-        entry_id__in={ln.entry_id for ln in lines},
+    for entry_id, account_id, amount in JournalLine.objects.filter(
+        entry_id__in={row[0] for row in lines},
         ledger_account__type__in=[LedgerAccount.Type.ASSET, LedgerAccount.Type.LIABILITY],
-    ):
-        counters.setdefault(leg.entry_id, []).append((leg.ledger_account_id, leg.amount))
+    ).values_list("entry_id", "ledger_account_id", "amount"):
+        counters.setdefault(entry_id, []).append((account_id, amount))
     categories = {c.id: c for c in Category.objects.all()}
     fallback = {c.kind: c for c in Category.objects.filter(is_uncategorised=True)}
     totals: dict[tuple[str, str, uuid.UUID, uuid.UUID | None], Decimal] = {}
-    for ln in lines:
-        kind = EXPENSE if ln.ledger_account.type == LedgerAccount.Type.EXPENSE else INCOME
-        value = ln.amount if (ln.side == "D") == (kind == EXPENSE) else -ln.amount
-        category = categories[ln.cat] if ln.cat else fallback[kind]
-        legs = counters.get(ln.entry_id, [])
+    for entry_id, line_amount, side, cat, account_type, entry_date in lines:
+        kind = EXPENSE if account_type == LedgerAccount.Type.EXPENSE else INCOME
+        value = line_amount if (side == "D") == (kind == EXPENSE) else -line_amount
+        category = categories[cat] if cat else fallback[kind]
+        legs = counters.get(entry_id, [])
         weight_total = sum((amount for _, amount in legs), Decimal(0))
         if not legs or weight_total == 0:
             parts: list[tuple[uuid.UUID | None, Decimal]] = [(None, value)]
         else:
             parts = [(account, value * amount / weight_total) for account, amount in legs]
-        month = _month(ln.entry.entry_date)
+        month = _month(entry_date)
         for account, part in parts:
             key = (month, kind, category.id, account)
             totals[key] = totals.get(key, Decimal(0)) + part
@@ -165,10 +169,13 @@ def locked_through(as_of: dt.date) -> dt.date | None:
 
 def uncategorised_line_count(as_of: dt.date) -> int:
     """Income and expense lines posted on or before `as_of` that have no category tag."""
+    # NOT EXISTS: an anti-join, not a "latest tag" subquery evaluated for every line
+    from pfm.ledger.infrastructure.models import CategoryTag
+
+    tagged = CategoryTag.objects.filter(line=OuterRef("pk"))
     return int(
         posted_lines(as_of)
         .filter(ledger_account__type__in=[LedgerAccount.Type.INCOME, LedgerAccount.Type.EXPENSE])
-        .annotate(cat=_current_category_subquery())  # type: ignore[no-untyped-call]
-        .filter(cat__isnull=True)
+        .filter(~Exists(tagged))
         .count()
     )

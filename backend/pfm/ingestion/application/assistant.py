@@ -42,7 +42,11 @@ SCOPES = (
     "readers:submit",
     "imports:rerun",
     *CATEGORISATION_SCOPES,
+    "platform:read",
+    "platform:write",
 )
+PLATFORM_READ = "platform:read"
+PLATFORM_WRITE = "platform:write"
 RATE_PER_MINUTE = 60
 TOKEN_PREFIX = "tsa_"  # noqa: S105  (a public prefix, not a secret)
 

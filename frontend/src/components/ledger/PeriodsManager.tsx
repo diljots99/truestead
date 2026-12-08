@@ -86,7 +86,7 @@ export function PeriodsManager({ enabled, periods }: { enabled: boolean; periods
             <>
               {" "}
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- served by Django (allauth), not a Next.js page */}
-              <a className="underline" href="/accounts/reauthenticate/?next=/settings/periods">
+              <a className="underline" href="/api/auth/reauthenticate/?next=/settings/periods">
                 Confirm it&apos;s you
               </a>
               , then try again.

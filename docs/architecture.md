@@ -69,6 +69,7 @@ pfm/<module>/
 | `obligations` | Bills, EMIs, rent, insurance and subscriptions as schedules with occurrences, matching of posted payments, advance coverage, reminder rules, autopay low-balance warnings. Never initiates a payment | F08 |
 | `notifications` | Alerts, channels (in-app, email, browser push, Telegram), verification, quiet hours, delivery retries and history. Allow-listed message templates carry no account numbers | F08 |
 | `tax` | Tax estimate under both regimes from approved, sourced rule sets; snapshots that reproduce exactly; advance tax; AIS and 26AS reconciliation; a summary pack for a chartered accountant. It never files or pays | F14 |
+| `credit` | Credit bureau reports you upload: reads each one, proves it against its own totals before recording anything, matches every account to your own records (matched, possible, unknown), flags differences, tracks enquiries and disputes, keeps a score history per bureau and gives rule-based suggestions with their facts. Visible only to the member and the household owner, no grants. It never connects to a bureau, never changes a record and never predicts a score | F20 |
 | `forecast` | Cash-flow projections: a pure deterministic engine over a stored snapshot, runs that can be replayed, shortfall flags with guidance, disposable income, year-end savings, the six-month position, what-if scenarios and a record of how accurate past forecasts were. It never moves money | F11 |
 | `accounts`, `budgets`, `cards`, `loans`, `investments`, … | One module per later feature | F02 onward |
 
@@ -324,3 +325,22 @@ Three modules, each with `domain`, `application`, `infrastructure` and `api` lay
 - **F10 reminders:** pulls `/asset-reminders` (warranty, AMC and expiry items with their lead days). **F07 net worth:** reads `/asset-values`; unknown values are counted, never zero.
 - **F18 assistant:** a distinct read-mostly principal (`X-Principal-Type: assistant`) that can only propose valuations; a person accepts. The research brief carries a closed field set.
 - **F19 (EMI) and F22 (property):** a funding link stores the loan or card EMI id; property details carry co-owners and a sealed address.
+
+## Property management (F22)
+
+`pfm.properties` follows the usual layers (`api -> application -> infrastructure -> domain`); the
+domain is pure Python and no other module imports it. It reaches other modules only through ports in
+`application/ports.py`, bound at start-up in `infrastructure/wiring.py`: the asset register (names
+and legal holders), the ledger (`pfm.ledger.application.property_port`), F10 obligations (the deposit
+refund reminder) and reporting. An unbound port refuses with HTTP 503 rather than recording something
+that never reached the ledger.
+
+- **Cash basis.** Expected rent is a plan (`rent_due`). Rent is income only when a posted credit is
+  matched to it, by reclassifying the credit to rental income. A surplus is a liability (rent
+  received in advance) released as its month arrives. Deposits are liabilities, never income.
+- **Property tag.** `line_property_tag` ties ledger lines to a property, unit and tenancy; the P&L
+  reads those lines. Loan interest sits below net operating income and comes from tagged
+  loan-interest entries.
+- **Identifiers.** Tenant phone, PAN and ID numbers are AES-256-GCM encrypted with a per-household
+  key, shown masked, and found through an HMAC blind index.
+- **Guest portal.** Not built yet; see `docs/pending-work.md` under "## 019 Property".

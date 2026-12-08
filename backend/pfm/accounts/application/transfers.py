@@ -169,6 +169,14 @@ def _visible_accounts(actor: Actor) -> set[uuid.UUID] | None:
     return {a.id for a in repositories.accounts().filter(ledger_account_id__in=visible)}
 
 
+def _seen_accounts(actor: Actor, tracked: dict[uuid.UUID, Any]) -> set[uuid.UUID] | None:
+    """The accounts `actor` may see, from accounts already loaded (no second account query)."""
+    visible = get_visibility().visible_ids(actor)
+    if visible is None:
+        return None
+    return {a.id for ledger_id, a in tracked.items() if ledger_id in visible}
+
+
 def list_proposals(actor: Actor, state: str) -> list[dict[str, Any]]:
     if state not in TransferProposal.State.values:
         raise Problem("State is open, confirmed, dismissed or stale.")
@@ -179,28 +187,50 @@ def list_proposals(actor: Actor, state: str) -> list[dict[str, Any]]:
     if seen is not None:
         rows = rows.filter(outflow_account_id__in=seen, inflow_account_id__in=seen)
     ordered = list(rows.order_by("-created_at", "id"))
+    peers = _open_peers(ordered)
     if state != TransferProposal.State.OPEN:
-        return [_proposal_json(p, {}, {}, ordered) for p in ordered]
-    outflows, inflows = candidates.load()
+        return [_proposal_json(p, {}, {}, peers) for p in ordered]
+    # only the proposals' own lines are read, not every unlinked line on every account
+    wanted = {line for p in ordered for line in (p.outflow_line_id, p.inflow_line_id)}
+    outflows, inflows = candidates.load(line_ids=wanted)
     out = {o.candidate.line_id: o for o in outflows}
     inn = {i.candidate.line_id: i for i in inflows}
-    return [_proposal_json(p, out, inn, ordered) for p in ordered]
+    return [_proposal_json(p, out, inn, peers) for p in ordered]
+
+
+@dataclass(frozen=True)
+class _Peers:
+    """Open proposals grouped by each line, so competitors are found without a scan per row."""
+
+    by_outflow: dict[uuid.UUID, list[uuid.UUID]]
+    by_inflow: dict[uuid.UUID, list[uuid.UUID]]
+    position: dict[uuid.UUID, int]  # place in the list, so competitors keep the list's order
+
+
+def _open_peers(proposals: list[TransferProposal]) -> _Peers:
+    by_outflow: dict[uuid.UUID, list[uuid.UUID]] = {}
+    by_inflow: dict[uuid.UUID, list[uuid.UUID]] = {}
+    position: dict[uuid.UUID, int] = {}
+    for n, q in enumerate(proposals):
+        if q.state == TransferProposal.State.OPEN:
+            by_outflow.setdefault(q.outflow_line_id, []).append(q.id)
+            by_inflow.setdefault(q.inflow_line_id, []).append(q.id)
+            position[q.id] = n
+    return _Peers(by_outflow, by_inflow, position)
 
 
 def _proposal_json(
     p: TransferProposal,
     out: dict[uuid.UUID, candidates.Loaded],
     inn: dict[uuid.UUID, candidates.Loaded],
-    peers: list[TransferProposal],
+    peers: _Peers,
 ) -> dict[str, Any]:
     o, i = out.get(p.outflow_line_id), inn.get(p.inflow_line_id)
-    competing = [
-        str(q.id)
-        for q in peers
-        if q.id != p.id
-        and q.state == TransferProposal.State.OPEN
-        and (q.outflow_line_id == p.outflow_line_id or q.inflow_line_id == p.inflow_line_id)
-    ]
+    sharing = {
+        *peers.by_outflow.get(p.outflow_line_id, []),
+        *peers.by_inflow.get(p.inflow_line_id, []),
+    } - {p.id}
+    competing = [str(q) for q in sorted(sharing, key=peers.position.__getitem__)]
     return {
         "id": str(p.id),
         "kind": p.kind,
@@ -281,27 +311,51 @@ def list_matches(
         rows = rows.filter(method=method)
     if reviewed is not None:
         rows = rows.filter(reviewed_at__isnull=not reviewed)
-    shown = []
-    for row in rows.order_by("-created_at", "-id"):
-        try:
-            shown.append(match_json(actor, row))
-        except NotVisible:  # a transfer between accounts this member can't see stays hidden
-            continue
-    return shown
+    # a transfer between accounts this member can't see stays hidden
+    return [j for j in _matches_json(actor, list(rows.order_by("-created_at", "-id"))) if j]
 
 
 def match_json(actor: Actor | None, match: TransferMatch) -> dict[str, Any]:
-    entries = [match.outflow_entry_id, match.inflow_entry_id]
-    owners = _entry_accounts(entries)
-    seen = _visible_accounts(actor) if actor is not None else None
-    if seen is not None and any(a.id not in seen for a in owners.values()):
+    [shown] = _matches_json(actor, [match])
+    if shown is None:
         raise NotVisible("No such transfer.")
-    sides = [
-        candidates.side_json_for_entry(entry_id, owners[entry_id], direction)
-        if entry_id in owners
-        else None
-        for entry_id, direction in zip(entries, ("out", "in"), strict=True)
-    ]
+    return shown
+
+
+def _matches_json(actor: Actor | None, matches: list[TransferMatch]) -> list[dict[str, Any] | None]:
+    """Each match as JSON (None when hidden from `actor`), in a fixed number of queries."""
+    if not matches:
+        return []
+    tracked = {a.ledger_account_id: a for a in repositories.accounts()}
+    seen = _seen_accounts(actor, tracked) if actor is not None else None
+    entry_ids = {e for m in matches for e in (m.outflow_entry_id, m.inflow_entry_id)}
+    on = accounts_port.ledger_accounts_of_entries(entry_ids, tracked)
+    owners = {entry_id: tracked[ledger_id] for entry_id, ledger_id in on.items()}
+    lines = accounts_port.lines_of_entries(entry_ids)
+    stored = accounts_port.references_for(entry_ids)
+    shown: list[dict[str, Any] | None] = []
+    for match in matches:
+        entries = [match.outflow_entry_id, match.inflow_entry_id]
+        if seen is not None and any(owners[e].id not in seen for e in entries if e in owners):
+            shown.append(None)
+            continue
+        sides = [
+            candidates.side_json_for_entry(
+                e,
+                owners[e],
+                direction,
+                lines.get((e, owners[e].ledger_account_id)),
+                stored.get(e, []),
+            )
+            if e in owners
+            else None
+            for e, direction in zip(entries, ("out", "in"), strict=True)
+        ]
+        shown.append(_match_json(match, sides))
+    return shown
+
+
+def _match_json(match: TransferMatch, sides: list[dict[str, Any] | None]) -> dict[str, Any]:
     return {
         "id": str(match.id),
         "method": match.method,
@@ -317,13 +371,6 @@ def match_json(actor: Actor | None, match: TransferMatch) -> dict[str, Any]:
         "reviewed_at": match.reviewed_at.isoformat() if match.reviewed_at else None,
         "state": match.state,
     }
-
-
-def _entry_accounts(entry_ids: list[uuid.UUID]) -> dict[uuid.UUID, Any]:
-    """The financial account on each entry (the one that is tracked)."""
-    tracked = {a.ledger_account_id: a for a in repositories.accounts()}
-    on = accounts_port.ledger_accounts_of_entries(entry_ids, tracked)
-    return {entry_id: tracked[ledger_id] for entry_id, ledger_id in on.items()}
 
 
 def mark_line_as_transfer(

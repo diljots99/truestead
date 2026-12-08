@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "dataset_version": "readers_v2",
+  "definition": {
+    "schema_version": 1,
+    "key": "sbi.savings.sheet",
+    "name": "State Bank of India savings account (statement, spreadsheet)",
+    "institution_code": "SBI",
+    "statement_type": "bank_account",
+    "input": "sheet",
+    "detect": {
+      "min_score": 80,
+      "markers": [
+        {
+          "pattern": "Ref No/Cheque No",
+          "weight": 30,
+          "region": "any"
+        },
+        {
+          "pattern": "Branch Code",
+          "weight": 20,
+          "region": "any"
+        },
+        {
+          "pattern": "CIF Number",
+          "weight": 20,
+          "region": "any"
+        },
+        {
+          "pattern": "IFSC Code",
+          "weight": 10,
+          "region": "any"
+        }
+      ]
+    },
+    "fields": {
+      "period_start": {
+        "pattern": "^Statement From\\s*:\\s*(?P<value>\\d{2}-\\d{2}-\\d{4})",
+        "type": "date",
+        "region": "any",
+        "format": "DD-MM-YYYY"
+      },
+      "period_end": {
+        "pattern": "^Statement From\\s*:\\s*\\S+\\s+to\\s+(?P<value>\\d{2}-\\d{2}-\\d{4})",
+        "type": "date",
+        "region": "any",
+        "format": "DD-MM-YYYY"
+      },
+      "account_last4": {
+        "pattern": "Account Number\\s*:\\s*(?P<value>\\d+)",
+        "type": "last4",
+        "region": "any"
+      },
+      "opening_balance": {
+        "pattern": "^Brought Forward",
+        "type": "amount",
+        "region": "any",
+        "next_line": true,
+        "value_pattern": "^(?P<value>[\\d,.]+) \\d+ \\d+ "
+      },
+      "closing_balance": {
+        "pattern": "^Brought Forward",
+        "type": "amount",
+        "region": "any",
+        "next_line": true,
+        "value_pattern": "(?P<value>[\\d,.]+CR)$"
+      }
+    },
+    "table": {
+      "mode": "sheet_columns",
+      "end": {
+        "pattern": "^Statement Summary"
+      },
+      "sheet": {
+        "header_row": 18,
+        "headers": {
+          "date": "Date",
+          "description": "Details",
+          "reference": "Ref No/Cheque No",
+          "debit": "Debit",
+          "credit": "Credit",
+          "balance": "Balance"
+        }
+      }
+    },
+    "conventions": {
+      "date_formats": [
+        "DD/MM/YYYY"
+      ],
+      "amount": {
+        "thousands": ",",
+        "decimal": ".",
+        "negative": "separate_columns",
+        "debit_marker": "DR",
+        "credit_marker": "CR"
+      }
+    },
+    "gate": {
+      "kind": "chain"
+    },
+    "narration": []
+  }
+}

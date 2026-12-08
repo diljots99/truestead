@@ -34,6 +34,7 @@ containers =
     pfm.reporting
     pfm.forecast
     pfm.assets
+    pfm.credit
 exhaustive = False
 ignore_imports =
     pfm.*.infrastructure.apps -> pfm.**
@@ -63,6 +64,7 @@ source_modules =
     pfm.reporting.domain
     pfm.forecast.domain
     pfm.assets.domain
+    pfm.credit.domain
 forbidden_modules =
     django
     rest_framework
@@ -1133,4 +1135,174 @@ source_modules =
     pfm.investments
 forbidden_modules =
     pfm.assets
+allow_indirect_imports = True
+
+[importlinter:contract:properties-layers]
+name = Properties layers point one way: api -> application -> infrastructure -> domain (F22)
+type = layers
+layers =
+    api
+    application
+    infrastructure
+    domain
+containers =
+    pfm.properties
+exhaustive = False
+ignore_imports =
+    pfm.properties.infrastructure.migrations.** -> pfm.**
+    pfm.properties.infrastructure.tasks -> pfm.**
+    pfm.properties.infrastructure.adapters.** -> pfm.**
+    pfm.properties.infrastructure.wiring -> pfm.**
+
+[importlinter:contract:properties-domain-pure]
+name = Properties domain code never imports Django or DRF (F22)
+type = forbidden
+source_modules =
+    pfm.properties.domain
+forbidden_modules =
+    django
+    rest_framework
+
+[importlinter:contract:properties-through-application]
+name = Properties reaches other modules only through their application layer (F22)
+type = forbidden
+source_modules =
+    pfm.properties
+forbidden_modules =
+    pfm.ledger.domain
+    pfm.ledger.infrastructure
+    pfm.ledger.api
+    pfm.accounts.domain
+    pfm.accounts.infrastructure
+    pfm.accounts.api
+    pfm.identity.domain
+    pfm.identity.infrastructure
+    pfm.identity.api
+    pfm.audit.domain
+    pfm.audit.infrastructure
+    pfm.audit.api
+    pfm.documents.domain
+    pfm.documents.infrastructure
+    pfm.documents.api
+    pfm.obligations.domain
+    pfm.obligations.infrastructure
+    pfm.obligations.api
+    pfm.loans.domain
+    pfm.loans.infrastructure
+    pfm.loans.api
+    pfm.assets.domain
+    pfm.assets.infrastructure
+    pfm.assets.api
+allow_indirect_imports = True
+ignore_imports =
+    pfm.properties.infrastructure.migrations.** -> pfm.**
+    pfm.properties.infrastructure.adapters.** -> pfm.**
+
+[importlinter:contract:properties-is-a-leaf]
+name = No other module imports properties (F22)
+type = forbidden
+source_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.documents
+    pfm.identity
+    pfm.audit
+    pfm.obligations
+    pfm.loans
+    pfm.forecast
+forbidden_modules =
+    pfm.properties
+allow_indirect_imports = True
+
+; ---------------------------------------------------------------- F20 credit score tracking
+[importlinter:contract:credit-imports-only-base-modules]
+name = Credit imports only common, audit.application, identity.application and documents.application (F20)
+type = forbidden
+source_modules =
+    pfm.credit
+forbidden_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.ingestion
+    pfm.cards
+    pfm.loans
+    pfm.investments
+    pfm.obligations
+    pfm.notifications
+    pfm.reporting
+    pfm.forecast
+    pfm.networth
+    pfm.categorisation
+    pfm.budgets
+    pfm.insights
+    pfm.assets
+    pfm.health
+    pfm.tax
+    pfm.goals
+    pfm.optimizer
+    pfm.insurance
+    pfm.properties
+    pfm.identity.domain
+    pfm.identity.infrastructure
+    pfm.identity.api
+    pfm.audit.domain
+    pfm.audit.infrastructure
+    pfm.audit.api
+    pfm.documents.domain
+    pfm.documents.infrastructure
+    pfm.documents.api
+allow_indirect_imports = True
+ignore_imports =
+    pfm.credit.infrastructure.apps -> pfm.**
+    pfm.credit.infrastructure.tasks -> pfm.**
+    pfm.credit.infrastructure.migrations.** -> pfm.**
+
+[importlinter:contract:credit-internals-private]
+name = No module imports credit internals; only credit.application.summaries is public (F20)
+type = forbidden
+source_modules =
+    pfm.ledger
+    pfm.accounts
+    pfm.documents
+    pfm.identity
+    pfm.audit
+    pfm.ingestion
+    pfm.cards
+    pfm.loans
+    pfm.investments
+    pfm.obligations
+    pfm.notifications
+    pfm.reporting
+    pfm.forecast
+    pfm.networth
+    pfm.categorisation
+    pfm.budgets
+    pfm.insights
+    pfm.assets
+    pfm.health
+    pfm.tax
+    pfm.goals
+    pfm.optimizer
+    pfm.insurance
+    pfm.properties
+forbidden_modules =
+    pfm.credit.domain
+    pfm.credit.infrastructure
+    pfm.credit.api
+    pfm.credit.application.access
+    pfm.credit.application.accounts
+    pfm.credit.application.crosscheck
+    pfm.credit.application.details
+    pfm.credit.application.disputes
+    pfm.credit.application.enquiries
+    pfm.credit.application.external_use
+    pfm.credit.application.flags
+    pfm.credit.application.history
+    pfm.credit.application.link_targets
+    pfm.credit.application.ports
+    pfm.credit.application.present
+    pfm.credit.application.reminders
+    pfm.credit.application.reports
+    pfm.credit.application.settings
+    pfm.credit.application.suggestions
 allow_indirect_imports = True

@@ -42,6 +42,19 @@ def test_the_same_file_twice_is_stored_once(household: Any, _memory_object_store
     assert len(_memory_object_store.objects) == 1
 
 
+def test_adding_a_file_again_puts_back_a_lost_object(
+    household: Any, _memory_object_store: Any
+) -> None:
+    first = services.upload(PDF, "a.pdf", AUDIT)
+    _memory_object_store.objects.clear()  # a memory store lost on restart
+    again = services.upload(PDF, "a.pdf", AUDIT)
+    assert again.deduplicated is True and again.document.id == first.document.id
+    assert services.read(first.document) == PDF
+    kept = dict(_memory_object_store.objects)
+    services.upload(PDF, "b.pdf", AUDIT)  # nothing lost: the object is left as it was
+    assert _memory_object_store.objects == kept
+
+
 def test_the_same_file_in_two_households_is_kept_separately(
     household: Any, other_household: Any, _memory_object_store: Any
 ) -> None:

@@ -120,7 +120,7 @@ export function MaskedNumber({
           {needsReauth ? (
             <>
               {" "}
-              <a className="underline" href={`/accounts/reauthenticate/?next=${encodeURIComponent(window.location.pathname)}`}>
+              <a className="underline" href={`/api/auth/reauthenticate/?next=${encodeURIComponent(window.location.pathname)}`}>
                 Confirm it&apos;s you
               </a>
               , then try again.

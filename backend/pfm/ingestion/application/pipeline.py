@@ -467,7 +467,10 @@ def _duplicates(
         .filter(dup_status="new")
         .values_list("line_signature", flat=True)
     )
-    status = duplicates.classify(sigs, [ln.line_date for ln in lines], known, trim)
+    # A card statement bills every line it lists, whatever the date (a purchase posted a day late
+    # is billed on the next statement), so only lines already imported are left out of a card.
+    billed = duplicates.Trim(None, None) if account.is_card else trim
+    status = duplicates.classify(sigs, [ln.line_date for ln in lines], known, billed)
     kept = {
         m.line_id: m
         for m in LineMatch.objects.filter(import_obj=imp, state__in=["confirmed", "auto_confirmed"])

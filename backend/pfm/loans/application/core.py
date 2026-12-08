@@ -8,6 +8,7 @@ from decimal import Decimal
 
 from pfm.accounts.application import loan_port
 from pfm.audit.application.services import AuditActor
+from pfm.common import memo
 from pfm.common.clock import household_today
 from pfm.common.money import Money
 from pfm.common.problems import NotVisible
@@ -68,8 +69,13 @@ def effective_rate(
 def current_terms(loan: Loan) -> list[LoanTermVersion]:
     """The versions in force: those no later row supersedes, oldest first."""
     return list(
-        LoanTermVersion.objects.filter(loan=loan, superseded_by__isnull=True).order_by(
-            "effective_from", "created_at"
+        memo.cached(
+            ("loan-terms", loan.id),
+            lambda: list(
+                LoanTermVersion.objects.filter(loan=loan, superseded_by__isnull=True).order_by(
+                    "effective_from", "created_at"
+                )
+            ),
         )
     )
 

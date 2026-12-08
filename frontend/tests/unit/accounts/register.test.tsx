@@ -177,7 +177,7 @@ describe("MaskedNumber", () => {
     render(<MaskedNumber accountId="a" last4="1234" hasFullNumber canReveal />);
     await userEvent.click(screen.getByRole("button", { name: "Show full number" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Re-authenticate");
-    expect(screen.getByRole("link", { name: "Confirm it's you" })).toHaveAttribute("href", expect.stringContaining("/accounts/reauthenticate/?next="));
+    expect(screen.getByRole("link", { name: "Confirm it's you" })).toHaveAttribute("href", expect.stringContaining("/api/auth/reauthenticate/?next="));
     await userEvent.click(screen.getByRole("button", { name: "Show full number" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("5 account numbers an hour");
     expect(screen.queryByRole("link", { name: "Confirm it's you" })).not.toBeInTheDocument();

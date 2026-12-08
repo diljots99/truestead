@@ -7,6 +7,7 @@ module's registered target says exists (and, when an actor is given, that the ac
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -205,15 +206,22 @@ def get_link(link_id: uuid.UUID) -> DocumentLink:
 
 def for_target(target_type: str, target_id: uuid.UUID) -> list[dict[str, Any]]:
     """Documents linked to a record (the other direction), with a marker for deleted sources."""
+    return for_targets(target_type, [target_id]).get(target_id, [])
+
+
+def for_targets(
+    target_type: str, target_ids: Iterable[uuid.UUID]
+) -> dict[uuid.UUID, list[dict[str, Any]]]:
+    """`for_target` for many records in one query (a record with no documents is absent)."""
     rows = list(
-        DocumentLink.objects.filter(target_type=target_type, target_id=target_id)
+        DocumentLink.objects.filter(target_type=target_type, target_id__in=list(target_ids))
         .select_related("document")
         .order_by("created_at", "id")
     )
-    result = []
+    result: dict[uuid.UUID, list[dict[str, Any]]] = {}
     for r in rows:
         d = r.document
-        result.append(
+        result.setdefault(r.target_id, []).append(
             {
                 "link_id": str(r.id),
                 "document_id": str(d.id),

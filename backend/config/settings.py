@@ -65,6 +65,10 @@ SECRET_KEY = env("DJANGO_SECRET_KEY", "insecure-dev-only-key" if DEBUG else None
 CSRF_TRUSTED_ORIGINS = [
     o for o in env("CSRF_TRUSTED_ORIGINS", "http://localhost:3000").split(",") if o
 ]
+# The Django admin (development only) lists every model, view only except sign-in records, with no
+# secrets, and a superuser reads across households (pfm/common/dev_admin.py).
+# It is on in development and off unless asked for elsewhere.
+ENABLE_DJANGO_ADMIN = env_bool("ENABLE_DJANGO_ADMIN", DEBUG)
 ALLOWED_HOSTS = [h for h in env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
 
 INSTALLED_APPS = [
@@ -73,6 +77,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.admin",  # development-only; see ENABLE_DJANGO_ADMIN and config/urls.py
     "rest_framework",
     "drf_spectacular",
     "allauth",
@@ -101,7 +106,9 @@ INSTALLED_APPS = [
     "pfm.tax.infrastructure",
     "pfm.optimizer.infrastructure",
     "pfm.goals.infrastructure",
+    "pfm.properties.infrastructure",
     "pfm.insurance.infrastructure",
+    "pfm.credit.infrastructure",
 ]
 
 MIDDLEWARE = [
@@ -114,6 +121,35 @@ MIDDLEWARE = [
     "allauth.account.middleware.AccountMiddleware",
     "pfm.common.middleware.TenantMiddleware",
 ]
+
+# --- Development profiling (docs/performance/slow-apis.md). Both are off unless DEBUG is on AND
+# the flag is set, so tests, CI and production never load them.
+# PROFILE_REQUESTS: our own middleware (pfm/common/profiling.py) logs slow requests to a temp file.
+ENABLE_PROFILING = DEBUG and env_bool("PROFILE_REQUESTS", False)
+# ENABLE_DEBUG_TOOLBAR: django-debug-toolbar (a dev dependency); JSON endpoints show up in its
+# history panel at /__debug__/, since it only injects its sidebar into HTML responses.
+ENABLE_DEBUG_TOOLBAR = DEBUG and env_bool("ENABLE_DEBUG_TOOLBAR", False)
+# A superuser's admin pages read across households (development only; never when DEBUG is off,
+# even if the admin is switched on).
+if ENABLE_DJANGO_ADMIN and DEBUG:
+    MIDDLEWARE.insert(
+        MIDDLEWARE.index("pfm.common.middleware.TenantMiddleware"),
+        "pfm.common.dev_admin.DevCrossTenantAdminMiddleware",
+    )
+if ENABLE_PROFILING:
+    MIDDLEWARE.insert(0, "pfm.common.profiling.ProfilingMiddleware")
+if ENABLE_DEBUG_TOOLBAR:
+    INSTALLED_APPS += ["debug_toolbar"]
+    MIDDLEWARE.insert(
+        1 if ENABLE_PROFILING else 0, "debug_toolbar.middleware.DebugToolbarMiddleware"
+    )
+    INTERNAL_IPS = ["127.0.0.1", "::1"]
+    DEBUG_TOOLBAR_CONFIG = {
+        # Show the toolbar for HTML pages only on request, and keep every request (including
+        # JSON ones) in the history panel.
+        "SHOW_TOOLBAR_CALLBACK": "pfm.common.profiling.show_toolbar",
+        "RENDER_PANELS": False,
+    }
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
@@ -142,7 +178,9 @@ AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
-LOGIN_REDIRECT_URL = "/"  # the Next.js app home, not allauth's /accounts/profile/
+LOGIN_REDIRECT_URL = "/"  # the Next.js app home, not allauth's profile page
+# Every Django path sits under /api (or /admin), never beside the app's pages.
+LOGIN_URL = "/api/auth/login/"
 ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
@@ -170,6 +208,7 @@ STATIC_URL = "static/"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
+        "pfm.ingestion.api.platform_auth.PlatformTokenAuthentication",
         "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
@@ -210,6 +249,9 @@ DOCUMENT_SEARCH_KEY = env("DOCUMENT_SEARCH_KEY", "")
 CLAMD_HOST = env("CLAMD_HOST", "")
 CLAMD_PORT = int(env("CLAMD_PORT", "") or 3310)
 CLAMD_TIMEOUT_SECONDS = 30
+# Local development only: skip the malware scan for a one-off load of the owner's own files.
+# Off by default, and ignored unless DEBUG is on. Never set it in a shared or hosted environment.
+SCAN_BYPASS_LOCAL = env_bool("SCAN_BYPASS_LOCAL", False) and DEBUG
 UNLOCK_GRANT_TTL_SECONDS = 30 * 60
 VIEW_TOKEN_TTL_SECONDS = 15 * 60
 EXPORT_TOKEN_TTL_SECONDS = 10 * 60
@@ -223,6 +265,10 @@ BACKUP_AGE_RECIPIENT = env("BACKUP_AGE_RECIPIENT", "")
 
 # Accounts (F02): how many times a person may reveal a full account number per hour (research R4).
 REVEAL_RATE_LIMIT_PER_HOUR = int(env("REVEAL_RATE_LIMIT_PER_HOUR", "5"))
+
+# F20 credit: both owner-enabled paths that send masked report text out are off by default.
+CREDIT_AI_READING_ENABLED = env_bool("CREDIT_AI_READING_ENABLED", False)
+CREDIT_ASSISTANT_CONNECTOR_ENABLED = env_bool("CREDIT_ASSISTANT_CONNECTOR_ENABLED", False)
 # F06 price files: "source=https://host/file,source2=https://..." (sources: amfi, exchange, nps,
 # bullion, crypto, foreign). Empty means no live fetch; only these hosts are ever contacted.
 INVESTMENT_PRICE_URLS = env("INVESTMENT_PRICE_URLS", "")

@@ -55,6 +55,63 @@ optional.
 To run the tests against this same database: `cd backend; uv run pytest`. `start-db.ps1` already
 set `TEST_DATABASE_URL`; tests use their own `test_truestead` database on it, never your data.
 
+## Your own data (a second database) and the Django admin
+
+The quick start gives you a **sample** household. To try the app with **your own** data, use a
+separate database so the sample stays untouched. Keep real statements and numbers on your machine
+only: the database lives in `backend/.pgdata`, which is git-ignored, and nothing real may ever be
+committed or put in `tests/` (see `CLAUDE.md`).
+
+```powershell
+cd backend
+uv run python tools/create_database.py truestead_real   # prints the DATABASE_URL to use
+```
+
+Put that `DATABASE_URL=...` line in `backend/.env` (replace the existing one; keep the old line in a
+comment to switch back), then restart the backend and run:
+
+```powershell
+uv run python manage.py migrate
+uv run python manage.py db_grants
+uv run python manage.py create_household --email you@example.com --household "Our home" --name "Your name" --admin
+```
+
+The command creates an empty household and one owner (no sample data). The password is written to
+`.env.local-users` at the repository root (git-ignored), never printed. `--admin` also lets that user
+sign in to the Django admin. Sign in at <http://localhost:3000> with that email.
+
+**Django admin** (development only): open <http://localhost:3000/admin/> or the "Django admin
+(development)" link at the bottom of the Settings group in the sidebar. It lists every model of every
+app (households, users, memberships, people, the ledger and the rest), and a superuser sees rows
+across all households. Everything the product guards (household data, the ledger, append-only and
+shared reference tables) is view only; only users and e-mail addresses can be edited, and password
+hashes, token hashes, ciphertext and other secrets never show. The cross-household read is a
+development-only middleware (`pfm/common/dev_admin.py`) installed only when `DJANGO_DEBUG=1` and
+the admin are both on; the API keeps row-level security as before. It is on when `DJANGO_DEBUG=1` and can be
+set with `ENABLE_DJANGO_ADMIN=0|1`. Production builds do not show the link.
+
+## Profiling slow requests
+
+Both switches need `DJANGO_DEBUG=1` and are off by default (names are in `.env.example`):
+
+- `PROFILE_REQUESTS=1` logs every request slower than `PROFILE_SLOW_MS` (default 1000) as one line
+  (method, route, status, ms, SQL query count and SQL ms) to `truestead-profile.log` in the system
+  temp folder (`PROFILE_LOG` to move it). `PROFILE_CPROFILE=1` adds a function-level summary of each
+  slow request. All of it is in `backend/pfm/common/profiling.py`.
+- `ENABLE_DEBUG_TOOLBAR=1` adds django-debug-toolbar (a dev dependency); JSON calls are listed in its
+  history panel at <http://localhost:8000/__debug__/>.
+
+What was found with them is in [`docs/performance/slow-apis.md`](performance/slow-apis.md).
+
+## One command for everything (Windows)
+
+From the repository root, `dev.cmd` starts PostgreSQL, applies migrations and opens the backend
+(8000) and frontend (3000) in their own windows. It uses the database `truestead_real` (created
+if missing); `dev.cmd truestead` runs on the sample database instead.
+
+`create-user.cmd you@example.com [database] ["Your name"]` creates a household owner who is also a
+Django superuser, with a generated password written to `.env.local-users` (it replaces that file).
+
 ## Prerequisites
 
 | Tool | Version | Used for |
@@ -152,7 +209,7 @@ pnpm dev
 ```
 
 Open <http://localhost:3000> and sign in as `owner@truestead.test` with the password from
-`.env.dev-users`. The Next.js server proxies `/api/v1/*` and `/accounts/*` to Django, so the browser
+`.env.dev-users`. The Next.js server proxies `/api/*` (the API and sign-in pages) to Django, so the browser
 only ever talks to port 3000 and cookies stay same-site.
 
 ## Running without Docker

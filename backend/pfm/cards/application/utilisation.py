@@ -19,8 +19,14 @@ from pfm.identity.application.membership import Actor
 
 def _one(profile: CardProfile, card: card_port.CardAccount, day: dt.date, threshold: Decimal):  # type: ignore[no-untyped-def]
     amounts = owed.owed_as_of(profile, card, day)
-    limit = limits.limit_on(profile, day)
-    return amounts, rules.utilisation(amounts.total, limit, threshold)
+    return amounts, of_owed(profile, amounts, day, threshold)
+
+
+def of_owed(
+    profile: CardProfile, amounts: owed.Owed, day: dt.date, threshold: Decimal
+) -> rules.Utilisation:
+    """Utilisation from an owed figure already read (no second read of the ledger)."""
+    return rules.utilisation(amounts.total, limits.limit_on(profile, day), threshold)
 
 
 def utilisation_json(actor: Actor) -> dict[str, Any]:
@@ -64,9 +70,13 @@ def utilisation_json(actor: Actor) -> dict[str, Any]:
 def trend_json(actor: Actor, account_id: uuid.UUID) -> dict[str, Any]:
     profile, card = profiles.visible_profile(actor, account_id)
     threshold = card_settings.get().utilisation_threshold
+    statements = list(reversed(current_statements(profile)))
+    series = owed.owed_series(profile, card, [st.statement_date for st in statements])
+    versions = [(v.effective_from, v.limit_amount) for v in limits.versions(profile)]
     points = []
-    for st in reversed(current_statements(profile)):
-        _, util = _one(profile, card, st.statement_date, threshold)
+    for st in statements:
+        limit = rules.limit_on(versions, st.statement_date)
+        util = rules.utilisation(series[st.statement_date].total, limit, threshold)
         points.append(
             {
                 "date": st.statement_date.isoformat(),

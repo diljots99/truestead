@@ -17,21 +17,38 @@ from pfm.common.problems import Problem
 from pfm.identity.application.membership import Actor
 
 
+def confirmed_versions(profile: CardProfile) -> list[CardCycleVersion]:
+    """Every version that counts (a proposal never does), newest first: one query."""
+    return list(
+        profile.cycles.exclude(status=CardCycleVersion.Status.PROPOSED).order_by(
+            "-effective_from", "-created_at"
+        )
+    )
+
+
+def version_in_force(
+    versions: list[CardCycleVersion], day: dt.date | None = None
+) -> CardCycleVersion | None:
+    """The first of `versions` (newest first) in force on `day`."""
+    return next((v for v in versions if day is None or v.effective_from <= day), None)
+
+
 def current_version(profile: CardProfile, day: dt.date | None = None) -> CardCycleVersion | None:
     """The newest version in force on `day`; a proposal never counts until confirmed."""
-    qs = profile.cycles.exclude(status=CardCycleVersion.Status.PROPOSED)
-    if day is not None:
-        qs = qs.filter(effective_from__lte=day)
-    return qs.order_by("-effective_from", "-created_at").first()
+    return version_in_force(confirmed_versions(profile), day)
 
 
-def rate_on(profile: CardProfile, day: dt.date) -> Decimal | None:
-    version = current_version(profile, day)
+def rate_on(
+    profile: CardProfile, day: dt.date, versions: list[CardCycleVersion] | None = None
+) -> Decimal | None:
+    version = version_in_force(confirmed_versions(profile) if versions is None else versions, day)
     return version.monthly_rate if version else None
 
 
-def gst_on(profile: CardProfile, day: dt.date) -> Decimal | None:
-    version = current_version(profile, day)
+def gst_on(
+    profile: CardProfile, day: dt.date, versions: list[CardCycleVersion] | None = None
+) -> Decimal | None:
+    version = version_in_force(confirmed_versions(profile) if versions is None else versions, day)
     return version.gst_rate if version else None
 
 

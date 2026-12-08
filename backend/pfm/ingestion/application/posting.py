@@ -121,9 +121,13 @@ def post_import(
     statement = accounts_support.create_import_statement(
         actor, audit, account.id, start, end, opening, closing, imp.document_id
     )
-    accounts_support.mark_cleared(
-        actor, audit, statement, [e for e in (*posted.values(), *confirmed_entries) if e]
-    )
+    # a line the card billed from before this period is posted but cannot be ticked on it
+    in_period = [
+        ln.entry_id
+        for ln in new
+        if ln.entry_id and (ln.line_date is None or start <= ln.line_date <= end)
+    ]
+    accounts_support.mark_cleared(actor, audit, statement, [*in_period, *confirmed_entries])
     if account.is_card:
         _record_card(st, account, imp, [e for e in posted.values()])
     alerts.confirm_matched(imp, matched)
@@ -253,7 +257,7 @@ def rerun(import_id: uuid.UUID, audit: AuditActor) -> Import:
     """Read the document again: after a failure, an undo, or a reader fix."""
     with transaction.atomic():
         imp = _locked(import_id)
-        if imp.state not in ("failed", "undone", "needs_review", "ready", "duplicate"):
+        if imp.state not in ("failed", "undone", "needs_review", "ready", "duplicate", "received"):
             raise NotReady("This import cannot be read again from where it is.")
         for item in imp.review_items.filter(state="open"):
             reviews.resolve_item(imp, item.reason, SYSTEM)

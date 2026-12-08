@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any
 
+from pfm.common.memo import read_scope
 from pfm.identity.application.membership import Actor
 from pfm.optimizer.application import ports as ports_mod
 from pfm.optimizer.application import present
@@ -51,13 +52,15 @@ def evaluate_now(actor: Actor, body: Any) -> dict[str, Any]:
 
 
 def capacity_now(actor: Actor, sources: tuple[str, ...], amount: Decimal | None) -> dict[str, Any]:
-    snap = snapshot_mod.build(actor, source_account_ids=sources)
+    with read_scope():  # read-only: each balance is read once, not once per figure
+        snap = snapshot_mod.build(actor, source_account_ids=sources)
     result = cap.capacity(snap, amount)
     return present.doc(canonical(result))
 
 
 def loan_costs(actor: Actor, legal_view: bool, alternative: Decimal | None) -> dict[str, Any]:
-    snap = snapshot_mod.build(actor, legal_view=legal_view)
+    with read_scope():
+        snap = snapshot_mod.build(actor, legal_view=legal_view)
     if alternative is None:
         row = settings_app.get()
         alternative = row.default_alternative_return

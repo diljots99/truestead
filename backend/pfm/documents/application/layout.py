@@ -123,6 +123,7 @@ def _read_sheet_rows(media_type: str, data: bytes) -> tuple[list[list[str]], str
 
         book = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
         sheet = book.worksheets[0]
+        sheet.reset_dimensions()  # a stored size that is too small would hide the other rows
         rows = [
             ["" if c is None else str(c) for c in row] for row in sheet.iter_rows(values_only=True)
         ]

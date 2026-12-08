@@ -318,6 +318,29 @@ Findings worth a look by their owners:
 
 Shared-file changes, all additive: settings app entry, root URL include, `pfm.common.db` append-only table (`optimizer_analysis`), `.importlinter` (four contracts), `pyproject.toml` (E501 and B008 ignores for the optimizer), `tools/check_no_float_money.py` (optimizer is a money package), the Prepay loans nav item in `AppShell.tsx`, `optimizerApi.ts` in the vitest coverage exclusions, and F13 in `tests/contract/test_schema.py`.
 
+## 019 Property
+
+Ticked: 87 of 189. Everything below is unbuilt or unverified and is deferred, with its task IDs. Nothing partial is exposed: unbuilt integrations refuse with HTTP 503 and are covered by tests.
+
+- **Guest portal and co-owner portal (identity principals, portal API, pages):** T022, T023, T024, T025, T026, T028, T030, T031, T042, T046, T047, T142, T145, T148, T149, T156, T158, T159, T161, T162, T164, T180, T181.
+- **Tenant bills, proofs, notifications and bill receipts:** T146, T147, T153, T154, T155, T157, T160, T163, T184, T185.
+- **Ledger templates and obligations not yet wired (recharges, staff advances, late-fee income, property obligations):** T010, T013, T014, T018, T111, T112, T113, T114, T115, T117, T119, T128.
+- **Rent, tenancy and deposit extras (cash receipts, adjustments, proposals, lock-in penalty, agreement reader, F10 reminders, forecast output):** T058, T059, T061, T062, T063, T070, T072, T076, T078, T079, T082, T085, T086, T096, T098, T182, T183, T187, T123, T188.
+- **Reports and outputs (rental income, tax outputs, P&L tab, receipts page):** T138, T143, T165, T166, T168, T169, T170.
+- **Remaining frontend screens and forms:** T044, T109, T110.
+- **Contract, acceptance, audit and performance tests:** T034, T052, T053, T090, T091, T102, T103, T129, T173, T174, T189, T011, T021.
+- **Tooling that needs CI, Docker or people (Playwright and axe, quickstart timings, schemathesis, Mailpit, typed clients, fixtures, design checklist, decision record):** T003, T004, T005, T006, T007, T016, T048, T065, T087, T099, T175, T176, T177, T179.
+
+Detail on what is built and what each deferred area needs:
+
+Built and tested: pure domain rules; ledger posting and tagging for rent, advance rent and deposits; the asset adapter (property name and legal holders from F15); late-fee rules and nightly fee lines; rent receipts in the vault; tables with RLS and append-only history; encrypted, masked identifiers; tenancy and rent schedule; oldest-first matching with reversal; arrears; deposits and move-out; meters and utility billing; tenant bills; tickets, vendors, staff and advances; P&L; grants and pending co-owner entries; nightly job logic; owner API; read-only screens for properties, tenancies, rent, repairs, staff and vendors. `pfm.properties` is at 100% line and branch coverage.
+
+- **Port adapters (T013, T014, T018).** Wired: F15 asset, the ledger (rent match and reversal, advance release, deposit received, settlement, property lines, loan interest from tagged lines), valuation, and the F10 refund reminder. The ledger side is `pfm.ledger.application.property_port` with two system accounts, the property categories and a `line_property_tag` table. Still to do: the other five posting templates (`recharge_billed`, `recharge_received`, `late_fee_received`, `staff_advance`, `staff_advance_recovery`) and the services that would call them; matching a tenant payment to a bill; a cash deposit with no posted credit; the F05 loan adapter (no loan-to-property link exists, so loan interest comes from entries the owner tags); landlord PAN. A deposit shortfall is booked as a recovery because the deduction it covers is not recorded.
+- **`btree_gist` overlap constraint (T054).** The embedded dev Postgres lacks the extension; the migration adds the constraint only where it exists and the application enforces the same rule. Verify on the CI Postgres 17.
+- **Not built:** guest principals, portal and tenant pages (Phase 3 and 13: T022 to T026, T028, T031, T042, T142, T145 to T149, T153 to T164); notification port and channel preferences (T154, T184, T185); bill receipts PDF (T155), rental-income and tax outputs and the receipts page (T168 to T170); agreement, invoice and pay-record readers (T059, T123, T187); overdue reminders through F10 (T081 reminders); landlord PAN on receipts (needs the person identifier from identity); F10 obligations and recharge posting (T113 to T115, T058); forecast and tax outputs (T062, T168); forms and dialogs in the frontend (create, match, move-out wizard, grant editor); remaining contract, performance and audit-coverage tests.
+- **Needs a running stack or people:** Playwright and axe runs (T048, T065, T087, T099, T164), quickstart timings (T177), schemathesis (T006), UI checklist (T176), Mailpit (T005).
+- **OQ-14** uses the plan's interim default: pending co-owner entries are not in the P&L (`pnl.include_pending`).
+
 ## 018 Insurance
 
 Backend and the main frontend screens are built and tested (92 of 114 tasks). The backend gate:
@@ -365,3 +388,19 @@ settings screens. Not done:
   by `pytest --cov=pfm.assets --cov-report=term-missing`.
 - **OQ1** (gain basis on disposal) stays open: both figures are shown, labelled apart.
 - Insurance (018) is a plain id on a cover; there is no port to it yet.
+
+## 020 Credit score tracking
+
+Backend and the main read screens are built and tested (75 of 118 tasks). Backend gate: `uv run pytest tests/unit/credit tests/property/credit tests/integration/credit tests/isolation/credit tests/contract --cov=pfm.credit --cov-branch` (100%); frontend Vitest is at 100%.
+
+| Tasks | What | Needs |
+|---|---|---|
+| T110, T021, T028, T038 | One anonymised real-layout report per bureau. The readers are written against synthetic layouts only and the report screen says so | Owner supplies samples |
+| T008, T009 (real adapters), T047 | Real adapters for the loans, cards and accounts modules (candidate pool, outstanding-as-of, payment status, statement date) and for F10 reminders (T096). Today the fakes and a null reminder service stand in, so the identity check shows "unverifiable" and reminders show on the overview only | Those features |
+| T102 | Deletion hook: marking a report superseded when its source document is deleted is built (`mark_source_deleted`) but F09 does not call it yet | F09 change |
+| T018 (rest) | `seed_dev_household` members Self, Spouse and Mother and matching platform records. The report generator `load_f20_fixtures` is done | Seed work |
+| T019, T024, T043, T060, T075, T083, T092 | Generated API client types and dedicated per-area contract tests against `contracts/openapi.yaml` (the operation list is checked in `tests/contract/test_schema.py`) | Tooling |
+| T035, T053, T069, T071, T079, T088, T098, T116, T117 | Screens not built yet: masked personal details with reveal, link and add-as-record dialogs, platform comparison, editable settings and aliases, enquiry mark control, differences list, dispute detail and confirm, bureau comparison. Their APIs exist and are tested | More UI work |
+| T037, T054, T072, T080, T089, T099, T107, T115 | Playwright flows, axe in light and dark, the timed SC-001/SC-002 checks and the quickstart run | Running full stack |
+| T038, T055, T073, T105, T109, T112, T114 | Acceptance tests for SC-001 to SC-008, the architecture note and amendments in other features' docs, the external-use unit tests beyond the covered paths, and the assistant-built reader side | Test and doc writing |
+| T003, T005 | `.env.example` carries `CREDIT_AI_READING_ENABLED` and `CREDIT_ASSISTANT_CONNECTOR_ENABLED` (no `CREDIT_USE_FAKE_PROVIDERS`); five reference datasets exist, not six | Decide whether needed |

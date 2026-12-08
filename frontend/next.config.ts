@@ -23,8 +23,13 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       { source: "/api/v1/:path*", destination: `${API_BASE_URL}/api/v1/:path*` },
-      { source: "/accounts/:path*/", destination: `${API_BASE_URL}/accounts/:path*/` },
-      { source: "/accounts/:path*", destination: `${API_BASE_URL}/accounts/:path*` },
+      { source: "/api/auth/:path*/", destination: `${API_BASE_URL}/api/auth/:path*/` },
+      { source: "/api/auth/:path*", destination: `${API_BASE_URL}/api/auth/:path*` },
+      // The Django admin (development only) and its static files.
+      { source: "/admin", destination: `${API_BASE_URL}/admin/` },
+      { source: "/admin/:path*/", destination: `${API_BASE_URL}/admin/:path*/` },
+      { source: "/admin/:path*", destination: `${API_BASE_URL}/admin/:path*` },
+      { source: "/static/:path*", destination: `${API_BASE_URL}/static/:path*` },
     ];
   },
 };

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
@@ -20,7 +21,6 @@ from pfm.identity.application.membership import Actor
 from pfm.ledger.application import categories, evidence
 from pfm.ledger.application import links as links_module
 from pfm.ledger.application.visibility import REDACTED_LABEL, get_visibility
-from pfm.ledger.infrastructure import repositories
 from pfm.ledger.infrastructure.models import (
     CategoryTag,
     EntryLink,
@@ -37,7 +37,10 @@ def visible_entries(actor: Actor) -> QuerySet[JournalEntry]:
     qs = JournalEntry.objects.all()
     visible = get_visibility().visible_ids(actor)
     if visible is not None:
-        qs = qs.filter(lines__ledger_account_id__in=visible).distinct()
+        # EXISTS rather than a join plus DISTINCT: no duplicate rows, and no sort of the whole
+        # table to remove them
+        mine = JournalLine.objects.filter(entry=OuterRef("pk"), ledger_account_id__in=visible)
+        qs = qs.filter(Exists(mine))
     return qs
 
 
@@ -64,26 +67,41 @@ def uncategorised_lines() -> QuerySet[JournalLine]:
     )
 
 
-def entry_links(entry: JournalEntry) -> tuple[list[dict[str, str]], str | None]:
-    """Links in both directions, plus reversal links, and the correction group (FR-007)."""
+def entry_links_many(
+    entries: list[JournalEntry],
+) -> dict[uuid.UUID, tuple[list[dict[str, str]], str | None]]:
+    """`entry_links` for many entries: three queries however many entries there are."""
+    ids = [e.id for e in entries]
     undone = EntryLink.objects.filter(unlinks_link_id=OuterRef("pk"))
     live = EntryLink.objects.filter(unlinks_link__isnull=True).filter(~Exists(undone))
-    links = [
-        {"to_entry_id": str(link.to_entry_id), "link_type": link.link_type}
-        for link in live.filter(from_entry=entry)
-    ]
-    links += [
-        {"to_entry_id": str(link.from_entry_id), "link_type": f"{link.link_type}_by"}
-        for link in live.filter(to_entry=entry)
-    ]
-    group = str(entry.correction_group_id) if entry.correction_group_id else None
-    if entry.reverses_entry_id:
-        links.append({"to_entry_id": str(entry.reverses_entry_id), "link_type": "reverses"})
-    reversal = JournalEntry.objects.filter(reverses_entry=entry).first()
-    if reversal is not None:
-        links.append({"to_entry_id": str(reversal.id), "link_type": "reversed_by"})
-        group = group or str(reversal.correction_group_id)
-    return links, group
+    outgoing: dict[uuid.UUID, list[EntryLink]] = {}
+    for link in live.filter(from_entry_id__in=ids).order_by("id"):
+        outgoing.setdefault(link.from_entry_id, []).append(link)
+    incoming: dict[uuid.UUID, list[EntryLink]] = {}
+    for link in live.filter(to_entry_id__in=ids).order_by("id"):
+        incoming.setdefault(link.to_entry_id, []).append(link)
+    reversals: dict[uuid.UUID, JournalEntry] = {}
+    for reversal in JournalEntry.objects.filter(reverses_entry_id__in=ids).order_by("id"):
+        reversals.setdefault(reversal.reverses_entry_id, reversal)
+    found: dict[uuid.UUID, tuple[list[dict[str, str]], str | None]] = {}
+    for entry in entries:
+        links = [
+            {"to_entry_id": str(link.to_entry_id), "link_type": link.link_type}
+            for link in outgoing.get(entry.id, [])
+        ]
+        links += [
+            {"to_entry_id": str(link.from_entry_id), "link_type": f"{link.link_type}_by"}
+            for link in incoming.get(entry.id, [])
+        ]
+        group = str(entry.correction_group_id) if entry.correction_group_id else None
+        if entry.reverses_entry_id:
+            links.append({"to_entry_id": str(entry.reverses_entry_id), "link_type": "reverses"})
+        reversal = reversals.get(entry.id)
+        if reversal is not None:
+            links.append({"to_entry_id": str(reversal.id), "link_type": "reversed_by"})
+            group = group or str(reversal.correction_group_id)
+        found[entry.id] = (links, group)
+    return found
 
 
 def list_entries(
@@ -97,7 +115,8 @@ def list_entries(
 ) -> QuerySet[JournalEntry]:
     qs = visible_entries(actor)
     if account_id is not None:
-        qs = qs.filter(lines__ledger_account_id=account_id)
+        on_account = JournalLine.objects.filter(entry=OuterRef("pk"), ledger_account_id=account_id)
+        qs = qs.filter(Exists(on_account))
     if date_from is not None:
         qs = qs.filter(entry_date__gte=date_from)
     if date_to is not None:
@@ -106,7 +125,7 @@ def list_entries(
         qs = qs.filter(state=state)
     if uncategorised:
         qs = qs.filter(id__in=uncategorised_lines().values("entry_id"))
-    return qs.distinct().order_by("-entry_date", "-created_at")
+    return qs.order_by("-entry_date", "-created_at")
 
 
 def _money(amount: Any, currency: str) -> dict[str, str]:
@@ -146,43 +165,85 @@ def plain_summary(entry: JournalEntry, lines: list[dict[str, Any]]) -> str:
 
 
 def entry_view(entry: JournalEntry, actor: Actor) -> dict[str, Any]:
+    return entry_views([entry], actor)[0]
+
+
+def entry_views(entries: list[JournalEntry], actor: Actor) -> list[dict[str, Any]]:
+    """`entry_view` for many entries. Everything the views need is read for the whole page at
+    once (lines, tags, links, status, notes, attachments), so a page of 200 costs the same
+    handful of queries as a page of 1."""
+    if not entries:
+        return []
+    ids = [e.id for e in entries]
     visible = get_visibility().visible_ids(actor)
-    rows = list(
-        JournalLine.objects.filter(entry=entry).select_related("ledger_account").order_by("line_no")
+    rows_by_entry: dict[uuid.UUID, list[JournalLine]] = {}
+    for row in (
+        JournalLine.objects.filter(entry_id__in=ids)
+        .select_related("ledger_account")
+        .order_by("line_no")
+    ):
+        rows_by_entry.setdefault(row.entry_id, []).append(row)
+    tags = categories.current_tags([row.id for rows in rows_by_entry.values() for row in rows])
+    fallbacks: dict[str, Any] = {}
+    parts = _Parts(
+        links=entry_links_many(entries),
+        histories=evidence.status_histories(ids),
+        notes=evidence.current_notes(ids),
+        attachments=evidence.attachments_for_entries(ids),
+        awaiting=links_module.awaiting_counterparts(entries),
     )
-    tags = categories.current_tags([row.id for row in rows])
-    lines = []
-    for row in rows:
-        account = row.ledger_account
-        shown = visible is None or account.id in visible or account.is_system
-        tag = tags.get(row.id)
-        if tag is not None:
-            category: dict[str, Any] | None = {
-                "id": str(tag.category_id),
-                "name": tag.category.name,
-                "tag_version": tag.version,
-            }
-        elif account.type in CATEGORY_TYPES:
-            fallback = categories.uncategorised(account.type)
-            category = {"id": str(fallback.id), "name": fallback.name, "tag_version": 0}
-        else:
-            category = None
-        lines.append(
-            {
-                "line_no": row.line_no,
-                "account_id": str(account.id) if shown else None,
-                "account_label": account.name if shown else REDACTED_LABEL,
-                "side": row.side,
-                "amount": _money(row.amount, row.currency),
-                "original_amount": _money(row.original_amount, row.original_currency)
-                if row.original_amount
-                else None,
-                "category": category if shown else None,
-                "counterparty_person_id": str(row.counterparty_person_id)
-                if row.counterparty_person_id
-                else None,
-            }
-        )
+    views = []
+    for entry in entries:
+        lines = []
+        for row in rows_by_entry.get(entry.id, []):
+            account = row.ledger_account
+            shown = visible is None or account.id in visible or account.is_system
+            tag = tags.get(row.id)
+            if tag is not None:
+                category: dict[str, Any] | None = {
+                    "id": str(tag.category_id),
+                    "name": tag.category.name,
+                    "tag_version": tag.version,
+                }
+            elif account.type in CATEGORY_TYPES:
+                if account.type not in fallbacks:
+                    fallbacks[account.type] = categories.uncategorised(account.type)
+                fallback = fallbacks[account.type]
+                category = {"id": str(fallback.id), "name": fallback.name, "tag_version": 0}
+            else:
+                category = None
+            lines.append(
+                {
+                    "line_no": row.line_no,
+                    "account_id": str(account.id) if shown else None,
+                    "account_label": account.name if shown else REDACTED_LABEL,
+                    "side": row.side,
+                    "amount": _money(row.amount, row.currency),
+                    "original_amount": _money(row.original_amount, row.original_currency)
+                    if row.original_amount
+                    else None,
+                    "category": category if shown else None,
+                    "counterparty_person_id": str(row.counterparty_person_id)
+                    if row.counterparty_person_id
+                    else None,
+                }
+            )
+        views.append(_entry_json(entry, lines, parts))
+    return views
+
+
+@dataclass(frozen=True)
+class _Parts:
+    """What `entry_views` reads once for the page, keyed by entry id."""
+
+    links: dict[uuid.UUID, tuple[list[dict[str, str]], str | None]]
+    histories: dict[uuid.UUID, list[dict[str, str]]]
+    notes: dict[uuid.UUID, str]
+    attachments: dict[uuid.UUID, list[dict[str, object]]]
+    awaiting: set[uuid.UUID]
+
+
+def _entry_json(entry: JournalEntry, lines: list[dict[str, Any]], parts: _Parts) -> dict[str, Any]:
     summary_lines = [
         {
             **ln,
@@ -192,7 +253,8 @@ def entry_view(entry: JournalEntry, actor: Actor) -> dict[str, Any]:
         }
         for ln in lines
     ]
-    links, group = entry_links(entry)
+    links, group = parts.links[entry.id]
+    history = parts.histories.get(entry.id, [])
     return {
         "id": str(entry.id),
         "state": entry.state,
@@ -201,15 +263,15 @@ def entry_view(entry: JournalEntry, actor: Actor) -> dict[str, Any]:
         "description": entry.description,
         "plain_summary": plain_summary(entry, summary_lines),
         "lines": lines,
-        "status": repositories.current_status(entry.id),
-        "status_history": evidence.status_history(entry.id),
+        "status": history[-1]["status"] if history else None,
+        "status_history": history,
         "source": entry.source_ref,
         "reverses_entry_id": str(entry.reverses_entry_id) if entry.reverses_entry_id else None,
         "correction_group_id": group,
         "reference_period_note": entry.reference_period_note or None,
         "links": links,
-        "awaiting_counterpart": links_module.awaiting_counterpart(entry),
-        "note": evidence.current_note(entry.id),
-        "attachments": evidence.attachments_for(entry),
+        "awaiting_counterpart": entry.id in parts.awaiting,
+        "note": parts.notes.get(entry.id),
+        "attachments": parts.attachments.get(entry.id, []),
         "posted_at": entry.posted_at.isoformat() if entry.posted_at else None,
     }
