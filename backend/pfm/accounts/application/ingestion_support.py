@@ -157,9 +157,12 @@ def mark_cleared(
     line_ids = ingestion_port.line_ids_on_account(entry_ids, account.ledger_account_id)
     if not line_ids:
         return 0
+    items = [clearing.MarkItem(i, "cleared") for i in line_ids]
+    size = clearing.MAX_ITEMS  # a long statement goes in chunks the bulk limit accepts
     with transaction.atomic():
-        return clearing.apply(
-            actor, audit, statement, account, [clearing.MarkItem(i, "cleared") for i in line_ids]
+        return sum(
+            clearing.apply(actor, audit, statement, account, items[start : start + size])
+            for start in range(0, len(items), size)
         )
 
 
