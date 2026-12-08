@@ -9,7 +9,7 @@
     "statement_type": "credit_card",
     "input": "pdf",
     "detect": {
-      "min_score": 80,
+      "min_score": 60,
       "markers": [
         {
           "pattern": "Federal Bank One Credit Card Statement",

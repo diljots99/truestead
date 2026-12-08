@@ -547,6 +547,8 @@ def test_icici_card_csv_reads_debits_and_credits_between_the_markers() -> None:
         ["05/01/2026", "1001", "SHOP ONE", "0", "0", "1,250.50", ""],
         ["09/01/2026", "1002", "PAYMENT RECEIVED", "0", "0", "1,000.00", "CR"],
         ["12/01/2026", "1003", "SHOP TWO", "0", "0", "99.50", ""],
+        ["12/01/2026", "1004", "A REVERSED HOLD", "0", "0", "0.00", "CR"],
+        ["12/01/2026", "1005", "ANOTHER ZERO", "0", "0", "0.00", ""],
         ["EMI Details:"],
         ["99/99/9999", "1", "NOT A ROW", "0", "0", "1.00", ""],
     ]

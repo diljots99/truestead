@@ -37,6 +37,9 @@
       "skip_lines": [
         {
           "pattern": "^\\d{4}X+\\d{4}$"
+        },
+        {
+          "pattern": "\\s0\\.00(\\s+CR)?$"
         }
       ],
       "sheet": {
