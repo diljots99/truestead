@@ -50,6 +50,8 @@ def collect_patterns(node: Any, path: str = "") -> list[tuple[str, str]]:
     pattern_keys = {
         "pattern",
         "value_pattern",
+        "credit_narration",
+        "credit_flag",
         "line_regex",
         "when",
         "row_starts_when",

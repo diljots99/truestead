@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "dataset_version": "readers_v2",
+  "definition": {
+    "schema_version": 1,
+    "key": "icici.card.sheet",
+    "name": "ICICI Bank credit card statement (CSV)",
+    "institution_code": "ICICI",
+    "statement_type": "credit_card",
+    "input": "sheet",
+    "detect": {
+      "min_score": 80,
+      "markers": [
+        {
+          "pattern": "^Accountno:",
+          "weight": 30,
+          "region": "any"
+        },
+        {
+          "pattern": "^Transaction Details:$",
+          "weight": 30,
+          "region": "any"
+        },
+        {
+          "pattern": "Transaction Details Reward Point Header",
+          "weight": 40,
+          "region": "any"
+        }
+      ]
+    },
+    "fields": {},
+    "table": {
+      "mode": "sheet_columns",
+      "end": {
+        "pattern": "^EMI Details:"
+      },
+      "skip_lines": [
+        {
+          "pattern": "^\\d{4}X+\\d{4}$"
+        }
+      ],
+      "sheet": {
+        "header_row": 7,
+        "headers": {
+          "date": "Date",
+          "reference": "Sr.No.",
+          "description": "Transaction Details",
+          "amount": "Amount(in Rs)",
+          "flag": "BillingAmountSign"
+        }
+      }
+    },
+    "conventions": {
+      "date_formats": [
+        "DD/MM/YYYY"
+      ],
+      "amount": {
+        "thousands": ",",
+        "decimal": ".",
+        "negative": "debit_credit_flag",
+        "debit_marker": "Dr",
+        "credit_marker": "CR",
+        "default_direction": "debit"
+      },
+      "balance_sign": "owed_positive"
+    },
+    "gate": {
+      "kind": "card_totals"
+    },
+    "narration": [],
+    "hooks": [
+      "period_from_lines"
+    ]
+  }
+}

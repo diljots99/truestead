@@ -463,3 +463,171 @@ def test_period_from_lines_fills_only_the_missing_end() -> None:
     hooks.period_from_lines({}, Layout("sheet", ()), out)
     assert out.fields["period_start"] == dt.date(2026, 1, 1)
     assert out.fields["period_end"] == dt.date(2027, 1, 1)
+
+
+# ---------------------------------------------------------------- overprints and direction rules
+
+
+def test_overprinted_words_are_read_once_and_a_figure_beats_a_scrambled_word() -> None:
+    from pfm.ingestion.application.layouts import without_overprints
+    from pfm.ingestion.domain.layout import Word
+
+    def word(text: str, x: float, y: float = 0.5, page: int = 1) -> Word:
+        return Word(text, x, y, x + 0.04, y + 0.006, page)
+
+    words = [
+        word("Total", 0.10),
+        word("Total", 0.1001),  # the same word printed twice a hair apart
+        word("xQzv", 0.30),  # a scrambled anti-copy word...
+        word("1,250.00", 0.3001),  # ...with the figure printed over it
+        word("5,500.00", 0.60),
+        word("Qzxv", 0.6001),  # a scrambled word over a figure gives way to the figure
+        word("Total", 0.10, page=2),  # the same place on another page is another word
+        word("Total", 0.20),  # the same text further along is another word
+        word("12.00", 0.80),
+        word("34.00", 0.8001),  # two different figures: the first is kept
+    ]
+    kept = [w.text for w in without_overprints(words)]
+    assert kept == ["Total", "1,250.00", "5,500.00", "Total", "Total", "12.00"]
+
+
+def test_a_flag_cell_a_narration_and_a_default_decide_the_direction_of_one_amount() -> None:
+    conv: dict[str, Any] = {
+        "date_formats": ["DD/MM/YYYY"],
+        "balance_sign": "owed_positive",
+        "amount": {
+            "thousands": ",",
+            "decimal": ".",
+            "credit_flag": r"^-",
+            "default_direction": "debit",
+        },
+    }
+    definition = {"conventions": conv}
+    where = Line(text="x")
+
+    def direction(**parts: str) -> str | None:
+        row, problems = engine._row(
+            definition, {"date": "01/02/2026", "amount": "5.00", **parts}, where
+        )
+        assert problems == []
+        return row.direction
+
+    assert direction() == "debit"
+    assert direction(drcr="-3.00") == "credit"
+    assert direction(drcr="3.00") == "debit"
+    conv["amount"]["credit_narration"] = "Cashback"
+    assert direction(narration="Bank Cashback") == "credit"
+    assert direction(narration="Shop") == "debit"
+    del conv["amount"]["default_direction"]
+    assert direction(narration="Shop") is None
+
+
+# ---------------------------------------------------------------- ICICI card CSV, OneCard PDF
+
+
+def test_icici_card_csv_reads_debits_and_credits_between_the_markers() -> None:
+    head = [
+        "Date",
+        "Sr.No.",
+        "Transaction Details",
+        "Reward Point Header",
+        "Intl.#",
+        "Amount(in Rs)",
+        "BillingAmountSign",
+    ]
+    rows = [
+        ["Accountno:", "4999XXXXXXXX9999"],
+        ["Transaction Details:"],
+        ["Card holder"],
+        [""],
+        ["Statement"],
+        [""],
+        head,
+        ["4999XXXXXXXX9999"],
+        ["05/01/2026", "1001", "SHOP ONE", "0", "0", "1,250.50", ""],
+        ["09/01/2026", "1002", "PAYMENT RECEIVED", "0", "0", "1,000.00", "CR"],
+        ["12/01/2026", "1003", "SHOP TWO", "0", "0", "99.50", ""],
+        ["EMI Details:"],
+        ["99/99/9999", "1", "NOT A ROW", "0", "0", "1.00", ""],
+    ]
+    reader = readers.builtin_by_key("icici.card.sheet")
+    assert reader is not None
+    reader_schema.validate(reader.definition, builtin=True)
+    layout = layout_from_rows(rows)
+    assert engine.detects(reader.definition, layout)
+    out = engine.run(reader.definition, layout)
+    assert out.problems == []
+    assert [(ln.date, ln.amount, ln.direction) for ln in out.lines] == [
+        (dt.date(2026, 1, 5), D("1250.50"), "debit"),
+        (dt.date(2026, 1, 9), D("1000.00"), "credit"),
+        (dt.date(2026, 1, 12), D("99.50"), "debit"),
+    ]
+    assert out.fields["period_start"] == dt.date(2026, 1, 5)
+    assert out.fields["period_end"] == dt.date(2026, 1, 12)
+
+
+def onecard_page() -> list[tuple[float, list[tuple[float, str]]]]:
+    def row(y: float, day: str, narration: str, amount: str, points: str = "") -> Any:
+        cells = [(0.05, day.split()[0]), (0.08, day.split()[1])]
+        cells += [(0.12 + 0.05 * i, w) for i, w in enumerate(narration.split())]
+        if points:
+            cells.append((0.70, points))
+        cells.append((0.85, amount))
+        return (y, cells)
+
+    return [
+        (
+            0.05,
+            [
+                (0.05, "Federal"),
+                (0.10, "Bank"),
+                (0.15, "One"),
+                (0.20, "Credit"),
+                (0.25, "Card"),
+                (0.30, "Statement"),
+                (0.35, "(14"),
+                (0.38, "Apr"),
+                (0.41, "2026"),
+                (0.44, "-"),
+                (0.46, "13"),
+                (0.48, "May"),
+                (0.50, "2026)"),
+            ],
+        ),
+        (0.08, [(0.05, "SUMMARY"), (0.15, "STATEMENT"), (0.25, "ILLUSTRATION")]),
+        (0.10, [(0.05, "Opening"), (0.15, "Balance"), (0.85, "100.00")]),
+        (0.12, [(0.05, "Total"), (0.15, "Amount"), (0.25, "Due"), (0.85, "440.00")]),
+        (0.15, [(0.05, "TRANSACTION"), (0.20, "HISTORY")]),
+        (0.18, [(0.05, "Transaction"), (0.20, "Reward")]),
+        (0.19, [(0.05, "Date"), (0.10, "Merchant"), (0.20, "Name"), (0.85, "Amount")]),
+        (0.20, [(0.05, "Type"), (0.70, "Points")]),
+        row(0.22, "14 Apr", "Paid Via UPI Repayments", "100.00"),
+        row(0.24, "19 Apr", "Cafe Food POS Town", "50.00", "0.50"),
+        row(0.26, "20 Apr", "Shop Returns POS Town", "20.00", "-5.00"),
+        row(0.28, "21 Apr", "Fuel Co Fuel POS", "3.00"),
+        row(0.30, "22 Apr", "Bank Cashback Cashback Town", "7.00"),
+        row(0.32, "23 Apr", "Gadget Shop Electronics TOKEN", "1,000.00", "10.00"),
+        row(0.34, "23 Apr", "Gadget Emi Electronics EMI Principal = 1,000.00", "1,000.00"),
+        row(
+            0.36,
+            "24 Apr",
+            "Shop Emi Foreclosure EMI Principal = 400.00 Foreclosure Fee = 20.00",
+            "420.00",
+        ),
+        (0.40, [(0.05, "EMI"), (0.10, "SUMMARY")]),
+    ]
+
+
+def test_onecard_reads_refunds_cashback_conversions_and_foreclosures_by_their_rules() -> None:
+    out, result = run_reader("onecard.statement.pdf", words_layout([onecard_page()]))
+    assert [(ln.amount, ln.direction) for ln in out.lines] == [
+        (D("100.00"), "credit"),
+        (D("50.00"), "debit"),
+        (D("20.00"), "credit"),  # negative points: a refund
+        (D("3.00"), "credit"),  # the fuel surcharge waiver
+        (D("7.00"), "credit"),
+        (D("1000.00"), "debit"),
+        (D("1000.00"), "credit"),  # the purchase turned into an EMI
+        (D("420.00"), "debit"),  # a foreclosure charge is not a conversion
+    ]
+    assert result.passed

@@ -194,7 +194,8 @@
                   "credit",
                   "amount",
                   "balance",
-                  "reference"
+                  "reference",
+                  "flag"
                 ]
               },
               "x0": {
@@ -256,6 +257,10 @@
                 },
                 "reference": {
                   "type": "string"
+                },
+                "flag": {
+                  "type": "string",
+                  "description": "A column holding the debit or credit marker of a single amount column"
                 }
               }
             }
@@ -325,6 +330,18 @@
                 "DR",
                 "D"
               ]
+            },
+            "credit_narration": {
+              "type": "string",
+              "description": "RE2 pattern: an amount whose narration matches is a credit (a single unsigned amount column)"
+            },
+            "credit_flag": {
+              "type": "string",
+              "description": "RE2 pattern: an amount whose flag cell (a flag column or header) matches is a credit"
+            },
+            "default_direction": {
+              "enum": ["debit", "credit"],
+              "description": "A single amount column with no sign or marker: this is what an unmarked amount is (cards show purchases plain and credits marked)"
             },
             "credit_marker": {
               "type": "string",

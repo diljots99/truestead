@@ -302,6 +302,18 @@ def read_field(spec: dict[str, Any], layout: Layout, definition: dict[str, Any])
 # ------------------------------------------------------------------ table rows
 
 
+def _credit_narration(amount_conv: dict[str, Any], parts: dict[str, str]) -> bool:
+    """A single unsigned amount column where the words say it is money coming in."""
+    pattern: str = amount_conv.get("credit_narration") or ""
+    return bool(pattern) and _search(pattern, parts.get("narration", "")) is not None
+
+
+def _credit_flag(amount_conv: dict[str, Any], parts: dict[str, str]) -> bool:
+    """A flag cell (for example a negative points figure) that marks the row as a credit."""
+    pattern: str = amount_conv.get("credit_flag") or ""
+    return bool(pattern) and _search(pattern, parts.get("drcr", "")) is not None
+
+
 def _row(
     definition: dict[str, Any],
     parts: dict[str, str],
@@ -335,6 +347,11 @@ def _row(
                 elif flag == str(amount_conv.get("credit_marker") or "Cr").lower():
                     hint = "credit"
             direction = _direction(hint, owed)
+            if direction is None and _credit_flag(amount_conv, parts):
+                direction = "credit"
+            if direction is None and _credit_narration(amount_conv, parts):
+                direction = "credit"
+            direction = direction or amount_conv.get("default_direction")
     if amount is None:
         problems.append("amount")
     balance = (
@@ -432,6 +449,12 @@ def _cells(cols: list[tuple[str, float, float]], ln: Line) -> dict[str, str]:
 _PART_ROLES = ("date", "narration", "debit", "credit", "amount", "balance", "reference")
 
 
+def _parts(texts: dict[str, str]) -> dict[str, str]:
+    parts = {name: texts.get(name, "") for name in _PART_ROLES}
+    parts["drcr"] = texts.get("flag", "")
+    return parts
+
+
 def _read_columns(definition: dict[str, Any], lines: Sequence[Line], out: Extraction) -> None:
     table = definition["table"]
     cols = [(c["role"], c["x0"], c["x1"]) for c in table["columns"]]
@@ -445,7 +468,7 @@ def _read_columns(definition: dict[str, Any], lines: Sequence[Line], out: Extrac
             continue
         texts = _cells(cols, ln)
         if _search(start, texts.get("date", "")):
-            parts = {name: texts.get(name, "") for name in _PART_ROLES}
+            parts = _parts(texts)
             row, problems = _row(definition, parts, ln, _reference(out))
             out.lines.append(row)
             last = row
@@ -495,7 +518,7 @@ def _read_anchored(
             if texts.get(name):
                 gathered[best][name].append((ln.words[0].y0, texts[name]))
     for (ln, texts), pieces_of in zip(anchors, gathered, strict=True):
-        parts = {name: texts.get(name, "") for name in _PART_ROLES}
+        parts = _parts(texts)
         for name, joiner in (("date", ""), ("narration", " ")):
             parts[name] = joiner.join(t for _, t in sorted(pieces_of[name]) if t).strip()
         row, problems = _row(definition, parts, ln, _reference(out))
@@ -541,6 +564,7 @@ def _read_sheet(definition: dict[str, Any], layout: Layout, out: Extraction) -> 
             "amount": cell(ln, "amount"),
             "balance": cell(ln, "balance"),
             "reference": cell(ln, "reference"),
+            "drcr": cell(ln, "flag"),
         }
         if not any(parts[k].strip() for k in ("date", "debit", "credit", "amount")):
             continue

@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "dataset_version": "readers_v2",
+  "definition": {
+    "schema_version": 1,
+    "key": "onecard.statement.pdf",
+    "name": "OneCard (Federal Bank) credit card statement (PDF)",
+    "institution_code": "ONECARD",
+    "statement_type": "credit_card",
+    "input": "pdf",
+    "detect": {
+      "min_score": 80,
+      "markers": [
+        {
+          "pattern": "Federal Bank One Credit Card Statement",
+          "weight": 40,
+          "region": "first_page"
+        },
+        {
+          "pattern": "^TRANSACTION HISTORY$",
+          "weight": 30,
+          "region": "first_page"
+        },
+        {
+          "pattern": "SUMMARY STATEMENT ILLUSTRATION",
+          "weight": 30,
+          "region": "first_page"
+        }
+      ]
+    },
+    "fields": {
+      "period_start": {
+        "pattern": "Statement \\((?P<value>\\d{1,2} [A-Za-z]{3} \\d{4}) - ",
+        "type": "date",
+        "region": "first_page",
+        "format": "DD MMM YYYY"
+      },
+      "period_end": {
+        "pattern": "Statement \\(.+ - (?P<value>\\d{1,2} [A-Za-z]{3} \\d{4})\\)",
+        "type": "date",
+        "region": "first_page",
+        "format": "DD MMM YYYY"
+      },
+      "previous_balance": {
+        "pattern": "Opening Balance (?P<value>[\\d,]+\\.\\d{2})$",
+        "type": "amount",
+        "region": "first_page"
+      },
+      "total_amount_due": {
+        "pattern": "Total Amount Due (?P<value>[\\d,]+\\.\\d{2})$",
+        "type": "amount",
+        "region": "first_page",
+        "occurrence": "last"
+      }
+    },
+    "table": {
+      "mode": "columns",
+      "row_anchor": "amount",
+      "start": {
+        "pattern": "^Type Points$"
+      },
+      "end": {
+        "pattern": "^IMPORTANT INFORMATION|^EMI SUMMARY"
+      },
+      "skip_lines": [
+        {
+          "pattern": "^Transaction Reward$"
+        },
+        {
+          "pattern": "^Date Merchant Name"
+        },
+        {
+          "pattern": "^Type Points$"
+        }
+      ],
+      "columns": [
+        {
+          "role": "date",
+          "x0": 0.04,
+          "x1": 0.115
+        },
+        {
+          "role": "narration",
+          "x0": 0.115,
+          "x1": 0.66
+        },
+        {
+          "role": "flag",
+          "x0": 0.66,
+          "x1": 0.8
+        },
+        {
+          "role": "amount",
+          "x0": 0.8,
+          "x1": 0.98
+        }
+      ],
+      "row_starts_when": "^-?[\\d,]+\\.\\d{2}$"
+    },
+    "conventions": {
+      "date_formats": [
+        "DD MMM",
+        "DDMMM"
+      ],
+      "amount": {
+        "thousands": ",",
+        "decimal": ".",
+        "negative": "minus",
+        "credit_narration": "Repayments|Refunds?|Reversal|Fuel POS$|Cashback|EMI Principal = [\\d,]+\\.\\d{2}(?: [A-Za-z&]+)?$",
+        "credit_flag": "^-",
+        "default_direction": "debit"
+      },
+      "balance_sign": "owed_positive"
+    },
+    "gate": {
+      "kind": "card_totals"
+    },
+    "narration": [],
+    "hooks": [
+      "rupee_rounding"
+    ]
+  }
+}
