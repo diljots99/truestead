@@ -268,6 +268,45 @@ def test_card_statement_posts_and_records_its_summary(
         card_summary.clear()
 
 
+def test_a_card_statement_posts_lines_it_bills_from_before_its_period(
+    owner_client: Any, folks: Any, actor: Any, household: Any, settings: Any
+) -> None:
+    """A purchase posted a day late is billed on the next statement: it must still be posted,
+    or the ledger drifts from the card's printed balance."""
+    settings.CELERY_TASK_ALWAYS_EAGER = True
+    from pfm.ingestion.application import intake
+    from pfm.ingestion.application import review as review_steps
+
+    made = api_post(
+        owner_client,
+        "/financial-accounts",
+        payload(
+            folks,
+            type="credit_card",
+            institution_code="SLICE",
+            nickname="Slice card",
+            last4="1234",
+            credit_limit=inr("100000.00"),
+            opening_balance=inr("0.00"),
+        ),
+    )
+    assert made.status_code == 201, made.json()
+    key = "slice.credit_card.pdf"
+    lines = gen.sample_txns(dt.date(2026, 10, 1), 8)
+    # the statement's own period starts after its first lines
+    st = gen.Statement(
+        key, lines, Decimal("60000.00"), dt.date(2026, 10, 5), dt.date(2026, 10, 31), "1234"
+    )
+    imp = intake.submit(actor, AUDIT, gen.render_pdf(st), "card.pdf").imp
+    assert "lines_outside_period" in reasons(imp)
+    review_steps.confirm(imp.id, "lines_outside_period", actor, AUDIT)
+    posted = posting.post_import(imp.id, actor, AUDIT)
+    rows = ExtractedLine.objects.filter(import_obj=posted)
+    assert rows.count() == len(lines)
+    assert not rows.filter(entry_id__isnull=True).exists()  # every billed line is in the ledger
+    assert set(rows.values_list("dup_status", flat=True)) == {"new"}
+
+
 def test_a_module_kind_without_its_reader_and_an_undo_without_a_statement(
     actor: Any, household: Any, settings: Any
 ) -> None:
