@@ -81,10 +81,27 @@ The command creates an empty household and one owner (no sample data). The passw
 sign in to the Django admin. Sign in at <http://localhost:3000> with that email.
 
 **Django admin** (development only): open <http://localhost:3000/admin/> or the "Django admin
-(development)" link at the bottom of the Settings group in the sidebar. It lists users and sign-in
-records only; household data (the ledger and so on) is deliberately not registered there, because it
-is protected by row-level security and write-once triggers. It is on when `DJANGO_DEBUG=1` and can be
+(development)" link at the bottom of the Settings group in the sidebar. It lists every model of every
+app (households, users, memberships, people, the ledger and the rest), and a superuser sees rows
+across all households. Everything the product guards (household data, the ledger, append-only and
+shared reference tables) is view only; only users and e-mail addresses can be edited, and password
+hashes, token hashes, ciphertext and other secrets never show. The cross-household read is a
+development-only middleware (`pfm/common/dev_admin.py`) installed only when `DJANGO_DEBUG=1` and
+the admin are both on; the API keeps row-level security as before. It is on when `DJANGO_DEBUG=1` and can be
 set with `ENABLE_DJANGO_ADMIN=0|1`. Production builds do not show the link.
+
+## Profiling slow requests
+
+Both switches need `DJANGO_DEBUG=1` and are off by default (names are in `.env.example`):
+
+- `PROFILE_REQUESTS=1` logs every request slower than `PROFILE_SLOW_MS` (default 1000) as one line
+  (method, route, status, ms, SQL query count and SQL ms) to `truestead-profile.log` in the system
+  temp folder (`PROFILE_LOG` to move it). `PROFILE_CPROFILE=1` adds a function-level summary of each
+  slow request. All of it is in `backend/pfm/common/profiling.py`.
+- `ENABLE_DEBUG_TOOLBAR=1` adds django-debug-toolbar (a dev dependency); JSON calls are listed in its
+  history panel at <http://localhost:8000/__debug__/>.
+
+What was found with them is in [`docs/performance/slow-apis.md`](performance/slow-apis.md).
 
 ## One command for everything (Windows)
 
