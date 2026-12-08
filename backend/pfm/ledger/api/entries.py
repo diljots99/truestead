@@ -224,6 +224,15 @@ def _date(raw: str | None, name: str) -> dt.date | None:
         raise serializers.ValidationError({name: "Use a date like 2026-11-30."}) from exc
 
 
+def _cursor(raw: str | None) -> int:
+    """The next-page cursor is the offset to start from; anything else is refused."""
+    if not raw:
+        return 0
+    if not raw.isdigit():
+        raise serializers.ValidationError({"cursor": "Not a valid cursor."})
+    return int(raw)
+
+
 class EntryListView(APIView):
     permission_classes = [IsHouseholdMember]
 
@@ -242,9 +251,19 @@ class EntryListView(APIView):
             date_to=_date(params.get("to"), "to"),
             state=params.get("state") or None,
             uncategorised=params.get("uncategorised") in {"true", "1"},
+            search=(params.get("q") or "").strip() or None,
+            oldest_first=params.get("order") == "oldest",
         )
         limit = min(int(params.get("page_size", 50)), 200)
-        return Response({"next": None, "results": entries.entry_views(list(qs[:limit]), actor)})
+        start = _cursor(params.get("cursor"))
+        page = list(qs[start : start + limit + 1])
+        more = len(page) > limit
+        return Response(
+            {
+                "next": str(start + limit) if more else None,
+                "results": entries.entry_views(page[:limit], actor),
+            }
+        )
 
     @idempotent
     def post(self, request: Request) -> Response:

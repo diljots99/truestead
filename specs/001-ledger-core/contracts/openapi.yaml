@@ -186,6 +186,9 @@ paths:
         - { in: query, name: to, schema: { type: string, format: date } }
         - { in: query, name: state, schema: { type: string, enum: [draft, posted] } }
         - { in: query, name: uncategorised, schema: { type: boolean } }
+        - { in: query, name: q, description: Only entries whose description contains this text, schema: { type: string } }
+        - { in: query, name: order, description: Newest first by default, schema: { type: string, enum: [newest, oldest] } }
+        - { in: query, name: page_size, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
       responses:
         '200': { description: Page of entries, content: { application/json: { schema: { $ref: '#/components/schemas/EntryPage' } } } }
     post:
