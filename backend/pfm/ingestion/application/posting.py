@@ -253,7 +253,7 @@ def rerun(import_id: uuid.UUID, audit: AuditActor) -> Import:
     """Read the document again: after a failure, an undo, or a reader fix."""
     with transaction.atomic():
         imp = _locked(import_id)
-        if imp.state not in ("failed", "undone", "needs_review", "ready", "duplicate"):
+        if imp.state not in ("failed", "undone", "needs_review", "ready", "duplicate", "received"):
             raise NotReady("This import cannot be read again from where it is.")
         for item in imp.review_items.filter(state="open"):
             reviews.resolve_item(imp, item.reason, SYSTEM)

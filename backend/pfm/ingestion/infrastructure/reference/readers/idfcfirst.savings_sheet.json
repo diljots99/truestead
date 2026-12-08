@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "dataset_version": "readers_v2",
+  "definition": {
+    "schema_version": 1,
+    "key": "idfcfirst.savings.sheet",
+    "name": "IDFC FIRST Bank savings account (statement, spreadsheet)",
+    "institution_code": "IDFCFIRST",
+    "statement_type": "bank_account",
+    "input": "sheet",
+    "detect": {
+      "min_score": 80,
+      "markers": [
+        {
+          "pattern": "^STATEMENT OF ACCOUNT$",
+          "weight": 30,
+          "region": "any"
+        },
+        {
+          "pattern": "^ACCOUNT OPENING DATE|ACCOUNT OPENING DATE",
+          "weight": 20,
+          "region": "any"
+        },
+        {
+          "pattern": "IFSC IDFB",
+          "weight": 30,
+          "region": "any"
+        },
+        {
+          "pattern": "Transaction Date Value Date Particulars",
+          "weight": 20,
+          "region": "any"
+        }
+      ]
+    },
+    "fields": {
+      "period_start": {
+        "pattern": "^STATEMENT PERIOD (?P<value>\\d{2}-[A-Za-z]{3}-\\d{4}) TO ",
+        "type": "date",
+        "region": "any"
+      },
+      "period_end": {
+        "pattern": "^STATEMENT PERIOD .+ TO (?P<value>\\d{2}-[A-Za-z]{3}-\\d{4})$",
+        "type": "date",
+        "region": "any"
+      },
+      "account_last4": {
+        "pattern": "^ACCOUNT NUMBER (?P<value>\\d+)$",
+        "type": "last4",
+        "region": "any"
+      },
+      "opening_balance": {
+        "pattern": "^Opening Balance Total Debit Total Credit Closing Balance$",
+        "type": "amount",
+        "region": "any",
+        "next_line": true,
+        "value_pattern": "^(?P<value>[\\d.]+) [\\d.]+ [\\d.]+ [\\d.]+$"
+      },
+      "closing_balance": {
+        "pattern": "^Opening Balance Total Debit Total Credit Closing Balance$",
+        "type": "amount",
+        "region": "any",
+        "next_line": true,
+        "value_pattern": "^[\\d.]+ [\\d.]+ [\\d.]+ (?P<value>[\\d.]+)$"
+      }
+    },
+    "table": {
+      "mode": "sheet_columns",
+      "end": {
+        "pattern": "^Total "
+      },
+      "sheet": {
+        "header_row": 22,
+        "headers": {
+          "date": "Transaction Date",
+          "value_date": "Value Date",
+          "description": "Particulars",
+          "reference": "Cheque No.",
+          "debit": "Debit",
+          "credit": "Credit",
+          "balance": "Balance"
+        }
+      }
+    },
+    "conventions": {
+      "date_formats": [
+        "DD-MMM-YYYY"
+      ],
+      "amount": {
+        "thousands": ",",
+        "decimal": ".",
+        "negative": "separate_columns"
+      }
+    },
+    "gate": {
+      "kind": "chain"
+    },
+    "narration": []
+  }
+}

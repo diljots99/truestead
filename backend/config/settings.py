@@ -178,7 +178,8 @@ AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
-LOGIN_REDIRECT_URL = "/"  # the Next.js app home, not allauth's /accounts/profile/
+LOGIN_REDIRECT_URL = "/"  # the Next.js app home, not allauth's profile page
+LOGIN_URL = "/api/auth/login/"  # every Django path sits under /api (or /admin), never beside the app's pages
 ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
@@ -247,6 +248,9 @@ DOCUMENT_SEARCH_KEY = env("DOCUMENT_SEARCH_KEY", "")
 CLAMD_HOST = env("CLAMD_HOST", "")
 CLAMD_PORT = int(env("CLAMD_PORT", "") or 3310)
 CLAMD_TIMEOUT_SECONDS = 30
+# Local development only: skip the malware scan for a one-off load of the owner's own files.
+# Off by default, and ignored unless DEBUG is on. Never set it in a shared or hosted environment.
+SCAN_BYPASS_LOCAL = env_bool("SCAN_BYPASS_LOCAL", False) and DEBUG
 UNLOCK_GRANT_TTL_SECONDS = 30 * 60
 VIEW_TOKEN_TTL_SECONDS = 15 * 60
 EXPORT_TOKEN_TTL_SECONDS = 10 * 60

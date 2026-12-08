@@ -8,7 +8,7 @@ import { csrfToken } from "@/lib/api/client";
 
 /**
  * Email and password sign-in. The form posts to Django's own sign-in on this same address
- * (/accounts/login/, a rewrite), so Django checks the password, sets the session and asks for the
+ * (/api/auth/login/, a rewrite), so Django checks the password, sets the session and asks for the
  * authenticator code when one is set up. Nothing is stored in the browser by this component.
  */
 export function SignInForm({ next }: { next: string }) {
@@ -17,7 +17,7 @@ export function SignInForm({ next }: { next: string }) {
 
   // Visiting Django's sign-in page once gives the browser its CSRF cookie.
   useEffect(() => {
-    void fetch("/accounts/login/", { credentials: "same-origin" }).catch(() => undefined);
+    void fetch("/api/auth/login/", { credentials: "same-origin" }).catch(() => undefined);
   }, []);
 
   async function submit(form: HTMLFormElement) {
@@ -31,16 +31,16 @@ export function SignInForm({ next }: { next: string }) {
     setBusy(true);
     setProblem(null);
     try {
-      const response = await fetch("/accounts/login/", {
+      const response = await fetch("/api/auth/login/", {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/x-www-form-urlencoded", "X-CSRFToken": csrfToken() },
         body: new URLSearchParams({ login, password }),
       });
       const path = new URL(response.url).pathname;
-      if (response.redirected && !path.startsWith("/accounts/login")) {
+      if (response.redirected && !path.startsWith("/api/auth/login")) {
         // Signed in. A further step (for example the authenticator code) is a Django page.
-        window.location.assign(path.startsWith("/accounts/") ? path : next);
+        window.location.assign(path.startsWith("/api/auth/") ? path : next);
         return;
       }
       const page = await response.text();

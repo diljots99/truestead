@@ -209,7 +209,7 @@ pnpm dev
 ```
 
 Open <http://localhost:3000> and sign in as `owner@truestead.test` with the password from
-`.env.dev-users`. The Next.js server proxies `/api/v1/*` and `/accounts/*` to Django, so the browser
+`.env.dev-users`. The Next.js server proxies `/api/*` (the API and sign-in pages) to Django, so the browser
 only ever talks to port 3000 and cookies stay same-site.
 
 ## Running without Docker

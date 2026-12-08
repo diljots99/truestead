@@ -150,6 +150,15 @@
           "type": "string",
           "description": "mode line_regex: one RE2 pattern per transaction line with named groups date, narration, amount (or debit and credit), balance, reference"
         },
+        "row_anchor": {
+          "enum": ["date", "reference", "amount", "balance"],
+          "description": "mode columns: the column whose cell marks the line a row is anchored on (row_starts_when is matched against it); date and narration pieces printed on the lines above and below join the nearest row on the page"
+        },
+        "inherit_date": {
+          "type": "boolean",
+          "default": false,
+          "description": "mode line_regex: a line that matches without a date takes the date of the line before it (a tax or fee printed under its transaction)"
+        },
         "continuation": {
           "type": "object",
           "additionalProperties": false,
@@ -185,7 +194,8 @@
                   "credit",
                   "amount",
                   "balance",
-                  "reference"
+                  "reference",
+                  "flag"
                 ]
               },
               "x0": {
@@ -247,6 +257,10 @@
                 },
                 "reference": {
                   "type": "string"
+                },
+                "flag": {
+                  "type": "string",
+                  "description": "A column holding the debit or credit marker of a single amount column"
                 }
               }
             }
@@ -316,6 +330,18 @@
                 "DR",
                 "D"
               ]
+            },
+            "credit_narration": {
+              "type": "string",
+              "description": "RE2 pattern: an amount whose narration matches is a credit (a single unsigned amount column)"
+            },
+            "credit_flag": {
+              "type": "string",
+              "description": "RE2 pattern: an amount whose flag cell (a flag column or header) matches is a credit"
+            },
+            "default_direction": {
+              "enum": ["debit", "credit"],
+              "description": "A single amount column with no sign or marker: this is what an unmarked amount is (cards show purchases plain and credits marked)"
             },
             "credit_marker": {
               "type": "string",
@@ -576,6 +602,10 @@
           "type": "boolean",
           "default": false,
           "description": "Read the value from the line after the label"
+        },
+        "value_pattern": {
+          "type": "string",
+          "description": "With next_line: an RE2 pattern with a group named value, matched against the line after the label (for a sheet, its cells joined by spaces)"
         },
         "format": {
           "type": "string",
