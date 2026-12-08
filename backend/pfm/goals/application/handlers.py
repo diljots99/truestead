@@ -41,7 +41,7 @@ def enqueue(tenant_id: uuid.UUID, goal_ids: list[uuid.UUID]) -> None:
 
 
 def on_entries_posted(event: EntriesPosted) -> None:
-    enqueue(event.tenant_id, affected_goal_ids())
+    on_entries_posted_batch([event])
 
 
 def on_entries_posted_batch(batch: list[EntriesPosted]) -> None:

@@ -11,9 +11,8 @@ from __future__ import annotations
 import contextvars
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from typing import Any, TypeVar
+from typing import Any
 
-T = TypeVar("T")
 _store: contextvars.ContextVar[dict[Any, Any] | None] = contextvars.ContextVar(
     "memo_store", default=None
 )
@@ -32,7 +31,7 @@ def scope() -> Iterator[None]:
         _store.reset(token)
 
 
-def remember(key: Any, compute: Callable[[], T]) -> T:
+def remember[T](key: Any, compute: Callable[[], T]) -> T:
     """The value for `key`: computed once per scope, computed every time outside a scope."""
     store = _store.get()
     if store is None:

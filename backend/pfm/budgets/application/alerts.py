@@ -93,7 +93,7 @@ def _run(tenant_id: uuid.UUID) -> None:
 
 
 def on_entries_posted(event: EntriesPosted) -> None:
-    _schedule(event)
+    on_entries_posted_batch([event])
 
 
 def on_entries_posted_batch(batch: list[EntriesPosted]) -> None:

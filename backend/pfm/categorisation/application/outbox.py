@@ -17,18 +17,7 @@ BATCH = 200
 
 
 def on_entries_posted(event: EntriesPosted) -> None:
-    Queue.objects.get_or_create(entry_id=event.entry_id)
-    tenant = event.tenant_id
-
-    def kick() -> None:
-        from pfm.categorisation.infrastructure.tasks import categorise_entries
-
-        try:
-            categorise_entries.delay(str(tenant))
-        except Exception:
-            log.warning("categorisation_enqueue_failed")
-
-    transaction.on_commit(kick)
+    on_entries_posted_batch([event])
 
 
 def on_entries_posted_batch(batch: list[EntriesPosted]) -> None:

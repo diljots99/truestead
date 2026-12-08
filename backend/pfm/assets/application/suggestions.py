@@ -79,8 +79,7 @@ def _suggest(
 
 def on_entries_posted(event: EntriesPosted) -> None:
     """Subscribed to the ledger's EntriesPosted event: look at the new purchase lines."""
-    for info in assets_port.entry_lines(event.entry_id):
-        evaluate(info)
+    on_entries_posted_batch([event])
 
 
 def on_entries_posted_batch(batch: list[EntriesPosted]) -> None:

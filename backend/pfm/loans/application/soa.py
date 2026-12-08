@@ -331,20 +331,11 @@ def try_reconcile(
 
 def on_entries_posted(event: object) -> None:
     """A posting at or before a reconciled period's end on the loan account breaks it (R11)."""
-    for account_id, day in event.lines:  # type: ignore[attr-defined]
-        for soa in LoanSoa.objects.filter(state=LoanSoa.State.RECONCILED, period_end__gte=day):
-            account = loan_port.system_loan_account(soa.loan.financial_account_id)
-            if account is not None and account.ledger_account_id == account_id:
-                soa.state = LoanSoa.State.BROKEN
-                soa.broken_reason = "An entry was posted inside a reconciled period."
-                soa.save()
-                record_audit(
-                    core_system(), "break", "loan_soa", soa.id, after={"reason": soa.broken_reason}
-                )
+    on_entries_posted_batch([event])
 
 
 def on_entries_posted_batch(batch: list[Any]) -> None:
-    """The same as `on_entries_posted` for every event of a bulk posting, with one lookup."""
+    """`on_entries_posted` for every event of a (bulk) posting, with one lookup of the periods."""
     lines = [line for event in batch for line in event.lines]
     earliest = min(day for _, day in lines)
     for soa in LoanSoa.objects.filter(
