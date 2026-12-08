@@ -14,7 +14,7 @@ describe("routing helpers", () => {
     expect(needsSignIn("/review", false)).toBe(true);
     expect(needsSignIn("/", false)).toBe(true);
     expect(needsSignIn("/review", true)).toBe(false);
-    for (const open of ["/sign-in", "/accounts/login/", "/api/v1/schema", "/_next/static/x.js", "/favicon.ico", "/admin/login/", "/static/admin/css/base.css"]) {
+    for (const open of ["/sign-in", "/api/auth/login/", "/api/v1/schema", "/_next/static/x.js", "/favicon.ico", "/admin/login/", "/static/admin/css/base.css"]) {
       expect(needsSignIn(open, false)).toBe(false);
     }
   });
@@ -56,7 +56,7 @@ describe("SignInForm", () => {
     assign.mockReset();
     fetchMock.mockReset();
     fetchMock.mockResolvedValue({
-      url: "http://localhost:3000/accounts/login/",
+      url: "http://localhost:3000/api/auth/login/",
       redirected: false,
       text: async () => "<p>The email address and/or password you specified are not correct.</p>",
     });
@@ -72,7 +72,7 @@ describe("SignInForm", () => {
 
   it("fetches Django's sign-in page once so the browser gets its CSRF cookie", async () => {
     render(<SignInForm next="/" />);
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/accounts/login/", { credentials: "same-origin" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/auth/login/", { credentials: "same-origin" }));
   });
 
   it("copes with the server being unreachable when the page opens", async () => {
@@ -97,7 +97,7 @@ describe("SignInForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/review"));
     const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
-    expect(url).toBe("/accounts/login/");
+    expect(url).toBe("/api/auth/login/");
     expect(init.method).toBe("POST");
     expect((init.body as URLSearchParams).get("login")).toBe("owner@example.test");
     expect((init.headers as Record<string, string>)["Content-Type"]).toBe("application/x-www-form-urlencoded");
@@ -105,10 +105,10 @@ describe("SignInForm", () => {
 
   it("hands over to Django's next step, such as the authenticator code", async () => {
     render(<SignInForm next="/" />);
-    fetchMock.mockResolvedValue({ url: "http://localhost:3000/accounts/2fa/authenticate/", redirected: true });
+    fetchMock.mockResolvedValue({ url: "http://localhost:3000/api/auth/2fa/authenticate/", redirected: true });
     await fill();
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("/accounts/2fa/authenticate/"));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/api/auth/2fa/authenticate/"));
   });
 
   it("says plainly when the email and password don't match", async () => {
@@ -123,7 +123,7 @@ describe("SignInForm", () => {
   it("says so when too many tries have locked sign-in for a while", async () => {
     render(<SignInForm next="/" />);
     fetchMock.mockResolvedValue({
-      url: "http://localhost:3000/accounts/login/",
+      url: "http://localhost:3000/api/auth/login/",
       redirected: false,
       text: async () => "<li>Too many failed login attempts. Try again later.</li>",
     });

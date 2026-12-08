@@ -6,11 +6,11 @@ export { email, expectAccessibleInBothThemes, password };
 
 /** Sign in through allauth (matching "Sign In" specifically, avoiding the passkey button). */
 export async function signIn(page: Page) {
-  await page.goto("/accounts/login/?next=/");
+  await page.goto("/api/auth/login/?next=/");
   await page.getByLabel(/email/i).fill(email ?? "");
   await page.getByLabel(/password/i).fill(password ?? "");
   await page.getByRole("button", { name: "Sign In", exact: true }).click();
-  await page.waitForURL((url) => !url.pathname.startsWith("/accounts/login"));
+  await page.waitForURL((url) => !url.pathname.startsWith("/api/auth/login"));
 }
 
 /** ISO date string offset by `days` from today (local). */

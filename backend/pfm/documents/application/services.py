@@ -115,6 +115,20 @@ def _record_name(document: Document, filename: str) -> bool:
     return created
 
 
+def _restore_missing_bytes(document: Document, data: bytes) -> None:
+    """Put a document's file back when its object is gone (a memory store lost on restart).
+
+    The bytes hash to the stored fingerprint, so they are the ones scanned when first added.
+    """
+    store_ = get_store()
+    assert document.storage_key is not None and document.wrapped_data_key is not None
+    if store_.exists(document.storage_key):
+        return
+    data_key = keys.unwrap(bytes(document.wrapped_data_key), KEY_PURPOSE)
+    aad = _aad(current_tenant_id(), document.sha256)
+    store_.put(document.storage_key, crypto.seal(data_key, data, aad))
+
+
 def _duplicate(existing: Document, filename: str, audit: AuditActor) -> StoredDocument:
     with transaction.atomic():
         recorded = _record_name(existing, filename)
@@ -184,6 +198,7 @@ def ingest(
     sha256 = hashlib.sha256(data).hexdigest()  # the fingerprint comes before anything else
     existing = Document.objects.filter(sha256=sha256, lifecycle="active").first()
     if existing is not None:
+        _restore_missing_bytes(existing, data)
         return _duplicate(existing, filename, audit)
     try:
         verdict = get_scanner().scan(data)

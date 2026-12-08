@@ -6,7 +6,7 @@ export const SIGN_IN_PATH = "/sign-in";
 // "/s/" is the password-protected share page: the password, not a sign-in, is its gate (F11).
 // "/admin/" is Django's own admin (development only), which has its own sign-in; "/static/" is
 // its public stylesheets and scripts.
-const OPEN_PREFIXES = [SIGN_IN_PATH, "/accounts/", "/api/", "/_next/", "/s/", "/admin/", "/static/"];
+const OPEN_PREFIXES = [SIGN_IN_PATH, "/api/", "/_next/", "/s/", "/admin/", "/static/"];
 
 export function needsSignIn(pathname: string, hasSession: boolean): boolean {
   if (hasSession) return false;

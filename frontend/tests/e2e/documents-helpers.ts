@@ -6,7 +6,7 @@ export const password = process.env.E2E_OWNER_PASSWORD;
 
 /** Sign in through the allauth pages served on the same origin. */
 export async function signIn(page: Page) {
-  await page.goto("/accounts/login/?next=/");
+  await page.goto("/api/auth/login/?next=/");
   await page.getByLabel(/email/i).fill(email ?? "");
   await page.getByLabel(/password/i).fill(password ?? "");
   await page.getByRole("button", { name: /sign in/i }).click();

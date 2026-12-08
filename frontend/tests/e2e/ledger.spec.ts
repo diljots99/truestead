@@ -13,7 +13,7 @@ test.skip(!email || !password, "Set E2E_OWNER_EMAIL and E2E_OWNER_PASSWORD (see 
 
 test("record, correct, check balances and categorise in bulk", async ({ page }) => {
   // sign in through the allauth pages served on the same origin
-  await page.goto("/accounts/login/?next=/");
+  await page.goto("/api/auth/login/?next=/");
   await page.getByLabel(/email/i).fill(email ?? "");
   await page.getByLabel(/password/i).fill(password ?? "");
   await page.getByRole("button", { name: /sign in/i }).click();

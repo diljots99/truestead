@@ -83,11 +83,22 @@ class FakeScanner:
         return ScanResult(True, None, self.engine)
 
 
+class SkippedScanner:
+    """Local development only (`SCAN_BYPASS_LOCAL`): passes every file and says so in the record."""
+
+    engine = "skipped-local"
+
+    def scan(self, data: bytes) -> ScanResult:
+        return ScanResult(True, None, self.engine)
+
+
 _scanner: Scanner | None = None
 
 
 def get_scanner() -> Scanner:
     global _scanner
+    if _scanner is None and settings.SCAN_BYPASS_LOCAL:
+        _scanner = SkippedScanner()
     if _scanner is None:
         _scanner = ClamdScanner(
             settings.CLAMD_HOST, settings.CLAMD_PORT, settings.CLAMD_TIMEOUT_SECONDS

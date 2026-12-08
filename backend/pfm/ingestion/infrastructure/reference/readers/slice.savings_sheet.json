@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "dataset_version": "readers_v2",
+  "definition": {
+    "schema_version": 1,
+    "key": "slice.savings.sheet",
+    "name": "slice small finance bank savings account (statement, spreadsheet)",
+    "institution_code": "SLICE",
+    "statement_type": "bank_account",
+    "input": "sheet",
+    "detect": {
+      "min_score": 80,
+      "markers": [
+        {
+          "pattern": "^Customer ID",
+          "weight": 20,
+          "region": "any"
+        },
+        {
+          "pattern": "DATE DETAILS REF NO. TRANSACTION TYPE DEBIT CREDIT BALANCE",
+          "weight": 50,
+          "region": "any"
+        },
+        {
+          "pattern": "NESF",
+          "weight": 20,
+          "region": "any"
+        }
+      ]
+    },
+    "fields": {
+      "account_last4": {
+        "pattern": "A/C Number (?P<value>\\d+)",
+        "type": "last4",
+        "region": "any"
+      }
+    },
+    "table": {
+      "mode": "sheet_columns",
+      "sheet": {
+        "header_row": 9,
+        "headers": {
+          "date": "DATE",
+          "description": "DETAILS",
+          "reference": "REF NO.",
+          "debit": "DEBIT",
+          "credit": "CREDIT",
+          "balance": "BALANCE"
+        }
+      }
+    },
+    "conventions": {
+      "date_formats": [
+        "DD MMM 'YY"
+      ],
+      "amount": {
+        "thousands": ",",
+        "decimal": ".",
+        "negative": "separate_columns"
+      }
+    },
+    "gate": {
+      "kind": "chain"
+    },
+    "narration": [],
+    "hooks": [
+      "chain_balances",
+      "period_from_lines"
+    ]
+  }
+}

@@ -6,6 +6,7 @@ import socket
 import struct
 import threading
 from collections.abc import Callable, Iterator
+from typing import Any
 
 import pytest
 
@@ -121,7 +122,8 @@ def test_no_configured_host_fails_closed() -> None:
         ClamdScanner("", 3310, 1).scan(b"x")
 
 
-def test_the_factory_builds_from_settings_and_can_be_replaced(settings: object) -> None:
+def test_the_factory_builds_from_settings_and_can_be_replaced(settings: Any) -> None:
+    settings.SCAN_BYPASS_LOCAL = False
     sc.set_scanner(None)
     assert isinstance(sc.get_scanner(), ClamdScanner)
     fake = sc.FakeScanner()
@@ -135,3 +137,20 @@ def test_the_fake_scanner_flags_eicar_and_can_be_down() -> None:
     assert fake.scan(b"x" + sc.EICAR).signature == "Eicar-Test-Signature"
     with pytest.raises(ScannerUnavailable):
         sc.FakeScanner(down=True).scan(b"x")
+
+
+def test_the_local_bypass_passes_files_only_when_it_is_switched_on(settings: Any) -> None:
+    sc.set_scanner(None)
+    settings.SCAN_BYPASS_LOCAL = True
+    try:
+        scanner = sc.get_scanner()
+        assert isinstance(scanner, sc.SkippedScanner)
+        assert scanner.scan(b"anything").clean
+        assert scanner.engine == "skipped-local"
+    finally:
+        sc.set_scanner(None)
+    settings.SCAN_BYPASS_LOCAL = False
+    try:
+        assert isinstance(sc.get_scanner(), ClamdScanner)
+    finally:
+        sc.set_scanner(None)

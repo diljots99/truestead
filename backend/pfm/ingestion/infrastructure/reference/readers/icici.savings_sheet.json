@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "dataset_version": "readers_v2",
+  "definition": {
+    "schema_version": 1,
+    "key": "icici.savings.sheet",
+    "name": "ICICI Bank savings account (detailed statement, spreadsheet)",
+    "institution_code": "ICICI",
+    "statement_type": "bank_account",
+    "input": "sheet",
+    "detect": {
+      "min_score": 90,
+      "markers": [
+        {
+          "pattern": "DETAILED STATEMENT",
+          "weight": 40,
+          "region": "any"
+        },
+        {
+          "pattern": "Transaction Remarks",
+          "weight": 30,
+          "region": "any"
+        },
+        {
+          "pattern": "Withdrawal Amount\\(INR\\)",
+          "weight": 30,
+          "region": "any"
+        }
+      ]
+    },
+    "fields": {
+      "period_start": {
+        "pattern": "^Transaction Date from (?P<value>\\d{2},\\d{2},\\d{4}) to",
+        "type": "date",
+        "region": "any"
+      },
+      "period_end": {
+        "pattern": "^Transaction Date from .+ to (?P<value>\\d{2},\\d{2},\\d{4})$",
+        "type": "date",
+        "region": "any"
+      },
+      "account_last4": {
+        "pattern": "^Account Number (?P<value>\\d+) \\( INR",
+        "type": "last4",
+        "region": "any"
+      }
+    },
+    "table": {
+      "mode": "sheet_columns",
+      "sheet": {
+        "header_row": 13,
+        "headers": {
+          "date": "Transaction Date",
+          "value_date": "Value Date",
+          "description": "Transaction Remarks",
+          "reference": "Cheque Number",
+          "debit": "Withdrawal Amount(INR)",
+          "credit": "Deposit Amount(INR)",
+          "balance": "Balance(INR)"
+        }
+      }
+    },
+    "conventions": {
+      "date_formats": [
+        "DD,MM,YYYY"
+      ],
+      "amount": {
+        "thousands": ",",
+        "decimal": ".",
+        "negative": "separate_columns"
+      }
+    },
+    "gate": {
+      "kind": "chain"
+    },
+    "narration": [],
+    "hooks": [
+      "chain_balances"
+    ]
+  }
+}

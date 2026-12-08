@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "dataset_version": "readers_v2",
+  "definition": {
+    "schema_version": 1,
+    "key": "union.savings.pdf",
+    "name": "Union Bank of India savings account (statement, PDF)",
+    "institution_code": "UNION",
+    "statement_type": "bank_account",
+    "input": "pdf",
+    "detect": {
+      "min_score": 80,
+      "markers": [
+        {
+          "pattern": "IFSC UBIN",
+          "weight": 40,
+          "region": "first_page"
+        },
+        {
+          "pattern": "^Statement Details$",
+          "weight": 20,
+          "region": "first_page"
+        },
+        {
+          "pattern": "^Date Remarks Balance",
+          "weight": 30,
+          "region": "first_page"
+        },
+        {
+          "pattern": "^\\d{2}-\\d{2}-$",
+          "weight": 100,
+          "region": "any",
+          "negate": true
+        }
+      ]
+    },
+    "fields": {
+      "period_start": {
+        "pattern": "^Statement Period (?P<value>\\d{2}-\\d{2}-\\d{4}) to ",
+        "type": "date",
+        "region": "first_page"
+      },
+      "period_end": {
+        "pattern": "^Statement Period .+ to (?P<value>\\d{2}-\\d{2}-\\d{4})$",
+        "type": "date",
+        "region": "first_page"
+      },
+      "account_last4": {
+        "pattern": "^Account Number (?P<value>\\d+)$",
+        "type": "last4",
+        "region": "first_page"
+      }
+    },
+    "table": {
+      "mode": "columns",
+      "row_anchor": "date",
+      "start": {
+        "pattern": "^Id Amount"
+      },
+      "skip_lines": [
+        {
+          "pattern": "^Date Remarks"
+        },
+        {
+          "pattern": "^Id Amount"
+        },
+        {
+          "pattern": "^Page \\d+"
+        }
+      ],
+      "columns": [
+        {
+          "role": "date",
+          "x0": 0.03,
+          "x1": 0.14
+        },
+        {
+          "role": "reference",
+          "x0": 0.14,
+          "x1": 0.25
+        },
+        {
+          "role": "narration",
+          "x0": 0.25,
+          "x1": 0.61
+        },
+        {
+          "role": "debit",
+          "x0": 0.61,
+          "x1": 0.73
+        },
+        {
+          "role": "credit",
+          "x0": 0.73,
+          "x1": 0.85
+        },
+        {
+          "role": "balance",
+          "x0": 0.85,
+          "x1": 0.97
+        }
+      ],
+      "row_starts_when": "^\\d{2}-\\d{2}-\\d{4}$"
+    },
+    "conventions": {
+      "date_formats": [
+        "DD-MM-YYYY"
+      ],
+      "amount": {
+        "thousands": ",",
+        "decimal": ".",
+        "negative": "separate_columns",
+        "debit_marker": "Dr",
+        "credit_marker": "Cr"
+      }
+    },
+    "gate": {
+      "kind": "chain"
+    },
+    "narration": [],
+    "hooks": [
+      "chain_balances"
+    ]
+  }
+}

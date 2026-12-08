@@ -97,7 +97,7 @@ describe("PeriodsManager", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Please confirm it's you");
     expect(screen.getByRole("link", { name: "Confirm it's you" })).toHaveAttribute(
       "href",
-      "/accounts/reauthenticate/?next=/settings/periods",
+      "/api/auth/reauthenticate/?next=/settings/periods",
     );
     expect(refresh).not.toHaveBeenCalled();
   });

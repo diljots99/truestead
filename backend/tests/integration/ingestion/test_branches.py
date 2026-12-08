@@ -99,6 +99,13 @@ def test_review_refusals(submit: Any, hdfc: Any, actor: Any, member_actor: Any) 
         posting.post_import(uuid.uuid4(), actor, AUDIT)
 
 
+def test_an_import_left_half_read_can_be_read_again(submit: Any, actor: Any, hdfc: Any) -> None:
+    imp = submit(gen.statement(KEY, last4="9999")).imp
+    type(imp).objects.filter(id=imp.id).update(state="received")  # a read cut short
+    again = posting.rerun(imp.id, AUDIT)
+    assert again.state == "needs_review"  # read again from the start
+
+
 def test_posting_refuses_what_is_not_ready(submit: Any, actor: Any, hdfc: Any) -> None:
     waiting = submit(gen.statement(KEY, last4="9999")).imp  # no such account
     assert waiting.state == "needs_review"

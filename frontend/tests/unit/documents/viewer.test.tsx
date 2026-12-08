@@ -64,7 +64,7 @@ describe("DocumentViewer", () => {
     const { unmount } = render(<DocumentViewer documentId="d1" title="T" />);
     await openIt();
     expect(await screen.findByText(/Confirm it's you to open this sensitive document/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Confirm it's you" }).getAttribute("href")).toContain("/accounts/reauthenticate/");
+    expect(screen.getByRole("link", { name: "Confirm it's you" }).getAttribute("href")).toContain("/api/auth/reauthenticate/");
     unmount();
     fetchMock.mockReturnValueOnce(json(409, { code: "document_locked" }));
     const second = render(<DocumentViewer documentId="d1" title="T" />);
