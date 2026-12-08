@@ -87,7 +87,7 @@ def entry_links_many(
         incoming.setdefault(link.to_entry_id, []).append(link)
     reversals: dict[uuid.UUID, JournalEntry] = {}
     for reversal in JournalEntry.objects.filter(reverses_entry_id__in=ids).order_by("id"):
-        reversals.setdefault(reversal.reverses_entry_id, reversal)  # type: ignore[arg-type]
+        reversals.setdefault(reversal.reverses_entry_id, reversal)
     found: dict[uuid.UUID, tuple[list[dict[str, str]], str | None]] = {}
     for entry in entries:
         links = [

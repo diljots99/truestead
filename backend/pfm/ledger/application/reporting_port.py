@@ -14,7 +14,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
-from django.db.models import Case, DecimalField, F, Sum, Value, When
+from django.db.models import Case, DecimalField, Exists, F, OuterRef, Sum, Value, When
 
 from pfm.ledger.application.queries import DEBIT_NORMAL, _current_category_subquery, posted_lines
 from pfm.ledger.infrastructure.models import (
@@ -169,10 +169,13 @@ def locked_through(as_of: dt.date) -> dt.date | None:
 
 def uncategorised_line_count(as_of: dt.date) -> int:
     """Income and expense lines posted on or before `as_of` that have no category tag."""
+    # NOT EXISTS: an anti-join, not a "latest tag" subquery evaluated for every line
+    from pfm.ledger.infrastructure.models import CategoryTag
+
+    tagged = CategoryTag.objects.filter(line=OuterRef("pk"))
     return int(
         posted_lines(as_of)
         .filter(ledger_account__type__in=[LedgerAccount.Type.INCOME, LedgerAccount.Type.EXPENSE])
-        .annotate(cat=_current_category_subquery())  # type: ignore[no-untyped-call]
-        .filter(cat__isnull=True)
+        .filter(~Exists(tagged))
         .count()
     )

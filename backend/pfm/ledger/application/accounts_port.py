@@ -17,6 +17,7 @@ from django.db import transaction
 from django.db.models import Case, DecimalField, Exists, F, OuterRef, Q, Sum, Value, When
 
 from pfm.audit.application.services import AuditActor
+from pfm.common import memo
 from pfm.common.clock import get_clock
 from pfm.common.money import Money
 from pfm.common.problems import NotVisible, Problem
@@ -136,6 +137,14 @@ def _tenant() -> uuid.UUID:
 
 
 def balances(
+    ledger_account_ids: Sequence[uuid.UUID], as_of: dt.date | None
+) -> dict[uuid.UUID, Money]:
+    ids = tuple(ledger_account_ids)
+    # inside a `read_scope()` a repeated question is answered from memory (a copy, to be safe)
+    return dict(memo.cached(("balances", ids, as_of), lambda: _balances(ids, as_of)))
+
+
+def _balances(
     ledger_account_ids: Sequence[uuid.UUID], as_of: dt.date | None
 ) -> dict[uuid.UUID, Money]:
     """Balance of each account in its natural direction, in one grouped query.
