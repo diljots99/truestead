@@ -29,7 +29,7 @@ urlpatterns = [
     path("api/v1/", include("pfm.properties.api.urls")),
     path("api/v1/", include("pfm.insurance.api.urls")),
     path("api/v1/", include("pfm.credit.api.urls")),
-    path("accounts/", include("allauth.urls")),
+    path("api/auth/", include("allauth.urls")),
 ]
 
 if settings.ENABLE_DJANGO_ADMIN:
