@@ -27,8 +27,12 @@ from pfm.investments.infrastructure.price_sources import (
 DEFAULT_QUARANTINE_PCT = Decimal(40)
 
 
+def quotes_from_amfi_navs(navs: Iterable[amfi.Nav]) -> list[Quote]:
+    return [Quote("amfi_code", n.scheme_code, n.on, n.nav, "INR", "amfi") for n in navs]
+
+
 def quotes_from_amfi(text: str) -> list[Quote]:
-    return [Quote("amfi_code", n.scheme_code, n.on, n.nav, "INR", "amfi") for n in amfi.parse(text)]
+    return quotes_from_amfi_navs(amfi.parse(text))
 
 
 def load_quotes(
