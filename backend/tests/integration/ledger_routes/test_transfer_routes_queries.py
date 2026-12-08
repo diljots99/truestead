@@ -98,3 +98,17 @@ def test_settled_proposals_are_listed_without_candidates(
     rows = owner_client.get("/api/v1/transfer-proposals?state=dismissed").json()["results"]
     assert len(rows) == ROWS
     assert rows[0]["outflow"]["entry_id"] is None  # only the account is known
+
+
+def test_a_member_who_holds_neither_account_sees_no_matches(volume: Any, household: Any) -> None:
+    from pfm.accounts.application import transfers
+    from pfm.common.problems import NotVisible
+    from pfm.identity.application.membership import actor_for, add_member
+    from tests.conftest import make_user
+
+    user = make_user("nobody@example.test")
+    add_member(user, "Nobody")
+    actor = actor_for(user.pk)
+    assert transfers.list_matches(actor, method=None, reviewed=None, state="linked") == []
+    with pytest.raises(NotVisible):
+        transfers.match_json(actor, TransferMatch.objects.first())

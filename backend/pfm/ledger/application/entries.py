@@ -67,11 +67,6 @@ def uncategorised_lines() -> QuerySet[JournalLine]:
     )
 
 
-def entry_links(entry: JournalEntry) -> tuple[list[dict[str, str]], str | None]:
-    """Links in both directions, plus reversal links, and the correction group (FR-007)."""
-    return entry_links_many([entry])[entry.id]
-
-
 def entry_links_many(
     entries: list[JournalEntry],
 ) -> dict[uuid.UUID, tuple[list[dict[str, str]], str | None]]:

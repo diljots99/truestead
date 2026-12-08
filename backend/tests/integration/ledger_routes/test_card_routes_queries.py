@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -80,3 +81,20 @@ def test_card_lists_scale_with_cards_not_statements(
     for url, most in (("/card-utilisation", 45), ("/card-dues", 40), ("/cards", 82)):
         with django_assert_max_num_queries(most):
             assert call(owner_client, "get", url).status_code == 200
+
+
+def test_a_plan_that_starts_later_is_left_out_of_earlier_trend_points(
+    owner_client: APIClient, cards: list[dict[str, Any]]
+) -> None:
+    body = {
+        "principal": {"amount": "12000.00", "currency": "INR"},
+        "start_date": "2026-06-01",
+        "annual_rate": "12",
+        "tenure_months": 12,
+    }
+    assert call(owner_client, "post", f"/cards/{cards[0]['id']}/emi-plans", body).status_code == 201
+    points = call(owner_client, "get", f"/cards/{cards[0]['id']}/utilisation-trend").json()[
+        "points"
+    ]
+    used = [Decimal(p["used"]["amount"]) for p in points]
+    assert used[0] < used[-1]  # statements before the plan start do not carry its principal
