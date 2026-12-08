@@ -1,10 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import "@fontsource/ibm-plex-sans/400.css";
-import "@fontsource/ibm-plex-sans/500.css";
-import "@fontsource/ibm-plex-sans/600.css";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource-variable/source-serif-4/opsz.css";
+import "./fonts.css";
 import "./globals.css";
 
 import { ShellGate } from "@/components/layout/ShellGate";
@@ -16,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 // Applies the saved theme before first paint so there is no flash (specs/022 FR-010).
-const THEME_SCRIPT = `try{var t=localStorage.getItem("ts-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+const THEME_SCRIPT = `try{var d=document.documentElement,t=localStorage.getItem("ts-theme"),s=localStorage.getItem("ts-density");if(t==="light"||t==="dark")d.dataset.theme=t;if(s==="compact")d.dataset.density=s}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

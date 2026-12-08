@@ -46,6 +46,7 @@ import {
 
 import { LiveAlertsBadge } from "@/components/alerts/LiveAlertsBadge";
 
+import { DensityToggle } from "./DensityToggle";
 import { ThemeToggle } from "./ThemeToggle";
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
@@ -221,6 +222,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="font-serif text-lg font-semibold lg:hidden">Truestead</span>
           <span className="flex-1" />
           <LiveAlertsBadge />
+          <DensityToggle />
           <ThemeToggle />
           <Link
             href="/record"

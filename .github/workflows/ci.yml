@@ -143,3 +143,15 @@ jobs:
       - run: pnpm exec tsc --noEmit
       - run: pnpm lint
       - run: pnpm test --coverage
+
+  design-tokens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Generator tests (references, layering, contrast)
+        run: pip install pytest && pytest design-system/tools -q
+      - name: Generated token files match the committed ones
+        run: python design-system/tools/build_tokens.py --check
