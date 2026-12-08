@@ -85,3 +85,33 @@ def test_filtering_by_account_and_date_needs_no_duplicate_removal(
     ids = [r["id"] for r in both]
     assert len(ids) == len(set(ids)) and ids
     assert owner_client.get("/api/v1/entries", {"from": "2999-01-01"}).json()["results"] == []
+
+
+def test_the_list_pages_with_a_cursor_until_the_end(owner_client: APIClient, ledger: None) -> None:
+    everything = owner_client.get("/api/v1/entries?page_size=200").json()["results"]
+    first = owner_client.get("/api/v1/entries?page_size=20").json()
+    assert first["next"] == "20" and len(first["results"]) == 20
+    second = owner_client.get("/api/v1/entries", {"page_size": 20, "cursor": first["next"]}).json()
+    assert [r["id"] for r in first["results"] + second["results"]] == [
+        r["id"] for r in everything[:40]
+    ]
+    last = owner_client.get("/api/v1/entries", {"page_size": 200, "cursor": "0"}).json()
+    assert last["next"] is None or len(everything) == 200
+
+
+def test_the_list_refuses_a_cursor_it_did_not_give(owner_client: APIClient, ledger: None) -> None:
+    response = owner_client.get("/api/v1/entries", {"cursor": "later"})
+    assert response.status_code == 400
+
+
+def test_the_list_can_run_oldest_first_and_search_descriptions(
+    owner_client: APIClient, ledger: None
+) -> None:
+    newest = owner_client.get("/api/v1/entries?page_size=200").json()["results"]
+    oldest = owner_client.get("/api/v1/entries?page_size=200&order=oldest").json()["results"]
+    dates = [r["date"] for r in oldest]
+    assert dates == sorted(dates) and {r["id"] for r in oldest} == {r["id"] for r in newest}
+    word = newest[0]["description"].split()[0].upper()
+    found = owner_client.get("/api/v1/entries", {"q": f"  {word} ", "page_size": 200}).json()
+    assert found["results"] and all(word.lower() in r["description"].lower() for r in found["results"])
+    assert owner_client.get("/api/v1/entries", {"q": "zzz-no-such-text"}).json()["results"] == []
