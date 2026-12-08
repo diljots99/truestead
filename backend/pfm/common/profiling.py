@@ -24,6 +24,7 @@ import cProfile
 import io
 import os
 import pstats
+import re
 import tempfile
 import threading
 import time
@@ -84,8 +85,9 @@ def summarise(profile: cProfile.Profile, top: int) -> str:
     out = io.StringIO()
     stats = pstats.Stats(profile, stream=out)
     stats.sort_stats("cumulative").print_stats(top)
-    # Keep the table, drop the blank padding.
-    return "\n".join(line.rstrip() for line in out.getvalue().splitlines() if line.strip())
+    # Long absolute paths drown the table: show them from `pfm/` or `site-packages/` on.
+    text = re.sub(r"\S*[\\/](pfm|site-packages)[\\/]", r"\1/", out.getvalue())
+    return "\n".join(line.rstrip() for line in text.splitlines() if line.strip())
 
 
 class ProfilingMiddleware:
