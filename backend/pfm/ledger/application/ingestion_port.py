@@ -44,6 +44,9 @@ class LineToPost:
     reference: str | None = None
     reference_kind: str = "other"
     locator: dict[str, Any] = field(default_factory=dict)
+    printed_date: dt.date | None = (
+        None  # the date the statement prints, when the entry is dated differently
+    )
 
 
 @dataclass(frozen=True)
@@ -103,6 +106,9 @@ def post_lines(
                     "line_key": line.key,
                     "origin": origin,
                     **({"page": line.locator["page"]} if line.locator.get("page") else {}),
+                    **(
+                        {"printed_date": line.printed_date.isoformat()} if line.printed_date else {}
+                    ),
                 },
             )
             money = Money(line.amount, currency)
