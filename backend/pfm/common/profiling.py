@@ -36,7 +36,7 @@ from typing import Any
 from django.db import connection
 from django.http import HttpRequest, HttpResponse
 
-DEFAULT_SLOW_MS = 1000.0
+DEFAULT_SLOW_MS = 1000
 DEFAULT_TOP = 15
 _write_lock = threading.Lock()
 
@@ -59,25 +59,30 @@ class QueryMeter:
 
     def __init__(self) -> None:
         self.count = 0
-        self.seconds = 0.0
+        self.nanoseconds = 0
 
     def __call__(
         self, execute: Callable[..., Any], sql: Any, params: Any, many: Any, ctx: Any
     ) -> Any:
-        started = time.perf_counter()
+        started = time.perf_counter_ns()
         try:
             return execute(sql, params, many, ctx)
         finally:
             self.count += 1
-            self.seconds += time.perf_counter() - started
+            self.nanoseconds += time.perf_counter_ns() - started
+
+
+def millis(nanoseconds: int) -> str:
+    """Nanoseconds as milliseconds with one decimal, in integers (no float arithmetic)."""
+    return f"{nanoseconds // 1_000_000}.{nanoseconds // 100_000 % 10}"
 
 
 def format_line(
-    now: datetime, method: str, path: str, status: int, ms: float, queries: int, sql_ms: float
+    now: datetime, method: str, path: str, status: int, ns: int, queries: int, sql_ns: int
 ) -> str:
     return (
         f"{now.isoformat(timespec='seconds')} {method} {path} {status} "
-        f"{ms:.1f}ms queries={queries} sql={sql_ms:.1f}ms"
+        f"{millis(ns)}ms queries={queries} sql={millis(sql_ns)}ms"
     )
 
 
@@ -93,7 +98,7 @@ def summarise(profile: cProfile.Profile, top: int) -> str:
 class ProfilingMiddleware:
     def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
         self.get_response = get_response
-        self.slow_ms = float(os.environ.get("PROFILE_SLOW_MS") or DEFAULT_SLOW_MS)
+        self.slow_ns = int(os.environ.get("PROFILE_SLOW_MS") or DEFAULT_SLOW_MS) * 1_000_000
         self.log_path = Path(os.environ.get("PROFILE_LOG") or default_log_path())
         self.use_cprofile = os.environ.get("PROFILE_CPROFILE", "").lower() in {"1", "true", "yes"}
         self.top = int(os.environ.get("PROFILE_CPROFILE_TOP") or DEFAULT_TOP)
@@ -101,7 +106,7 @@ class ProfilingMiddleware:
     def __call__(self, request: HttpRequest) -> HttpResponse:
         meter = QueryMeter()
         profile = cProfile.Profile() if self.use_cprofile else None
-        started = time.perf_counter()
+        started = time.perf_counter_ns()
         with connection.execute_wrapper(meter):
             if profile is not None:
                 profile.enable()
@@ -110,16 +115,16 @@ class ProfilingMiddleware:
             finally:
                 if profile is not None:
                     profile.disable()
-        ms = (time.perf_counter() - started) * 1000
-        if ms >= self.slow_ms:
-            self.record(request, response.status_code, ms, meter, profile)
+        elapsed = time.perf_counter_ns() - started
+        if elapsed >= self.slow_ns:
+            self.record(request, response.status_code, elapsed, meter, profile)
         return response
 
     def record(
         self,
         request: HttpRequest,
         status: int,
-        ms: float,
+        elapsed: int,
         meter: QueryMeter,
         profile: cProfile.Profile | None,
     ) -> None:
@@ -128,9 +133,9 @@ class ProfilingMiddleware:
             request.method or "-",
             route_template(request),
             status,
-            ms,
+            elapsed,
             meter.count,
-            meter.seconds * 1000,
+            meter.nanoseconds,
         )
         if profile is not None:
             line += "\n" + summarise(profile, self.top) + "\n"

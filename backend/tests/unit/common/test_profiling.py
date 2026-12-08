@@ -103,3 +103,8 @@ def test_the_toolbar_callback_says_yes_for_json_calls(rf: Any) -> None:
 def test_the_profiler_and_toolbar_are_off_in_the_test_settings(settings: Any) -> None:
     assert settings.ENABLE_PROFILING is False and settings.ENABLE_DEBUG_TOOLBAR is False
     assert "pfm.common.profiling.ProfilingMiddleware" not in settings.MIDDLEWARE
+
+
+def test_milliseconds_are_formatted_from_integer_nanoseconds() -> None:
+    assert profiling.millis(1_234_567_890) == "1234.5"
+    assert profiling.millis(0) == "0.0"
