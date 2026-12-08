@@ -8,6 +8,8 @@ def connect() -> None:
     from pfm.common import events
     from pfm.ledger.application.events import CategoryTagged, EntriesPosted
 
-    events.register(EntriesPosted, suggestions.on_entries_posted)
+    events.register(
+        EntriesPosted, suggestions.on_entries_posted, batch=suggestions.on_entries_posted_batch
+    )
     events.register(CategoryTagged, suggestions.on_category_tagged)
     link_targets.register_all()

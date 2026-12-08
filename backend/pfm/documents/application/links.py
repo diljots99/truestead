@@ -7,7 +7,7 @@ module's registered target says exists (and, when an actor is given, that the ac
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -27,6 +27,7 @@ __all__ = [
     "for_target",
     "get_link",
     "link",
+    "link_new",
     "links_for_document",
     "marker_for",
     "unlink",
@@ -130,6 +131,57 @@ def link(
             },
         )
     return LinkResult(created, created=True)
+
+
+def link_new(
+    audit: AuditActor,
+    document_id: uuid.UUID,
+    target_type: str,
+    items: Sequence[tuple[uuid.UUID, dict[str, Any] | None]],
+    *,
+    is_evidence: bool = False,
+) -> int:
+    """Link a document to records the caller has just created in this transaction, in bulk.
+
+    Because the records are new, nothing is linked to them yet and they exist, so the per-record
+    existence and duplicate checks of `link` are skipped: one query reads the document and one
+    inserts every link. Returns how many links were made."""
+    targets.get(target_type)  # the kind must be one a module registered
+    cleaned = [(target_id, _clean_locator(locator)) for target_id, locator in items]
+    document = Document.objects.filter(id=document_id).first()
+    if document is None:
+        raise NotVisible("No such document.")
+    if document.lifecycle != "active":
+        raise NotLinkable("This document is not in your vault any more.")
+    with transaction.atomic():
+        DocumentLink.objects.bulk_create(
+            [
+                DocumentLink(
+                    tenant_id=document.tenant_id,
+                    document=document,
+                    target_type=target_type,
+                    target_id=target_id,
+                    locator=locator,
+                    is_evidence=is_evidence,
+                    created_by=audit.actor_id,
+                )
+                for target_id, locator in cleaned
+            ]
+        )
+        for target_id, locator in cleaned:
+            record_audit(
+                audit,
+                "link",
+                "document",
+                document.id,
+                after={
+                    "target_type": target_type,
+                    "target_id": str(target_id),
+                    "locator": locator,
+                    "is_evidence": is_evidence,
+                },
+            )
+    return len(cleaned)
 
 
 def unlink(audit: AuditActor, link_id: uuid.UUID) -> None:

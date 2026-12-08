@@ -50,16 +50,28 @@ def flag_broken(statement: Statement, cause_entry_id: uuid.UUID | None, reason: 
 
 def on_entries_posted(event: EntriesPosted) -> None:
     """Flag every reconciled statement the posting touches."""
-    touched = {account_id for account_id, _ in event.lines}
+    on_entries_posted_batch([event])
+
+
+def on_entries_posted_batch(batch: list[EntriesPosted]) -> None:
+    """`on_entries_posted` for every entry of a bulk posting, reading each account's reconciled
+    statements once and dropping a statement from the list as soon as it is flagged."""
+    touched = {account_id for event in batch for account_id, _ in event.lines}
+    reconciled: dict[uuid.UUID, list[Statement]] = {}
     for account in FinancialAccount.objects.filter(ledger_account_id__in=touched):
-        reconciled = list(
+        reconciled[account.ledger_account_id] = list(
             Statement.objects.select_related("account")
             .filter(account=account, state=rules.RECONCILED)
             .order_by("period_end")
         )
-        rows = [(s.period_start, s.period_end, s.state) for s in reconciled]
-        for index in sorted(rules.statements_broken_by(rows, event.entry_date)):
-            flag_broken(reconciled[index], event.entry_id, None)
+    for event in batch:
+        for account_id in {a for a, _ in event.lines} & reconciled.keys():
+            current = reconciled[account_id]
+            rows = [(s.period_start, s.period_end, s.state) for s in current]
+            broken = sorted(rules.statements_broken_by(rows, event.entry_date))
+            for index in broken:
+                flag_broken(current[index], event.entry_id, None)
+            reconciled[account_id] = [s for i, s in enumerate(current) if i not in broken]
 
 
 def verify_all_households() -> int:

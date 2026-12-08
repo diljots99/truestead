@@ -13,8 +13,10 @@ from collections.abc import Callable
 from django.db import transaction
 
 from pfm.audit.application.services import AuditActor, record_audit
+from pfm.common import memo
 from pfm.common.clock import get_clock, household_today
 from pfm.common.problems import Conflict, NotVisible, PeriodLocked, Problem
+from pfm.common.tenancy import current_tenant_id
 from pfm.identity.application import membership
 from pfm.identity.application.membership import Actor
 from pfm.ledger.infrastructure.models import JournalEntry, Period, PeriodEvent
@@ -52,7 +54,11 @@ def _require_owner(actor: Actor) -> None:
 
 
 def is_locked(date: dt.date) -> bool:
-    return Period.objects.filter(month=month_of(date), state=Period.State.LOCKED).exists()
+    month = month_of(date)
+    return memo.cached(
+        ("period_locked", current_tenant_id(), month),
+        lambda: Period.objects.filter(month=month, state=Period.State.LOCKED).exists(),
+    )
 
 
 def ensure_open(date: dt.date) -> None:

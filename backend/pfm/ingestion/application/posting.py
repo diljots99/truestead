@@ -13,7 +13,8 @@ from django.db import transaction
 
 from pfm.accounts.application import ingestion_support as accounts_support
 from pfm.audit.application.services import SYSTEM, AuditActor, record_audit
-from pfm.common import events
+from pfm.audit.application.services import batch as batch_audit
+from pfm.common import events, memo
 from pfm.common.clock import get_clock
 from pfm.common.ingestion_events import ImportPosted
 from pfm.common.problems import Conflict, NotVisible, Problem
@@ -54,7 +55,16 @@ def _locator(line: ExtractedLine) -> dict[str, Any]:
 def post_import(
     import_id: uuid.UUID, actor: Actor, audit: AuditActor, *, auto: bool = False
 ) -> Import:
-    """Post a ready import: new lines become entries, matched entries become Verified."""
+    """Post a ready import: new lines become entries, matched entries become Verified.
+
+    A statement has hundreds of lines, so the work is done in bulk: lookups are remembered for the
+    duration, audit records are written together and the ledger's subscribers see the new entries
+    in one batch. The result (entries, chain, status) is the same as posting line by line."""
+    with memo.read_scope(), batch_audit():
+        return _post_import(import_id, actor, audit, auto=auto)
+
+
+def _post_import(import_id: uuid.UUID, actor: Actor, audit: AuditActor, *, auto: bool) -> Import:
     imp = _locked(import_id)
     if imp.state == "posted":
         return imp  # idempotent: a retry after success changes nothing

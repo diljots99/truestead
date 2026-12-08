@@ -4,6 +4,7 @@ module reads lines, stores one suggestion per line, and handles accept and dismi
 from __future__ import annotations
 
 import datetime as dt
+import uuid
 from decimal import Decimal
 from typing import Any
 
@@ -32,14 +33,29 @@ def evaluate(info: assets_port.LineInfo) -> AssetSuggestion | None:
     existing = AssetSuggestion.objects.filter(line_id=info.line_id).first()
     if existing is not None and existing.state != "open":
         return None
-    cfg = asset_settings.get_settings()
-    free = capitalisable_remaining(info.amount, [core.linked_to_line(info.line_id)])
+    return _suggest(
+        info,
+        existing,
+        Decimal(asset_settings.get_settings().capitalisation_threshold),
+        asset_settings.durable_ids(),
+        core.linked_to_line(info.line_id),
+    )
+
+
+def _suggest(
+    info: assets_port.LineInfo,
+    existing: AssetSuggestion | None,
+    threshold: Decimal,
+    durable: set[uuid.UUID],
+    linked: Decimal,
+) -> AssetSuggestion | None:
+    free = capitalisable_remaining(info.amount, [linked])
     hit = reference.merchant_match(info.description)
     reason = suggestion_reason(
         amount=info.amount,
-        threshold=Decimal(cfg.capitalisation_threshold),
+        threshold=threshold,
         category_id=info.category_id,
-        durable_category_ids=asset_settings.durable_ids(),
+        durable_category_ids=durable,
         merchant_hit=hit is not None,
         capitalised=free < info.amount,
         dismissed=False,
@@ -63,8 +79,28 @@ def evaluate(info: assets_port.LineInfo) -> AssetSuggestion | None:
 
 def on_entries_posted(event: EntriesPosted) -> None:
     """Subscribed to the ledger's EntriesPosted event: look at the new purchase lines."""
-    for info in assets_port.entry_lines(event.entry_id):
-        evaluate(info)
+    on_entries_posted_batch([event])
+
+
+def on_entries_posted_batch(batch: list[EntriesPosted]) -> None:
+    """The same for every entry of a bulk posting: the settings and the existing suggestions and
+    purchase links are read once, not once per line."""
+    infos = [
+        i
+        for i in assets_port.entries_lines([e.entry_id for e in batch])
+        if not (i.settled or i.is_pending or i.side != "D")
+    ]
+    if not infos:
+        return
+    line_ids = [i.line_id for i in infos]
+    existing = {s.line_id: s for s in AssetSuggestion.objects.filter(line_id__in=line_ids)}
+    threshold = Decimal(asset_settings.get_settings().capitalisation_threshold)
+    durable = asset_settings.durable_ids()
+    linked = core.linked_to_lines(line_ids)
+    for info in infos:
+        found = existing.get(info.line_id)
+        if found is None or found.state == "open":
+            _suggest(info, found, threshold, durable, linked.get(info.line_id, Decimal(0)))
 
 
 def on_category_tagged(event: CategoryTagged) -> None:

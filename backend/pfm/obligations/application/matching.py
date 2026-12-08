@@ -218,6 +218,25 @@ def on_entries_posted(event: object) -> None:
         log.exception("obligation matching failed")
 
 
+def on_entries_posted_batch(batch: list[object]) -> None:
+    """The same for every entry of a bulk posting. One query shows whether any occurrence is open
+    near these dates; when none is, no entry can match or be proposed and each is skipped."""
+    from pfm.ledger.application.events import EntriesPosted
+
+    events_ = [e for e in batch if isinstance(e, EntriesPosted)]
+    window = dt.timedelta(days=matcher.WINDOW_DAYS)
+    anything_open = Occurrence.objects.filter(
+        due_date__gte=min(e.entry_date for e in events_) - window,
+        due_date__lte=max(e.entry_date for e in events_) + window,
+        state__in=["expected", "received"],
+        obligation__state="active",
+        obligation__owner_module__isnull=True,
+    ).exists()
+    for event in events_:
+        if anything_open or event.kind == "reversal":
+            on_entries_posted(event)
+
+
 def create_match(
     occ: Occurrence,
     entry_id: uuid.UUID,

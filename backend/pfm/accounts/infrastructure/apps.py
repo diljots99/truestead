@@ -20,9 +20,17 @@ class Config(AppConfig):
         people.register_deactivation_guard(holdings.holding_guard)
 
         # a posting that changes a reconciled statement's balance flags it, in the same transaction
-        events.register(EntriesPosted, break_detection.on_entries_posted)
+        events.register(
+            EntriesPosted,
+            break_detection.on_entries_posted,
+            batch=break_detection.on_entries_posted_batch,
+        )
         # references are read from narrations as entries are posted, and matching is queued
-        events.register(EntriesPosted, transfer_events.on_entries_posted)
+        events.register(
+            EntriesPosted,
+            transfer_events.on_entries_posted,
+            batch=transfer_events.on_entries_posted_batch,
+        )
 
         # the dashboard reads accounts through the net-worth contributor port (F07)
         from pfm.accounts.application.networth_adapter import (

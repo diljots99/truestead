@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import json
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
@@ -76,6 +79,81 @@ def hashed_fields(rec: AuditRecord) -> dict[str, Any]:
     }
 
 
+class _Batch:
+    """Records queued by `batch()`: the chain tip is read once and the rows go in together."""
+
+    def __init__(self, tenant_id: Any) -> None:
+        self.tenant_id = tenant_id
+        self.pending: list[AuditRecord] = []
+        self.tip: AuditRecord | bool | None = False  # False: not read yet
+
+    def append(self, make: Any) -> AuditRecord:
+        if self.tip is False:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", [str(self.tenant_id)]
+                )
+            self.tip = AuditRecord.objects.order_by("-sequence").only("sequence", "hash").first()
+        last = self.pending[-1] if self.pending else self.tip
+        rec: AuditRecord = make(last)
+        self.pending.append(rec)
+        return rec
+
+
+_batch: contextvars.ContextVar[_Batch | None] = contextvars.ContextVar("audit_batch", default=None)
+
+
+@contextmanager
+def batch() -> Iterator[None]:
+    """Write the audit records of a bulk operation in one go, with the same chain as one by one.
+
+    Inside the block `record_audit` only links each record to the previous one in memory; leaving
+    the block inserts them all in one statement, in the caller's transaction. An exception inside
+    the block discards them with the rest of the operation. A nested block joins the outer one.
+    """
+    if _batch.get() is not None:
+        yield
+        return
+    state = _Batch(current_tenant_id())
+    token = _batch.set(state)
+    try:
+        with transaction.atomic():
+            yield
+            if state.pending:
+                AuditRecord.objects.bulk_create(state.pending)
+    finally:
+        _batch.reset(token)
+
+
+def _link(
+    tenant_id: Any,
+    last: AuditRecord | None,
+    actor: AuditActor,
+    action: str,
+    object_type: str,
+    object_id: Any,
+    before: Any,
+    after: Any,
+) -> AuditRecord:
+    rec = AuditRecord(
+        tenant_id=tenant_id,
+        sequence=(last.sequence + 1) if last else 1,
+        actor_type=actor.actor_type,
+        actor_id=str(actor.actor_id),
+        action=action,
+        object_type=object_type,
+        object_id=str(object_id),
+        before=mask(before),
+        after=mask(after),
+        channel=actor.channel,
+        request_id=actor.request_id,
+        recorded_at=get_clock().now(),
+        prev_hash=last.hash if last else GENESIS,
+    )
+    rec.hash = compute_hash(rec.prev_hash, hashed_fields(rec))
+    return rec
+
+
 def record_audit(
     actor: AuditActor,
     action: str,
@@ -86,28 +164,20 @@ def record_audit(
 ) -> AuditRecord:
     """Append one record to the household's chain, in the caller's transaction."""
     tenant_id = current_tenant_id()
+    queued = _batch.get()
+    if queued is not None:
+        return queued.append(
+            lambda last: _link(
+                tenant_id, last, actor, action, object_type, object_id, before, after
+            )
+        )
     with transaction.atomic():
         with connection.cursor() as cursor:
             cursor.execute(
                 "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", [str(tenant_id)]
             )
         last = AuditRecord.objects.order_by("-sequence").only("sequence", "hash").first()
-        rec = AuditRecord(
-            tenant_id=tenant_id,
-            sequence=(last.sequence + 1) if last else 1,
-            actor_type=actor.actor_type,
-            actor_id=str(actor.actor_id),
-            action=action,
-            object_type=object_type,
-            object_id=str(object_id),
-            before=mask(before),
-            after=mask(after),
-            channel=actor.channel,
-            request_id=actor.request_id,
-            recorded_at=get_clock().now(),
-            prev_hash=last.hash if last else GENESIS,
-        )
-        rec.hash = compute_hash(rec.prev_hash, hashed_fields(rec))
+        rec = _link(tenant_id, last, actor, action, object_type, object_id, before, after)
         rec.save(force_insert=True)
     return rec
 

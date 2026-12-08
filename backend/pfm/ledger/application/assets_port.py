@@ -420,6 +420,18 @@ def entry_lines(entry_id: uuid.UUID) -> list[LineInfo]:
     return [i for r, i in zip(rows, _build(rows), strict=True) if _is_purchase(r)]
 
 
+def entries_lines(entry_ids: Iterable[uuid.UUID]) -> list[LineInfo]:
+    """`entry_lines` for many entries at once (their purchase lines, in entry then line order)."""
+    rows = list(
+        JournalLine.objects.filter(
+            entry_id__in=list(entry_ids), entry__state=JournalEntry.State.POSTED
+        )
+        .select_related("entry", "ledger_account")
+        .order_by("entry_id", "line_no")
+    )
+    return [i for r, i in zip(rows, _build(rows), strict=True) if _is_purchase(r)]
+
+
 def is_reversal(entry_id: uuid.UUID) -> bool:
     return JournalEntry.objects.filter(id=entry_id, kind=JournalEntry.Kind.REVERSAL).exists()
 

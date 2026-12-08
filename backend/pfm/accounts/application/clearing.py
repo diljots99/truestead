@@ -70,10 +70,16 @@ def apply(
             "This statement was replaced, so its marks can't change."
         )
     lines = accounts_port.posted_lines_by_ids([i.line_id for i in items])
+    marks = {
+        m.journal_line_id: m
+        for m in ClearedMark.objects.filter(
+            statement=statement, journal_line_id__in=[i.line_id for i in items]
+        )
+    }
     changed = 0
     for number, item in enumerate(items, start=1):
         try:
-            changed += _apply_one(audit, statement, account, lines, item)
+            changed += _apply_one(audit, statement, account, lines, marks, item)
         except Problem as problem:
             if len(items) > 1:
                 problem.detail = (
@@ -88,9 +94,10 @@ def _apply_one(
     statement: Statement,
     account: FinancialAccount,
     lines: dict[uuid.UUID, accounts_port.PostedLine],
+    marks: dict[uuid.UUID, ClearedMark],
     item: MarkItem,
 ) -> int:
-    existing = ClearedMark.objects.filter(statement=statement, journal_line_id=item.line_id).first()
+    existing = marks.get(item.line_id)
     if item.mark == "none":
         if existing is None:
             return 0
@@ -99,6 +106,7 @@ def _apply_one(
                 "This statement is reconciled. Unreconcile it before changing its marks."
             )
         existing.delete()
+        del marks[item.line_id]
         record_audit(
             audit, "unmark", "journal_line", item.line_id, after={"statement_id": str(statement.id)}
         )
@@ -128,7 +136,7 @@ def _apply_one(
     else:
         try:
             with transaction.atomic():
-                ClearedMark.objects.create(
+                marks[item.line_id] = ClearedMark.objects.create(
                     statement=statement,
                     journal_line_id=item.line_id,
                     kind=kind,
