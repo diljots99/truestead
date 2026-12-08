@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -46,10 +47,12 @@ def ensure_references(found: list[accounts_port.TransferCandidate]) -> None:
             accounts_port.add_reference(c.line.entry_id, ref.kind, ref.value, "extracted", "system")
 
 
-def load() -> tuple[list[Loaded], list[Loaded]]:
-    """Every unlinked outflow and inflow on a tracked account."""
+def load(
+    line_ids: Iterable[uuid.UUID] | None = None,
+) -> tuple[list[Loaded], list[Loaded]]:
+    """Every unlinked outflow and inflow on a tracked account (or just those `line_ids`)."""
     tracked = {a.ledger_account_id: a for a in repositories.accounts()}
-    found = accounts_port.transfer_candidates(tracked)
+    found = accounts_port.transfer_candidates(tracked, line_ids=line_ids)
     ensure_references(found)
     stored = accounts_port.references_for({c.line.entry_id for c in found})
     outflows: list[Loaded] = []
@@ -92,16 +95,17 @@ def side_json(item: Loaded) -> dict[str, Any]:
 
 
 def side_json_for_entry(
-    entry_id: uuid.UUID, account: FinancialAccount, direction: str
+    entry_id: uuid.UUID,
+    account: FinancialAccount,
+    direction: str,
+    line: accounts_port.PostedLine | None,
+    stored: list[tuple[str, str]],
 ) -> dict[str, Any]:
-    """A side as it was when matched, for a link that no longer has a candidate behind it."""
-    lines = [
-        ln
-        for ln in accounts_port.lines_in_range(account.ledger_account_id, None, None)
-        if ln.entry_id == entry_id
-    ]
-    line = lines[0] if lines else None
-    stored = accounts_port.references_for([entry_id]).get(entry_id, [])
+    """A side as it was when matched, for a link that no longer has a candidate behind it.
+
+    The caller reads `line` (the entry's posted line on `account`) and `stored` (its references)
+    for the whole page at once, so a list of links costs a fixed number of queries.
+    """
     return {
         "entry_id": str(entry_id),
         "journal_line_id": str(line.line_id) if line else None,

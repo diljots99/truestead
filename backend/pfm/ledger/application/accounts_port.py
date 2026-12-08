@@ -329,8 +329,17 @@ def _posted_line(row: JournalLine) -> PostedLine:
     )
 
 
-def transfer_candidates(tracked_ledger_ids: Iterable[uuid.UUID]) -> list[TransferCandidate]:
+def transfer_candidates(
+    tracked_ledger_ids: Iterable[uuid.UUID],
+    *,
+    kinds: Iterable[str] = ("transfer", "income", "expense"),
+    line_ids: Iterable[uuid.UUID] | None = None,
+) -> list[TransferCandidate]:
     """Unlinked posted lines on tracked accounts that could pair up as an own-account transfer.
+
+    `kinds` and `line_ids` narrow what is read (a list that needs only one-sided transfers, or the
+    lines of a few proposals, must not load every expense on the account); each line qualifies on
+    its own, so narrowing never changes whether a line is returned.
 
     An entry qualifies when it has exactly two lines, one on a tracked account and the other on
     Transfer in transit or an income or expense account, was not corrected, and is not linked.
@@ -341,8 +350,10 @@ def transfer_candidates(tracked_ledger_ids: Iterable[uuid.UUID]) -> list[Transfe
     qs = JournalLine.objects.filter(
         ledger_account_id__in=tracked,
         entry__state=JournalEntry.State.POSTED,
-        entry__kind__in=("transfer", "income", "expense"),
+        entry__kind__in=list(kinds),
     ).select_related("entry")
+    if line_ids is not None:
+        qs = qs.filter(id__in=list(line_ids))
     rows = list(qs)
     entry_ids = {r.entry_id for r in rows}
     if not entry_ids:
@@ -403,6 +414,23 @@ def _linked_entry_ids(entry_ids: set[uuid.UUID]) -> set[uuid.UUID]:
         .values_list("from_entry_id", "to_entry_id")
     )
     return {e for pair in rows for e in pair}
+
+
+def lines_of_entries(
+    entry_ids: Iterable[uuid.UUID],
+) -> dict[tuple[uuid.UUID, uuid.UUID], PostedLine]:
+    """The first posted line of each (entry, ledger account), for many entries in one query."""
+    found: dict[tuple[uuid.UUID, uuid.UUID], PostedLine] = {}
+    rows = (
+        JournalLine.objects.filter(
+            entry_id__in=list(entry_ids), entry__state=JournalEntry.State.POSTED
+        )
+        .select_related("entry")
+        .order_by("line_no")
+    )
+    for row in rows:
+        found.setdefault((row.entry_id, row.ledger_account_id), _posted_line(row))
+    return found
 
 
 def entry_descriptions(entry_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, str]:
@@ -614,7 +642,7 @@ def one_sided_transfers(
     """Candidates whose other side is Transfer in transit and that were never reclassified away."""
     return [
         c
-        for c in transfer_candidates(tracked_ledger_ids)
+        for c in transfer_candidates(tracked_ledger_ids, kinds=("transfer",))
         if c.other_side == "transit" and c.line.entry_kind == "transfer"
     ]
 
