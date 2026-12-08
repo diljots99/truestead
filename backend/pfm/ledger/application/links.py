@@ -7,6 +7,7 @@ the other side nets the transit account to zero; nothing is posted and nothing i
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 from decimal import Decimal
 
 from django.db import transaction
@@ -42,12 +43,44 @@ def is_linked(entry_id: uuid.UUID) -> bool:
     return current_links(entry_id).exists()
 
 
+def linked_among(entry_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
+    """Which of these entries have a counterpart link that nobody has undone (one query)."""
+    ids = set(entry_ids)
+    undone = EntryLink.objects.filter(unlinks_link_id=OuterRef("pk"))
+    rows = (
+        EntryLink.objects.filter(
+            Q(from_entry_id__in=ids) | Q(to_entry_id__in=ids),
+            link_type=EntryLink.LinkType.TRANSFER_COUNTERPART,
+            unlinks_link__isnull=True,
+        )
+        .filter(~Exists(undone))
+        .values_list("from_entry_id", "to_entry_id")
+    )
+    return {e for pair in rows for e in pair} & ids
+
+
+def awaiting_counterparts(entries: Iterable[JournalEntry]) -> set[uuid.UUID]:
+    """The posted transfers among `entries` that touch Transfer in transit and have no
+    counterpart yet, in a fixed number of queries."""
+    posted = [
+        e
+        for e in entries
+        if e.kind == JournalEntry.Kind.TRANSFER and e.state == JournalEntry.State.POSTED
+    ]
+    if not posted:
+        return set()
+    transit = repositories.system_account("SYS-TRANSFER-IN-TRANSIT")
+    touching = set(
+        JournalLine.objects.filter(
+            entry_id__in=[e.id for e in posted], ledger_account_id=transit.id
+        ).values_list("entry_id", flat=True)
+    )
+    return touching - linked_among(touching)
+
+
 def awaiting_counterpart(entry: JournalEntry) -> bool:
     """True for a posted transfer that touches Transfer in transit and has no counterpart yet."""
-    if entry.kind != JournalEntry.Kind.TRANSFER or entry.state != JournalEntry.State.POSTED:
-        return False
-    transit = repositories.system_account("SYS-TRANSFER-IN-TRANSIT")
-    return _transit_line(entry, transit.id) is not None and not is_linked(entry.id)
+    return entry.id in awaiting_counterparts([entry])
 
 
 @transaction.atomic

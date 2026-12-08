@@ -91,6 +91,47 @@ row on tenant-owned tables); and anything on the real database, which was delibe
    machine; the reader and the extraction run in the request when `CELERY_TASK_ALWAYS_EAGER=1`, which
    can make an upload feel as slow as the whole pipeline.
 
+## Ledger routes
+
+Measured on the owner's real database with the request profiler, then reproduced on invented data
+(a throwaway test database, tens of thousands of generated ledger lines: 200 linked pairs, 200
+proposals, 200 one-sided transfers, 8,000 spending entries, 2,000 payees, 3 to 4 cards with 12
+statements each, 4 loans). The real-data figures are per request; the invented-data figures are the
+same route before and after the fix. Times on a laptop with other work running: orders of
+magnitude, not benchmarks. Import routes are covered separately.
+
+| Route | Real data, before | Invented data, before | Invented data, after | Cause and fix |
+|-------|-------------------|-----------------------|----------------------|---------------|
+| `GET /payees` | 343 s, 11,081 queries | 3.1 s, 2,002 queries (2,000 payees) | 3 queries | one alias query per payee; now one `prefetch_related`. The detail route also built the whole list to pick one payee; it now reads that payee |
+| `GET /transfer-matches` | 75 s, 151 queries | 79 s, 1,202 queries (200 matches) | 0.07 s, 6 queries | each match loaded every tracked account and read the **whole ledger of both accounts** in Python to find its own entry's line. Now one read per page (accounts, owners, lines, references) |
+| `GET /outside-transfers` | 39 s, 21 queries | 3.5 s, 217 queries | 0.09 s, 11 queries | the one-sided search ran twice and read every expense on the accounts; references were read per row. It reads only transfer entries, once, with references in one query |
+| `GET /transfer-proposals` | 34 s, 16 queries | 2.5 s, 11 queries | 0.1 s, 11 queries | read every unlinked line on every account to enrich a few proposals, and scanned the list per proposal for competitors. It reads only the proposals' own lines and groups competitors by line |
+| `GET /entries` | 23 s, 511 queries | 2.5 s, 2,032 queries (200 entries) | 0.06 s, 14 queries | about 10 queries per entry (lines, tags, links in both directions, status, history, note, vault attachments, awaiting-counterpart). The page is now read at once, and the owner/member filters use `EXISTS` instead of a join plus `DISTINCT` (which sorted the whole table). Output is identical to the detail view (tested) |
+| `GET /cards/<id>/utilisation-trend` | 17 to 26 s, 400 queries | about 10 queries per statement | at most 35 queries for 12 statements (asserted) | each statement re-read the card's whole payment history, EMI plans and balance. Those are now read once per card and evaluated per date in memory |
+| `GET /card-dues` | slow | 91 queries (3 cards) | 25 queries | one mismatch and one cycle-version query per bill |
+| `GET /cards`, `GET /cards/<id>` | slow | 237 and 80 queries | 75 and 26 queries | the owed figure was read twice per card and every bill was rebuilt in full |
+| `GET /card-utilisation` | 101 queries | 105 queries (3 cards) | 33 queries | as above |
+| `GET /optimizer/capacity`, `/optimizer/loan-costs` | about 30 s, about 277 queries | 254 and 212 queries; 1.65 s and 1.45 s with 120,000 ledger lines | 202 and 160 queries | repeated identical reads (a balance asked for five times, each loan's terms eight times). Inside the request they are read once. **Not finished**, see below |
+
+The "after" numbers for the card list routes still grow with the number of cards (about 8 to 25
+queries per card), not with statements or bills.
+
+### What is still open
+
+- **Optimizer.** About 25 queries per loan remain (figures, simulator state, share, reconciliation)
+  plus one count of untagged income and expense lines (about 0.45 s at 100,000 lines, a plain scan
+  with an anti-join) and about ten grouped balance sums at about 0.1 s each at that size. Next step:
+  give the loans module a batched read of "state for these loans" and keep monthly balance
+  totals instead of summing the ledger per request.
+- **The first optimizer request writes** (the health band table is seeded on first use); harmless,
+  but a `GET` should not.
+- **Real-data timings are higher than the invented-data timings** for the same query counts: the
+  real database is larger, and the profile log shows time in SQL, not in Python, so rerun the
+  profiler on the real data after this change to see what is left.
+- No index was added: `EXPLAIN` on the invented data showed index scans on every table the fixes
+  read (`journal_line_account`, `journal_line_entry`, `category_tag(line_id)`); the cost was the
+  number and size of reads, not a missing index.
+
 ## How to reproduce
 
 1. Start a database and migrate (`dev.cmd truestead`, or see `docs/local-development.md`).

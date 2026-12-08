@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from pfm.accounts.application.loan_port import LoanAccount
+from pfm.common import memo
 from pfm.ledger.application import loan_port as ledger_port
 from pfm.loans.application import core
 from pfm.loans.domain import amortisation as engine
@@ -30,19 +31,28 @@ class Figures:
 def current_repayments(loan: Loan) -> list[Repayment]:
     """The latest row of each payment: those no other row supersedes."""
     return list(
-        Repayment.objects.filter(loan=loan, superseded_by__isnull=True).order_by(
-            "paid_on", "created_at"
+        memo.cached(
+            ("loan-repayments", loan.id),
+            lambda: list(
+                Repayment.objects.filter(loan=loan, superseded_by__isnull=True).order_by(
+                    "paid_on", "created_at"
+                )
+            ),
         )
     )
 
 
 def verified_through(loan: Loan) -> dt.date | None:
-    soa = (
-        LoanSoa.objects.filter(loan=loan, state=LoanSoa.State.RECONCILED)
-        .order_by("-period_end")
-        .first()
-    )
-    return soa.period_end if soa else None
+
+    def read() -> dt.date | None:
+        soa = (
+            LoanSoa.objects.filter(loan=loan, state=LoanSoa.State.RECONCILED)
+            .order_by("-period_end")
+            .first()
+        )
+        return soa.period_end if soa else None
+
+    return memo.cached(("loan-verified-through", loan.id), read)
 
 
 def status_on(loan: Loan, account: LoanAccount, as_of: dt.date) -> str:

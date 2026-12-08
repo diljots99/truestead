@@ -244,7 +244,7 @@ class EntryListView(APIView):
             uncategorised=params.get("uncategorised") in {"true", "1"},
         )
         limit = min(int(params.get("page_size", 50)), 200)
-        return Response({"next": None, "results": [view(e, actor) for e in qs[:limit]]})
+        return Response({"next": None, "results": entries.entry_views(list(qs[:limit]), actor)})
 
     @idempotent
     def post(self, request: Request) -> Response:
