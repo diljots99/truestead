@@ -217,6 +217,9 @@ DOCUMENT_SEARCH_KEY = env("DOCUMENT_SEARCH_KEY", "")
 CLAMD_HOST = env("CLAMD_HOST", "")
 CLAMD_PORT = int(env("CLAMD_PORT", "") or 3310)
 CLAMD_TIMEOUT_SECONDS = 30
+# Local development only: skip the malware scan for a one-off load of the owner's own files.
+# Off by default, and ignored unless DEBUG is on. Never set it in a shared or hosted environment.
+SCAN_BYPASS_LOCAL = env_bool("SCAN_BYPASS_LOCAL", False) and DEBUG
 UNLOCK_GRANT_TTL_SECONDS = 30 * 60
 VIEW_TOKEN_TTL_SECONDS = 15 * 60
 EXPORT_TOKEN_TTL_SECONDS = 10 * 60
