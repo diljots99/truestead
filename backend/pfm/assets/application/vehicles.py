@@ -16,6 +16,7 @@ from pfm.assets.infrastructure.models import Asset, AssetExpiry, PropertyDetails
 from pfm.audit.application.services import AuditActor
 from pfm.common import fieldcrypt
 from pfm.common.problems import NotVisible, Problem
+from pfm.identity.application import people
 from pfm.identity.application.membership import Actor
 
 FUELS = ("petrol", "diesel", "cng", "electric", "hybrid", "other")
@@ -23,6 +24,8 @@ PROPERTY_TYPES = ("flat", "house", "plot", "commercial", "agricultural", "other"
 EXPIRY_KINDS = ("insurance", "pollution", "registration", "fitness", "other")
 REG_PURPOSE = "asset-registration"
 ADDRESS_PURPOSE = "asset-address"
+REGISTRY_PURPOSE = "asset-registry-ref"
+TAX_PURPOSE = "asset-tax-ref"
 
 
 @transaction.atomic
@@ -105,15 +108,63 @@ def put_property(
         row.area_sqft = None if data["area_sqft"] in (None, "") else Decimal(str(data["area_sqft"]))
     if data.get("address"):
         row.address_sealed = fieldcrypt.seal(ADDRESS_PURPOSE, str(data["address"]))
+    if "registry_ref" in data:
+        text = str(data["registry_ref"] or "").strip()
+        row.registry_ref_sealed = fieldcrypt.seal(REGISTRY_PURPOSE, text) if text else None
+    if "property_tax_ref" in data:
+        text = str(data["property_tax_ref"] or "").strip()
+        row.tax_ref_sealed = fieldcrypt.seal(TAX_PURPOSE, text) if text else None
+        row.tax_ref_last4 = text[-4:] if text else None
+    if "possession_person_ids" in data:
+        row.possession_person_ids = _possession(data["possession_person_ids"])
     row.save()
     audit_log.record(
         audit,
         "record",
         "asset_property",
         row.id,
-        after={"property_type": row.property_type, "city": row.city},
+        after={
+            "property_type": row.property_type,
+            "city": row.city,
+            "fields": sorted(data),  # names only: no address or reference is ever audited
+        },
     )
     return row  # type: ignore[no-any-return]
+
+
+def _possession(raw: Any) -> list[str]:
+    if not isinstance(raw, list):
+        raise Problem("Send the people in possession as a list.")
+    out: list[str] = []
+    for item in raw:
+        try:
+            person = people.get_person(uuid.UUID(str(item)))
+        except ValueError as exc:
+            raise Problem("That isn't a valid id.") from exc
+        except NotVisible as exc:
+            raise Problem("Choose people from your household record.") from exc
+        if str(person.id) not in out:
+            out.append(str(person.id))
+    return out
+
+
+def reveal_property(actor: Actor, audit: AuditActor, asset: Asset) -> dict[str, Any]:
+    """The owner reads back what was sealed; each reveal is audited (field names only)."""
+    core.require_owner(actor)
+    if asset.category != "property":
+        raise Problem("Property details belong to a property.", code="wrong_category")
+    row = PropertyDetails.objects.filter(asset=asset).first()
+
+    def opened(purpose: str, blob: Any) -> str | None:
+        return fieldcrypt.unseal(purpose, bytes(blob)) if blob else None
+
+    out = {
+        "address": opened(ADDRESS_PURPOSE, row.address_sealed) if row else None,
+        "registry_ref": opened(REGISTRY_PURPOSE, row.registry_ref_sealed) if row else None,
+        "property_tax_ref": opened(TAX_PURPOSE, row.tax_ref_sealed) if row else None,
+    }
+    audit_log.record(audit, "reveal", "asset_property", asset.id, after={"fields": sorted(out)})
+    return out
 
 
 def property_json(row: PropertyDetails) -> dict[str, Any]:
@@ -124,6 +175,9 @@ def property_json(row: PropertyDetails) -> dict[str, Any]:
         "pin_code": row.pin_code,
         "area_sqft": None if row.area_sqft is None else f"{row.area_sqft}",
         "address_set": bool(row.address_sealed),
+        "registry_ref_set": bool(row.registry_ref_sealed),
+        "property_tax_ref_last4": row.tax_ref_last4,
+        "possession_person_ids": list(row.possession_person_ids),
         "insurance_policy_id": str(row.insurance_policy_id) if row.insurance_policy_id else None,
     }
 

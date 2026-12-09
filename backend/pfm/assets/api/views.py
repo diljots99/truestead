@@ -553,6 +553,9 @@ class PropertyView(AssetView):
                 "pin_code",
                 "area_sqft",
                 "insurance_policy_id",
+                "registry_ref",
+                "property_tax_ref",
+                "possession_person_ids",
             },
         )
         if "insurance_policy_id" in data:
@@ -560,6 +563,13 @@ class PropertyView(AssetView):
         return Response(
             vehicles.property_json(vehicles.put_property(actor, audit_actor(request), asset, data))
         )
+
+
+class PropertySealedView(AssetView):
+    def get(self, request: Request, asset_id: uuid.UUID) -> Response:
+        actor = request_actor(request)
+        asset = core.get_asset(actor, asset_id)
+        return Response(vehicles.reveal_property(actor, audit_actor(request), asset))
 
 
 class ExpiriesView(AssetView):

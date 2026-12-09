@@ -30,6 +30,7 @@ urlpatterns = [
     path("valuation-proposals/<uuid:proposal_id>/reject", v.ProposalRejectView.as_view()),
     path(f"{A}/vehicle", v.VehicleView.as_view()),
     path(f"{A}/property", v.PropertyView.as_view()),
+    path(f"{A}/property/sealed", v.PropertySealedView.as_view()),
     path(f"{A}/expiries", v.ExpiriesView.as_view()),
     path(f"{A}/disposal-preview", v.DisposalPreviewView.as_view()),
     path(f"{A}/disposal", v.DisposalView.as_view()),

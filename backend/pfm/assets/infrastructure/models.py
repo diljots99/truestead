@@ -342,6 +342,12 @@ class PropertyDetails(Base):
     pin_code = models.TextField(null=True, blank=True)
     area_sqft = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     insurance_policy_id = models.UUIDField(null=True, blank=True)
+    # The owner's registry, khasra or survey reference and property tax reference (sealed).
+    registry_ref_sealed = models.BinaryField(null=True, blank=True)
+    tax_ref_sealed = models.BinaryField(null=True, blank=True)
+    tax_ref_last4 = models.CharField(max_length=4, null=True, blank=True)
+    # People in possession (who lives or works there), as Person ids.
+    possession_person_ids = models.JSONField(default=list)
 
     class Meta:
         db_table = "asset_property"
