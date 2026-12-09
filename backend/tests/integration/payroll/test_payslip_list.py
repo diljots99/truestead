@@ -120,3 +120,12 @@ def test_a_page_costs_a_fixed_number_of_queries(
     with django_assert_max_num_queries(12):
         body = owner_client.get(URL, {"page_size": 50}).json()
     assert len(body["items"]) == 50 and body["next"] == "50"
+
+
+def test_year_totals_come_with_the_first_page_only(
+    owner_client: APIClient, slips: list[Payslip]
+) -> None:
+    first = owner_client.get(URL, {"page_size": 2}).json()
+    assert first["year_totals"]
+    later = owner_client.get(URL, {"page_size": 2, "cursor": first["next"]}).json()
+    assert later["year_totals"] == []

@@ -8,7 +8,13 @@ from typing import Any
 import pytest
 from rest_framework.test import APIClient
 
-from pfm.ledger.infrastructure.models import Category, CategoryTag, JournalEntry
+from pfm.ledger.infrastructure.models import (
+    Category,
+    CategoryTag,
+    EntryLink,
+    JournalEntry,
+    LedgerAccount,
+)
 from tests.integration.ledger_routes.test_general_ledger import post_entry
 
 pytestmark = pytest.mark.django_db
@@ -112,3 +118,45 @@ def test_a_filtered_page_costs_a_fixed_number_of_queries(
             URL, {"view": "categorised", "amount_min": "1", "order": "largest", "page_size": 50}
         )
     assert response.status_code == 200 and len(response.json()["results"]) == 3
+
+
+def test_the_transfers_view_includes_linked_pairs_and_moves_between_own_accounts(
+    owner_client: APIClient, books: Any
+) -> None:
+    hdfc, icici, expenses = books["hdfc"], books["icici"], books["expenses"]
+    cash = LedgerAccount.objects.create(code="CASH-WALLET", name="Test cash wallet", type="asset")
+    out = post_entry("2026-11-10", "Imported out", [(expenses, "D", "70"), (hdfc, "C", "70")])
+    into = post_entry("2026-11-10", "Imported in", [(icici, "D", "70"), (expenses, "C", "70")])
+    EntryLink.objects.create(
+        from_entry=out, to_entry=into, link_type="transfer_counterpart", created_by="t"
+    )
+    gone = post_entry("2026-11-11", "Unlinked later", [(expenses, "D", "5"), (hdfc, "C", "5")])
+    kept = post_entry("2026-11-11", "Other side", [(icici, "D", "5"), (expenses, "C", "5")])
+    link = EntryLink.objects.create(
+        from_entry=gone, to_entry=kept, link_type="transfer_counterpart", created_by="t"
+    )
+    EntryLink.objects.create(
+        from_entry=gone,
+        to_entry=kept,
+        link_type="transfer_counterpart",
+        unlinks_link=link,
+        created_by="t",
+    )
+    post_entry("2026-11-12", "Cash out", [(cash, "D", "200"), (hdfc, "C", "200")])
+    found = names(owner_client, view="transfer")
+    assert found == ["Move", "Imported out", "Imported in", "Cash out"]
+    assert "Pay" not in found and "Unlinked later" not in found and "Other side" not in found
+
+
+def test_an_opening_balance_and_a_huge_amount_are_not_transfers_or_errors(
+    owner_client: APIClient, books: Any
+) -> None:
+    post_entry(
+        "2026-11-13",
+        "Opening",
+        [(books["hdfc"], "D", "9"), (books["equity"], "C", "9")],
+        kind="opening_balance",
+    )
+    assert "Opening" not in names(owner_client, view="transfer")
+    response = owner_client.get(URL, {"amount_max": "1e999999"})
+    assert response.status_code == 400 and "amount_max" in str(response.json())

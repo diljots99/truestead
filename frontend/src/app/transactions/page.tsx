@@ -11,6 +11,7 @@ import { apiQuery, filtersFromParams, pagePath } from "@/lib/transactions";
 
 export const metadata: Metadata = { title: "Transactions" };
 
+/** Up to 10 pages of 50 of each kind; a household with more accounts than that is not expected. */
 const MAX_ACCOUNT_PAGES = 10;
 
 async function List({
@@ -31,15 +32,26 @@ async function List({
       </Alert>
     );
   }
-  const accounts: { value: string; label: string }[] = [];
-  let cursor: string | undefined;
-  for (let page = 0; page < MAX_ACCOUNT_PAGES; page += 1) {
-    const { data: list } = await api.GET("/ledger-accounts", { params: { query: { cursor } } });
-    for (const account of list?.results ?? [])
-      accounts.push({ value: account.id ?? "", label: account.name ?? "" });
-    cursor = list?.next ?? undefined;
-    if (!cursor) break;
-  }
+  // Money accounts only: bank, wallet and card accounts, not income or expense bookkeeping ones.
+  const accounts = (
+    await Promise.all(
+      (["asset", "liability"] as const).map(async (type) => {
+        const found: { value: string; label: string }[] = [];
+        let cursor: string | undefined;
+        for (let page = 0; page < MAX_ACCOUNT_PAGES; page += 1) {
+          const { data: list } = await api.GET("/ledger-accounts", { params: { query: { type, cursor } } });
+          for (const account of list?.results ?? []) {
+            if (!account.is_system) found.push({ value: account.id ?? "", label: account.name ?? "" });
+          }
+          cursor = list?.next ?? undefined;
+          if (!cursor) break;
+        }
+        return found;
+      }),
+    )
+  )
+    .flat()
+    .sort((a, b) => a.label.localeCompare(b.label));
   const { data: categories } = await api.GET("/categories");
   return (
     <Transactions

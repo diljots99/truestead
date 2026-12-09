@@ -249,11 +249,12 @@ def _amount(raw: str | None, name: str) -> Decimal | None:
         value = Decimal(raw)
     except ArithmeticError as exc:  # InvalidOperation
         raise serializers.ValidationError({name: "Use an amount like 450.00."}) from exc
-    if not value.is_finite() or value < 0:
+    if not value.is_finite() or value < 0 or value >= MAX_AMOUNT:
         raise serializers.ValidationError({name: "Use an amount like 450.00."})
     return value
 
 
+MAX_AMOUNT = Decimal(10) ** 15  # the money columns hold 15 digits before the point
 VIEWS = {"all", "categorised", "uncategorised", "transfer"}
 
 

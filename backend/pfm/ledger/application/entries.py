@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import Exists, OuterRef, QuerySet, Subquery, Sum
+from django.db.models import Exists, OuterRef, Q, QuerySet, Subquery, Sum
 
 from pfm.common.money import Money
 from pfm.common.problems import NotVisible
@@ -128,7 +128,7 @@ def list_entries(
     if view == "categorised":
         qs = qs.filter(Exists(_lines_tagged(None)))
     elif view == "transfer":
-        qs = qs.filter(kind=JournalEntry.Kind.TRANSFER)
+        qs = qs.filter(_is_transfer())
     elif view == "uncategorised":
         uncategorised = True
     if account_id is not None:
@@ -163,6 +163,27 @@ def list_entries(
     if oldest_first:
         return qs.order_by("entry_date", "created_at", "id")
     return qs.order_by("-entry_date", "-created_at", "id")
+
+
+def _is_transfer() -> Q:
+    """Money moving between the household's own accounts, in any of the ways it is recorded: an
+    entry of kind transfer, one side of a live transfer link (statement-imported pairs are two
+    entries), or an entry whose lines are all on asset and liability accounts (a cash withdrawal
+    reclassified into a wallet, a move through the transit account). Opening balances and anything
+    touching income, expense or equity are not transfers. To be used with filter()."""
+    undone = EntryLink.objects.filter(unlinks_link_id=OuterRef("pk"))
+    live = EntryLink.objects.filter(
+        link_type=EntryLink.LinkType.TRANSFER_COUNTERPART, unlinks_link__isnull=True
+    ).filter(~Exists(undone))
+    outside_own = JournalLine.objects.filter(entry=OuterRef("pk")).exclude(
+        ledger_account__type__in=[LedgerAccount.Type.ASSET, LedgerAccount.Type.LIABILITY]
+    )
+    return (
+        Q(kind=JournalEntry.Kind.TRANSFER)
+        | Exists(live.filter(from_entry=OuterRef("pk")))
+        | Exists(live.filter(to_entry=OuterRef("pk")))
+        | (~Exists(outside_own) & Exists(JournalLine.objects.filter(entry=OuterRef("pk"))))
+    )
 
 
 def _lines_tagged(category_id: uuid.UUID | None) -> QuerySet[JournalLine]:

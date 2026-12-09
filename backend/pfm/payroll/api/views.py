@@ -41,7 +41,7 @@ class PayslipsView(APIView):
             {
                 "items": service.present_many(rows),
                 "next": str(start + limit) if more else None,
-                "year_totals": service.year_totals(),
+                "year_totals": service.year_totals() if not cursor else [],
             }
         )
 
