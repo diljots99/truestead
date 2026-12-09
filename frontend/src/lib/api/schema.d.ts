@@ -4959,6 +4959,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/general-ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Posted journal lines across accounts in posting order, with opening and running balance and totals
+         * @description Keyset-paged. With account_id the balance column is that account's running balance in its natural direction (a card or loan balance is money owed); without it, or while searching, balances are null. Totals cover the whole range, not only the page.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: components["parameters"]["Cursor"];
+                    account_id?: string;
+                    from?: string;
+                    to?: string;
+                    /** @description Entry description contains this text */
+                    q?: string;
+                    page_size?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page of lines */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GeneralLedgerPage"];
+                    };
+                };
+                400: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports/category-totals": {
         parameters: {
             query?: never;
@@ -11601,6 +11650,53 @@ export interface components {
             /** @enum {string} */
             nature?: "owned" | "owed";
             entries?: components["schemas"]["EntryPage"];
+        };
+        GeneralLedgerBalance: {
+            amount?: string;
+            currency?: string;
+            /** @enum {string} */
+            nature?: "owned" | "owed";
+        };
+        GeneralLedgerRow: {
+            /** Format: uuid */
+            entry_id?: string;
+            line_no?: number;
+            /** Format: date */
+            date?: string;
+            /**
+             * Format: uuid
+             * @description Null when the account is hidden from the caller
+             */
+            account_id?: string | null;
+            account_name?: string;
+            debit?: components["schemas"]["Money"] | null;
+            credit?: components["schemas"]["Money"] | null;
+            balance?: components["schemas"]["GeneralLedgerBalance"] | null;
+            kind?: string;
+            description?: string;
+            against?: string[];
+        };
+        GeneralLedgerPage: {
+            account?: {
+                /** Format: uuid */
+                id?: string;
+                name?: string;
+                type?: string;
+                currency?: string;
+            } | null;
+            /** Format: date */
+            from?: string | null;
+            /** Format: date */
+            to?: string | null;
+            opening_balance?: components["schemas"]["GeneralLedgerBalance"] | null;
+            closing_balance?: components["schemas"]["GeneralLedgerBalance"] | null;
+            totals?: {
+                currency?: string;
+                debit?: string;
+                credit?: string;
+            }[];
+            next?: string | null;
+            results?: components["schemas"]["GeneralLedgerRow"][];
         };
         TrialBalance: {
             /** Format: date */
