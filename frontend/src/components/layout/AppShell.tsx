@@ -42,6 +42,7 @@ import {
   Package,
   ShieldCheck,
   Target,
+  Contact,
   type LucideIcon,
 } from "lucide-react";
 
@@ -121,6 +122,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/triage", label: "Categorise", icon: Tags },
       { href: "/rules", label: "Rules", icon: Wand2 },
       { href: "/upi", label: "UPI", icon: QrCode },
+      { href: "/payees", label: "Payees", icon: Contact },
       { href: "/journal", label: "Journal", icon: NotebookPen },
     ],
   },

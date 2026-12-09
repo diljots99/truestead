@@ -1,7 +1,7 @@
 # 024 data model
 
-All tables are in the `categorisation` app (tenant owned, row-level security, `Stamped`). Other
-modules are referenced by plain UUID columns.
+Person tables are in `categorisation`, the UPI id registry in `accounts` (tenant owned, row-level
+security). Other modules are referenced by plain UUID columns.
 
 ## Changes to `cat_payee`
 | Column | Type | Notes |
@@ -9,18 +9,22 @@ modules are referenced by plain UUID columns.
 | notes | text, default '' | free text |
 | roles | jsonb list of text, default [] | lower case tags |
 
-## New `cat_upi_id`
+## New `account_upi_id` (accounts module)
+The layer rules forbid accounts importing categorisation, and transfer matching (accounts) must read
+own-account UPI ids, so the registry lives in accounts. A person is a plain `payee_id` column.
+
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid7 | |
 | value | varchar(120) | trimmed, lower case |
-| payee_id | FK cat_payee, null | set for a person's UPI id |
-| account_id | uuid, null | financial account (plain id) |
+| account_id | FK financial_account, null | set for an own account's UPI id |
+| payee_id | uuid, null | the counterparty person (plain id into `cat_payee`) |
 | created_at, created_by, tenant_id | | |
 
-Constraints: unique (tenant, value); check exactly one of payee_id, account_id; index on payee,
-and on (tenant, account_id). Backfill: every `cat_payee_alias` of kind `vpa` becomes a row
-(lower-cased). The alias rows are kept (legacy, still moved by merge).
+Constraints: unique (tenant, value); check exactly one of account_id, payee_id; index (tenant,
+payee_id). Backfill (migration `categorisation.0003`): every `cat_payee_alias` of kind `vpa` becomes
+a row (lower-cased), idempotent; if the migration role cannot bypass row-level security the copy is
+skipped and the application copies an alias on first use. The alias rows are kept (legacy).
 
 ## New `cat_entry_association`
 | Column | Type | Notes |

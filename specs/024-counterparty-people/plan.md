@@ -6,12 +6,14 @@ Single-tenant RLS via `tenant_table_ops`. Constitution IX: 100% line and branch 
 code. Money as decimals. Owner-only writes via `require_owner`. Audit via `record_audit`.
 Layers: api -> application -> infrastructure -> domain; domain stays pure.
 
-## Backend (module `categorisation`, plus two touches in `accounts`)
+## Backend (modules `categorisation` and `accounts`)
+The UPI id registry is in `accounts` (the layer rules forbid accounts importing categorisation);
+categorisation uses it through `accounts.application.upi_ids`.
 - `domain/upi_ids.py` (pure): `normalise_upi_id`, `valid_upi_id`, `normalise_role(s)`, balance
   maths (`balance_delta`, `running_balance`), `fit_portions`.
-- `infrastructure/models.py` + migration `0003_counterparties` (schema) and `0004_backfill_upi_ids`.
-- `application/upi_ids.py`: add / list / move / remove, own-account lookup `own_account_map()`,
-  `account_upi_ids(account_id)`; audit each change.
+- `accounts`: model `UpiId` (`account_upi_id`) + migration `0010_upi_ids`; `categorisation`: payee notes/roles, `EntryAssociation` and the alias backfill in `0003_counterparties`.
+- `accounts/application/upi_ids.py`: add / list / move / remove, own-account lookup
+  `own_account_map()`; audit each change.
 - `application/payees.py`: `resolve` consults UPI ids first (own account -> flag, person ->
   attach); `list_page` (search, role, ordering, paging; annotated counts, constant queries);
   `payee_json` gains upi_ids, name_variants, notes, roles, balance; `update_payee` takes notes and
