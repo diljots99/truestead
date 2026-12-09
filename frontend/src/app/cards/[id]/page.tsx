@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { AccountTransactions } from "@/components/accounts/AccountTransactions";
 import { BillStatusBadge } from "@/components/cards/BillStatusBadge";
 import { ManualBillForm } from "@/components/cards/ManualBillForm";
 import { PointsChain } from "@/components/cards/PointsChain";
@@ -10,6 +11,7 @@ import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { CardBill, CardSummaryView, PointsRow } from "@/lib/cards";
+import { transactionsTableFor } from "@/lib/accountsApi";
 import { cardsGet } from "@/lib/cardsApi";
 import { displayDate } from "@/lib/dates";
 
@@ -17,7 +19,7 @@ export const metadata: Metadata = { title: "Credit card" };
 
 async function CardView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [card, bills, rewards, settings, trend] = await Promise.all([
+  const [card, bills, rewards, settings, trend, table] = await Promise.all([
     cardsGet<CardSummaryView>(`/cards/${id}`),
     cardsGet<{ results: CardBill[] }>(`/cards/${id}/bills`),
     cardsGet<{ flags: string[]; history: PointsRow[]; balance: number | null }>(`/cards/${id}/rewards`),
@@ -25,6 +27,7 @@ async function CardView({ params }: { params: Promise<{ id: string }> }) {
     cardsGet<{ points: { date: string; percent: string | null; state: string }[] }>(
       `/cards/${id}/utilisation-trend`,
     ),
+    transactionsTableFor(id),
   ]);
   if (!card) {
     return (
@@ -127,6 +130,14 @@ async function CardView({ params }: { params: Promise<{ id: string }> }) {
         </h2>
         <PointsChain rows={rewards?.history ?? []} flags={rewards?.flags ?? []} />
       </section>
+      {table ? (
+        <section aria-labelledby="card-transactions" className="space-y-2">
+          <h2 id="card-transactions" className="text-lg font-semibold">
+            Transactions
+          </h2>
+          <AccountTransactions {...table} />
+        </section>
+      ) : null}
       <nav aria-label="More about this card" className="flex gap-4 text-sm">
         <Link href={`/cards/${id}/emi`} className="underline">
           EMI plans

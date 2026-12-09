@@ -18,6 +18,7 @@ export default defineConfig({
         "src/app/**",
         "src/lib/bff.ts",
         "src/lib/cardsApi.ts",
+        "src/lib/accountsApi.ts",
         "src/lib/assetsApi.ts",
         "src/lib/obligationsApi.ts",
         "src/lib/investmentsApi.ts",
