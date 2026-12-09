@@ -29,6 +29,7 @@ import {
   Receipt,
   ScrollText,
   Banknote,
+  ListOrdered,
   Calculator,
   Repeat,
   Scale,
@@ -73,6 +74,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
     title: "Money",
     items: [
       { href: "/accounts", label: "Accounts", icon: Landmark },
+      { href: "/transactions", label: "Transactions", icon: ListOrdered },
       { href: "/cards", label: "Credit cards", icon: CreditCard },
       { href: "/loans", label: "Loans", icon: HandCoins },
       { href: "/payroll", label: "Payroll", icon: Banknote },

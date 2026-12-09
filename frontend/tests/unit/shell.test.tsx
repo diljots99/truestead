@@ -105,6 +105,7 @@ describe("AppShell navigation groups", () => {
     expect(screen.getByText("Settings").closest("details")).not.toHaveAttribute("open");
     expect(screen.getByRole("link", { name: "Net worth" })).toHaveAttribute("href", "/net-worth");
     expect(screen.getByRole("link", { name: "Payroll" })).toHaveAttribute("href", "/payroll");
+    expect(screen.getByRole("link", { name: "Transactions" })).toHaveAttribute("href", "/transactions");
     expect(screen.getByRole("link", { name: "Household members" })).toHaveAttribute("href", "/people");
     expect(screen.getByRole("link", { name: "People you pay" })).toHaveAttribute("href", "/payees");
     // household members are not tucked away under the collapsed Settings group
