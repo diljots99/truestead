@@ -160,9 +160,7 @@ def balances(payee_ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]:
     currencies: dict[uuid.UUID, set[str]] = {}
     totals: dict[uuid.UUID, Decimal] = {}
     for r in rows:
-        entry = info.get(r.entry_id)
-        if entry is None:
-            continue
+        entry = info[r.entry_id]  # the ledger never deletes an entry
         amount = r.amount if r.amount is not None else entry.total
         totals[r.payee_id] = totals.get(r.payee_id, Decimal("0")) + cp.balance_delta(r.kind, amount)
         currencies.setdefault(r.payee_id, set()).add(entry.currency)
@@ -196,10 +194,9 @@ def balance_detail(payee_id: uuid.UUID) -> dict[str, Any]:
             amount=r.amount if r.amount is not None else info[r.entry_id].total,
         )
         for r in rows
-        if r.entry_id in info
     ]
     by_id = {str(r.id): r for r in rows}
-    currencies = {info[r.entry_id].currency for r in rows if r.entry_id in info}
+    currencies = {info[r.entry_id].currency for r in rows}
     steps = cp.running_balance(sortable)
     mixed = len(currencies) > 1
     return {

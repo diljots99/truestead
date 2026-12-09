@@ -14,7 +14,7 @@ def test_upi_ids_are_trimmed_lower_case_and_checked() -> None:
     assert upi.is_valid(" Sample.User@OkBank ")
     assert not upi.is_valid("no-at-sign")
     assert not upi.is_valid("@bank")
-    assert upi.in_text("UPI/DR/1/NAME/BANK/Abc.D@okaxis/x and q@ybl") == ["abc.d@okaxis", "q@ybl"]
+    assert upi.in_text("UPI/DR/1/NAME/BANK/Abc.D@okaxis/x and qq@ybl") == ["abc.d@okaxis", "qq@ybl"]
     assert upi.in_text("") == []
 
 

@@ -543,3 +543,31 @@ def test_a_member_sees_only_entries_they_may_see(poster: Any, member: Any) -> No
         associations.for_entry(actor_for(client.handler._force_user.pk), uuid.uuid4())
     with pytest.raises(Problem):
         payees.update_payee(ana, {"roles": 3}, SYSTEM)
+
+
+def test_small_edge_cases(poster: Any, owner_client: APIClient) -> None:
+    ana = person("Ana")
+    # a payment with nothing to name anyone
+    blank = poster("   ")
+    assert payees.resolve(EntryFacts(blank.id, "", None, None, False)) is None
+    # notes alone leave roles and name untouched
+    only = call(owner_client, "patch", f"/payees/{ana.id}", {"notes": "hello"}).json()
+    assert only["notes"] == "hello" and only["roles"] == [] and only["name"] == "Ana"
+    entry = poster("part", amount="100.00")
+    made = call(
+        owner_client,
+        "post",
+        f"/entries/{entry.id}/associations",
+        {"payee_id": str(ana.id), "kind": "gift", "amount": "40"},
+    )
+    changed = call(owner_client, "patch", f"/associations/{made.json()['id']}", {"note": "again"})
+    assert changed.json()["note"] == "again" and changed.json()["amount"] == "40.0000"
+    # a body that is not an object
+    assert call(owner_client, "post", "/payees/seed", [1]).status_code == 422
+    # unknown and repeated merge undo
+    assert call(owner_client, "post", f"/payees/merges/{uuid.uuid4()}/undo").status_code == 404
+    other = person("Other")
+    merged = call(owner_client, "post", f"/payees/{other.id}/merge", {"into_payee_id": str(ana.id)})
+    undo = f"/payees/merges/{merged.json()['merge_id']}/undo"
+    assert call(owner_client, "post", undo).status_code == 204
+    assert call(owner_client, "post", undo).status_code == 409
