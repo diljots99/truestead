@@ -20,7 +20,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="antialiased">
+      {/* browser extensions (password managers, spell checkers) add attributes to <body> before React loads */}
+      <body className="antialiased" suppressHydrationWarning>
         {/* the current path is only known per request, so the shell streams in after prerendering */}
         <Suspense fallback={null}>
           <ShellGate>{children}</ShellGate>
