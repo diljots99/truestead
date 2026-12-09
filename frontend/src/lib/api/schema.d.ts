@@ -4,6 +4,170 @@
  */
 
 export interface paths {
+    "/payroll/payslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recorded payslips, a page at a time (oldest first unless order=newest), with yearly totals */
+        get: {
+            parameters: {
+                query?: {
+                    year?: number;
+                    order?: "oldest" | "newest";
+                    page_size?: number;
+                    cursor?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Payslips */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items?: components["schemas"]["Payslip"][];
+                            next?: string | null;
+                            year_totals?: components["schemas"]["PayslipYearTotal"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Upload one salary slip (multipart file); it is read, checked and recorded */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Read; state is posted when recorded, needs_review when it did not add up */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            import_id?: string;
+                            state?: string;
+                            deduplicated?: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll/payslips/{payslipId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payslipId: string;
+            };
+            cookie?: never;
+        };
+        /** One payslip with its earnings and deduction lines */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    payslipId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Payslip */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Payslip"];
+                    };
+                };
+                /** @description No such payslip */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll/payslips/rematch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Try again to match unmatched payslips to bank credits */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Counts by match state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            matched?: number;
+                            unmatched?: number;
+                            ambiguous?: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/forecast": {
         parameters: {
             query?: never;
@@ -10373,6 +10537,42 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Payslip: {
+            /** Format: uuid */
+            id?: string;
+            employer?: string;
+            /**
+             * Format: date
+             * @description First day of the slip's month
+             */
+            period?: string;
+            gross?: string;
+            total_deductions?: string;
+            net?: string;
+            earnings?: {
+                [key: string]: string;
+            };
+            deductions?: {
+                [key: string]: string;
+            };
+            /** @enum {string} */
+            match_state?: "matched" | "unmatched" | "ambiguous";
+            /** Format: uuid */
+            matched_entry_id?: string | null;
+            /**
+             * Format: date
+             * @description When the matched bank credit was posted
+             */
+            matched_entry_date?: string | null;
+        };
+        PayslipYearTotal: {
+            year?: number;
+            slips?: number;
+            matched?: number;
+            gross?: string;
+            total_deductions?: string;
+            net?: string;
+        };
         /**
          * @description Present on every forecast object (SC-006); the UI shows it and an assumptions link
          * @constant
