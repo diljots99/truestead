@@ -305,6 +305,17 @@ def test_a_card_statement_posts_lines_it_bills_from_before_its_period(
     assert rows.count() == len(lines)
     assert not rows.filter(entry_id__isnull=True).exists()  # every billed line is in the ledger
     assert set(rows.values_list("dup_status", flat=True)) == {"new"}
+    # ...dated inside the statement that bills it, with the printed date kept in its source
+    from pfm.ledger.infrastructure.models import JournalEntry
+
+    entries = JournalEntry.objects.filter(id__in=rows.values_list("entry_id", flat=True))
+    assert all(dt.date(2026, 10, 5) <= e.entry_date <= dt.date(2026, 10, 31) for e in entries)
+    early = [e for e in entries if "printed_date" in (e.source_ref or {})]
+    assert early and all(e.entry_date == dt.date(2026, 10, 5) for e in early)
+    statement_id = posted.statement_id
+    from pfm.accounts.infrastructure.models import ClearedMark
+
+    assert ClearedMark.objects.filter(statement_id=statement_id).count() == len(lines)
 
 
 def test_a_module_kind_without_its_reader_and_an_undo_without_a_statement(

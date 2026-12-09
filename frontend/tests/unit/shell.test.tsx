@@ -96,6 +96,7 @@ describe("AppShell navigation groups", () => {
     }
     expect(screen.getByText("Settings").closest("details")).not.toHaveAttribute("open");
     expect(screen.getByRole("link", { name: "Net worth" })).toHaveAttribute("href", "/net-worth");
+    expect(screen.getByRole("link", { name: "General ledger" })).toHaveAttribute("href", "/general-ledger");
   });
 });
 
