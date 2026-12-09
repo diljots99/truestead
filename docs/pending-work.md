@@ -421,3 +421,7 @@ Built: token generator with checks in CI, lint rule, the component set, Money, F
 ## Salary slips (023)
 
 The salary slip reader, payslip records and bank-credit matching are built (`specs/023-payroll-slips`). Still open: feed EPF and NPS contributions to the net worth dashboard (`PayrollContributionSource`), feed salary and tax deducted to the tax planner (`DocumentsAdapter`), and a screen.
+
+## Property record details (025)
+
+Built: registry and tax references, possession, owner-only audited reveal, electricity connection details on meters, running costs per property, and the read-only sections on the property page (`specs/025-property-record-details`). Still open: forms in the UI to add and edit these (they are written through the API for now), showing the loans against a property on its page, and an upload place for electricity bills in the document vault (only after the owner agrees).

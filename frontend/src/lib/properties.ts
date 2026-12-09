@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import type { ApiMoney } from "@/lib/format/money";
+import { formatMoney, type ApiMoney } from "@/lib/format/money";
 
 /** Shapes and wording for property management (F22). Amounts arrive as exact decimal strings. */
 
@@ -146,4 +146,91 @@ export function tenancyStatusWords(status: TenancyRow["status"]): string {
 export function outstanding(row: Pick<RentRow, "amount" | "received">): string {
   const left = new Decimal(row.amount).minus(row.received);
   return (left.isNegative() ? new Decimal(0) : left).toFixed(2);
+}
+
+/* ---- Property record details (025) ---- */
+
+export interface PropertyDetails {
+  property_type: string;
+  city: string | null;
+  locality: string | null;
+  pin_code: string | null;
+  area_sqft: string | null;
+  address_set: boolean;
+  registry_ref_set: boolean;
+  property_tax_ref_last4: string | null;
+  possession_person_ids: string[];
+}
+
+export interface MeterRow {
+  id: string;
+  kind: string;
+  utility: string;
+  unit_id: string | null;
+  identifier: string | null;
+  active: boolean;
+  provider: string | null;
+  office: string | null;
+  name_on_bill: string | null;
+  tariff_category: string | null;
+  sanctioned_load_kw: string | null;
+  connected_on: string | null;
+  meter_number: string | null;
+  previous_identifier: string | null;
+  note: string;
+}
+
+export interface RunningCostRow {
+  id: string;
+  kind: "society" | "internet" | "other";
+  provider: string;
+  reference: string | null;
+  monthly_amount: string | null;
+  payer: "owner" | "tenant" | "unknown";
+  active: boolean;
+  note: string;
+}
+
+const PROPERTY_TYPE_WORDS: Record<string, string> = {
+  flat: "Flat",
+  house: "House",
+  plot: "Plot",
+  commercial: "Shop or commercial",
+  agricultural: "Agricultural land",
+  other: "Other",
+};
+
+export function propertyTypeWords(type: string): string {
+  return PROPERTY_TYPE_WORDS[type] ?? type;
+}
+
+const COST_WORDS: Record<RunningCostRow["kind"], string> = {
+  society: "Society maintenance",
+  internet: "Internet",
+  other: "Other running cost",
+};
+
+export function costKindWords(kind: RunningCostRow["kind"]): string {
+  return COST_WORDS[kind];
+}
+
+const PAYER_WORDS: Record<RunningCostRow["payer"], string> = {
+  owner: "You pay",
+  tenant: "The tenant pays",
+  unknown: "Who pays: not known yet",
+};
+
+export function payerWords(payer: RunningCostRow["payer"]): string {
+  return PAYER_WORDS[payer];
+}
+
+/** A monthly amount, or "Not known yet": an unknown amount is never shown as zero. */
+export function monthlyWords(amount: string | null): string {
+  return amount === null ? "Amount not known yet" : `${formatMoney(inr(amount)).text} a month`;
+}
+
+/** The place line: locality, city and pin code, whichever are recorded. */
+export function placeWords(d: Pick<PropertyDetails, "locality" | "city" | "pin_code">): string {
+  const parts = [d.locality, d.city, d.pin_code].filter((p): p is string => Boolean(p));
+  return parts.length > 0 ? parts.join(", ") : "Not recorded";
 }
