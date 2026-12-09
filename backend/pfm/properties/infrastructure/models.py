@@ -364,6 +364,18 @@ class Meter(Base):
     identifier_last4 = models.CharField(max_length=4, null=True, blank=True)
     allocation = models.JSONField(null=True, blank=True)
     active = models.BooleanField(default=True)
+    # The connection as the owner keeps it (025). All optional.
+    provider = models.CharField(max_length=80, null=True, blank=True)
+    office = models.CharField(max_length=160, null=True, blank=True)
+    name_on_bill = models.CharField(max_length=120, null=True, blank=True)
+    tariff_category = models.CharField(max_length=60, null=True, blank=True)
+    sanctioned_load_kw = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
+    connected_on = models.DateField(null=True, blank=True)
+    meter_number_ciphertext = models.BinaryField(null=True, blank=True)
+    meter_number_last4 = models.CharField(max_length=4, null=True, blank=True)
+    previous_identifier_ciphertext = models.BinaryField(null=True, blank=True)
+    previous_identifier_last4 = models.CharField(max_length=4, null=True, blank=True)
+    note = models.TextField(default="")
 
     class Meta:
         db_table = "meter"
@@ -604,4 +616,35 @@ class RentReceipt(Base):
         base_manager_name = "unscoped"
         constraints = [
             models.UniqueConstraint(fields=["tenant_id", "number"], name="receipt_number_unique")
+        ]
+
+
+class RunningCost(Base):
+    """A recurring cost of keeping a property: society maintenance, internet, and so on (025)."""
+
+    property = models.ForeignKey(ManagedProperty, on_delete=models.PROTECT, related_name="+")
+    unit_id = models.UUIDField(null=True, blank=True)
+    kind = models.CharField(max_length=20)
+    provider = models.CharField(max_length=120, default="")
+    reference_ciphertext = models.BinaryField(null=True, blank=True)
+    reference_last4 = models.CharField(max_length=4, null=True, blank=True)
+    monthly_amount = _money(null=True, blank=True)
+    payer = models.CharField(max_length=10, default="unknown")
+    active = models.BooleanField(default=True)
+    note = models.TextField(default="")
+
+    class Meta:
+        db_table = "property_running_cost"
+        base_manager_name = "unscoped"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(kind__in=["society", "internet", "other"]), name="running_cost_kind"
+            ),
+            models.CheckConstraint(
+                condition=Q(payer__in=["owner", "tenant", "unknown"]), name="running_cost_payer"
+            ),
+            models.CheckConstraint(
+                condition=Q(monthly_amount__isnull=True) | Q(monthly_amount__gte=0),
+                name="running_cost_amount",
+            ),
         ]

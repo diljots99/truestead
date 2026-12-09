@@ -29,6 +29,7 @@ from pfm.properties.application import (
     properties,
     rent,
     rent_receipts,
+    running_costs,
     staff,
     tenancies,
     tickets,
@@ -423,20 +424,33 @@ def _unit_id(raw: Any) -> uuid.UUID | None:
     return uid(raw, "unit_id") if raw else None
 
 
+METER_DETAILS = meters.DETAIL_FIELDS
+
+
+def present_meter(x: m.Meter) -> dict[str, Any]:
+    return {
+        "id": str(x.id),
+        "kind": x.kind,
+        "utility": x.utility,
+        "unit_id": str(x.unit_id) if x.unit_id else None,
+        "identifier": crypto.mask(x.identifier_last4),
+        "active": x.active,
+        "provider": x.provider,
+        "office": x.office,
+        "name_on_bill": x.name_on_bill,
+        "tariff_category": x.tariff_category,
+        "sanctioned_load_kw": None if x.sanctioned_load_kw is None else str(x.sanctioned_load_kw),
+        "connected_on": None if x.connected_on is None else str(x.connected_on),
+        "meter_number": crypto.mask(x.meter_number_last4),
+        "previous_identifier": crypto.mask(x.previous_identifier_last4),
+        "note": x.note,
+    }
+
+
 class MetersView(PropertiesView):
     def get(self, request: Request, property_id: uuid.UUID) -> Response:
         p = properties.get_property(property_id)
-        items = [
-            {
-                "id": str(x.id),
-                "kind": x.kind,
-                "utility": x.utility,
-                "unit_id": str(x.unit_id) if x.unit_id else None,
-                "identifier": crypto.mask(x.identifier_last4),
-            }
-            for x in m.Meter.objects.filter(property=p)
-        ]
-        return Response({"items": items})
+        return Response({"items": [present_meter(x) for x in m.Meter.objects.filter(property=p)]})
 
     def post(self, request: Request, property_id: uuid.UUID) -> Response:
         p = properties.get_property(property_id)
@@ -448,8 +462,64 @@ class MetersView(PropertiesView):
             str(d.get("utility", "")),
             _unit_id(d.get("unit_id")),
             d.get("identifier"),
+            details={k: v for k, v in d.items() if k in METER_DETAILS},
         )
         return Response({"id": str(x.id)}, status=http.HTTP_201_CREATED)
+
+
+class MeterView(PropertiesView):
+    def patch(self, request: Request, meter_id: uuid.UUID) -> Response:
+        meter = meters.get_meter(meter_id)
+        d = body(request)
+        active = d.get("active")
+        x = meters.update_meter(
+            audit_actor(request),
+            meter,
+            {k: v for k, v in d.items() if k in METER_DETAILS},
+            None if active is None else bool(active),
+        )
+        return Response(present_meter(x))
+
+
+def present_running_cost(x: m.RunningCost) -> dict[str, Any]:
+    return {
+        "id": str(x.id),
+        "unit_id": str(x.unit_id) if x.unit_id else None,
+        "kind": x.kind,
+        "provider": x.provider,
+        "reference": crypto.mask(x.reference_last4),
+        "monthly_amount": None if x.monthly_amount is None else str(x.monthly_amount),
+        "payer": x.payer,
+        "active": x.active,
+        "note": x.note,
+    }
+
+
+RUNNING_COST_FIELDS = {"kind", "provider", "reference", "monthly_amount", "payer", "note", "active"}
+
+
+class RunningCostsView(PropertiesView):
+    def get(self, request: Request, property_id: uuid.UUID) -> Response:
+        p = properties.get_property(property_id)
+        rows = m.RunningCost.objects.filter(property=p).order_by("kind", "created_at")
+        return Response({"items": [present_running_cost(x) for x in rows]})
+
+    def post(self, request: Request, property_id: uuid.UUID) -> Response:
+        p = properties.get_property(property_id)
+        d = body(request)
+        data = {k: v for k, v in d.items() if k in RUNNING_COST_FIELDS}
+        data["unit_id"] = _unit_id(d.get("unit_id"))
+        x = running_costs.add_running_cost(audit_actor(request), p, data)
+        return Response(present_running_cost(x), status=http.HTTP_201_CREATED)
+
+
+class RunningCostView(PropertiesView):
+    def patch(self, request: Request, cost_id: uuid.UUID) -> Response:
+        row = running_costs.get_running_cost(cost_id)
+        d = {k: v for k, v in body(request).items() if k in RUNNING_COST_FIELDS}
+        return Response(
+            present_running_cost(running_costs.update_running_cost(audit_actor(request), row, d))
+        )
 
 
 class ReadingsView(PropertiesView):
