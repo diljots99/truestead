@@ -3898,8 +3898,16 @@ export interface paths {
                     uncategorised?: boolean;
                     /** @description Only entries whose description contains this text */
                     q?: string;
-                    /** @description Newest first by default */
-                    order?: "newest" | "oldest";
+                    /** @description Newest first by default; largest and smallest sort by the entry's amount */
+                    order?: "newest" | "oldest" | "largest" | "smallest";
+                    /** @description Entries with a line whose latest tag is this category */
+                    category_id?: string;
+                    /** @description Narrow to categorised */
+                    view?: "all" | "categorised" | "uncategorised" | "transfer";
+                    /** @description Entry amount (its debits) at least this */
+                    amount_min?: string;
+                    /** @description Entry amount (its debits) at most this */
+                    amount_max?: string;
                     page_size?: number;
                 };
                 header?: never;
