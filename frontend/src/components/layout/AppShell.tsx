@@ -28,6 +28,7 @@ import {
   PlusCircle,
   Receipt,
   ScrollText,
+  Banknote,
   Calculator,
   Repeat,
   Scale,
@@ -74,6 +75,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/accounts", label: "Accounts", icon: Landmark },
       { href: "/cards", label: "Credit cards", icon: CreditCard },
       { href: "/loans", label: "Loans", icon: HandCoins },
+      { href: "/payroll", label: "Payroll", icon: Banknote },
       { href: "/investments", label: "Investments", icon: TrendingUp },
       { href: "/transfers", label: "Transfers", icon: ArrowLeftRight },
     ],
@@ -189,7 +191,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <aside className="hidden border-r border-line-subtle bg-surface p-4 lg:sticky lg:top-0 lg:block lg:h-screen lg:overflow-y-auto" aria-label="Sidebar">
+      <aside
+        className="hidden border-r border-line-subtle bg-surface p-4 lg:sticky lg:top-0 lg:block lg:h-screen lg:overflow-y-auto"
+        aria-label="Sidebar"
+      >
         <Link href="/" className="mb-4 flex items-center gap-2 px-2 py-2 font-serif text-xl font-semibold">
           <BookOpen aria-hidden="true" className="size-5 text-action-primary" />
           Truestead
@@ -198,7 +203,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           {NAV_GROUPS.map((group) =>
             group.collapsed ? (
               <details key={group.id} className="group">
-                <summary className={`${GROUP_TITLE_CLASS} cursor-pointer list-none py-1`}>{group.title}</summary>
+                <summary className={`${GROUP_TITLE_CLASS} cursor-pointer list-none py-1`}>
+                  {group.title}
+                </summary>
                 <div className="mt-1">
                   <NavLinks items={group.items} />
                   {SHOW_ADMIN_LINK ? (
