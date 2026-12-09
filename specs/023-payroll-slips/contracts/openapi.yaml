@@ -1,0 +1,85 @@
+openapi: 3.1.0
+info:
+  title: Personal Finance Platform API - Salary Slips (payroll)
+  version: 1.0.0
+  description: |
+    Contract for the payroll endpoints (Principle VIII). A salary slip is uploaded as a file, read by
+    the built-in reader on statement ingestion, and recorded as a payslip: gross, each deduction and
+    net pay for one month. The net pay is pointed at the salary credit already in the ledger; no
+    ledger entry is created. Identity details printed on a slip (PAN, UAN, bank account, name) are
+    never read or stored. Only the household owner may add slips or rematch.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+paths:
+  /payroll/payslips:
+    get:
+      summary: Every recorded payslip, oldest first
+      parameters:
+        - name: year
+          in: query
+          required: false
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Payslips
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Payslip" }
+    post:
+      summary: Upload one salary slip (multipart file); it is read, checked and recorded
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "202":
+          description: Read; state is posted when recorded, needs_review when it did not add up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  import_id: { type: string, format: uuid }
+                  state: { type: string }
+                  deduplicated: { type: boolean }
+  /payroll/payslips/rematch:
+    post:
+      summary: Try again to match unmatched payslips to bank credits
+      responses:
+        "200":
+          description: Counts by match state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  matched: { type: integer }
+                  unmatched: { type: integer }
+                  ambiguous: { type: integer }
+components:
+  schemas:
+    Payslip:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        employer: { type: string }
+        period: { type: string, format: date, description: First day of the slip's month }
+        gross: { type: string }
+        total_deductions: { type: string }
+        net: { type: string }
+        earnings: { type: object, additionalProperties: { type: string } }
+        deductions: { type: object, additionalProperties: { type: string } }
+        match_state: { type: string, enum: [matched, unmatched, ambiguous] }
+        matched_entry_id: { type: [string, "null"], format: uuid }
