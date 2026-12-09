@@ -23,6 +23,7 @@ DAYS_APART = "days_apart"
 SAME_REFERENCE = "same_reference"
 NARRATION_MATCH = "narration_match"
 SOLE_CANDIDATE = "sole_candidate"
+OWN_UPI_ID = "own_upi_id"
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,8 @@ class Candidate:
     description: str = ""
     # lower-case words that identify this account in a narration: nickname, institution, last four
     names: frozenset[str] = frozenset()
+    # own accounts whose UPI id this narration carries (spec 024, R10)
+    upi_accounts: frozenset[uuid.UUID] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -125,6 +128,8 @@ def pair(outflow: Candidate, inflow: Candidate, settings: MatchSettings) -> Pair
     )
     if hit:
         reasons.append(Reason(NARRATION_MATCH, hit))
+    if inflow.account_id in outflow.upi_accounts or outflow.account_id in inflow.upi_accounts:
+        reasons.append(Reason(OWN_UPI_ID))
     return Pairing(outflow, inflow, fee, tuple(reasons))
 
 

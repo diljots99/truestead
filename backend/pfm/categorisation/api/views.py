@@ -12,8 +12,11 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from pfm.accounts.application import upi_ids
+from pfm.accounts.application.upi_ids import get_account_for_move
 from pfm.categorisation.application import (
     ai,
+    associations,
     explain,
     learning,
     payees,
@@ -339,11 +342,50 @@ class ApplyView(APIView):
 
 
 # ---------------------------------------------------------------- payees
+def _body(request: Request) -> dict[str, Any]:
+    data = request.data
+    if not isinstance(data, dict):
+        raise Problem("Send a JSON object.")
+    return dict(data)
+
+
+def _int(request: Request, name: str, default: int) -> int:
+    raw = request.query_params.get(name)
+    if raw is None:
+        return default
+    try:
+        return int(raw)
+    except ValueError as exc:
+        raise Problem(f"{name} must be a whole number.") from exc
+
+
 class PayeeListView(APIView):
     permission_classes = [IsHouseholdMember]
 
     def get(self, request: Request) -> Response:
-        return Response({"results": payees.list_payees()})
+        q = request.query_params
+        if "page" not in q and "page_size" not in q and not q:  # the original, unpaged shape
+            return Response({"results": payees.list_payees()})
+        return Response(
+            payees.list_page(
+                request_actor(request),
+                page=_int(request, "page", 1),
+                page_size=_int(request, "page_size", 50),
+                search=q.get("search", ""),
+                role=q.get("role", ""),
+                ordering=q.get("ordering", "-entries"),
+                only_with_entries=q.get("only_with_entries") == "true",
+            )
+        )
+
+
+class PayeeSeedView(APIView):
+    permission_classes = [IsHouseholdMember]
+
+    def post(self, request: Request) -> Response:
+        require_owner(request)
+        limit = int(_body(request).get("limit", 500))
+        return Response(payees.seed_from_entries(audit_actor(request), limit=limit))
 
 
 class PayeeDetailView(APIView):
@@ -357,7 +399,116 @@ class PayeeDetailView(APIView):
         payee = payees.update_payee(
             payees.get_payee(payee_id), dict(request.data), audit_actor(request)
         )
-        return Response({"id": str(payee.id), "name": payee.name, "is_person": payee.is_person})
+        return Response(payees.payee_json(payee.id))
+
+
+class PayeeEntriesView(APIView):
+    permission_classes = [IsHouseholdMember]
+
+    def get(self, request: Request, payee_id: uuid.UUID) -> Response:
+        return Response(
+            payees.entries_of(
+                request_actor(request),
+                payee_id,
+                page=_int(request, "page", 1),
+                page_size=_int(request, "page_size", 50),
+            )
+        )
+
+
+class PayeeBalanceView(APIView):
+    permission_classes = [IsHouseholdMember]
+
+    def get(self, request: Request, payee_id: uuid.UUID) -> Response:
+        payees.get_payee(payee_id)
+        return Response(associations.balance_detail(payee_id))
+
+
+class PayeeUpiIdsView(APIView):
+    permission_classes = [IsHouseholdMember]
+
+    @idempotent
+    def post(self, request: Request, payee_id: uuid.UUID) -> Response:
+        require_owner(request)
+        upi = upi_ids.add_to_payee(
+            payees.get_payee(payee_id).id,
+            str(_body(request).get("value", "")),
+            audit_actor(request),
+        )
+        return Response(upi_ids.as_json(upi), status=status.HTTP_201_CREATED)
+
+
+class UpiIdDetailView(APIView):
+    permission_classes = [IsHouseholdMember]
+
+    def patch(self, request: Request, upi_id: uuid.UUID) -> Response:
+        """Move a UPI id to a person (`payee_id`) or an own account (`account_id`)."""
+        require_owner(request)
+        data = _body(request)
+        target = (
+            payees.get_payee(_uuid(data["payee_id"], "payee_id")) if data.get("payee_id") else None
+        )
+        account = (
+            get_account_for_move(request_actor(request), _uuid(data["account_id"], "account_id"))
+            if data.get("account_id")
+            else None
+        )
+        upi = upi_ids.move(
+            upi_ids.get(upi_id),
+            audit_actor(request),
+            payee_id=target.id if target else None,
+            account=account,
+        )
+        return Response(upi_ids.as_json(upi))
+
+    def delete(self, request: Request, upi_id: uuid.UUID) -> Response:
+        require_owner(request)
+        upi_ids.remove(upi_ids.get(upi_id), audit_actor(request))
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class UpiIdRescanView(APIView):
+    permission_classes = [IsHouseholdMember]
+
+    def post(self, request: Request, upi_id: uuid.UUID) -> Response:
+        require_owner(request)
+        return Response(payees.rescan_upi_id(upi_ids.get(upi_id), audit_actor(request)))
+
+
+class EntryAssociationsView(APIView):
+    permission_classes = [IsHouseholdMember]
+
+    def get(self, request: Request, entry_id: uuid.UUID) -> Response:
+        return Response({"results": associations.for_entry(request_actor(request), entry_id)})
+
+    @idempotent
+    def post(self, request: Request, entry_id: uuid.UUID) -> Response:
+        require_owner(request)
+        assoc = associations.create(
+            request_actor(request), entry_id, _body(request), audit_actor(request)
+        )
+        return Response(associations.as_json(assoc), status=status.HTTP_201_CREATED)
+
+
+class AssociationDetailView(APIView):
+    permission_classes = [IsHouseholdMember]
+
+    def patch(self, request: Request, association_id: uuid.UUID) -> Response:
+        require_owner(request)
+        assoc = associations.update(
+            request_actor(request),
+            associations.get(association_id),
+            _body(request),
+            audit_actor(request),
+        )
+        return Response(associations.as_json(assoc))
+
+    def delete(self, request: Request, association_id: uuid.UUID) -> Response:
+        require_owner(request)
+        associations.remove(
+            request_actor(request), associations.get(association_id), audit_actor(request)
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class PayeeMergeView(APIView):

@@ -211,6 +211,33 @@ class AdditionalViewer(TenantOwnedModel):
         ]
 
 
+class UpiId(TenantOwnedModel):
+    """A UPI id (stored trimmed, lower case), held by one of the household's accounts or by one
+    counterparty person (spec 024). The person is a plain id: the payee table is not this module's.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    value = models.CharField(max_length=120)
+    account = models.ForeignKey(
+        FinancialAccount, null=True, blank=True, on_delete=models.PROTECT, related_name="upi_ids"
+    )
+    payee_id = models.UUIDField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.CharField(max_length=64, default="system")
+
+    class Meta:
+        db_table = "account_upi_id"
+        constraints = [
+            models.UniqueConstraint(fields=["tenant_id", "value"], name="upi_id_unique"),
+            models.CheckConstraint(
+                condition=Q(account__isnull=False, payee_id__isnull=True)
+                | Q(account__isnull=True, payee_id__isnull=False),
+                name="upi_id_one_holder",
+            ),
+        ]
+        indexes = [models.Index(fields=["tenant_id", "payee_id"], name="upi_id_payee")]
+
+
 class HoldingVersion(TenantOwnedModel):
     """The share set for an account from a date. Append-only: a change adds a new version."""
 

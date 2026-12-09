@@ -11,7 +11,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
-from pfm.accounts.application import candidates
+from pfm.accounts.application import candidates, upi_ids
 from pfm.accounts.application.errors import OwnerOnly
 from pfm.accounts.application.transfers import _visible_accounts
 from pfm.accounts.infrastructure import repositories
@@ -78,6 +78,8 @@ def list_outside(actor: Actor) -> list[dict[str, Any]]:
     found = [c for c in _one_sided(actor) if c.line.line_id not in waiting]
     tracked = repositories.accounts_by_ledger_ids({c.line.ledger_account_id for c in found})
     stored = accounts_port.references_for({c.line.entry_id for c in found})  # one query, not N
+    own = upi_ids.own_account_map()  # one query
+    named = {a.id: a for a in repositories.accounts().filter(id__in=set(own.values()))}
     results = []
     for c in found:
         account = tracked[c.line.ledger_account_id]
@@ -87,7 +89,20 @@ def list_outside(actor: Actor) -> list[dict[str, Any]]:
             account=account,
             references=tuple(v for _k, v in stored.get(c.line.entry_id, [])),
         )
-        results.append(candidates.side_json(loaded))
+        row = candidates.side_json(loaded)
+        # a UPI id of another of the owner's accounts in the narration: where it likely went
+        hint = next(
+            (
+                named[a]
+                for a in sorted(upi_ids.own_upi_accounts(c.line.description, own))
+                if a != account.id and a in named
+            ),
+            None,
+        )
+        row["own_upi_account"] = (
+            {"id": str(hint.id), "nickname": hint.nickname} if hint is not None else None
+        )
+        results.append(row)
     return results
 
 

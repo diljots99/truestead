@@ -24,6 +24,16 @@ urlpatterns = [
         name="financial-account",
     ),
     path(
+        "financial-accounts/<uuid:account_id>/upi-ids",
+        accounts.AccountUpiIdsView.as_view(),
+        name="financial-account-upi-ids",
+    ),
+    path(
+        "financial-accounts/<uuid:account_id>/upi-ids/<uuid:upi_id>",
+        accounts.AccountUpiIdDetailView.as_view(),
+        name="financial-account-upi-id",
+    ),
+    path(
         "financial-accounts/<uuid:account_id>/balance",
         accounts.BalanceView.as_view(),
         name="financial-account-balance",

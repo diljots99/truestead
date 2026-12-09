@@ -84,6 +84,8 @@ class Payee(Stamped):
     name = models.CharField(max_length=200)
     is_person = models.BooleanField(default=False)
     person_id = models.UUIDField(null=True, blank=True)
+    notes = models.TextField(blank=True, default="")
+    roles = models.JSONField(default=list, blank=True)
     merged_into = models.ForeignKey(
         "self", null=True, blank=True, on_delete=models.PROTECT, related_name="merged_from"
     )
@@ -111,12 +113,39 @@ class PayeeAlias(Stamped):
         ]
 
 
+class EntryAssociation(Stamped):
+    """One meaning of a payment: a person, a kind and the part of the entry it covers."""
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    entry_id = models.UUIDField()
+    payee = models.ForeignKey(Payee, on_delete=models.PROTECT, related_name="associations")
+    kind = models.CharField(max_length=20)
+    amount = models.DecimalField(max_digits=19, decimal_places=4, null=True, blank=True)
+    note = models.TextField(blank=True, default="")
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "cat_entry_association"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(amount__isnull=True) | Q(amount__gt=0), name="cat_assoc_amount_positive"
+            )
+        ]
+        indexes = [
+            models.Index(fields=["tenant_id", "entry_id"], name="cat_assoc_entry"),
+            models.Index(fields=["tenant_id", "payee"], name="cat_assoc_payee"),
+        ]
+
+
 class PayeeMerge(Stamped):
     id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
     source = models.ForeignKey(Payee, on_delete=models.PROTECT, related_name="+")
     target = models.ForeignKey(Payee, on_delete=models.PROTECT, related_name="+")
     moved_aliases = models.JSONField(default=list)
     moved_entries = models.JSONField(default=list)
+    moved_upi_ids = models.JSONField(default=list)
+    moved_associations = models.JSONField(default=list)
+    roles_before = models.JSONField(default=list)
     undone_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:

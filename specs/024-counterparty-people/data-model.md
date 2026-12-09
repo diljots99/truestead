@@ -39,7 +39,7 @@ Index (tenant, entry_id), (tenant, payee_id). Check amount > 0 when set.
 `moved_upi_ids` json list, `moved_associations` json list, `roles_before` json list, defaults empty.
 
 ## Entry flag
-`cat_entry_payee.source` gains the value `own_account` (payee null) for R9. No new column.
+`cat_entry_payee.source` gains the value `own_acct` (payee null) for R9. No new column.
 
 ## Migration safety
 Additive only (nullable or defaulted columns, new tables), reversible, no table rewrite, the
