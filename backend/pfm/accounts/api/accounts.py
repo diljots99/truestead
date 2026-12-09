@@ -22,6 +22,7 @@ from pfm.accounts.application import accounts, holdings, numbers, registration, 
 from pfm.accounts.infrastructure.models import CreditCardDetails, FinancialAccount
 from pfm.common.api.household import IsHouseholdMember, audit_actor, request_actor
 from pfm.common.idempotency import idempotent
+from pfm.common.problems import Problem
 from pfm.identity.application.auth import RequiresRecentReauth
 from pfm.ledger.application.posting import PostingContext
 
@@ -191,6 +192,37 @@ class BalanceView(APIView):
                 account,
                 as_of=query_date(request.query_params.get("as_of"), "as_of"),
                 basis=query_basis(request.query_params.get("basis")),
+            )
+        )
+
+
+def _whole_number(raw: str | None, name: str, default: int) -> int:
+    if not raw:
+        return default
+    if not raw.isdigit():
+        raise Problem(f"{name} must be a whole number.")
+    return int(raw)
+
+
+class TransactionsView(APIView):
+    """An account's posted lines with the balance after each: paged, filtered and sorted by date."""
+
+    permission_classes = [IsHouseholdMember]
+
+    def get(self, request: Request, account_id: uuid.UUID) -> Response:
+        actor = request_actor(request)
+        account = accounts.get_account(actor, account_id)
+        params = request.query_params
+        return Response(
+            accounts.transactions_view(
+                actor,
+                account,
+                date_from=query_date(params.get("from"), "from"),
+                date_to=query_date(params.get("to"), "to"),
+                search=(params.get("q") or "").strip() or None,
+                oldest_first=params.get("order") == "oldest",
+                offset=_whole_number(params.get("cursor"), "cursor", 0),
+                limit=min(max(_whole_number(params.get("page_size"), "page_size", 50), 1), 200),
             )
         )
 

@@ -148,6 +148,21 @@ paths:
       responses:
         '200': { description: Balance, content: { application/json: { schema: { $ref: '#/components/schemas/AccountBalanceView' } } } }
 
+  /financial-accounts/{accountId}/transactions:
+    parameters: [ { $ref: '#/components/parameters/FinancialAccountId' } ]
+    get:
+      tags: [Accounts]
+      summary: Posted lines of the account with the balance after each, paged, filtered and sorted by date
+      parameters:
+        - { in: query, name: cursor, schema: { type: string } }
+        - { in: query, name: page_size, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+        - { in: query, name: q, description: Only entries whose description contains this text, schema: { type: string } }
+        - { in: query, name: order, description: Newest first by default, schema: { type: string, enum: [newest, oldest] } }
+      responses:
+        '200': { description: A page of lines, content: { application/json: { schema: { $ref: '#/components/schemas/AccountTransactionPage' } } } }
+
   /financial-accounts/{accountId}/opening-balance:
     parameters: [ { $ref: '#/components/parameters/FinancialAccountId' } ]
     post:
@@ -721,6 +736,23 @@ components:
     Problem: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/responses/Problem' }
 
   schemas:
+    AccountTransactionPage:
+      type: object
+      properties:
+        next: { type: [string, 'null'] }
+        balance_known: { type: boolean, description: False while the opening balance is unknown; balance_after is then null }
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              line_id: { type: string, format: uuid }
+              side: { type: string, enum: [D, C] }
+              amount: { $ref: '#/components/schemas/Money' }
+              balance_after:
+                description: Balance in the account's natural direction (held, or owed for a card or loan) after this line
+                oneOf: [ { $ref: '#/components/schemas/Money' }, { type: 'null' } ]
+              entry: { $ref: '#/components/schemas/Entry' }
     Money: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }
     FactStatus: { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/FactStatus' }
     DecimalString: { type: string, pattern: '^-?[0-9]{1,12}(\.[0-9]{1,10})?$' }

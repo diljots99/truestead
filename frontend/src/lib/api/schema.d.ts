@@ -5373,6 +5373,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/financial-accounts/{accountId}/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: components["parameters"]["FinancialAccountId"];
+            };
+            cookie?: never;
+        };
+        /** Posted lines of the account with the balance after each, paged, filtered and sorted by date */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    page_size?: number;
+                    from?: string;
+                    to?: string;
+                    /** @description Only entries whose description contains this text */
+                    q?: string;
+                    /** @description Newest first by default */
+                    order?: "newest" | "oldest";
+                };
+                header?: never;
+                path: {
+                    accountId: components["parameters"]["FinancialAccountId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of lines */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountTransactionPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/financial-accounts/{accountId}/opening-balance": {
         parameters: {
             query?: never;
@@ -11736,6 +11785,21 @@ export interface components {
                 after?: Record<string, never> | null;
                 /** Format: date-time */
                 recorded_at?: string;
+            }[];
+        };
+        AccountTransactionPage: {
+            next?: string | null;
+            /** @description False while the opening balance is unknown; balance_after is then null */
+            balance_known?: boolean;
+            results?: {
+                /** Format: uuid */
+                line_id?: string;
+                /** @enum {string} */
+                side?: "D" | "C";
+                amount?: components["schemas"]["Money"];
+                /** @description Balance in the account's natural direction (held, or owed for a card or loan) after this line */
+                balance_after?: components["schemas"]["Money"] | null;
+                entry?: components["schemas"]["Entry"];
             }[];
         };
         DecimalString: string;
