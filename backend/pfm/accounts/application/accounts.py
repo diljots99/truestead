@@ -178,6 +178,49 @@ def balance_view(
     }
 
 
+def transactions_view(
+    actor: Actor,
+    account: FinancialAccount,
+    *,
+    date_from: dt.date | None,
+    date_to: dt.date | None,
+    search: str | None,
+    oldest_first: bool,
+    offset: int,
+    limit: int,
+) -> dict[str, Any]:
+    """The account's posted lines, each with the balance after it (as of today, like the account's
+    own balance, so the newest row equals it). While the opening balance is unknown the running
+    balance is `null`: the page shows Unknown rather than a number that would be wrong."""
+    rows, more, views = accounts_port.register(
+        actor,
+        account.ledger_account_id,
+        as_of=holdings.today(),
+        date_from=date_from,
+        date_to=date_to,
+        search=search,
+        oldest_first=oldest_first,
+        offset=offset,
+        limit=limit,
+    )
+    by_entry = {view["id"]: view for view in views}
+    known = account.opening_balance_known
+    return {
+        "next": str(offset + limit) if more else None,
+        "balance_known": known,
+        "results": [
+            {
+                "line_id": str(row.line_id),
+                "side": row.side,
+                "amount": balances.money_json(row.amount),
+                "balance_after": balances.money_json(row.balance_after) if known else None,
+                "entry": by_entry[str(row.entry.id)],
+            }
+            for row in rows
+        ],
+    }
+
+
 # ------------------------------------------------------------------ changes
 def _require_owner(actor: Actor) -> None:
     if not actor.is_owner:

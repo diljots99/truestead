@@ -3,28 +3,39 @@ import Decimal from "decimal.js";
 import type { components } from "@/lib/api/schema";
 import type { ApiMoney } from "@/lib/format/money";
 
-type Entry = components["schemas"]["Entry"];
+type Item = NonNullable<components["schemas"]["AccountTransactionPage"]["results"]>[number];
 
-/** One entry as it touches a single account: the money that went to its debit or credit side. */
+/** One line of an account: the money that went to its debit or credit side, and the balance after it. */
 export interface AccountRow {
-  id: string;
+  /** One entry can touch an account twice, so rows are keyed by line. */
+  key: string;
+  entryId: string;
   date: string | null;
   description: string;
   category: string | null;
-  /** Debit side of this account: money in for a bank account, a payment for a card. */
+  /** Debit side of this account: money in for a bank account, a payment for a card or loan. */
   debit: ApiMoney | null;
-  /** Credit side of this account: money out for a bank account, a purchase for a card. */
+  /** Credit side of this account: money out for a bank account, a purchase or loan taken. */
   credit: ApiMoney | null;
+  /** True balance after this line (money owed for a card or loan); null while it is not known. */
+  balance: ApiMoney | null;
   /** Plain words for whether the entry is checked. */
   marker: string;
 }
 
-/** Column wording: a card is money you owe, so its columns say paid off and spent. */
-export function columnWords(nature: string | null | undefined) {
-  return nature === "owed" || nature === "owed_to_me"
-    ? { debit: "Paid off", credit: "Spent", noun: "Money you owe" }
-    : { debit: "Money in", credit: "Money out", noun: "Your money" };
+/** Column wording: what you owe reads as paid off and added, not as money in and out. */
+export function columnWords(owing: boolean) {
+  return owing
+    ? {
+        debit: "Paid off",
+        credit: "Added to what you owe",
+        balance: "Owed after",
+        noun: "Money you owe",
+      }
+    : { debit: "Money in", credit: "Money out", balance: "Balance after", noun: "Your money" };
 }
+
+type Entry = NonNullable<Item["entry"]>;
 
 function categoryOf(entry: Entry, ledgerAccountId: string): string | null {
   const names = new Set<string>();
@@ -37,27 +48,28 @@ function categoryOf(entry: Entry, ledgerAccountId: string): string | null {
 }
 
 function markerOf(entry: Entry): string {
-  if (entry.state === "draft") return "Draft";
   return entry.status === "Verified" ? "Verified" : "Not verified yet";
 }
 
-/** Net the entry's lines on this account (an entry can touch it twice) into one in or out figure. */
-export function toAccountRow(entry: Entry, ledgerAccountId: string): AccountRow {
-  let net = new Decimal(0);
-  let currency = "INR";
-  for (const line of entry.lines ?? []) {
-    if (line.account_id !== ledgerAccountId) continue;
-    currency = line.amount?.currency ?? currency;
-    const amount = new Decimal(line.amount?.amount ?? 0);
-    net = line.side === "D" ? net.plus(amount) : net.minus(amount);
-  }
+/** Money as the API sends it, with the amount kept exact. */
+function exact(money: { amount?: string; currency?: string } | null | undefined): ApiMoney | null {
+  return money
+    ? { amount: new Decimal(money.amount ?? 0).toFixed(2), currency: money.currency ?? "INR" }
+    : null;
+}
+
+export function toAccountRow(item: Item, ledgerAccountId: string): AccountRow {
+  const entry = item.entry ?? {};
+  const amount = exact(item.amount);
   return {
-    id: entry.id ?? "",
+    key: item.line_id ?? "",
+    entryId: entry.id ?? "",
     date: entry.date ?? null,
     description: entry.description || "No description",
     category: categoryOf(entry, ledgerAccountId),
-    debit: net.gt(0) ? { amount: net.toFixed(2), currency } : null,
-    credit: net.lt(0) ? { amount: net.abs().toFixed(2), currency } : null,
+    debit: item.side === "D" ? amount : null,
+    credit: item.side === "C" ? amount : null,
+    balance: exact(item.balance_after),
     marker: markerOf(entry),
   };
 }

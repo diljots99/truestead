@@ -34,13 +34,16 @@ interface Loaded {
  * the server, so an account with thousands of lines never loads them all at once.
  */
 export function AccountTransactions({
+  accountId,
   ledgerAccountId,
-  nature,
+  owing,
 }: {
+  accountId: string;
   ledgerAccountId: string;
-  nature: string | null | undefined;
+  /** True for a card or loan: the figures are money you owe. */
+  owing: boolean;
 }) {
-  const words = columnWords(nature);
+  const words = columnWords(owing);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [draft, setDraft] = useState<Filters>(NO_FILTERS);
   const [rangeError, setRangeError] = useState<string>();
@@ -49,14 +52,14 @@ export function AccountTransactions({
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [moreBusy, setMoreBusy] = useState(false);
 
-  const key = JSON.stringify([ledgerAccountId, filters, order, attempt]);
+  const key = JSON.stringify([accountId, filters, order, attempt]);
   const loading = loaded?.key !== key;
 
   async function fetchPage(cursor?: string) {
-    const { data } = await api.GET("/entries", {
+    const { data } = await api.GET("/financial-accounts/{accountId}/transactions", {
       params: {
+        path: { accountId },
         query: {
-          account_id: ledgerAccountId,
           from: filters.from || undefined,
           to: filters.to || undefined,
           q: filters.q || undefined,
@@ -129,7 +132,7 @@ export function AccountTransactions({
       key: "description",
       header: "Description",
       render: (r) => (
-        <Link href={`/entries/${r.id}`} className="underline">
+        <Link href={`/entries/${r.entryId}`} className="underline">
           {r.description}
         </Link>
       ),
@@ -146,6 +149,12 @@ export function AccountTransactions({
       header: words.credit,
       numeric: true,
       render: (r) => (r.credit ? <Money value={r.credit} flow="out" /> : <span aria-hidden="true">—</span>),
+    },
+    {
+      key: "balance",
+      header: words.balance,
+      numeric: true,
+      render: (r) => <Money value={r.balance} reason="opening balance not set" />,
     },
     { key: "marker", header: "Checked", render: (r) => r.marker },
   ];
@@ -185,7 +194,7 @@ export function AccountTransactions({
         caption={`Transactions, ${words.noun.toLowerCase()}`}
         columns={columns}
         rows={loaded?.rows ?? []}
-        rowKey={(r) => r.id}
+        rowKey={(r) => r.key}
         loading={loading}
         error={loaded?.error}
         onRetry={() => setAttempt((n) => n + 1)}

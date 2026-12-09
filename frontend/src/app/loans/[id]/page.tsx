@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { AccountTransactions } from "@/components/accounts/AccountTransactions";
 import { DocumentsTab } from "@/components/loans/DocumentsTab";
 import { LtvPanel } from "@/components/loans/LtvPanel";
 import { PaymentsTab } from "@/components/loans/PaymentsTab";
@@ -8,6 +9,7 @@ import { RefinanceDialog } from "@/components/loans/RefinanceDialog";
 import { ScheduleTable } from "@/components/loans/ScheduleTable";
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
+import { transactionsTableFor } from "@/lib/accountsApi";
 import { cardsGet } from "@/lib/cardsApi";
 import {
   KIND_LABEL,
@@ -34,10 +36,11 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
   }
   const schedule = await cardsGet<ScheduleViewData>(`/loans/${id}/schedule`);
   const ltv = loan.kind === "gold" ? await cardsGet<LtvView>(`/loans/${id}/ltv`) : null;
-  const [payments, terms, tax] = await Promise.all([
+  const [payments, terms, tax, table] = await Promise.all([
     cardsGet<{ results: RepaymentView[] }>(`/loans/${id}/repayments`),
     cardsGet<{ results: TermView[] }>(`/loans/${id}/terms`),
     cardsGet<TaxSummaryView>(`/loans/${id}/tax-summary`, { fy: "2026-27" }),
+    transactionsTableFor(loan.financial_account_id),
   ]);
   return (
     <div className="space-y-6">
@@ -50,6 +53,14 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
       {ltv ? <LtvPanel ltv={ltv} /> : null}
       {schedule ? <ScheduleTable data={schedule} /> : null}
       <PaymentsTab loanId={id} initial={payments?.results ?? []} accountId={loan.financial_account_id} />
+      {table ? (
+        <section aria-labelledby="loan-transactions" className="space-y-2">
+          <h2 id="loan-transactions" className="text-lg font-semibold">
+            Transactions
+          </h2>
+          <AccountTransactions {...table} />
+        </section>
+      ) : null}
       <RatesTab loanId={id} initial={terms?.results ?? []} />
       {tax ? <DocumentsTab tax={tax} /> : null}
       <RefinanceDialog loanId={id} />

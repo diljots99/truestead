@@ -39,6 +39,11 @@ urlpatterns = [
         name="financial-account-balance",
     ),
     path(
+        "financial-accounts/<uuid:account_id>/transactions",
+        accounts.TransactionsView.as_view(),
+        name="financial-account-transactions",
+    ),
+    path(
         "financial-accounts/<uuid:account_id>/opening-balance",
         accounts.OpeningBalanceView.as_view(),
         name="financial-account-opening-balance",

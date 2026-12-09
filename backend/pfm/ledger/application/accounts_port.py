@@ -12,6 +12,7 @@ import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Any
 
 from django.db import transaction
 from django.db.models import Case, DecimalField, Exists, F, OuterRef, Q, Sum, Value, When
@@ -24,6 +25,8 @@ from pfm.common.problems import NotVisible, Problem
 from pfm.common.tenancy import current_tenant_id
 from pfm.identity.application.membership import Actor
 from pfm.ledger.application import categories, corrections, links, posting, reclassification
+from pfm.ledger.application import entries as entries_module
+from pfm.ledger.application import register as register_module
 from pfm.ledger.application.categorisation import settled_entry_ids
 from pfm.ledger.application.posting import PostingContext
 from pfm.ledger.application.queries import DEBIT_NORMAL
@@ -883,3 +886,31 @@ def counterpart_entries(entry_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, uuid.
         second: first for first, second in pairs
     }
     return {entry: both_ways[entry] for entry in wanted if entry in both_ways}
+
+
+def register(
+    actor: Actor,
+    ledger_account_id: uuid.UUID,
+    *,
+    as_of: dt.date,
+    date_from: dt.date | None,
+    date_to: dt.date | None,
+    search: str | None,
+    oldest_first: bool,
+    offset: int,
+    limit: int,
+) -> tuple[list[register_module.RegisterRow], bool, list[dict[str, Any]]]:
+    """One page of an account's posted lines with the balance after each, and their entry views."""
+    rows, more = register_module.account_register(
+        actor,
+        ledger_account_id,
+        as_of=as_of,
+        date_from=date_from,
+        date_to=date_to,
+        search=search,
+        oldest_first=oldest_first,
+        offset=offset,
+        limit=limit,
+    )
+    unique = list({row.entry.id: row.entry for row in rows}.values())
+    return rows, more, entries_module.entry_views(unique, actor)

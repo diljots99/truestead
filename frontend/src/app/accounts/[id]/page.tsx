@@ -178,7 +178,11 @@ async function AccountView({ params }: { params: Promise<{ id: string }> }) {
         <h2 id="entries-heading" className="text-lg font-semibold">
           Transactions
         </h2>
-        <AccountTransactions ledgerAccountId={a.ledger_account_id} nature={a.nature} />
+        <AccountTransactions
+          accountId={a.id}
+          ledgerAccountId={a.ledger_account_id}
+          owing={a.type === "credit_card" || a.type === "loan"}
+        />
       </section>
       <AccountUpiIds accountId={a.id} canEdit={canEdit} />
     </div>
