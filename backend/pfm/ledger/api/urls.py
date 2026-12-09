@@ -6,6 +6,7 @@ from pfm.ledger.api import (
     corrections,
     entries,
     evidence,
+    general_ledger,
     periods,
     recurring,
     reports,
@@ -76,6 +77,7 @@ urlpatterns = [
     path("category-tags", categories.CategoryTagView.as_view(), name="category-tags"),
     path("categories", categories.CategoryListView.as_view(), name="categories"),
     path("categories/<uuid:category_id>", categories.CategoryDetailView.as_view(), name="category"),
+    path("general-ledger", general_ledger.GeneralLedgerView.as_view(), name="general-ledger"),
     path("reports/trial-balance", reports.TrialBalanceView.as_view(), name="trial-balance"),
     path("reports/category-totals", reports.CategoryTotalsView.as_view(), name="category-totals"),
 ]
