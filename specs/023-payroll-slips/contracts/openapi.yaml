@@ -15,12 +15,15 @@ security:
 paths:
   /payroll/payslips:
     get:
-      summary: Every recorded payslip, oldest first
+      summary: Recorded payslips, a page at a time (oldest first unless order=newest), with yearly totals
       parameters:
         - name: year
           in: query
           required: false
           schema: { type: integer }
+        - { name: order, in: query, schema: { type: string, enum: [oldest, newest] } }
+        - { name: page_size, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: cursor, in: query, schema: { type: string } }
       responses:
         "200":
           description: Payslips
@@ -32,6 +35,10 @@ paths:
                   items:
                     type: array
                     items: { $ref: "#/components/schemas/Payslip" }
+                  next: { type: [string, "null"] }
+                  year_totals:
+                    type: array
+                    items: { $ref: "#/components/schemas/PayslipYearTotal" }
     post:
       summary: Upload one salary slip (multipart file); it is read, checked and recorded
       requestBody:
@@ -54,6 +61,19 @@ paths:
                   import_id: { type: string, format: uuid }
                   state: { type: string }
                   deduplicated: { type: boolean }
+  /payroll/payslips/{payslipId}:
+    parameters:
+      - { name: payslipId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One payslip with its earnings and deduction lines
+      responses:
+        "200":
+          description: Payslip
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payslip" }
+        "404":
+          description: No such payslip
   /payroll/payslips/rematch:
     post:
       summary: Try again to match unmatched payslips to bank credits
@@ -83,3 +103,13 @@ components:
         deductions: { type: object, additionalProperties: { type: string } }
         match_state: { type: string, enum: [matched, unmatched, ambiguous] }
         matched_entry_id: { type: [string, "null"], format: uuid }
+        matched_entry_date: { type: [string, "null"], format: date, description: When the matched bank credit was posted }
+    PayslipYearTotal:
+      type: object
+      properties:
+        year: { type: integer }
+        slips: { type: integer }
+        matched: { type: integer }
+        gross: { type: string }
+        total_deductions: { type: string }
+        net: { type: string }

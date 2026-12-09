@@ -25,6 +25,11 @@ class CreditInfo:
     account_id: uuid.UUID
 
 
+def entry_dates(entry_ids: list[uuid.UUID]) -> dict[uuid.UUID, dt.date]:
+    """The posting date of each entry, in one query (a payslip list shows where its pay landed)."""
+    return dict(JournalEntry.objects.filter(id__in=entry_ids).values_list("id", "entry_date"))
+
+
 def credits_of(amount: Decimal, start: dt.date, end: dt.date) -> list[CreditInfo]:
     """Posted, unreversed money into an asset account (a bank account) of exactly `amount`."""
     reversed_ = JournalEntry.objects.filter(reverses_entry_id=OuterRef("entry_id"))
