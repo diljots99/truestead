@@ -354,17 +354,25 @@ def unmerge(merge_id: uuid.UUID, audit: AuditActor) -> PayeeMerge:
         raise Conflict("This merge was already undone.")
     PayeeAlias.objects.filter(id__in=record.moved_aliases).update(payee=record.source)
     EntryPayee.objects.filter(id__in=record.moved_entries).update(payee=record.source)
-    upi_ids.restore_payee(record.moved_upi_ids, record.source_id)
-    EntryAssociation.objects.filter(id__in=record.moved_associations).update(payee=record.source)
     target = record.target
-    target.roles = record.roles_before
+    left = upi_ids.restore_payee(record.moved_upi_ids, target.id, record.source_id)
+    EntryAssociation.objects.filter(id__in=record.moved_associations).update(payee=record.source)
+    # Take back only the roles the merge added; roles the owner added since stay.
+    added = set(record.source.roles or []) - set(record.roles_before)
+    target.roles = [r for r in (target.roles or []) if r not in added]
     target.save()
     source = record.source
     source.merged_into = None
     source.save()
     record.undone_at = get_clock().now()
     record.save()
-    record_audit(audit, "unmerge", "payee", record.target_id, after={"restored": str(source.id)})
+    record_audit(
+        audit,
+        "unmerge",
+        "payee",
+        record.target_id,
+        after={"restored": str(source.id), "upi_ids_left_in_place": left},
+    )
     return record  # type: ignore[no-any-return]
 
 
@@ -381,6 +389,9 @@ def _entries_with_upi_id(value: str) -> list[uuid.UUID]:
     )
 
 
+HAND_SET = ("owner", "merge")
+
+
 @transaction.atomic
 def rescan_upi_id(upi: Any, audit: AuditActor) -> dict[str, int]:
     """Re-read the entries that carry one UPI id so each points at the right holder (R3, R9).
@@ -391,10 +402,21 @@ def rescan_upi_id(upi: Any, audit: AuditActor) -> dict[str, int]:
     """
     ids = _entries_with_upi_id(upi.value)
     want = None if upi.account_id else Payee.objects.filter(id=upi.payee_id).first()
-    source = OWN_ACCOUNT if upi.account_id else "owner"
-    current = current_payees(ids)
+    source = OWN_ACCOUNT if upi.account_id else "upi_id"
     want_id = want.id if want else None
-    stale = [i for i in ids if getattr(current[i], "id", None) != want_id]
+    latest: dict[uuid.UUID, EntryPayee] = {}
+    for row in EntryPayee.objects.filter(entry_id__in=ids).order_by("version"):
+        latest[row.entry_id] = row
+    stale = []
+    for i in ids:
+        row = latest.get(i)
+        have = row.payee_id if row else None
+        if have == want_id:
+            continue
+        # A person the owner chose by hand is theirs to change, unless the id is an own account's.
+        if have is not None and row.source in HAND_SET and not upi.account_id:  # type: ignore[union-attr]
+            continue
+        stale.append(i)
     versions = dict(
         EntryPayee.objects.filter(entry_id__in=stale)
         .values_list("entry_id")

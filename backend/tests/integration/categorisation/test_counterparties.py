@@ -392,6 +392,48 @@ def test_rescan_attaches_entries_to_the_new_holder(
     )
 
 
+def test_rescan_leaves_a_person_the_owner_chose_by_hand(
+    poster: Any, owner_client: APIClient, register: Any, read_statement: Any
+) -> None:
+    mine, theirs = poster("hand"), poster("auto")
+    for e in (mine, theirs):
+        read_statement(e, "kit@bank", "Kit Sample")
+    chosen, holder = person("Chosen"), person("Holder")
+    payees._write(mine.id, chosen, "owner")
+    payees._write(theirs.id, chosen, "auto")
+    uid = upi_ids.add_to_payee(holder.id, "kit@bank", SYSTEM)
+    r = call(owner_client, "post", f"/upi-ids/{uid.id}/rescan").json()
+    assert r == {"entries": 2, "changed": 1}
+    assert payees.current_payee(mine.id) == chosen and payees.current_payee(theirs.id) == holder
+    own = register(nickname="Mine").json()
+    call(owner_client, "patch", f"/upi-ids/{uid.id}", {"account_id": own["id"]})
+    r = call(owner_client, "post", f"/upi-ids/{uid.id}/rescan").json()
+    assert r["changed"] == 2 and payees.current_payee(mine.id) is None
+
+
+def test_undo_leaves_a_upi_id_that_moved_on_and_keeps_later_roles(
+    owner_client: APIClient, register: Any
+) -> None:
+    a, b = person("Ana", roles=["friend"]), person("Bea", roles=["lender"])
+    kept = upi_ids.add_to_payee(b.id, "bea@bank", SYSTEM)
+    back = upi_ids.add_to_payee(b.id, "bea2@bank", SYSTEM)
+    merged = call(owner_client, "post", f"/payees/{b.id}/merge", {"into_payee_id": str(a.id)})
+    own = register(nickname="Mine").json()
+    call(owner_client, "patch", f"/upi-ids/{kept.id}", {"account_id": own["id"]})
+    call(owner_client, "patch", f"/payees/{a.id}", {"roles": ["friend", "lender", "tutor"]})
+    undone = call(owner_client, "post", f"/payees/merges/{merged.json()['merge_id']}/undo")
+    assert undone.status_code == 204
+    kept.refresh_from_db()
+    assert kept.payee_id is None and str(kept.account_id) == own["id"]
+    assert upi_ids.find("bea2@bank").payee_id == b.id and back.id
+    a.refresh_from_db()
+    assert a.roles == ["friend", "tutor"]
+
+
+def test_seed_refuses_a_limit_that_is_not_a_number(owner_client: APIClient) -> None:
+    assert call(owner_client, "post", "/payees/seed", {"limit": "many"}).status_code == 422
+
+
 def test_seed_creates_people_grouped_by_upi_id_and_is_idempotent(
     poster: Any, owner_client: APIClient, read_statement: Any
 ) -> None:

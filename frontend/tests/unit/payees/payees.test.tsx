@@ -155,6 +155,23 @@ describe("PayeesTable", () => {
     expect(await screen.findByText("Added 5 people from your payments.")).toBeInTheDocument();
   });
 
+  it("stops when payments cannot be read and nothing moves", async () => {
+    const left = [9, 7, 7, 7];
+    f05.mockImplementation((method: string, path: string) => {
+      if (method === "GET") return ok(page([person(1)]));
+      if (path === "/payees/seed") {
+        const n = f05.mock.calls.filter((c) => c[1] === "/payees/seed").length;
+        return ok({ read: 500, people_created: 0, remaining: left[n - 1] });
+      }
+      return ok({});
+    });
+    render(<PayeesTable canEdit />);
+    await screen.findByText("Person 1");
+    await userEvent.click(screen.getByRole("button", { name: "Add people from my payments" }));
+    expect(await screen.findByText("Everyone is already in the list.")).toBeInTheDocument();
+    expect(f05.mock.calls.filter((c) => c[1] === "/payees/seed")).toHaveLength(3);
+  });
+
   it("says when everyone is already listed, and when reading fails", async () => {
     f05.mockImplementation((method: string, path: string) => {
       if (method === "GET") return ok(page([person(1)]));

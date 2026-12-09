@@ -93,8 +93,13 @@ def reassign_payee(source_id: uuid.UUID, target_id: uuid.UUID) -> list[uuid.UUID
     return moved
 
 
-def restore_payee(ids: list[Any], payee_id: uuid.UUID) -> None:
-    UpiId.objects.filter(id__in=ids).update(payee_id=payee_id)
+def restore_payee(ids: list[Any], held_by: uuid.UUID, payee_id: uuid.UUID) -> int:
+    """Give back the UPI ids a merge moved, but only those the target still holds; one since
+    moved to an account or another person stays where it is. Returns how many were left."""
+    back = UpiId.objects.filter(id__in=ids, payee_id=held_by)
+    back_ids = list(back.values_list("id", flat=True))
+    UpiId.objects.filter(id__in=back_ids).update(payee_id=payee_id)
+    return len(ids) - len(back_ids)
 
 
 def _unused(key: str) -> None:

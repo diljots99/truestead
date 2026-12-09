@@ -7,8 +7,8 @@ export const metadata: Metadata = { title: "People and payees" };
 
 export default async function PayeesPage() {
   const api = await serverApi();
-  const { data } = await api.GET("/people", { params: { query: { active: true } } });
-  const canEdit = Boolean(data); // the owner can list people; members are refused on writes anyway
+  const me = await api.GET("/document-vault/health"); // owner only, as on the documents page
+  const canEdit = Boolean(me.data);
   return (
     <div className="space-y-6">
       <div>

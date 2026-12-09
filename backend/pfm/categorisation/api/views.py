@@ -384,7 +384,10 @@ class PayeeSeedView(APIView):
 
     def post(self, request: Request) -> Response:
         require_owner(request)
-        limit = int(_body(request).get("limit", 500))
+        try:
+            limit = int(_body(request).get("limit", 500))
+        except (TypeError, ValueError) as exc:
+            raise Problem("limit must be a whole number.") from exc
         return Response(payees.seed_from_entries(audit_actor(request), limit=limit))
 
 

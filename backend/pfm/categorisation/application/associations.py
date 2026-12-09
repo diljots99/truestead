@@ -46,6 +46,8 @@ def _check_fit(entry_id: uuid.UUID, mine: list[Decimal | None], keep: uuid.UUID 
     info = entry_info([entry_id]).get(entry_id)
     if info is None:
         raise NotVisible("No such entry.")
+    # Lock this entry's parts so two writers cannot both pass the check.
+    list(EntryAssociation.objects.select_for_update().filter(entry_id=entry_id).values("id"))
     others = [a.amount for a in live(entry_id) if a.id != keep]
     if not cp.portions_fit(info.total, [*others, *mine]):
         raise Problem(

@@ -149,6 +149,7 @@ export function PayeesTable({ canEdit }: { canEdit: boolean }) {
     setSeedNote("Reading your payments…");
     let remaining = 1;
     let made = 0;
+    let last = Number.POSITIVE_INFINITY;
     while (remaining > 0) {
       const r = await f05<{ people_created: number; remaining: number; read: number }>(
         "POST",
@@ -158,6 +159,9 @@ export function PayeesTable({ canEdit }: { canEdit: boolean }) {
       if (!r.ok) return setSeedNote(r.message);
       made += r.data.people_created;
       remaining = r.data.read === 0 ? 0 : r.data.remaining;
+      // Entries the reader cannot read never get a person, so stop when a pass makes no headway.
+      if (r.data.people_created === 0 && remaining >= last) break;
+      last = remaining;
     }
     setSeedNote(made === 0 ? "Everyone is already in the list." : `Added ${made} people from your payments.`);
     reload();
