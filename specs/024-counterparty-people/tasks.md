@@ -1,0 +1,15 @@
+# 024 tasks
+
+- [ ] T001 Spec, plan, data model, contract, draft PR (R1 to R16)
+- [ ] T002 Domain: normalisation, roles, balance maths, portions (R1, R5, R12, R14)
+- [ ] T003 Models, migrations, backfill (R1, R5, R12)
+- [ ] T004 UPI id service and own-account map (R1 to R4)
+- [ ] T005 Payee service: resolve with UPI ids, paged list, update, merge/unmerge, seed, rescan (R6 to R9, R11)
+- [ ] T006 Associations service (R12 to R14)
+- [ ] T007 Payee, UPI id and association API; account UPI id API (R4, R8, R15)
+- [ ] T008 Transfer matching reason and outside hint (R10)
+- [ ] T009 Contract file, drift test list, bundle, typed client (all)
+- [ ] T010 Frontend: lib, People table, detail, merge, associations (R16)
+- [ ] T011 Frontend: account UPI ids section (R15)
+- [ ] T012 Tests: domain, integration, API, permissions, query counts, migration, frontend (all)
+- [ ] T013 Gates: ruff, mypy, lint-imports, coverage, eslint, tsc, vitest; docs (roadmap, handoff)
