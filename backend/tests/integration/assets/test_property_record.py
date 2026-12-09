@@ -86,3 +86,13 @@ def test_only_the_owner_reveals_or_writes(api: Api, household: Any) -> None:
     assert client.get(f"/api/v1/assets/{prop['id']}/property/sealed").status_code in (403, 404)
     put = client.put(f"/api/v1/assets/{prop['id']}/property", {"city": "X"}, format="json")
     assert put.status_code in (403, 404)
+
+
+def test_read_property_details(api: Api, make_asset: Any) -> None:
+    prop = make_property(api)
+    blank = api.get(f"/assets/{prop['id']}/property").json()
+    assert blank["property_type"] == "other" and blank["possession_person_ids"] == []
+    api.put(f"/assets/{prop['id']}/property", {"city": "Testville", "property_tax_ref": "AB12CD34"})
+    got = api.get(f"/assets/{prop['id']}/property").json()
+    assert got["city"] == "Testville" and got["property_tax_ref_last4"] == "CD34"
+    assert api.get(f"/assets/{make_asset('5000.00', name='Fan')['id']}/property").status_code == 422
