@@ -6,7 +6,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
 import { moneyAccounts } from "@/lib/accounts";
-import { householdToday } from "@/lib/dates";
+import { requestToday } from "@/lib/today";
 
 export const metadata: Metadata = { title: "Add an account" };
 
@@ -34,7 +34,7 @@ async function NewAccount() {
         .map((i) => ({ code: i.code as string, name: i.name }))}
       people={list.map((p) => ({ id: p.id, display_name: p.display_name }))}
       ownerPersonId={owner?.id ?? ""}
-      today={householdToday()}
+      today={await requestToday()}
     />
   );
 }

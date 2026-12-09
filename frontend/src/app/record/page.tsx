@@ -7,7 +7,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
 import { categoryOptions } from "@/lib/categories";
-import { householdToday } from "@/lib/dates";
+import { requestToday } from "@/lib/today";
 
 export const metadata: Metadata = { title: "Record money in or out" };
 
@@ -23,7 +23,7 @@ async function RecordLoader() {
   }
   const rows = (accounts.data.results ?? []).map((a) => ({ id: a.id, name: a.name, type: a.type }));
   return (
-    <RecordForm accounts={rows} categories={categoryOptions(categories.data)} today={householdToday()} />
+    <RecordForm accounts={rows} categories={categoryOptions(categories.data)} today={await requestToday()} />
   );
 }
 

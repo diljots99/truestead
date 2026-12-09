@@ -5,13 +5,14 @@ import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
-import { displayDate, householdToday } from "@/lib/dates";
+import { displayDate } from "@/lib/dates";
+import { requestToday } from "@/lib/today";
 
 export const metadata: Metadata = { title: "Trial balance" };
 
 async function TrialBalanceTable() {
   const api = await serverApi(); // request-time data first, then the clock (Next.js 16)
-  const asOf = householdToday();
+  const asOf = await requestToday();
   const { data } = await api.GET("/reports/trial-balance", { params: { query: { as_of: asOf } } });
   if (!data) {
     return <Alert tone="warning" title="Only the household owner can see the trial balance" />;

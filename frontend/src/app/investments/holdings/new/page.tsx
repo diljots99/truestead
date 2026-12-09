@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { HoldingForm } from "@/components/investments/HoldingForm";
 import { Alert } from "@/components/ui/Alert";
 import { serverApi } from "@/lib/bff";
-import { householdToday } from "@/lib/dates";
+import { requestToday } from "@/lib/today";
 
 export const metadata: Metadata = { title: "Add an investment" };
 
@@ -19,7 +19,7 @@ export default async function NewHoldingPage() {
         <HoldingForm
           people={list.map((p) => ({ id: p.id, display_name: p.display_name }))}
           ownerPersonId={owner?.id ?? ""}
-          today={householdToday()}
+          today={await requestToday()}
         />
       ) : (
         <Alert tone="danger" title="Couldn't load the form">

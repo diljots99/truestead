@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { CalendarMonth } from "@/components/obligations/CalendarMonth";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { householdToday } from "@/lib/dates";
+import { requestToday } from "@/lib/today";
 import type { CalendarMonth as CalendarData } from "@/lib/obligations";
 import { obligationsGet } from "@/lib/obligationsApi";
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Calendar" };
 
 async function Loader({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const { month } = await searchParams;
-  const wanted = month ?? householdToday().slice(0, 7);
+  const wanted = month ?? (await requestToday()).slice(0, 7);
   const data = await obligationsGet<CalendarData>("/upcoming/calendar", { month: wanted });
   if (!data) {
     return (
