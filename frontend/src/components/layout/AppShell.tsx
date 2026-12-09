@@ -124,7 +124,8 @@ const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/triage", label: "Categorise", icon: Tags },
       { href: "/rules", label: "Rules", icon: Wand2 },
       { href: "/upi", label: "UPI", icon: QrCode },
-      { href: "/payees", label: "People and payees", icon: Contact },
+      { href: "/people", label: "Household members", icon: Users },
+      { href: "/payees", label: "People you pay", icon: Contact },
       { href: "/journal", label: "Journal", icon: NotebookPen },
     ],
   },
@@ -145,7 +146,6 @@ const NAV_GROUPS: readonly NavGroup[] = [
     title: "Settings",
     collapsed: true,
     items: [
-      { href: "/people", label: "People", icon: Users },
       { href: "/settings/accounts", label: "Transfer matching", icon: SlidersHorizontal },
       { href: "/settings/notifications", label: "Reminders", icon: Bell },
       { href: "/settings/categorisation", label: "Categorisation", icon: SlidersHorizontal },

@@ -6,14 +6,14 @@ import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
 
-export const metadata: Metadata = { title: "People" };
+export const metadata: Metadata = { title: "Household members" };
 
 async function PeopleView() {
   const api = await serverApi();
   const { data } = await api.GET("/people");
   if (!data) {
     return (
-      <Alert tone="danger" title="Couldn't load your people">
+      <Alert tone="danger" title="Couldn't load your household members">
         Try again in a moment.
       </Alert>
     );
@@ -25,12 +25,12 @@ export default function PeoplePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-serif text-3xl font-semibold">People</h1>
+        <h1 className="font-serif text-3xl font-semibold">Household members</h1>
         <p className="max-w-reading text-fg-secondary">
-          The people who hold or pay for your accounts, or who owe you money. They don&apos;t need to use Truestead.
+          The people in your household: who holds or pays for your accounts, and who owes you money. They don&apos;t need to use Truestead. People you pay, such as a landlord or a shop, are on the People you pay page.
         </p>
       </div>
-      <Suspense fallback={<Skeleton label="Loading people" rows={4} />}>
+      <Suspense fallback={<Skeleton label="Loading household members" rows={4} />}>
         <PeopleView />
       </Suspense>
     </div>

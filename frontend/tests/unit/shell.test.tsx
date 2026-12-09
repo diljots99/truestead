@@ -105,6 +105,10 @@ describe("AppShell navigation groups", () => {
     expect(screen.getByText("Settings").closest("details")).not.toHaveAttribute("open");
     expect(screen.getByRole("link", { name: "Net worth" })).toHaveAttribute("href", "/net-worth");
     expect(screen.getByRole("link", { name: "Payroll" })).toHaveAttribute("href", "/payroll");
+    expect(screen.getByRole("link", { name: "Household members" })).toHaveAttribute("href", "/people");
+    expect(screen.getByRole("link", { name: "People you pay" })).toHaveAttribute("href", "/payees");
+    // household members are not tucked away under the collapsed Settings group
+    expect(screen.getByRole("link", { name: "Household members" }).closest("details")).toBeNull();
     expect(screen.getByRole("link", { name: "General ledger" })).toHaveAttribute("href", "/general-ledger");
   });
 });
