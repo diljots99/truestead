@@ -37,20 +37,8 @@ export default async function AssetPage({ params }: { params: Promise<{ id: stri
           { id: "cover", label: "Cover" },
           ...(asset.state === "active" ? [{ id: "close", label: "Close" }] : []),
         ]}
-        render={(tab) => {
-          if (tab === "value") {
-            return (
-              <div className="space-y-4">
-                <p>
-                  <ValueLabel value={asset.current_value} />
-                </p>
-                <ValuationForm assetId={asset.id} />
-              </div>
-            );
-          }
-          if (tab === "cover") return <CoverageText coverage={asset.coverage} />;
-          if (tab === "close") return <DisposalForm assetId={asset.id} />;
-          return (
+        panels={{
+          overview: (
             <dl className="space-y-2">
               <div>
                 <dt className="text-sm text-fg-secondary">Cost</dt>
@@ -69,7 +57,17 @@ export default async function AssetPage({ params }: { params: Promise<{ id: stri
                 </dd>
               </div>
             </dl>
-          );
+          ),
+          value: (
+            <div className="space-y-4">
+              <p>
+                <ValueLabel value={asset.current_value} />
+              </p>
+              <ValuationForm assetId={asset.id} />
+            </div>
+          ),
+          cover: <CoverageText coverage={asset.coverage} />,
+          close: <DisposalForm assetId={asset.id} />,
         }}
       />
     </div>

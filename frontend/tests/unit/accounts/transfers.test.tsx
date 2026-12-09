@@ -91,6 +91,16 @@ describe("reason wording", () => {
   });
 });
 
+describe("Tabs panels", () => {
+  it("shows the panel for the selected tab when the panels are passed as elements", async () => {
+    render(<Tabs label="Views" tabs={[{ id: "a", label: "A" }, { id: "b", label: "B" }]} panels={{ a: <p>first panel</p>, b: <p>second panel</p> }} />);
+    expect(screen.getByText("first panel")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "B" }));
+    expect(screen.getByText("second panel")).toBeInTheDocument();
+    expect(screen.queryByText("first panel")).not.toBeInTheDocument();
+  });
+});
+
 describe("Tabs", () => {
   it("moves with the arrow keys, Home and End, and keeps one tab in the tab order", async () => {
     render(

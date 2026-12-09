@@ -14,7 +14,8 @@ import {
   type ReportDetail,
 } from "@/lib/credit";
 import { creditGet } from "@/lib/creditApi";
-import { displayDate, householdToday } from "@/lib/dates";
+import { displayDate } from "@/lib/dates";
+import { requestToday } from "@/lib/today";
 
 export const metadata: Metadata = { title: "Credit report" };
 
@@ -31,7 +32,7 @@ async function View({ id }: { id: string }) {
       </Alert>
     );
   }
-  const today = householdToday();
+  const today = await requestToday();
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">

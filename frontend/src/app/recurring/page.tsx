@@ -6,7 +6,7 @@ import { RecurringForm } from "@/components/ledger/RecurringForm";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
-import { householdToday } from "@/lib/dates";
+import { requestToday } from "@/lib/today";
 
 export const metadata: Metadata = { title: "Recurring" };
 
@@ -34,7 +34,7 @@ async function RecurringLoader() {
         <h2 id="new-heading" className="text-xl font-semibold">
           Add a recurring item
         </h2>
-        <RecurringForm accounts={rows} today={householdToday()} />
+        <RecurringForm accounts={rows} today={await requestToday()} />
       </section>
     </div>
   );

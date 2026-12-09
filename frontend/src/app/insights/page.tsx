@@ -24,13 +24,10 @@ async function Insights() {
         { id: "recurring", label: "Recurring", count: recurring.results.length },
         { id: "unusual", label: "Unusual spending", count: alerts.results.length },
       ]}
-      render={(id) =>
-        id === "recurring" ? (
-          <RecurringProposals initial={recurring.results} />
-        ) : (
-          <SpendingAlerts initial={alerts.results} settings={settings} />
-        )
-      }
+      panels={{
+        recurring: <RecurringProposals initial={recurring.results} />,
+        unusual: <SpendingAlerts initial={alerts.results} settings={settings} />,
+      }}
     />
   );
 }

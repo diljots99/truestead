@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { HoldingValueCell } from "@/components/investments/HoldingValueCell";
 import { PledgeActions } from "@/components/investments/PledgeActions";
-import { householdToday } from "@/lib/dates";
+import { requestToday } from "@/lib/today";
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import type { PortfolioSummary } from "@/lib/investments";
@@ -14,6 +14,7 @@ const METAL_KINDS = new Set(["physical_metal", "sgb", "digital_metal"]);
 
 export default async function GoldPage() {
   const summary = await investmentsGet<PortfolioSummary>("/investments/portfolio");
+  const today = await requestToday();
   const items = summary?.holdings.filter((h) => METAL_KINDS.has(h.kind)) ?? [];
   return (
     <main className="space-y-4 p-6">
@@ -52,7 +53,7 @@ export default async function GoldPage() {
                   {h.metal_item_id ? (
                     <>
                       {h.pledged ? <span className="mr-2">Pledged</span> : null}
-                      <PledgeActions itemId={h.metal_item_id} pledged={Boolean(h.pledged)} today={householdToday()} />
+                      <PledgeActions itemId={h.metal_item_id} pledged={Boolean(h.pledged)} today={today} />
                     </>
                   ) : (
                     "Not a physical item"

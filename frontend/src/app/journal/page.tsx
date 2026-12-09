@@ -5,7 +5,7 @@ import { JournalEditor } from "@/components/ledger/JournalEditor";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
-import { householdToday } from "@/lib/dates";
+import { requestToday } from "@/lib/today";
 
 export const metadata: Metadata = { title: "Journal entry" };
 
@@ -20,7 +20,7 @@ async function JournalLoader() {
     );
   }
   const rows = (accounts.data.results ?? []).map((a) => ({ id: a.id, name: a.name, type: a.type }));
-  return <JournalEditor accounts={rows} today={householdToday()} />;
+  return <JournalEditor accounts={rows} today={await requestToday()} />;
 }
 
 export default function JournalPage() {
