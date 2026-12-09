@@ -105,7 +105,14 @@ export function JournalEditor({ accounts, today }: { accounts: AccountOption[]; 
           <label htmlFor="journal-date" className="block text-sm font-medium">
             Date
           </label>
-          <input id="journal-date" name="date" type="date" defaultValue={today} max={today} className={FIELD} />
+          <input
+            id="journal-date"
+            name="date"
+            type="date"
+            defaultValue={today}
+            max={today}
+            className={FIELD}
+          />
         </div>
         <div className="space-y-1">
           <label htmlFor="journal-description" className="block text-sm font-medium">
@@ -200,10 +207,19 @@ export function JournalEditor({ accounts, today }: { accounts: AccountOption[]; 
       </p>
 
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={() => setRows((r) => [...r, { ...BLANK }])} className={BUTTON_SECONDARY}>
+        <button
+          type="button"
+          onClick={() => setRows((r) => [...r, { ...BLANK }])}
+          className={BUTTON_SECONDARY}
+        >
           Add a line
         </button>
-        <button type="submit" disabled={busy || !balanced} aria-busy={busy || undefined} className={BUTTON_PRIMARY}>
+        <button
+          type="submit"
+          disabled={busy || !balanced}
+          aria-busy={busy || undefined}
+          className={BUTTON_PRIMARY}
+        >
           {busy ? "Recording…" : "Post entry"}
         </button>
         <button

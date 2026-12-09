@@ -113,14 +113,23 @@ export function RecurringForm({ accounts, today }: { accounts: AccountOption[]; 
         <label htmlFor="rec-kind" className="block text-sm font-medium">
           What is it
         </label>
-        <select id="rec-kind" value={kind} onChange={(e) => setKind(e.target.value as Kind)} className={FIELD}>
+        <select
+          id="rec-kind"
+          value={kind}
+          onChange={(e) => setKind(e.target.value as Kind)}
+          className={FIELD}
+        >
           <option value="expense">Money out (rent, bills)</option>
           <option value="income">Money in (salary)</option>
           <option value="transfer">Between my accounts (a SIP)</option>
         </select>
       </div>
-      {kind !== "income" ? select("rec-from", "from_account", kind === "transfer" ? "Moved from" : "Paid from") : null}
-      {kind !== "expense" ? select("rec-to", "to_account", kind === "transfer" ? "Moved to" : "Received into") : null}
+      {kind !== "income"
+        ? select("rec-from", "from_account", kind === "transfer" ? "Moved from" : "Paid from")
+        : null}
+      {kind !== "expense"
+        ? select("rec-to", "to_account", kind === "transfer" ? "Moved to" : "Received into")
+        : null}
       <div className="space-y-1">
         <label htmlFor="rec-amount" className="block text-sm font-medium">
           Amount
@@ -144,7 +153,12 @@ export function RecurringForm({ accounts, today }: { accounts: AccountOption[]; 
         <label htmlFor="rec-frequency" className="block text-sm font-medium">
           How often
         </label>
-        <select id="rec-frequency" value={frequency} onChange={(e) => setFrequency(e.target.value)} className={FIELD}>
+        <select
+          id="rec-frequency"
+          value={frequency}
+          onChange={(e) => setFrequency(e.target.value)}
+          className={FIELD}
+        >
           {FREQUENCIES.map((f) => (
             <option key={f.value} value={f.value}>
               {f.label}

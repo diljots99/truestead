@@ -94,7 +94,9 @@ export function ExpectedList({ rows }: { rows: Expected[] }) {
   }
 
   if (rows.length === 0) {
-    return <p className="text-fg-secondary">Nothing expected yet. Add a recurring item to see what is coming.</p>;
+    return (
+      <p className="text-fg-secondary">Nothing expected yet. Add a recurring item to see what is coming.</p>
+    );
   }
   return (
     <div className="space-y-3">
@@ -130,10 +132,19 @@ export function ExpectedList({ rows }: { rows: Expected[] }) {
               ) : null}
               {open && matching !== row.id ? (
                 <div className="flex gap-2">
-                  <button type="button" className={BUTTON_SECONDARY} onClick={() => void openMatch(row.id as string)}>
+                  <button
+                    type="button"
+                    className={BUTTON_SECONDARY}
+                    onClick={() => void openMatch(row.id as string)}
+                  >
                     Match to a payment
                   </button>
-                  <button type="button" className={BUTTON_SECONDARY} disabled={busy} onClick={() => void skip(row.id as string)}>
+                  <button
+                    type="button"
+                    className={BUTTON_SECONDARY}
+                    disabled={busy}
+                    onClick={() => void skip(row.id as string)}
+                  >
                     Skip this one
                   </button>
                 </div>
@@ -158,7 +169,12 @@ export function ExpectedList({ rows }: { rows: Expected[] }) {
                       ))}
                     </select>
                   </div>
-                  <button type="button" disabled={busy} className={BUTTON_PRIMARY} onClick={() => void confirm(row.id as string)}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className={BUTTON_PRIMARY}
+                    onClick={() => void confirm(row.id as string)}
+                  >
                     Confirm match
                   </button>
                   <button type="button" className={BUTTON_SECONDARY} onClick={() => setMatching(null)}>
