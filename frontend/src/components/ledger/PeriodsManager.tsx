@@ -12,20 +12,7 @@ import { problemText } from "@/lib/categories";
 
 type Period = components["schemas"]["Period"];
 
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 export function monthName(month: string): string {
   const [year, number] = month.split("-");
@@ -137,33 +124,18 @@ export function PeriodsManager({ enabled, periods }: { enabled: boolean; periods
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="font-medium">{monthName(month)}</span>
                     <span className="inline-flex items-center gap-1 rounded-badge border border-line-subtle px-2 text-xs">
-                      {locked ? (
-                        <Lock aria-hidden="true" className="size-3.5" />
-                      ) : (
-                        <LockOpen aria-hidden="true" className="size-3.5" />
-                      )}
+                      {locked ? <Lock aria-hidden="true" className="size-3.5" /> : <LockOpen aria-hidden="true" className="size-3.5" />}
                       {locked ? "Locked" : "Open"}
                     </span>
                     {!locked && p.fully_reconciled ? (
-                      <span className="text-sm text-fg-secondary">
-                        Every account is reconciled. Ready to lock?
-                      </span>
+                      <span className="text-sm text-fg-secondary">Every account is reconciled. Ready to lock?</span>
                     ) : null}
                     {locked ? (
-                      <button
-                        type="button"
-                        className={`${BUTTON_SECONDARY} ml-auto`}
-                        onClick={() => setUnlocking(month)}
-                      >
+                      <button type="button" className={`${BUTTON_SECONDARY} ml-auto`} onClick={() => setUnlocking(month)}>
                         Unlock
                       </button>
                     ) : enabled ? (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        className={`${BUTTON_SECONDARY} ml-auto`}
-                        onClick={() => void lock(month)}
-                      >
+                      <button type="button" disabled={busy} className={`${BUTTON_SECONDARY} ml-auto`} onClick={() => void lock(month)}>
                         Lock {monthName(month)}
                       </button>
                     ) : null}
@@ -174,19 +146,9 @@ export function PeriodsManager({ enabled, periods }: { enabled: boolean; periods
                         <label htmlFor={`reason-${month}`} className="block text-sm font-medium">
                           Why are you unlocking {monthName(month)}?
                         </label>
-                        <input
-                          id={`reason-${month}`}
-                          value={reason}
-                          onChange={(e) => setReason(e.target.value)}
-                          className={FIELD}
-                        />
+                        <input id={`reason-${month}`} value={reason} onChange={(e) => setReason(e.target.value)} className={FIELD} />
                       </div>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        className={BUTTON_PRIMARY}
-                        onClick={() => void unlock(month)}
-                      >
+                      <button type="button" disabled={busy} className={BUTTON_PRIMARY} onClick={() => void unlock(month)}>
                         Unlock month
                       </button>
                       <button type="button" className={BUTTON_SECONDARY} onClick={() => setUnlocking(null)}>

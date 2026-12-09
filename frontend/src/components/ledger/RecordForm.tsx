@@ -48,10 +48,8 @@ export function RecordForm({
   const key = useRef(newIdempotencyKey()); // reused on retry, renewed after success
 
   const money = accounts.filter((a) => a.type === "asset" || a.type === "liability");
-  const sources =
-    kind === "card_payment" || kind === "loan_payment" ? money.filter((a) => a.type === "asset") : money;
-  const targets =
-    kind === "card_payment" || kind === "loan_payment" ? money.filter((a) => a.type === "liability") : money;
+  const sources = kind === "card_payment" || kind === "loan_payment" ? money.filter((a) => a.type === "asset") : money;
+  const targets = kind === "card_payment" || kind === "loan_payment" ? money.filter((a) => a.type === "liability") : money;
   const categoryKind = kind === "income" ? "income" : "expense";
   const hasCategory = kind === "expense" || kind === "income" || kind === "loan_payment";
   const options = categories.filter((c) => c.kind === categoryKind && c.active);
@@ -98,9 +96,7 @@ export function RecordForm({
           ? {
               ...(fromAccount ? { from_account_id: fromAccount } : {}),
               ...(toAccount ? { to_account_id: toAccount } : {}),
-              ...(kind === "loan_payment" && interest
-                ? { interest_amount: { amount: interest, currency: "INR" } }
-                : {}),
+              ...(kind === "loan_payment" && interest ? { interest_amount: { amount: interest, currency: "INR" } } : {}),
             }
           : kind === "expense"
             ? { from_account_id: account }
@@ -191,12 +187,7 @@ export function RecordForm({
             <label htmlFor="from_account" className="block text-sm font-medium">
               {kind === "transfer" ? "Moved from" : "Paid from"}
             </label>
-            <select
-              id="from_account"
-              name="from_account"
-              className={FIELD}
-              defaultValue={kind === "transfer" ? "" : sources[0]?.id}
-            >
+            <select id="from_account" name="from_account" className={FIELD} defaultValue={kind === "transfer" ? "" : sources[0]?.id}>
               {kind === "transfer" ? <option value="">Another account (record its side later)</option> : null}
               {sources.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -209,12 +200,7 @@ export function RecordForm({
             <label htmlFor="to_account" className="block text-sm font-medium">
               {kind === "transfer" ? "Moved to" : kind === "card_payment" ? "Card" : "Loan"}
             </label>
-            <select
-              id="to_account"
-              name="to_account"
-              className={FIELD}
-              defaultValue={kind === "transfer" ? "" : targets[0]?.id}
-            >
+            <select id="to_account" name="to_account" className={FIELD} defaultValue={kind === "transfer" ? "" : targets[0]?.id}>
               {kind === "transfer" ? <option value="">Another account (record its side later)</option> : null}
               {targets.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -259,8 +245,7 @@ export function RecordForm({
       {hasCategory ? (
         <div className="space-y-1">
           <label htmlFor="category" className="block text-sm font-medium">
-            {kind === "loan_payment" ? "Interest category" : "Category"}{" "}
-            <span className="font-normal text-fg-muted">(optional)</span>
+            {kind === "loan_payment" ? "Interest category" : "Category"} <span className="font-normal text-fg-muted">(optional)</span>
           </label>
           <select id="category" name="category" className={FIELD} defaultValue="">
             <option value="">Uncategorised: decide later</option>
@@ -291,13 +276,7 @@ export function RecordForm({
         <label htmlFor="reference" className="block text-sm font-medium">
           Payment reference <span className="font-normal text-fg-muted">(optional)</span>
         </label>
-        <input
-          id="reference"
-          name="reference"
-          maxLength={64}
-          className={FIELD}
-          aria-describedby="reference-help"
-        />
+        <input id="reference" name="reference" maxLength={64} className={FIELD} aria-describedby="reference-help" />
         <p id="reference-help" className="text-sm text-fg-secondary">
           A UPI, NEFT or cheque number. It helps match the other side of a transfer.
         </p>

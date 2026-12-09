@@ -57,9 +57,7 @@ export function OpeningBalanceForm({
         });
     setBusy(false);
     if (error || !data) {
-      setProblem(
-        problemText(error, "Couldn't set the opening balance. Check your connection and try again."),
-      );
+      setProblem(problemText(error, "Couldn't set the opening balance. Check your connection and try again."));
       return;
     }
     key.current = newIdempotencyKey();
@@ -113,14 +111,7 @@ export function OpeningBalanceForm({
         <label htmlFor="opening-date" className="block text-sm font-medium">
           As of
         </label>
-        <input
-          id="opening-date"
-          name="as_of"
-          type="date"
-          defaultValue={today}
-          max={today}
-          className={FIELD}
-        />
+        <input id="opening-date" name="as_of" type="date" defaultValue={today} max={today} className={FIELD} />
       </div>
       <button type="submit" disabled={busy} aria-busy={busy || undefined} className={BUTTON_PRIMARY}>
         {busy ? "Saving…" : "Set opening balance"}
