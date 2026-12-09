@@ -15,11 +15,18 @@ export interface TabSpec {
 export function Tabs({
   label,
   tabs,
+  panels,
   render,
 }: {
   label: string;
   tabs: TabSpec[];
-  render: (id: string) => ReactNode;
+  /**
+   * The panel for each tab id. Server pages must use this: a `render` function cannot be passed from a
+   * Server Component to this Client Component.
+   */
+  panels?: Record<string, ReactNode>;
+  /** The panel for a tab id, for callers that are themselves Client Components. */
+  render?: (id: string) => ReactNode;
 }) {
   const [selected, setSelected] = useState(tabs[0].id);
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -68,7 +75,7 @@ export function Tabs({
         })}
       </div>
       <div role="tabpanel" id={`panel-${selected}`} aria-labelledby={`tab-${selected}`}>
-        {render(selected)}
+        {panels ? panels[selected] : render?.(selected)}
       </div>
     </div>
   );

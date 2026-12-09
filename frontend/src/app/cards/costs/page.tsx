@@ -7,7 +7,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { CostReport } from "@/lib/cards";
 import { cardsGet } from "@/lib/cardsApi";
-import { householdToday } from "@/lib/dates";
+import { requestToday } from "@/lib/today";
 import type { ApiMoney } from "@/lib/format/money";
 
 export const metadata: Metadata = { title: "What cards cost" };
@@ -20,7 +20,7 @@ function currentFinancialYear(today: string): number {
 
 async function CostsView({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const { year: raw } = await searchParams;
-  const year = /^\d{4}$/.test(raw ?? "") ? (raw as string) : String(currentFinancialYear(householdToday()));
+  const year = /^\d{4}$/.test(raw ?? "") ? (raw as string) : String(currentFinancialYear(await requestToday()));
   const report = await cardsGet<{ cards: CostReport[]; net_cost: ApiMoney }>("/card-costs", {
     financial_year: year,
   });

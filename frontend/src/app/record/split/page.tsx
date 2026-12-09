@@ -6,7 +6,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
 import { categoryOptions } from "@/lib/categories";
-import { householdToday } from "@/lib/dates";
+import { requestToday } from "@/lib/today";
 
 export const metadata: Metadata = { title: "Split a payment" };
 
@@ -29,7 +29,7 @@ async function SplitLoader() {
       accounts={(accounts.data.results ?? []).map((a) => ({ id: a.id, name: a.name, type: a.type }))}
       categories={categoryOptions(categories.data)}
       people={(people.data?.results ?? []).map((p) => ({ id: p.id ?? "", display_name: p.display_name ?? "" }))}
-      today={householdToday()}
+      today={await requestToday()}
     />
   );
 }

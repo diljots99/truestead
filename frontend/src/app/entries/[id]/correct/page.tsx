@@ -7,7 +7,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
 import { categoryOptions } from "@/lib/categories";
-import { householdToday } from "@/lib/dates";
+import { requestToday } from "@/lib/today";
 
 export const metadata: Metadata = { title: "Correct an entry" };
 
@@ -44,7 +44,7 @@ async function CorrectLoader({ params }: { params: Promise<{ id: string }> }) {
   const lines = e.lines ?? [];
   const money = lines.find((l) => l.category === null) ?? lines[0];
   const spent = lines.find((l) => l.category) ?? lines[0];
-  const today = householdToday();
+  const today = await requestToday();
   return (
     <CorrectionForm
       entry={{

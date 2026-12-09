@@ -15,7 +15,8 @@ import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { moneyAccounts, natureWords, typeLabel } from "@/lib/accounts";
 import { serverApi } from "@/lib/bff";
-import { displayDate, householdToday } from "@/lib/dates";
+import { displayDate } from "@/lib/dates";
+import { requestToday } from "@/lib/today";
 
 const STATE_WORDS: Record<string, string> = {
   open: "Not reconciled",
@@ -29,7 +30,7 @@ export const metadata: Metadata = { title: "Account" };
 async function AccountView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const api = await serverApi();
-  const today = householdToday();
+  const today = await requestToday();
   const [account, versions, people, statements, coverage] = await Promise.all([
     api.GET("/financial-accounts/{accountId}", { params: { path: { accountId: id } } }),
     api.GET("/financial-accounts/{accountId}/holdings", { params: { path: { accountId: id } } }),

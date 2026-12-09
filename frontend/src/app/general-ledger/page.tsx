@@ -6,7 +6,7 @@ import { GeneralLedger } from "@/components/ledger/GeneralLedger";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
-import { householdToday } from "@/lib/dates";
+import { requestToday } from "@/lib/today";
 import { apiQuery, filtersFromParams, queryString } from "@/lib/generalLedger";
 
 export const metadata: Metadata = { title: "General ledger" };
@@ -20,7 +20,7 @@ async function Ledger({
 }) {
   const params = await searchParams;
   const api = await serverApi(); // request-time data first, then the clock (Next.js 16)
-  const filters = filtersFromParams(params, householdToday());
+  const filters = filtersFromParams(params, await requestToday());
   const here = `/general-ledger?${queryString(filters)}`;
 
   const { data, response } = await api.GET("/general-ledger", {
