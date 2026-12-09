@@ -38,7 +38,7 @@ from pfm.assets.application import (
     vehicles,
 )
 from pfm.assets.application import settings as asset_settings
-from pfm.assets.infrastructure.models import Asset
+from pfm.assets.infrastructure.models import Asset, PropertyDetails
 from pfm.common.api.household import audit_actor, request_actor
 from pfm.common.idempotency import idempotent
 from pfm.common.problems import Problem
@@ -540,6 +540,13 @@ class VehicleView(AssetView):
 
 
 class PropertyView(AssetView):
+    def get(self, request: Request, asset_id: uuid.UUID) -> Response:
+        asset = core.get_asset(request_actor(request), asset_id)
+        if asset.category != "property":
+            raise Problem("Property details belong to a property.", code="wrong_category")
+        row = PropertyDetails.objects.filter(asset=asset).first()
+        return Response(vehicles.property_json(row or PropertyDetails()))
+
     def put(self, request: Request, asset_id: uuid.UUID) -> Response:
         actor = request_actor(request)
         asset = core.get_asset(actor, asset_id)
@@ -553,6 +560,9 @@ class PropertyView(AssetView):
                 "pin_code",
                 "area_sqft",
                 "insurance_policy_id",
+                "registry_ref",
+                "property_tax_ref",
+                "possession_person_ids",
             },
         )
         if "insurance_policy_id" in data:
@@ -560,6 +570,15 @@ class PropertyView(AssetView):
         return Response(
             vehicles.property_json(vehicles.put_property(actor, audit_actor(request), asset, data))
         )
+
+
+class PropertySealedView(AssetView):
+    def get(self, request: Request, asset_id: uuid.UUID) -> Response:
+        actor = request_actor(request)
+        asset = core.get_asset(actor, asset_id)
+        response = Response(vehicles.reveal_property(actor, audit_actor(request), asset))
+        response["Cache-Control"] = "private, no-store"
+        return response
 
 
 class ExpiriesView(AssetView):

@@ -47,6 +47,7 @@ def add_meter(
     unit_id: uuid.UUID | None = None,
     identifier: str | None = None,
     allocation: dict[str, Any] | None = None,
+    details: dict[str, Any] | None = None,
 ) -> m.Meter:
     if kind not in ("main", "sub") or utility not in UTILITIES:
         raise Invalid("Choose a meter kind and a utility from the list.")
@@ -62,8 +63,65 @@ def add_meter(
         sealed = crypto.seal(prop.tenant_id, identifier)
         meter.identifier_ciphertext = sealed.ciphertext
         meter.identifier_last4 = sealed.last4
+    if details:
+        _apply_details(prop, meter, details)
     meter.save()
     audit(actor, "meter.add", "meter", meter.id, None, {"utility": utility})
+    return meter
+
+
+DETAIL_TEXT = {
+    "provider": 80,
+    "office": 160,
+    "name_on_bill": 120,
+    "tariff_category": 60,
+}
+DETAIL_FIELDS = {*DETAIL_TEXT, "sanctioned_load_kw", "connected_on", "meter_number",
+                 "previous_identifier", "note"}  # fmt: skip
+
+
+def _apply_details(prop: m.ManagedProperty, meter: m.Meter, details: dict[str, Any]) -> None:
+    """Set the connection details that are present; an empty value clears one."""
+    for name, limit in DETAIL_TEXT.items():
+        if name in details:
+            text = str(details[name] or "").strip()
+            if len(text) > limit:
+                raise Invalid(f"{name.replace('_', ' ').capitalize()} is too long.")
+            setattr(meter, name, text or None)
+    if "note" in details:
+        meter.note = str(details["note"] or "").strip()
+    if "sanctioned_load_kw" in details:
+        raw = details["sanctioned_load_kw"]
+        try:
+            load = None if raw in (None, "") else Decimal(str(raw))
+            if load is not None and (not load.is_finite() or load <= 0 or load >= 100000):
+                raise ArithmeticError
+        except ArithmeticError as exc:
+            raise Invalid("The sanctioned load must be a number of kilowatts above zero.") from exc
+        meter.sanctioned_load_kw = None if load is None else load.quantize(Decimal("0.001"))
+    if "connected_on" in details:
+        raw = details["connected_on"]
+        try:
+            meter.connected_on = None if raw in (None, "") else dt.date.fromisoformat(str(raw))
+        except ValueError as exc:
+            raise Invalid("The connection date must look like 2026-12-01.") from exc
+    for name in ("meter_number", "previous_identifier"):
+        if name in details:
+            text = str(details[name] or "").strip()
+            sealed = crypto.seal(prop.tenant_id, text) if text else None
+            setattr(meter, f"{name}_ciphertext", sealed.ciphertext if sealed else None)
+            setattr(meter, f"{name}_last4", sealed.last4 if sealed else None)
+
+
+@transaction.atomic
+def update_meter(
+    actor: AuditActor, meter: m.Meter, details: dict[str, Any], active: bool | None = None
+) -> m.Meter:
+    _apply_details(meter.property, meter, details)
+    if active is not None:
+        meter.active = active
+    meter.save()
+    audit(actor, "meter.update", "meter", meter.id, None, {"fields": sorted(details)})
     return meter
 
 

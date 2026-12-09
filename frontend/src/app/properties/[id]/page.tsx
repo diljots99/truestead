@@ -1,20 +1,40 @@
 import type { Metadata } from "next";
+import Decimal from "decimal.js";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import { Alert } from "@/components/ui/Alert";
+import { PropertyRecord } from "@/components/properties/PropertyRecord";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverGet } from "@/lib/bff";
 import { formatMoney } from "@/lib/format/money";
-import { inr, usageWords, yieldWords, type ManagedProperty, type PnlResponse, type UnitRow } from "@/lib/properties";
+import {
+  inr,
+  usageWords,
+  yieldWords,
+  type ManagedProperty,
+  type MeterRow,
+  type PnlResponse,
+  type PropertyDetails,
+  type RunningCostRow,
+  type UnitRow,
+} from "@/lib/properties";
+
+interface PersonRow {
+  id: string;
+  display_name: string;
+}
 
 export const metadata: Metadata = { title: "Property" };
 
 async function View({ id }: { id: string }) {
-  const [property, units, pnl] = await Promise.all([
+  const [property, units, pnl, meters, costs, people] = await Promise.all([
     serverGet<ManagedProperty>(`/properties/${id}`),
     serverGet<{ items: UnitRow[] }>(`/properties/${id}/units`),
     serverGet<PnlResponse>(`/properties/${id}/pnl`),
+    serverGet<{ items: MeterRow[] }>(`/properties/${id}/meters`),
+    serverGet<{ items: RunningCostRow[] }>(`/properties/${id}/running-costs`),
+    serverGet<{ results: PersonRow[] }>("/people"),
   ]);
   if (!property) {
     return (
@@ -23,6 +43,17 @@ async function View({ id }: { id: string }) {
       </Alert>
     );
   }
+  const [details, asset] = await Promise.all([
+    serverGet<PropertyDetails>(`/assets/${property.asset_id}/property`),
+    serverGet<{ holders: { person_id: string; legal_pct: string }[] }>(`/assets/${property.asset_id}`),
+  ]);
+  const names = new Map((people?.results ?? []).map((p) => [p.id, p.display_name]));
+  const owners = (asset?.holders ?? []).map((h) => ({
+    id: h.person_id,
+    name: names.get(h.person_id) ?? "Someone outside your household",
+    percent: new Decimal(h.legal_pct).toDecimalPlaces(2).toString(),
+  }));
+  const possession = (details?.possession_person_ids ?? []).map((pid) => names.get(pid) ?? "Someone outside your household");
   return (
     <div className="space-y-6">
       <header>
@@ -33,6 +64,13 @@ async function View({ id }: { id: string }) {
           <Link className="text-fg-link underline" href={`/properties/${id}/tickets`}>Repairs</Link>
         </nav>
       </header>
+      <PropertyRecord
+        details={details}
+        owners={owners}
+        possession={possession}
+        meters={meters?.items ?? []}
+        costs={costs?.items ?? []}
+      />
       <section aria-labelledby="units-h" className="space-y-2">
         <h2 id="units-h" className="text-xl font-semibold">Units</h2>
         {units && units.items.length > 0 ? (

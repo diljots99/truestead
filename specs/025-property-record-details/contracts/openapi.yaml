@@ -1,0 +1,45 @@
+openapi: 3.1.0
+info:
+  title: Truestead property record details (025)
+  version: 0.1.0
+  description: >
+    Adds registry and tax references, possession and an owner-only reveal to the property details
+    of 017, electricity connection details to the meters of 019, and a running-costs list per
+    property. Writes are owner-only. Secrets are returned masked (last four characters) except by
+    the audited reveal.
+paths:
+  /assets/{assetId}/property:
+    get:
+      tags: [Property record]
+      summary: The property details of an asset (masked)
+      responses:
+        '200': { description: Details, content: { application/json: { schema: { type: object } } } }
+  /assets/{assetId}/property/sealed:
+    get:
+      tags: [Property record]
+      summary: Owner only, audited. The address, registry reference and property tax reference in full
+      responses:
+        '200': { description: Values, content: { application/json: { schema: { type: object } } } }
+  /meters/{meterId}:
+    patch:
+      tags: [Property record]
+      summary: Change the connection details of a meter (an empty value clears one)
+      responses:
+        '200': { description: Meter, content: { application/json: { schema: { type: object } } } }
+  /properties/{propertyId}/running-costs:
+    get:
+      tags: [Property record]
+      summary: Running costs of a property
+      responses:
+        '200': { description: Items, content: { application/json: { schema: { type: object } } } }
+    post:
+      tags: [Property record]
+      summary: Record a running cost (society, internet or other)
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { type: object } } } }
+  /running-costs/{costId}:
+    patch:
+      tags: [Property record]
+      summary: Change a running cost
+      responses:
+        '200': { description: Running cost, content: { application/json: { schema: { type: object } } } }
