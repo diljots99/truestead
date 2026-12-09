@@ -6,6 +6,7 @@ statement, the cleared marks and the import's own state change in one database t
 
 from __future__ import annotations
 
+import datetime as dt
 import uuid
 from typing import Any, cast
 
@@ -40,6 +41,13 @@ def _locked(import_id: uuid.UUID) -> Import:
     if imp is None:
         raise NotVisible("No such import.")
     return imp
+
+
+def _billed_on(day: dt.date | None, start: dt.date, end: dt.date) -> dt.date | None:
+    """A card bills a line in the statement that lists it, whatever date the line prints (a purchase
+    posted a day late is listed on the next statement). The entry is dated inside that statement's
+    period, so the ledger agrees with the issuer's balance at each statement's end."""
+    return day if day is None else min(max(day, start), end)
 
 
 def _locator(line: ExtractedLine) -> dict[str, Any]:
@@ -93,6 +101,12 @@ def _post_import(import_id: uuid.UUID, actor: Actor, audit: AuditActor, *, auto:
     if locked:
         raise LockedMonth("Unlock the month first, or supply a corrected statement.", months=locked)
     status = "Verified"
+    start = st.trimmed_start or st.period_start
+    end = st.trimmed_end or st.period_end
+    billed_on = {
+        str(ln.id): _billed_on(ln.line_date, start, end) if account.is_card else ln.line_date
+        for ln in new
+    }
     posted = ingestion_port.post_lines(
         actor,
         audit,
@@ -101,7 +115,8 @@ def _post_import(import_id: uuid.UUID, actor: Actor, audit: AuditActor, *, auto:
         [
             ingestion_port.LineToPost(
                 key=str(ln.id),
-                date=ln.line_date,  # type: ignore[arg-type]
+                date=billed_on[str(ln.id)],  # type: ignore[arg-type]
+                printed_date=ln.line_date if billed_on[str(ln.id)] != ln.line_date else None,
                 description=ln.description,
                 amount=ln.amount,
                 direction=ln.direction,
@@ -121,8 +136,6 @@ def _post_import(import_id: uuid.UUID, actor: Actor, audit: AuditActor, *, auto:
     ingestion_port.confirm_entry(confirmed_entries, imp.document_id, imp.id, audit.actor_id)
     ExtractedLine.objects.bulk_update(new, ["entry_id"])
     LineMatch.objects.filter(import_obj=imp, state="proposed").update(state="rejected")
-    start = st.trimmed_start or st.period_start
-    end = st.trimmed_end or st.period_end
     opening = st.trimmed_opening if st.trimmed_opening is not None else st.opening_balance
     closing = st.closing_balance if account.is_card is False else st.total_amount_due
     if account.is_card:
@@ -131,13 +144,9 @@ def _post_import(import_id: uuid.UUID, actor: Actor, audit: AuditActor, *, auto:
     statement = accounts_support.create_import_statement(
         actor, audit, account.id, start, end, opening, closing, imp.document_id
     )
-    # a line the card billed from before this period is posted but cannot be ticked on it
-    in_period = [
-        ln.entry_id
-        for ln in new
-        if ln.entry_id and (ln.line_date is None or start <= ln.line_date <= end)
-    ]
-    accounts_support.mark_cleared(actor, audit, statement, [*in_period, *confirmed_entries])
+    accounts_support.mark_cleared(
+        actor, audit, statement, [*(ln.entry_id for ln in new if ln.entry_id), *confirmed_entries]
+    )
     if account.is_card:
         _record_card(st, account, imp, [e for e in posted.values()])
     alerts.confirm_matched(imp, matched)
