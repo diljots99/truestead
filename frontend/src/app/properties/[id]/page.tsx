@@ -49,6 +49,7 @@ async function View({ id }: { id: string }) {
   ]);
   const names = new Map((people?.results ?? []).map((p) => [p.id, p.display_name]));
   const owners = (asset?.holders ?? []).map((h) => ({
+    id: h.person_id,
     name: names.get(h.person_id) ?? "Someone outside your household",
     percent: new Decimal(h.legal_pct).toDecimalPlaces(2).toString(),
   }));

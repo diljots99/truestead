@@ -42,6 +42,9 @@ def test_references_possession_and_reveal(api: Api, household: Any) -> None:
     assert p["possession_person_ids"] == [me]
     assert "REG-0001" not in str(p) and "TAX9988" not in str(p)
     secret = api.get(f"/assets/{prop['id']}/property/sealed").json()
+    assert api.client.get(f"/api/v1/assets/{prop['id']}/property/sealed")["Cache-Control"] == (
+        "private, no-store"
+    )
     assert secret == {
         "address": "1 Test Lane",
         "registry_ref": "REG-0001-XYZ",
@@ -83,9 +86,10 @@ def test_only_the_owner_reveals_or_writes(api: Api, household: Any) -> None:
     add_member(user, "Member Two")
     client = APIClient()
     client.force_authenticate(user)
-    assert client.get(f"/api/v1/assets/{prop['id']}/property/sealed").status_code in (403, 404)
+    got = client.get(f"/api/v1/assets/{prop['id']}/property/sealed")
+    assert got.status_code == 404 and "Test Lane" not in got.content.decode()
     put = client.put(f"/api/v1/assets/{prop['id']}/property", {"city": "X"}, format="json")
-    assert put.status_code in (403, 404)
+    assert put.status_code == 404
 
 
 def test_read_property_details(api: Api, make_asset: Any) -> None:

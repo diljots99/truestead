@@ -11,6 +11,7 @@ import {
 } from "@/lib/properties";
 
 export interface OwnerShare {
+  id: string;
   name: string;
   percent: string;
 }
@@ -66,7 +67,7 @@ export function PropertyRecord({
         {owners.length > 0 ? (
           <ul className="space-y-1 text-sm">
             {owners.map((o) => (
-              <li key={o.name}>{o.name}: {o.percent}%</li>
+              <li key={o.id}>{o.name}: {o.percent}%</li>
             ))}
           </ul>
         ) : (

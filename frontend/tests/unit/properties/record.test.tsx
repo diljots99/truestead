@@ -76,14 +76,14 @@ describe("record wording", () => {
 
 describe("PropertyRecord", () => {
   it("shows every recorded detail without revealing private values", () => {
-    render(<PropertyRecord details={details} owners={[{ name: "Asha", percent: "50" }]} possession={["Asha", "Ravi"]} meters={[meter]} costs={[cost]} />);
+    render(<PropertyRecord details={details} owners={[{ id: "p1", name: "Asha", percent: "50" }, { id: "p2", name: "Asha", percent: "50" }]} possession={["Asha", "Ravi"]} meters={[meter]} costs={[cost]} />);
     expect(screen.getByText("Flat")).toBeTruthy();
     expect(screen.getByText("Block 9, Testville, 000000")).toBeTruthy();
     expect(screen.getByText("950.50 sq ft")).toBeTruthy();
     expect(screen.getAllByText("Saved (kept private)").length).toBe(2);
     expect(screen.getByText("Ends in 1234")).toBeTruthy();
     expect(screen.getByText("Asha, Ravi")).toBeTruthy();
-    expect(screen.getByText("Asha: 50%")).toBeTruthy();
+    expect(screen.getAllByText("Asha: 50%").length).toBe(2);
     expect(screen.getByText("Account ••••6677")).toBeTruthy();
     expect(screen.getByText("Test Power Board, North circle")).toBeTruthy();
     expect(screen.getByText("Net meter")).toBeTruthy();

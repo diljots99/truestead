@@ -71,6 +71,9 @@ def test_update_and_clear_details(owner_client: APIClient, prop: m.ManagedProper
         {"provider": "x" * 81},
         {"sanctioned_load_kw": "lots"},
         {"sanctioned_load_kw": "0"},
+        {"sanctioned_load_kw": "NaN"},
+        {"sanctioned_load_kw": "Infinity"},
+        {"sanctioned_load_kw": "1e30"},
         {"connected_on": "last year"},
     ],
 )
@@ -127,6 +130,9 @@ def test_running_costs(owner_client: APIClient, prop: m.ManagedProperty, unit: m
         {"kind": "society", "payer": "landlord"},
         {"kind": "society", "monthly_amount": "-1"},
         {"kind": "society", "monthly_amount": "abc"},
+        {"kind": "society", "monthly_amount": "NaN"},
+        {"kind": "society", "monthly_amount": "1e30"},
+        {"kind": "society", "active": "false"},
         {"kind": "society", "provider": "p" * 121},
     ],
 )
@@ -149,6 +155,8 @@ def test_unknown_ids_are_not_found(owner_client: APIClient, prop: m.ManagedPrope
     other = str(uuid.uuid4())
     assert send(owner_client, "patch", f"/running-costs/{other}", {}).status_code == 404
     assert send(owner_client, "patch", f"/meters/{other}", {}).status_code == 404
+    mid = send(owner_client, "post", f"/properties/{prop.id}/meters", CONNECTION).json()["id"]
+    assert send(owner_client, "patch", f"/meters/{mid}", {"active": "false"}).status_code == 422
     body = {"kind": "other", "unit_id": other}
     assert (
         send(owner_client, "post", f"/properties/{prop.id}/running-costs", body).status_code == 404

@@ -94,10 +94,10 @@ def _apply_details(prop: m.ManagedProperty, meter: m.Meter, details: dict[str, A
         raw = details["sanctioned_load_kw"]
         try:
             load = None if raw in (None, "") else Decimal(str(raw))
+            if load is not None and (not load.is_finite() or load <= 0 or load >= 100000):
+                raise ArithmeticError
         except ArithmeticError as exc:
-            raise Invalid("The sanctioned load must be a number of kilowatts.") from exc
-        if load is not None and (load <= 0 or load >= 100000):
-            raise Invalid("The sanctioned load must be more than zero.")
+            raise Invalid("The sanctioned load must be a number of kilowatts above zero.") from exc
         meter.sanctioned_load_kw = None if load is None else load.quantize(Decimal("0.001"))
     if "connected_on" in details:
         raw = details["connected_on"]

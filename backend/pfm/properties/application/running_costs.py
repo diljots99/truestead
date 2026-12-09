@@ -21,6 +21,7 @@ from pfm.properties.infrastructure import models as m
 
 KINDS = {"society", "internet", "other"}
 PAYERS = {"owner", "tenant", "unknown"}
+MAX_AMOUNT = Decimal("1000000000000")
 
 
 def get_running_cost(cost_id: uuid.UUID) -> m.RunningCost:
@@ -48,15 +49,21 @@ def _apply(prop: m.ManagedProperty, row: m.RunningCost, data: dict[str, Any]) ->
         raw = data["monthly_amount"]
         try:
             amount = None if raw in (None, "") else Decimal(str(raw))
+            if amount is not None:
+                if not amount.is_finite() or amount < 0 or amount >= MAX_AMOUNT:
+                    raise ArithmeticError
+                amount = amount.quantize(Decimal("0.0001"))
         except ArithmeticError as exc:
-            raise Invalid("The monthly amount must be a number.") from exc
-        if amount is not None and amount < 0:
-            raise Invalid("The monthly amount cannot be negative.")
-        row.monthly_amount = None if amount is None else amount.quantize(Decimal("0.0001"))
+            raise Invalid(
+                "The monthly amount must be a number, not negative or too large."
+            ) from exc
+        row.monthly_amount = amount
     if "note" in data:
         row.note = str(data["note"] or "").strip()
     if "active" in data:
-        row.active = bool(data["active"])
+        if not isinstance(data["active"], bool):
+            raise Invalid("Active must be true or false.")
+        row.active = data["active"]
     if "reference" in data:
         text = str(data["reference"] or "").strip()
         sealed = crypto.seal(prop.tenant_id, text) if text else None

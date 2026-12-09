@@ -576,7 +576,9 @@ class PropertySealedView(AssetView):
     def get(self, request: Request, asset_id: uuid.UUID) -> Response:
         actor = request_actor(request)
         asset = core.get_asset(actor, asset_id)
-        return Response(vehicles.reveal_property(actor, audit_actor(request), asset))
+        response = Response(vehicles.reveal_property(actor, audit_actor(request), asset))
+        response["Cache-Control"] = "private, no-store"
+        return response
 
 
 class ExpiriesView(AssetView):

@@ -472,11 +472,13 @@ class MeterView(PropertiesView):
         meter = meters.get_meter(meter_id)
         d = body(request)
         active = d.get("active")
+        if active is not None and not isinstance(active, bool):
+            raise Problem("Active must be true or false.")
         x = meters.update_meter(
             audit_actor(request),
             meter,
             {k: v for k, v in d.items() if k in METER_DETAILS},
-            None if active is None else bool(active),
+            active,
         )
         return Response(present_meter(x))
 
