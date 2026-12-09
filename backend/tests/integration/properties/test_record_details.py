@@ -114,7 +114,9 @@ def test_running_costs(owner_client: APIClient, prop: m.ManagedProperty, unit: m
     out = r.json()
     assert out["monthly_amount"] == "588.8200" and out["reference"] is None
     assert out["payer"] == "tenant" and out["active"] is False and out["provider"] == "P"
-    cleared = send(owner_client, "patch", f"/running-costs/{internet['id']}", {"monthly_amount": ""})
+    cleared = send(
+        owner_client, "patch", f"/running-costs/{internet['id']}", {"monthly_amount": ""}
+    )
     assert cleared.json()["monthly_amount"] is None
 
 
@@ -131,10 +133,14 @@ def test_running_costs(owner_client: APIClient, prop: m.ManagedProperty, unit: m
 def test_bad_running_costs_refused(
     owner_client: APIClient, prop: m.ManagedProperty, bad: dict[str, Any]
 ) -> None:
-    assert send(owner_client, "post", f"/properties/{prop.id}/running-costs", bad).status_code == 422
+    assert (
+        send(owner_client, "post", f"/properties/{prop.id}/running-costs", bad).status_code == 422
+    )
     ok = send(owner_client, "post", f"/properties/{prop.id}/running-costs", {"kind": "other"})
     patch = {k: v for k, v in bad.items() if k != "kind"} or {"kind": "garden"}
-    assert send(owner_client, "patch", f"/running-costs/{ok.json()['id']}", patch).status_code == 422
+    assert (
+        send(owner_client, "patch", f"/running-costs/{ok.json()['id']}", patch).status_code == 422
+    )
 
 
 def test_unknown_ids_are_not_found(owner_client: APIClient, prop: m.ManagedProperty) -> None:
@@ -144,4 +150,6 @@ def test_unknown_ids_are_not_found(owner_client: APIClient, prop: m.ManagedPrope
     assert send(owner_client, "patch", f"/running-costs/{other}", {}).status_code == 404
     assert send(owner_client, "patch", f"/meters/{other}", {}).status_code == 404
     body = {"kind": "other", "unit_id": other}
-    assert send(owner_client, "post", f"/properties/{prop.id}/running-costs", body).status_code == 404
+    assert (
+        send(owner_client, "post", f"/properties/{prop.id}/running-costs", body).status_code == 404
+    )

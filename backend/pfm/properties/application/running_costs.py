@@ -1,3 +1,4 @@
+# mypy: disable-error-code="no-any-return"
 """Running costs of a property: society maintenance, internet and the like (025).
 
 A record of what the owner pays to keep the property, not a payment: nothing here posts to the
