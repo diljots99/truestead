@@ -580,6 +580,26 @@ paths:
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TrialBalance' } } } }
 
+  /general-ledger:
+    get:
+      tags: [Reports]
+      summary: Posted journal lines across accounts in posting order, with opening and running balance and totals
+      description: >
+        Keyset-paged. With account_id the balance column is that account's running balance in its
+        natural direction (a card or loan balance is money owed); without it, or while searching,
+        balances are null. Totals cover the whole range, not only the page.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - { in: query, name: account_id, schema: { type: string, format: uuid } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+        - { in: query, name: q, description: Entry description contains this text, or the entry id starts with it, schema: { type: string } }
+        - { in: query, name: page_size, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+      responses:
+        '200': { description: Page of lines, content: { application/json: { schema: { $ref: '#/components/schemas/GeneralLedgerPage' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
   /reports/category-totals:
     get:
       tags: [Reports]
@@ -883,6 +903,52 @@ components:
         balance: { $ref: '#/components/schemas/Money' }
         nature: { type: string, enum: [owned, owed] }
         entries: { $ref: '#/components/schemas/EntryPage' }
+    GeneralLedgerBalance:
+      type: object
+      properties:
+        amount: { type: string }
+        currency: { type: string }
+        nature: { type: string, enum: [owned, owed] }
+    GeneralLedgerRow:
+      type: object
+      properties:
+        entry_id: { type: string, format: uuid }
+        line_no: { type: integer }
+        date: { type: string, format: date }
+        account_id: { type: [string, 'null'], format: uuid, description: Null when the account is hidden from the caller }
+        account_name: { type: string }
+        debit: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        credit: { oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }] }
+        balance: { oneOf: [{ $ref: '#/components/schemas/GeneralLedgerBalance' }, { type: 'null' }] }
+        kind: { type: string }
+        description: { type: string }
+        against: { type: array, items: { type: string } }
+    GeneralLedgerPage:
+      type: object
+      properties:
+        account:
+          oneOf:
+            - type: object
+              properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+                type: { type: string }
+                currency: { type: string }
+            - type: 'null'
+        from: { type: [string, 'null'], format: date }
+        to: { type: [string, 'null'], format: date }
+        opening_balance: { oneOf: [{ $ref: '#/components/schemas/GeneralLedgerBalance' }, { type: 'null' }] }
+        closing_balance: { oneOf: [{ $ref: '#/components/schemas/GeneralLedgerBalance' }, { type: 'null' }] }
+        totals:
+          type: array
+          items:
+            type: object
+            properties:
+              currency: { type: string }
+              debit: { type: string }
+              credit: { type: string }
+        next: { type: [string, 'null'] }
+        results: { type: array, items: { $ref: '#/components/schemas/GeneralLedgerRow' } }
     TrialBalance:
       type: object
       properties:

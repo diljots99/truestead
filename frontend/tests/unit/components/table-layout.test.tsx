@@ -90,9 +90,20 @@ describe("DataTable", () => {
 
   it("shows a skeleton while loading, an error with retry, and an empty state", async () => {
     const onRetry = vi.fn();
-    const { rerender } = render(<DataTable caption="Entries" columns={columns} rows={[]} rowKey={(r) => r.id} loading />);
+    const { rerender } = render(
+      <DataTable caption="Entries" columns={columns} rows={[]} rowKey={(r) => r.id} loading />,
+    );
     expect(screen.getByText("Loading Entries")).toBeInTheDocument();
-    rerender(<DataTable caption="Entries" columns={columns} rows={[]} rowKey={(r) => r.id} error="We could not load entries." onRetry={onRetry} />);
+    rerender(
+      <DataTable
+        caption="Entries"
+        columns={columns}
+        rows={[]}
+        rowKey={(r) => r.id}
+        error="We could not load entries."
+        onRetry={onRetry}
+      />,
+    );
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalled();
     rerender(<DataTable caption="Entries" columns={columns} rows={[]} rowKey={(r) => r.id} error="Failed" />);
@@ -100,7 +111,13 @@ describe("DataTable", () => {
     rerender(<DataTable caption="Entries" columns={columns} rows={[]} rowKey={(r) => r.id} />);
     expect(screen.getByText("Nothing here yet")).toBeInTheDocument();
     rerender(
-      <DataTable caption="Entries" columns={columns} rows={[]} rowKey={(r) => r.id} empty={{ title: "No entries", body: "Record one.", action: <button>Record</button> }} />,
+      <DataTable
+        caption="Entries"
+        columns={columns}
+        rows={[]}
+        rowKey={(r) => r.id}
+        empty={{ title: "No entries", body: "Record one.", action: <button>Record</button> }}
+      />,
     );
     expect(screen.getByText("No entries")).toBeInTheDocument();
   });
@@ -132,7 +149,16 @@ describe("EmptyState", () => {
 
 describe("Breadcrumbs", () => {
   it("links earlier crumbs and marks the current page", () => {
-    render(<Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Loans", href: "/loans" }, { label: "Home loan" }, { label: "Plain", href: "/x" }]} />);
+    render(
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Loans", href: "/loans" },
+          { label: "Home loan" },
+          { label: "Plain", href: "/x" },
+        ]}
+      />,
+    );
     expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
     expect(screen.getByText("Plain")).toHaveAttribute("aria-current", "page");
     expect(screen.getByText("Home loan")).not.toHaveAttribute("aria-current");
@@ -142,7 +168,15 @@ describe("Breadcrumbs", () => {
 describe("FormLayout", () => {
   it("shows an error summary linking to the fields and takes focus", () => {
     render(
-      <FormLayout title="Record expense" onSubmit={() => {}} actions={<button>Record expense</button>} errors={[{ fieldId: "amount", message: "Enter an amount" }, { fieldId: "payee", message: "Add a payee" }]}>
+      <FormLayout
+        title="Record expense"
+        onSubmit={() => {}}
+        actions={<button>Record expense</button>}
+        errors={[
+          { fieldId: "amount", message: "Enter an amount" },
+          { fieldId: "payee", message: "Add a payee" },
+        ]}
+      >
         <input id="amount" />
       </FormLayout>,
     );
@@ -165,5 +199,53 @@ describe("FormLayout", () => {
       </FormLayout>,
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("DataTable wide layout", () => {
+  it("keeps columns side by side in a scroll frame with a sticky header, a footer and row classes", () => {
+    const wide: Column<Row>[] = [
+      { key: "payee", header: "Payee", render: (r) => r.payee, sticky: true },
+      { key: "amount", header: "Amount", render: (r) => r.amount, numeric: true },
+    ];
+    render(
+      <DataTable
+        caption="Wide"
+        layout="scroll"
+        columns={wide}
+        rows={rows}
+        rowKey={(r) => r.id}
+        footer={
+          <tr>
+            <th scope="row">Total</th>
+            <td>₹20,450.00</td>
+          </tr>
+        }
+        rowClassName={(r) => (r.id === "a" ? "marked-row" : undefined)}
+      />,
+    );
+    const table = screen.getByRole("table", { name: "Wide" });
+    expect(table.className).not.toContain("max-md:block");
+    expect(within(table).getByRole("columnheader", { name: "Payee" }).className).toContain("sticky");
+    expect(within(table).getByText("Grocer").closest("tr")).toHaveClass("marked-row");
+    expect(within(table).getByText("Grocer").className).toContain("sticky");
+    expect(within(table).getByRole("rowheader", { name: "Total" })).toBeInTheDocument();
+  });
+
+  it("ignores a footer in the stacked layout", () => {
+    render(
+      <DataTable
+        caption="Stacked"
+        columns={columns}
+        rows={rows}
+        rowKey={(r) => r.id}
+        footer={
+          <tr>
+            <th>Nope</th>
+          </tr>
+        }
+      />,
+    );
+    expect(screen.queryByText("Nope")).toBeNull();
   });
 });
