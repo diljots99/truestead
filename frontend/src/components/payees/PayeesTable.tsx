@@ -291,7 +291,7 @@ export function PayeesTable({ canEdit }: { canEdit: boolean }) {
         {seedNote}
       </p>
       <DataTable
-        caption="People and payees: everyone you pay or are paid by"
+        caption="People you pay: everyone you pay or are paid by"
         columns={columns}
         rows={data?.results ?? []}
         rowKey={(row) => row.id}

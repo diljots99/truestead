@@ -22,6 +22,7 @@ F09 = ROOT / "specs" / "003-document-vault" / "contracts" / "openapi.yaml"
 F03 = ROOT / "specs" / "004-statement-ingestion" / "contracts" / "openapi.yaml"
 F08 = ROOT / "specs" / "008-bills-obligations" / "contracts" / "openapi.yaml"
 F11 = ROOT / "specs" / "012-cash-flow-forecast" / "contracts" / "openapi.yaml"
+F23 = ROOT / "specs" / "023-payroll-slips" / "contracts" / "openapi.yaml"
 EXTERNAL = "../../001-ledger-core/contracts/openapi.yaml#/"
 
 
@@ -61,7 +62,9 @@ def bundle() -> dict[str, Any]:
     fifth: dict[str, Any] = yaml.safe_load(F08.read_text(encoding="utf-8").replace(EXTERNAL, "#/"))
     sixth: dict[str, Any] = yaml.safe_load(F11.read_text(encoding="utf-8").replace(EXTERNAL, "#/"))
     merged = _merge(_merge(_merge(_merge(first, second), third), fourth), fifth, base_wins=True)
-    return _merge(merged, sixth, base_wins=True)
+    merged = _merge(merged, sixth, base_wins=True)
+    seventh: dict[str, Any] = yaml.safe_load(F23.read_text(encoding="utf-8"))
+    return _merge(merged, seventh, base_wins=True)
 
 
 def main() -> None:

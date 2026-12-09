@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import Exists, OuterRef, QuerySet
+from django.db.models import Exists, OuterRef, Q, QuerySet, Subquery, Sum
 
 from pfm.common.money import Money
 from pfm.common.problems import NotVisible
@@ -114,8 +114,23 @@ def list_entries(
     uncategorised: bool = False,
     search: str | None = None,
     oldest_first: bool = False,
+    category_id: uuid.UUID | None = None,
+    view: str | None = None,
+    amount_min: Decimal | None = None,
+    amount_max: Decimal | None = None,
+    sort: str | None = None,
 ) -> QuerySet[JournalEntry]:
+    """Entries the caller can see. `view` narrows to categorised, uncategorised or transfer entries;
+    `sort` is "largest" or "smallest" by the entry's amount (its debits), else by date."""
     qs = visible_entries(actor)
+    if category_id is not None:
+        qs = qs.filter(Exists(_lines_tagged(category_id)))
+    if view == "categorised":
+        qs = qs.filter(Exists(_lines_tagged(None)))
+    elif view == "transfer":
+        qs = qs.filter(_is_transfer())
+    elif view == "uncategorised":
+        uncategorised = True
     if account_id is not None:
         on_account = JournalLine.objects.filter(entry=OuterRef("pk"), ledger_account_id=account_id)
         qs = qs.filter(Exists(on_account))
@@ -129,9 +144,62 @@ def list_entries(
         qs = qs.filter(id__in=uncategorised_lines().values("entry_id"))
     if search:
         qs = qs.filter(description__icontains=search)
+    if amount_min is not None or amount_max is not None or sort in {"largest", "smallest"}:
+        debits = (
+            JournalLine.objects.filter(entry=OuterRef("pk"), side=JournalLine.Side.DEBIT)
+            .values("entry")
+            .annotate(total=Sum("amount"))
+            .values("total")
+        )
+        qs = qs.annotate(amount_total=Subquery(debits))
+        if amount_min is not None:
+            qs = qs.filter(amount_total__gte=amount_min)
+        if amount_max is not None:
+            qs = qs.filter(amount_total__lte=amount_max)
+        if sort == "largest":
+            return qs.order_by("-amount_total", "-entry_date", "id")
+        if sort == "smallest":
+            return qs.order_by("amount_total", "-entry_date", "id")
     if oldest_first:
         return qs.order_by("entry_date", "created_at", "id")
     return qs.order_by("-entry_date", "-created_at", "id")
+
+
+def _is_transfer() -> Q:
+    """Money moving between the household's own accounts, in any of the ways it is recorded: an
+    entry of kind transfer, one side of a live transfer link (statement-imported pairs are two
+    entries), or an entry whose lines are all on asset and liability accounts (a cash withdrawal
+    reclassified into a wallet, a move through the transit account). Opening balances and anything
+    touching income, expense or equity are not transfers. To be used with filter()."""
+    undone = EntryLink.objects.filter(unlinks_link_id=OuterRef("pk"))
+    live = EntryLink.objects.filter(
+        link_type=EntryLink.LinkType.TRANSFER_COUNTERPART, unlinks_link__isnull=True
+    ).filter(~Exists(undone))
+    outside_own = JournalLine.objects.filter(entry=OuterRef("pk")).exclude(
+        ledger_account__type__in=[LedgerAccount.Type.ASSET, LedgerAccount.Type.LIABILITY]
+    )
+    return (
+        Q(kind=JournalEntry.Kind.TRANSFER)
+        | Exists(live.filter(from_entry=OuterRef("pk")))
+        | Exists(live.filter(to_entry=OuterRef("pk")))
+        | (~Exists(outside_own) & Exists(JournalLine.objects.filter(entry=OuterRef("pk"))))
+    )
+
+
+def _lines_tagged(category_id: uuid.UUID | None) -> QuerySet[JournalLine]:
+    """Income or expense lines of the entry in hand whose latest tag is `category_id` (any when
+    None). To be used inside Exists()."""
+    latest = (
+        CategoryTag.objects.filter(line=OuterRef("pk"))
+        .order_by("-version")
+        .values("category_id")[:1]
+    )
+    lines: QuerySet[JournalLine] = JournalLine.objects.filter(
+        entry=OuterRef("pk"), ledger_account__type__in=CATEGORY_TYPES
+    ).annotate(current_category=Subquery(latest))
+    if category_id is None:
+        return lines.filter(current_category__isnull=False)  # type: ignore[misc]
+    return lines.filter(current_category=category_id)  # type: ignore[misc]
 
 
 def _money(amount: Any, currency: str) -> dict[str, str]:

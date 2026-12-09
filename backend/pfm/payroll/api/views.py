@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import uuid
+
+from rest_framework import serializers
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -13,6 +16,8 @@ from pfm.ingestion.application.errors import OwnerOnly
 from pfm.payroll.application import service
 
 MAX_UPLOAD = 5 * 1024 * 1024
+DEFAULT_PAGE = 50
+MAX_PAGE = 200
 
 
 class PayslipsView(APIView):
@@ -20,9 +25,25 @@ class PayslipsView(APIView):
     parser_classes = [MultiPartParser, FormParser]
 
     def get(self, request: Request) -> Response:
-        raw = request.query_params.get("year")
+        params = request.query_params
+        raw = params.get("year")
         year = int(raw) if raw and raw.isdigit() else None
-        return Response({"items": [service.present(r) for r in service.list_payslips(year)]})
+        size = params.get("page_size", "")
+        limit = min(max(int(size), 1), MAX_PAGE) if size.isdigit() else DEFAULT_PAGE
+        cursor = params.get("cursor", "")
+        if cursor and not cursor.isdigit():
+            raise serializers.ValidationError({"cursor": "Not a valid cursor."})
+        start = int(cursor) if cursor else 0
+        rows, more = service.payslip_page(
+            year, newest_first=params.get("order") == "newest", limit=limit, offset=start
+        )
+        return Response(
+            {
+                "items": service.present_many(rows),
+                "next": str(start + limit) if more else None,
+                "year_totals": service.year_totals() if not cursor else [],
+            }
+        )
 
     def post(self, request: Request) -> Response:
         if not request_actor(request).is_owner:
@@ -39,6 +60,13 @@ class PayslipsView(APIView):
             upload.name or "salary-slip",
         )
         return Response(body, status=202)
+
+
+class PayslipDetailView(APIView):
+    permission_classes = [IsHouseholdMember]
+
+    def get(self, request: Request, payslip_id: uuid.UUID) -> Response:
+        return Response(service.present_many([service.get_payslip(payslip_id)])[0])
 
 
 class RematchView(APIView):

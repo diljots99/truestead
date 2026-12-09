@@ -15,6 +15,10 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
+from django.db.models import Count, Q, QuerySet, Sum
+from django.db.models.functions import ExtractYear
+
+from pfm.common.problems import NotVisible
 from pfm.ingestion.application.kinds import Extraction, GateResult
 from pfm.ledger.application import payroll_port
 from pfm.payroll.domain import slip as rules
@@ -113,12 +117,64 @@ def rematch_unmatched() -> dict[str, int]:
     return counts
 
 
-def list_payslips(year: int | None = None) -> list[Payslip]:
-    rows = Payslip.objects.order_by("period", "employer")
-    return list(rows.filter(period__year=year) if year else rows)
+def payslip_page(
+    year: int | None, *, newest_first: bool, limit: int, offset: int
+) -> tuple[list[Payslip], bool]:
+    """One page of payslips and whether more follow, read with one extra row."""
+    rows: QuerySet[Payslip] = Payslip.objects.all()
+    if year:
+        rows = rows.filter(period__year=year)
+    rows = (
+        rows.order_by("-period", "employer")
+        if newest_first
+        else rows.order_by("period", "employer")
+    )
+    page = list(rows[offset : offset + limit + 1])
+    return page[:limit], len(page) > limit
 
 
-def present(row: Payslip) -> dict[str, Any]:
+def year_totals() -> list[dict[str, Any]]:
+    """Gross, deductions and net per calendar year of the slips, newest year first (INR)."""
+    rows = (
+        Payslip.objects.annotate(year=ExtractYear("period"))
+        .values("year")
+        .annotate(
+            slips=Count("id"),
+            matched=Count("id", filter=Q(match_state=Payslip.Match.MATCHED)),
+            gross=Sum("gross"),
+            total_deductions=Sum("total_deductions"),
+            net=Sum("net"),
+        )
+        .order_by("-year")
+    )
+    return [
+        {
+            "year": r["year"],
+            "slips": r["slips"],
+            "matched": r["matched"],
+            "gross": str(r["gross"]),
+            "total_deductions": str(r["total_deductions"]),
+            "net": str(r["net"]),
+        }
+        for r in rows
+    ]
+
+
+def get_payslip(payslip_id: uuid.UUID) -> Payslip:
+    row: Payslip | None = Payslip.objects.filter(id=payslip_id).first()
+    if row is None:
+        raise NotVisible("No such payslip.")
+    return row
+
+
+def present_many(rows: list[Payslip]) -> list[dict[str, Any]]:
+    """Present a page with the date each matched credit was posted, in one extra query."""
+    ids = [r.matched_entry_id for r in rows if r.matched_entry_id]
+    dates = payroll_port.entry_dates(ids) if ids else {}
+    return [present(r, dates.get(r.matched_entry_id) if r.matched_entry_id else None) for r in rows]
+
+
+def present(row: Payslip, credit_date: dt.date | None = None) -> dict[str, Any]:
     return {
         "id": str(row.id),
         "employer": row.employer,
@@ -130,6 +186,7 @@ def present(row: Payslip) -> dict[str, Any]:
         "deductions": row.deductions,
         "match_state": row.match_state,
         "matched_entry_id": str(row.matched_entry_id) if row.matched_entry_id else None,
+        "matched_entry_date": credit_date.isoformat() if credit_date else None,
     }
 
 

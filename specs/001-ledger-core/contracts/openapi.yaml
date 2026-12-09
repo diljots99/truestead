@@ -187,7 +187,11 @@ paths:
         - { in: query, name: state, schema: { type: string, enum: [draft, posted] } }
         - { in: query, name: uncategorised, schema: { type: boolean } }
         - { in: query, name: q, description: Only entries whose description contains this text, schema: { type: string } }
-        - { in: query, name: order, description: Newest first by default, schema: { type: string, enum: [newest, oldest] } }
+        - { in: query, name: order, description: Newest first by default; largest and smallest sort by the entry's amount, schema: { type: string, enum: [newest, oldest, largest, smallest] } }
+        - { in: query, name: category_id, description: Entries with a line whose latest tag is this category, schema: { type: string, format: uuid } }
+        - { in: query, name: view, description: Narrow to categorised, uncategorised or transfer entries, schema: { type: string, enum: [all, categorised, uncategorised, transfer] } }
+        - { in: query, name: amount_min, description: Entry amount (its debits) at least this, schema: { type: string } }
+        - { in: query, name: amount_max, description: Entry amount (its debits) at most this, schema: { type: string } }
         - { in: query, name: page_size, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
       responses:
         '200': { description: Page of entries, content: { application/json: { schema: { $ref: '#/components/schemas/EntryPage' } } } }

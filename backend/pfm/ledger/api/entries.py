@@ -233,6 +233,31 @@ def _cursor(raw: str | None) -> int:
     return int(raw)
 
 
+def _uuid(raw: str | None, name: str) -> uuid.UUID | None:
+    if not raw:
+        return None
+    try:
+        return uuid.UUID(raw)
+    except ValueError as exc:
+        raise serializers.ValidationError({name: "Not a valid id."}) from exc
+
+
+def _amount(raw: str | None, name: str) -> Decimal | None:
+    if not raw:
+        return None
+    try:
+        value = Decimal(raw)
+    except ArithmeticError as exc:  # InvalidOperation
+        raise serializers.ValidationError({name: "Use an amount like 450.00."}) from exc
+    if not value.is_finite() or value < 0 or value >= MAX_AMOUNT:
+        raise serializers.ValidationError({name: "Use an amount like 450.00."})
+    return value
+
+
+MAX_AMOUNT = Decimal(10) ** 15  # the money columns hold 15 digits before the point
+VIEWS = {"all", "categorised", "uncategorised", "transfer"}
+
+
 class EntryListView(APIView):
     permission_classes = [IsHouseholdMember]
 
@@ -244,15 +269,26 @@ class EntryListView(APIView):
             account_id = uuid.UUID(account) if account else None
         except ValueError as exc:
             raise serializers.ValidationError({"account_id": "Not a valid id."}) from exc
+        view = params.get("view") or "all"
+        if view not in VIEWS:
+            raise serializers.ValidationError(
+                {"view": "Use all, categorised, uncategorised or transfer."}
+            )
+        order = params.get("order")
         qs = entries.list_entries(
             actor,
+            category_id=_uuid(params.get("category_id"), "category_id"),
+            view=view,
+            amount_min=_amount(params.get("amount_min"), "amount_min"),
+            amount_max=_amount(params.get("amount_max"), "amount_max"),
+            sort=order if order in {"largest", "smallest"} else None,
             account_id=account_id,
             date_from=_date(params.get("from"), "from"),
             date_to=_date(params.get("to"), "to"),
             state=params.get("state") or None,
             uncategorised=params.get("uncategorised") in {"true", "1"},
             search=(params.get("q") or "").strip() or None,
-            oldest_first=params.get("order") == "oldest",
+            oldest_first=order == "oldest",
         )
         limit = min(int(params.get("page_size", 50)), 200)
         start = _cursor(params.get("cursor"))

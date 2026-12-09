@@ -91,11 +91,25 @@ describe("AppShell navigation groups", () => {
         <p>Body</p>
       </AppShell>,
     );
-    for (const name of ["Overview", "Money", "Bills and dues", "Plan ahead", "Own and protect", "Day to day", "Records and reports"]) {
+    for (const name of [
+      "Overview",
+      "Money",
+      "Bills and dues",
+      "Plan ahead",
+      "Own and protect",
+      "Day to day",
+      "Records and reports",
+    ]) {
       expect(screen.getByRole("heading", { name })).toBeInTheDocument();
     }
     expect(screen.getByText("Settings").closest("details")).not.toHaveAttribute("open");
     expect(screen.getByRole("link", { name: "Net worth" })).toHaveAttribute("href", "/net-worth");
+    expect(screen.getByRole("link", { name: "Payroll" })).toHaveAttribute("href", "/payroll");
+    expect(screen.getByRole("link", { name: "Transactions" })).toHaveAttribute("href", "/transactions");
+    expect(screen.getByRole("link", { name: "Household members" })).toHaveAttribute("href", "/people");
+    expect(screen.getByRole("link", { name: "People you pay" })).toHaveAttribute("href", "/payees");
+    // household members are not tucked away under the collapsed Settings group
+    expect(screen.getByRole("link", { name: "Household members" }).closest("details")).toBeNull();
     expect(screen.getByRole("link", { name: "General ledger" })).toHaveAttribute("href", "/general-ledger");
   });
 });
@@ -113,7 +127,10 @@ describe("AppShell admin link", () => {
         <p>Body</p>
       </AppShell>,
     );
-    expect(screen.getByRole("link", { name: "Django admin (development)" })).toHaveAttribute("href", "/admin/");
+    expect(screen.getByRole("link", { name: "Django admin (development)" })).toHaveAttribute(
+      "href",
+      "/admin/",
+    );
   });
 
   it("does not link to it in a production build", async () => {
