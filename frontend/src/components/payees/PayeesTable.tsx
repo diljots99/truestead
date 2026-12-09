@@ -287,7 +287,7 @@ export function PayeesTable({ canEdit }: { canEdit: boolean }) {
         {seedNote}
       </p>
       <DataTable
-        caption="People and businesses you pay or are paid by"
+        caption="People and payees: everyone you pay or are paid by"
         columns={columns}
         rows={data?.results ?? []}
         rowKey={(row) => row.id}
@@ -300,7 +300,7 @@ export function PayeesTable({ canEdit }: { canEdit: boolean }) {
           setOrdering(toOrdering(key, direction));
         }}
         empty={{
-          title: "Nobody here yet",
+          title: "No people or payees yet",
           body: canEdit
             ? "Use “Add people from my payments” to list everyone you pay by UPI."
             : "Ask the household owner to add people from your payments.",
