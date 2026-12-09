@@ -97,6 +97,7 @@ already records and proves.
 | Feature | Spec | Tasks done | Status |
 |---|---|---|---|
 | F22 Design system | [022](../specs/022-design-system/) | 22 / 32 | Token generator and CI check, raw-value lint rule, 25-component set with tests, Money (compact form), Freshness, status history, assistant patterns, dev gallery, density and theme toggles. Playwright, axe, usability and Figma items deferred (see pending work) |
+| F24 UPI ids and counterparty people | [024](../specs/024-counterparty-people/) | 12 / 14 | UPI ids on accounts and people, People table at `/payees`, roles and notes, many meanings per payment, running balances, own-account UPI detection in transfer matching. Browser checks and e2e deferred |
 
 ## Deferred
 

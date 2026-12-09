@@ -1,0 +1,168 @@
+openapi: 3.1.0
+info:
+  title: Truestead UPI ids and counterparty people (024)
+  version: 0.1.0
+  description: >
+    Adds UPI ids, roles, notes, association kinds and balances to the payee endpoints of 005, and
+    UPI ids to financial accounts of 002. Writes are owner-only. List endpoints are paged.
+paths:
+  /payees:
+    get:
+      tags: [Payees]
+      summary: People and businesses you pay or are paid by (paged when any query is given)
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1 } }
+        - { in: query, name: page_size, schema: { type: integer, minimum: 1, maximum: 200 } }
+        - { in: query, name: search, schema: { type: string } }
+        - { in: query, name: role, schema: { type: string } }
+        - { in: query, name: ordering, schema: { type: string, enum: [name, -name, entries, -entries, last_seen, -last_seen] } }
+        - { in: query, name: only_with_entries, schema: { type: boolean } }
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { $ref: '#/components/schemas/PayeePage' } } } }
+  /payees/seed:
+    post:
+      tags: [Payees]
+      summary: Give a person to UPI entries that have none, grouped by UPI id (owner, repeat until remaining is 0)
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { type: object, properties: { read: { type: integer }, people_created: { type: integer }, remaining: { type: integer } } } } } }
+  /payees/{payeeId}/entries:
+    get:
+      tags: [Payees]
+      summary: Entries read as this person, newest first, with their associations
+      parameters: [ { in: path, name: payeeId, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: Page, content: { application/json: { schema: { type: object } } } }
+  /payees/{payeeId}/balance:
+    get:
+      tags: [Payees]
+      summary: Dated running balance with this person
+      parameters: [ { in: path, name: payeeId, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: Balance, content: { application/json: { schema: { type: object } } } }
+  /payees/{payeeId}/upi-ids:
+    post:
+      tags: [Payees]
+      summary: Add a UPI id to a person (owner)
+      parameters: [ { in: path, name: payeeId, required: true, schema: { type: string, format: uuid } } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [value], properties: { value: { type: string } } } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/UpiId' } } } }
+        '409': { description: Already used elsewhere }
+  /upi-ids/{upiId}:
+    parameters: [ { in: path, name: upiId, required: true, schema: { type: string, format: uuid } } ]
+    patch:
+      tags: [UPI ids]
+      summary: Move a UPI id to a person (payee_id) or an own account (account_id) (owner)
+      responses:
+        '200': { description: Moved, content: { application/json: { schema: { $ref: '#/components/schemas/UpiId' } } } }
+    delete:
+      tags: [UPI ids]
+      summary: Remove a UPI id (owner)
+      responses:
+        '204': { description: Removed }
+  /upi-ids/{upiId}/rescan:
+    post:
+      tags: [UPI ids]
+      summary: Re-read the entries that carry this UPI id so each points at the right holder (owner)
+      parameters: [ { in: path, name: upiId, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: Counts, content: { application/json: { schema: { type: object } } } }
+  /financial-accounts/{accountId}/upi-ids:
+    parameters: [ { in: path, name: accountId, required: true, schema: { type: string, format: uuid } } ]
+    get:
+      tags: [UPI ids]
+      summary: The UPI ids of an account
+      responses:
+        '200': { description: List, content: { application/json: { schema: { type: object, properties: { results: { type: array, items: { $ref: '#/components/schemas/UpiId' } } } } } } }
+    post:
+      tags: [UPI ids]
+      summary: Add a UPI id to an account (owner)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [value], properties: { value: { type: string } } } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/UpiId' } } } }
+        '409': { description: Already used elsewhere }
+  /financial-accounts/{accountId}/upi-ids/{upiId}:
+    delete:
+      tags: [UPI ids]
+      summary: Remove a UPI id from an account (owner)
+      parameters:
+        - { in: path, name: accountId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: upiId, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Removed }
+  /entries/{entryId}/associations:
+    parameters: [ { in: path, name: entryId, required: true, schema: { type: string, format: uuid } } ]
+    get:
+      tags: [Associations]
+      summary: What an entry was, in parts
+      responses:
+        '200': { description: List, content: { application/json: { schema: { type: object, properties: { results: { type: array, items: { $ref: '#/components/schemas/Association' } } } } } } }
+    post:
+      tags: [Associations]
+      summary: Add a meaning to an entry (owner); parts never add up to more than the entry
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AssociationIn' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Association' } } } }
+  /associations/{associationId}:
+    parameters: [ { in: path, name: associationId, required: true, schema: { type: string, format: uuid } } ]
+    patch:
+      tags: [Associations]
+      summary: Change kind, amount or note (owner)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AssociationIn' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Association' } } } }
+    delete:
+      tags: [Associations]
+      summary: Remove a meaning (owner)
+      responses:
+        '204': { description: Removed }
+components:
+  schemas:
+    UpiId:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        value: { type: string }
+        payee_id: { type: [string, 'null'], format: uuid }
+        account_id: { type: [string, 'null'], format: uuid }
+    Balance:
+      type: object
+      properties:
+        amount: { type: [string, 'null'] }
+        currency: { type: [string, 'null'] }
+        direction: { type: string, enum: [they_owe_you, you_owe_them, settled, unknown] }
+    Payee:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        notes: { type: string }
+        roles: { type: array, items: { type: string } }
+        upi_ids: { type: array, items: { type: object, properties: { id: { type: string }, value: { type: string } } } }
+        name_variants: { type: array, items: { type: string } }
+        entry_count: { type: [integer, 'null'] }
+        last_seen: { type: [string, 'null'], format: date }
+        balance: { oneOf: [ { $ref: '#/components/schemas/Balance' }, { type: 'null' } ] }
+    PayeePage:
+      type: object
+      properties:
+        count: { type: integer }
+        page: { type: integer }
+        page_size: { type: integer }
+        results: { type: array, items: { $ref: '#/components/schemas/Payee' } }
+    AssociationIn:
+      type: object
+      properties:
+        payee_id: { type: string, format: uuid }
+        kind: { type: string, enum: [lent, repaid_to_me, borrowed, repaid_by_me, shared_cost, gift, rent, household_help, business, other] }
+        amount: { type: [string, 'null'], description: Part of the entry; null means all of it }
+        note: { type: string }
+    Association:
+      allOf:
+        - $ref: '#/components/schemas/AssociationIn'
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            entry_id: { type: string, format: uuid }
+            payee_name: { type: string }
+            moves_balance: { type: boolean }

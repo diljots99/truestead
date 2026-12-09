@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { AccountUpiIds } from "@/components/accounts/AccountUpiIds";
 import { AccountTransactions } from "@/components/accounts/AccountTransactions";
 import { DepositDetail } from "@/components/accounts/DepositTerms";
 import { CoverageMap } from "@/components/accounts/CoverageMap";
@@ -179,6 +180,7 @@ async function AccountView({ params }: { params: Promise<{ id: string }> }) {
         </h2>
         <AccountTransactions ledgerAccountId={a.ledger_account_id} nature={a.nature} />
       </section>
+      <AccountUpiIds accountId={a.id} canEdit={canEdit} />
     </div>
   );
 }

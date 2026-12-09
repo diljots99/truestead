@@ -132,3 +132,14 @@ def test_pairings_come_back_in_a_stable_order() -> None:
     first = m.pair_all(outs, ins, SETTINGS)
     assert [p.outflow.date.day for p in first] == [5, 7]
     assert m.pair_all(list(reversed(outs)), ins, SETTINGS) == first
+
+
+def test_a_upi_id_of_the_other_account_is_its_own_reason() -> None:
+    out = cand(A, 5, "100")
+    inn = cand(B, 5, "100")
+    with_upi = m.Candidate(**{**out.__dict__, "upi_accounts": frozenset({B})})
+    assert codes(m.pair(with_upi, inn, SETTINGS)) == ["same_amount", "days_apart", "own_upi_id"]  # type: ignore[arg-type]
+    receiving = m.Candidate(**{**inn.__dict__, "upi_accounts": frozenset({A})})
+    assert "own_upi_id" in codes(m.pair(out, receiving, SETTINGS))  # type: ignore[arg-type]
+    unrelated = m.Candidate(**{**out.__dict__, "upi_accounts": frozenset({C})})
+    assert "own_upi_id" not in codes(m.pair(unrelated, inn, SETTINGS))  # type: ignore[arg-type]

@@ -28,4 +28,12 @@ urlpatterns = [
     path("payees/merges/<uuid:merge_id>/undo", v.PayeeUnmergeView.as_view()),
     path("payees/<uuid:payee_id>", v.PayeeDetailView.as_view()),
     path("payees/<uuid:payee_id>/merge", v.PayeeMergeView.as_view()),
+    path("payees/seed", v.PayeeSeedView.as_view()),
+    path("payees/<uuid:payee_id>/entries", v.PayeeEntriesView.as_view()),
+    path("payees/<uuid:payee_id>/balance", v.PayeeBalanceView.as_view()),
+    path("payees/<uuid:payee_id>/upi-ids", v.PayeeUpiIdsView.as_view()),
+    path("upi-ids/<uuid:upi_id>", v.UpiIdDetailView.as_view()),
+    path("upi-ids/<uuid:upi_id>/rescan", v.UpiIdRescanView.as_view()),
+    path("entries/<uuid:entry_id>/associations", v.EntryAssociationsView.as_view()),
+    path("associations/<uuid:association_id>", v.AssociationDetailView.as_view()),
 ]

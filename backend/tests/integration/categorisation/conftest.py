@@ -13,6 +13,7 @@ from pfm.identity.application.membership import actor_for
 from pfm.ledger.application import transactions
 from pfm.ledger.application.posting import PostingContext
 from pfm.ledger.infrastructure.models import Category, JournalEntry
+from tests.integration.accounts.conftest import folks, register  # noqa: F401 (fixtures)
 
 
 @pytest.fixture

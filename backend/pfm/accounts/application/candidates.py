@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from pfm.accounts.application import balances
+from pfm.accounts.application import balances, upi_ids
 from pfm.accounts.domain import matching as m
 from pfm.accounts.domain import references as refs
 from pfm.accounts.infrastructure import repositories
@@ -55,6 +55,7 @@ def load(
     found = accounts_port.transfer_candidates(tracked, line_ids=line_ids)
     ensure_references(found)
     stored = accounts_port.references_for({c.line.entry_id for c in found})
+    own = upi_ids.own_account_map()  # one query
     outflows: list[Loaded] = []
     inflows: list[Loaded] = []
     for c in found:
@@ -69,6 +70,7 @@ def load(
             references=frozenset(values),
             description=c.line.description,
             names=_names(account),
+            upi_accounts=upi_ids.own_upi_accounts(c.line.description, own),
         )
         (outflows if c.is_outflow else inflows).append(Loaded(candidate, c, account, values))
     return outflows, inflows

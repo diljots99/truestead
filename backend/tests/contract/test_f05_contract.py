@@ -32,7 +32,10 @@ def served() -> set[tuple[str, str]]:
 
 
 def promised() -> set[tuple[str, str]]:
-    return operations(contract("005-categorisation-budgets"))
+    # 024 adds UPI ids, roles and associations to the payee endpoints
+    return operations(contract("005-categorisation-budgets")) | operations(
+        contract("024-counterparty-people")
+    )
 
 
 def test_every_promised_operation_is_served() -> None:

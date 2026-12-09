@@ -18,7 +18,7 @@ from pfm.accounts.api.common import (
     query_date,
     raw_shares,
 )
-from pfm.accounts.application import accounts, holdings, numbers, registration
+from pfm.accounts.application import accounts, holdings, numbers, registration, upi_ids
 from pfm.accounts.infrastructure.models import CreditCardDetails, FinancialAccount
 from pfm.common.api.household import IsHouseholdMember, audit_actor, request_actor
 from pfm.common.idempotency import idempotent
@@ -269,3 +269,38 @@ class HoldingCreateIn(StrictSerializer):
     effective_from = serializers.DateField()
     reason = serializers.CharField(required=False, allow_null=True, allow_blank=True)
     shares = ShareIn(many=True, allow_empty=False)
+
+
+class UpiIdIn(StrictSerializer):
+    value = serializers.CharField(max_length=120)
+
+
+class AccountUpiIdsView(APIView):
+    """The UPI ids of one account (spec 024): any number, owner-only edits."""
+
+    permission_classes = [IsHouseholdMember]
+
+    def get(self, request: Request, account_id: uuid.UUID) -> Response:
+        return Response({"results": upi_ids.list_for(request_actor(request), account_id)})
+
+    @idempotent
+    def post(self, request: Request, account_id: uuid.UUID) -> Response:
+        body = UpiIdIn(data=request.data)
+        body.is_valid(raise_exception=True)
+        created = upi_ids.add_to_account(
+            request_actor(request),
+            audit_actor(request),
+            account_id,
+            body.validated_data["value"],
+        )
+        return Response(created, status=status.HTTP_201_CREATED)
+
+
+class AccountUpiIdDetailView(APIView):
+    permission_classes = [IsHouseholdMember]
+
+    def delete(self, request: Request, account_id: uuid.UUID, upi_id: uuid.UUID) -> Response:
+        upi_ids.remove_from_account(
+            request_actor(request), audit_actor(request), account_id, upi_id
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
