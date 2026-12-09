@@ -3732,6 +3732,11 @@ export interface paths {
                     to?: string;
                     state?: "draft" | "posted";
                     uncategorised?: boolean;
+                    /** @description Only entries whose description contains this text */
+                    q?: string;
+                    /** @description Newest first by default */
+                    order?: "newest" | "oldest";
+                    page_size?: number;
                 };
                 header?: never;
                 path?: never;

@@ -112,6 +112,8 @@ def list_entries(
     date_to: dt.date | None = None,
     state: str | None = None,
     uncategorised: bool = False,
+    search: str | None = None,
+    oldest_first: bool = False,
 ) -> QuerySet[JournalEntry]:
     qs = visible_entries(actor)
     if account_id is not None:
@@ -125,7 +127,11 @@ def list_entries(
         qs = qs.filter(state=state)
     if uncategorised:
         qs = qs.filter(id__in=uncategorised_lines().values("entry_id"))
-    return qs.order_by("-entry_date", "-created_at")
+    if search:
+        qs = qs.filter(description__icontains=search)
+    if oldest_first:
+        return qs.order_by("entry_date", "created_at", "id")
+    return qs.order_by("-entry_date", "-created_at", "id")
 
 
 def _money(amount: Any, currency: str) -> dict[str, str]:
