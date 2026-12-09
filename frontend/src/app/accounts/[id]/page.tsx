@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { AccountTransactions } from "@/components/accounts/AccountTransactions";
 import { DepositDetail } from "@/components/accounts/DepositTerms";
 import { CoverageMap } from "@/components/accounts/CoverageMap";
 import { HoldingsEditor } from "@/components/accounts/HoldingsEditor";
@@ -43,7 +44,6 @@ async function AccountView({ params }: { params: Promise<{ id: string }> }) {
     );
   }
   const a = account.data;
-  const entries = await api.GET("/entries", { params: { query: { account_id: a.ledger_account_id, to: today } } });
   const isDeposit = a.type === "fixed_deposit" || a.type === "recurring_deposit";
   const [deposit, all] = isDeposit
     ? await Promise.all([
@@ -175,22 +175,9 @@ async function AccountView({ params }: { params: Promise<{ id: string }> }) {
       </section>
       <section aria-labelledby="entries-heading" className="space-y-2">
         <h2 id="entries-heading" className="text-lg font-semibold">
-          Recent entries
+          Transactions
         </h2>
-        {(entries.data?.results ?? []).length === 0 ? (
-          <p className="text-fg-secondary">Nothing recorded in this account yet.</p>
-        ) : (
-          <ul className="divide-y divide-line-subtle">
-            {(entries.data?.results ?? []).slice(0, 20).map((e) => (
-              <li key={e.id} className="py-2">
-                <Link href={`/entries/${e.id}`} className="underline">
-                  {e.plain_summary ?? e.description}
-                </Link>
-                <span className="ml-2 text-sm text-fg-muted">{e.date ? displayDate(e.date) : ""}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <AccountTransactions ledgerAccountId={a.ledger_account_id} nature={a.nature} />
       </section>
     </div>
   );

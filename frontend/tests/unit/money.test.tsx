@@ -1,8 +1,9 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { Money } from "@/components/Money";
-import { formatMoney, groupIndian, parseAmountInput } from "@/lib/format/money";
+import { formatMoney, formatMoneyCompact, groupIndian, parseAmountInput } from "@/lib/format/money";
 
 describe("formatMoney", () => {
   it("uses Indian grouping, the rupee sign and two decimals", () => {
@@ -49,7 +50,7 @@ describe("parseAmountInput", () => {
 describe("<Money>", () => {
   it("shows Unknown instead of zero", () => {
     render(<Money value={null} />);
-    expect(screen.getByText("Unknown")).toHaveClass("text-money-unknown");
+    expect(screen.getByText("Unknown").parentElement).toHaveClass("text-money-unknown");
   });
   it("shows money in with a plus and the inflow token", () => {
     const { container } = render(<Money value={{ amount: "500.00", currency: "INR" }} flow="in" />);
@@ -64,5 +65,39 @@ describe("<Money>", () => {
   it("keeps an already-negative amount as is", () => {
     render(<Money value={{ amount: "-1", currency: "INR" }} flow="out" />);
     expect(screen.getByText("−₹1.00")).toBeInTheDocument();
+  });
+});
+
+describe("formatMoneyCompact", () => {
+  it("abbreviates lakhs and crores and keeps the exact amount", () => {
+    expect(formatMoneyCompact({ amount: "1234567.89", currency: "INR" })).toMatchObject({
+      text: "₹12.35 L",
+      exact: "₹12,34,567.89",
+    });
+    expect(formatMoneyCompact({ amount: "-12345678.9", currency: "INR" }).text).toBe("−₹1.23 Cr");
+    expect(formatMoneyCompact({ amount: "500000", currency: "INR" }, { signed: true }).text).toBe("+₹5.00 L");
+    expect(formatMoneyCompact({ amount: "500000", currency: "INR" }).text).toBe("₹5.00 L");
+  });
+  it("leaves small and foreign amounts exact", () => {
+    expect(formatMoneyCompact({ amount: "99999.99", currency: "INR" }).text).toBe("₹99,999.99");
+    expect(formatMoneyCompact({ amount: "9999999", currency: "USD" }).text).toBe("$99,99,999.00");
+  });
+});
+
+describe("<Money> extras", () => {
+  it("says why an amount is unknown", () => {
+    render(<Money value={undefined} reason="no statement yet" />);
+    expect(screen.getByText("(no statement yet)", { exact: false })).toBeInTheDocument();
+  });
+  it("abbreviates when compact, with the exact amount for screen readers and a tooltip", async () => {
+    render(<Money value={{ amount: "1234567.89", currency: "INR" }} compact />);
+    expect(screen.getByText("₹12.35 L")).toBeInTheDocument();
+    expect(screen.getByText("1234567.89 rupees")).toHaveClass("sr-only");
+    await userEvent.tab();
+    expect((await screen.findAllByText("₹12,34,567.89")).length).toBeGreaterThan(0);
+  });
+  it("shows small amounts in full even when compact", () => {
+    render(<Money value={{ amount: "450", currency: "INR" }} compact />);
+    expect(screen.getByText("₹450.00")).toBeInTheDocument();
   });
 });
