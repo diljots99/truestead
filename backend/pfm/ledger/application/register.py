@@ -98,7 +98,7 @@ def account_register(
             entry=line.entry,
             side=line.side,
             amount=Money(line.amount, line.currency),
-            balance_after=Money(Decimal(line.balance_after), line.currency),  # type: ignore[attr-defined]
+            balance_after=Money(Decimal(line.balance_after), line.currency),
         )
         for line in page[:limit]
     ]

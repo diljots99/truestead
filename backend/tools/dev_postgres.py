@@ -127,9 +127,7 @@ def _start_server(pgdata: pathlib.Path, log_file: pathlib.Path) -> tuple[str, in
     # Detach Postgres from the console group so Ctrl+C stops this script cleanly via pg_ctl stop
     # instead of terminating Postgres mid-flight with STATUS_CONTROL_C_EXIT (0xC000013A).
     creationflags = (
-        subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS
-        if os.name == "nt"
-        else 0
+        subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS if os.name == "nt" else 0
     )
     start_new_session = os.name != "nt"
 

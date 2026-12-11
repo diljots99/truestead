@@ -10,7 +10,9 @@ from tests.integration.obligations.conftest import call, folks, money, new_oblig
 pytestmark = pytest.mark.django_db
 
 
-def test_varying_amount_is_listed_without_a_guess_and_the_total_says_so(owner_client, folks) -> None:
+def test_varying_amount_is_listed_without_a_guess_and_the_total_says_so(
+    owner_client, folks
+) -> None:
     new_obligation(owner_client, folks, payee="Fixed Rent", terms={"anchor_date": "2026-12-08"})
     new_obligation(
         owner_client,
