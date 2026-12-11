@@ -1,5 +1,5 @@
 # ruff: noqa: F811
-"""T142: Upcoming for 200 occurrences under 500 ms of API time; matching under 5 s after a commit."""
+"""T142: Upcoming for 200 occurrences under 500 ms of API time; matching under 5 s after commit."""
 
 from __future__ import annotations
 
