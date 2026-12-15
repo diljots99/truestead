@@ -33,7 +33,6 @@ async function Detail({ id }: { id: string }) {
       <div className="space-y-4">
         <PageHeader
           title={d.original_filename || "Document"}
-          description="One document: details, type, notes, versions, linked records and file password."
         />
         <StatGrid
           items={[

@@ -6,6 +6,10 @@ import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
 
+import { PageHeader } from "@/components/ui/Page";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { FormCard } from "@/components/ui/ProtoSettings";
+
 export const metadata: Metadata = { title: "Transfer matching" };
 
 async function SettingsLoader() {
@@ -21,7 +25,19 @@ async function SettingsLoader() {
   return <MatchingSettingsForm settings={settings.data} canEdit={Boolean(people.data)} />;
 }
 
-export default function MatchingSettingsPage() {
+export default async function MatchingSettingsPage() {
+  if (await newDesignOn()) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Transfer matching" />
+        <Suspense fallback={<Skeleton label="Loading the settings" rows={4} />}>
+          <FormCard>
+            <SettingsLoader />
+          </FormCard>
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Transfer matching</h1>

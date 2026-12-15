@@ -5,6 +5,10 @@ import { AiReadingSettings } from "@/components/imports/AiReadingSettings";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
 
+import { PageHeader } from "@/components/ui/Page";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { FormCard } from "@/components/ui/ProtoSettings";
+
 export const metadata: Metadata = { title: "AI reading" };
 
 async function Settings() {
@@ -17,7 +21,19 @@ async function Settings() {
   );
 }
 
-export default function AiReadingPage() {
+export default async function AiReadingPage() {
+  if (await newDesignOn()) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="AI reading" />
+        <Suspense fallback={<Skeleton label="Loading AI reading" rows={3} />}>
+          <FormCard>
+            <Settings />
+          </FormCard>
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className="space-y-6">
       <h1 className="font-serif text-3xl font-semibold">AI reading</h1>

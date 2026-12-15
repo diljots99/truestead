@@ -13,7 +13,6 @@ export default async function ReportsPage() {
       <div className="space-y-4">
         <PageHeader
           title="Report builder"
-          description="Build a report: income and expense, balance sheet, cash flow and more. Export asks you to confirm."
         />
         <SectionCard title="Build a report">
           <ReportBuilder today={await requestToday()} />

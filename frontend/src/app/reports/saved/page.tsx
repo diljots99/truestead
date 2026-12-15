@@ -11,7 +11,7 @@ export default async function SavedReportsPage() {
   if (await newDesignOn()) {
     return (
       <div className="space-y-4">
-        <PageHeader title="Saved reports" description="Saved reports. Run one again." />
+        <PageHeader title="Saved reports" />
         <SavedScreen />
       </div>
     );

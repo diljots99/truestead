@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
+import { KeyValue, NotAvailableYet, PageHeader, ProtoCard } from "@/components/ui/Page";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import type { ApiMoney } from "@/lib/format/money";
 import { assetsGet } from "@/lib/assetsApi";
 
@@ -23,6 +25,25 @@ export default async function AssetSettingsPage() {
       <Alert tone="danger" title="Couldn't load the asset settings">
         Try again in a moment.
       </Alert>
+    );
+  }
+  if (await newDesignOn()) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Assets" />
+        <ProtoCard title="Asset reminders">
+          <KeyValue
+            rows={[
+              ["Warranty reminder (days before)", String(s.warranty_lead_days)],
+              ["Service plan reminder (days before)", String(s.amc_lead_days)],
+              ["Insurance and certificate reminder (days before)", String(s.expiry_lead_days)],
+              ["Value review every (months)", String(s.valuation_stale_months)],
+              ["Suggest an asset for purchases from", <Money key="m" value={s.capitalisation_threshold} />],
+            ]}
+          />
+        </ProtoCard>
+        <NotAvailableYet>Changing these values here is not available yet. They are shown as they are stored.</NotAvailableYet>
+      </div>
     );
   }
   return (

@@ -33,7 +33,7 @@ export default async function BinPage() {
         <Link href="/documents" className="text-sm underline">
           All documents
         </Link>
-        <PageHeader title="Bin" description="Deleted documents. Restore them or remove them for good." />
+        <PageHeader title="Bin" />
         <Suspense fallback={<Skeleton label="Loading the bin" rows={3} />}>
           <Bin />
         </Suspense>

@@ -21,10 +21,7 @@ export default async function PayeesPage() {
   if (await newDesignOn()) {
     return (
       <div className="space-y-4">
-        <PageHeader
-          title="Names and lending"
-          description="Names seen on statements. Merge the ones that are the same payee, and track money lent and repaid."
-        />
+        <PageHeader title="Names and lending" />
         <PayeeNamesScreen />
       </div>
     );

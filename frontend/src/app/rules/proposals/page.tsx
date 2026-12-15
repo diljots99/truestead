@@ -26,7 +26,7 @@ export default async function ProposalsPage() {
   if (await newDesignOn()) {
     return (
       <div className="space-y-4">
-        <PageHeader title="Suggested rules" description="Rules suggested from how you categorised before. Nothing happens until you accept a rule." />
+        <PageHeader title="Suggested rules" />
         <Suspense fallback={<Skeleton label="Loading suggested rules" />}>
           <Proposals />
         </Suspense>

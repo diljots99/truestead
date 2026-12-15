@@ -31,7 +31,7 @@ export default async function JournalPage() {
   if (await newDesignOn()) {
     return (
       <div className="space-y-4">
-        <PageHeader title="Journal entry" description="A journal entry for adjustments. Debits and credits must be equal." />
+        <PageHeader title="Journal entry" />
         <Suspense fallback={<Skeleton label="Loading your accounts" rows={5} />}>
           <JournalLoader />
         </Suspense>
