@@ -5,7 +5,10 @@ import { Suspense } from "react";
 import { DocumentDetailView } from "@/components/documents/DocumentDetailView";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { PageHeader, ProtoTable, StatGrid } from "@/components/ui/Page";
 import { serverApi } from "@/lib/bff";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { TYPE_LABEL_FALLBACK } from "@/lib/documents";
 
 export const metadata: Metadata = { title: "Document" };
 
@@ -21,6 +24,31 @@ async function Detail({ id }: { id: string }) {
       <Alert tone="danger" title="Couldn't load this document">
         It may have been deleted, or you may not have access to it.
       </Alert>
+    );
+  }
+  if (await newDesignOn()) {
+    const d = doc.data;
+    const kind = (types.data ?? []).find((t) => t.code === d.doc_type)?.label ?? (d.doc_type || TYPE_LABEL_FALLBACK);
+    return (
+      <div className="space-y-4">
+        <PageHeader
+          title={d.original_filename || "Document"}
+          description="One document: details, type, notes, versions, linked records and file password."
+        />
+        <StatGrid
+          items={[
+            { title: "Type", value: kind },
+            { title: "Versions", value: String(d.versions.length) },
+          ]}
+        />
+        <ProtoTable
+          caption="Records this document is linked to"
+          columns={[{ h: "Linked record" }, { h: "Kind" }]}
+          rows={(d.links ?? []).map((l) => [<bdi key="l" dir="auto">{l.label || l.target_type}</bdi>, l.target_type])}
+          empty="Not linked to any record yet."
+        />
+        <DocumentDetailView doc={d} types={types.data ?? []} isOwner={Boolean(me.data)} hideHeading />
+      </div>
     );
   }
   return <DocumentDetailView doc={doc.data} types={types.data ?? []} isOwner={Boolean(me.data)} />;
