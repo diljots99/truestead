@@ -157,6 +157,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/settings/assistant", label: "Assistant access", icon: Bot },
       { href: "/settings/periods", label: "Month locking", icon: Lock },
       { href: "/settings/sharing", label: "Share your totals", icon: Share2 },
+      { href: "/settings/design", label: "New design", icon: Wand2 },
     ],
   },
 ];

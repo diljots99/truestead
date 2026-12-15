@@ -1,0 +1,93 @@
+import {
+  CalendarClock,
+  Building2,
+  FolderOpen,
+  Gauge,
+  Landmark,
+  ListChecks,
+  ListOrdered,
+  Receipt,
+  Settings,
+  Target,
+  Users,
+  Wallet,
+} from "lucide-react";
+
+import type { Place } from "./types";
+
+/** The 12 places of the new design (specs/026 FR-001). Record is a button beside them, not a place. */
+export const PLACES: readonly Place[] = [
+  { id: "home", label: "Home", href: "/", icon: Gauge, tabs: [
+    { id: "glance", label: "At a glance", href: "/" },
+    { id: "net-worth", label: "Net worth", href: "/net-worth" },
+    { id: "health", label: "Health score", href: "/health-score" },
+    { id: "saved", label: "What you saved", href: "/cash-flow" },
+    { id: "insights", label: "Insights", href: "/insights" },
+  ] },
+  { id: "review", label: "To review", href: "/review", icon: ListChecks, tabs: [
+    { id: "review", label: "Review", href: "/review" },
+    { id: "categorise", label: "Categorise", href: "/triage" },
+    { id: "transfers", label: "Transfers", href: "/transfers" },
+    { id: "statements", label: "Statements", href: "/coverage" },
+    { id: "imports", label: "Imports", href: "/imports" },
+  ] },
+  { id: "transactions", label: "Transactions", href: "/transactions", icon: ListOrdered, tabs: [
+    { id: "all", label: "All", href: "/transactions" },
+    { id: "split", label: "Split", href: "/record/split" },
+  ] },
+  { id: "accounts", label: "Accounts and debts", href: "/accounts", icon: Landmark, tabs: [
+    { id: "accounts", label: "Accounts", href: "/accounts" },
+    { id: "cards", label: "Cards", href: "/cards" },
+    { id: "loans", label: "Loans", href: "/loans" },
+    { id: "payroll", label: "Payslips", href: "/payroll" },
+  ] },
+  { id: "bills", label: "Bills", href: "/dues", icon: CalendarClock, tabs: [
+    { id: "due", label: "Due", href: "/dues" },
+    { id: "upcoming", label: "Upcoming", href: "/upcoming" },
+    { id: "calendar", label: "Calendar", href: "/upcoming/calendar" },
+    { id: "repeating", label: "Repeating", href: "/recurring" },
+    { id: "subscriptions", label: "Subscriptions", href: "/subscriptions" },
+    { id: "alerts", label: "Alerts", href: "/alerts" },
+  ] },
+  { id: "payments", label: "Payments", href: "/soon/payments", icon: Receipt, comingSoon: true, tabs: [] },
+  { id: "property", label: "Property", href: "/properties", icon: Building2, tabs: [
+    { id: "properties", label: "Properties", href: "/properties" },
+    { id: "staff", label: "Staff and vendors", href: "/staff" },
+  ] },
+  { id: "plan", label: "Plan", href: "/budgets", icon: Target, tabs: [
+    { id: "budgets", label: "Budgets", href: "/budgets" },
+    { id: "goals", label: "Goals", href: "/goals" },
+    { id: "forecast", label: "Forecast", href: "/forecast" },
+    { id: "optimizer", label: "Prepayment", href: "/optimizer" },
+    { id: "tax", label: "Tax", href: "/tax" },
+  ] },
+  { id: "wealth", label: "Wealth and cover", href: "/investments", icon: Wallet, tabs: [
+    { id: "investments", label: "Investments", href: "/investments" },
+    { id: "assets", label: "Assets", href: "/assets" },
+    { id: "insurance", label: "Insurance", href: "/insurance" },
+    { id: "credit", label: "Credit", href: "/credit" },
+    { id: "warranties", label: "Warranties", href: "/warranties" },
+  ] },
+  { id: "records", label: "Records", href: "/documents", icon: FolderOpen, tabs: [
+    { id: "documents", label: "Documents", href: "/documents" },
+    { id: "reports", label: "Reports", href: "/reports" },
+    { id: "ledger", label: "General ledger", href: "/general-ledger" },
+    { id: "journal", label: "Journal", href: "/journal" },
+    { id: "books", label: "Trial balance", href: "/trial-balance" },
+  ] },
+  { id: "people", label: "People", href: "/people", icon: Users, tabs: [
+    { id: "household", label: "Household", href: "/people" },
+    { id: "payees", label: "Payees", href: "/payees" },
+    { id: "rules", label: "Rules", href: "/rules" },
+  ] },
+  { id: "settings", label: "Settings", href: "/settings/accounts", icon: Settings, tabs: [
+    { id: "matching", label: "Transfer matching", href: "/settings/accounts" },
+    { id: "notifications", label: "Reminders", href: "/settings/notifications" },
+    { id: "categorisation", label: "Categorisation", href: "/settings/categorisation" },
+    { id: "vault", label: "Document vault", href: "/settings/vault" },
+    { id: "mailboxes", label: "Mailboxes", href: "/settings/mailboxes" },
+    { id: "sharing", label: "Share your totals", href: "/settings/sharing" },
+    { id: "design", label: "New design", href: "/settings/design" },
+  ] },
+];
+
