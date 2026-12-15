@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-import { UpcomingTable } from "@/components/obligations/UpcomingTable";
+import { GroupedBills } from "@/components/obligations/GroupedBills";
 import { ListFilterBar, type ListFilterValue } from "@/components/ui/ListFilterBar";
 import type { UpcomingItem } from "@/lib/obligations";
 
@@ -20,7 +20,7 @@ export function FilteredUpcoming({ items, today }: { items: UpcomingItem[]; toda
   return (
     <div className="space-y-4">
       <ListFilterBar value={filter} onChange={setFilter} today={today} ignoredBy="The known total above" />
-      <UpcomingTable items={shown} />
+      <GroupedBills items={shown} today={today} />
     </div>
   );
 }
