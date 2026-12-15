@@ -8,6 +8,8 @@ import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { PortfolioSummary } from "@/lib/investments";
 import { investmentsGet } from "@/lib/investmentsApi";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { HoldingsScreen } from "@/components/wealth/InvestmentsScreens";
 
 export const metadata: Metadata = { title: "Investments" };
 
@@ -20,6 +22,7 @@ async function PortfolioView() {
       </Alert>
     );
   }
+  if (await newDesignOn()) return <HoldingsScreen summary={summary} />;
   if (summary.holdings.length === 0) {
     return (
       <p className="max-w-reading text-fg-secondary">
@@ -76,7 +79,14 @@ async function PortfolioView() {
   );
 }
 
-export default function InvestmentsPage() {
+export default async function InvestmentsPage() {
+  if (await newDesignOn()) {
+    return (
+      <Suspense fallback={<Skeleton label="Loading your investments" rows={4} />}>
+        <PortfolioView />
+      </Suspense>
+    );
+  }
   return (
     <main className="space-y-4 p-6">
       <h1 className="text-2xl">Investments</h1>

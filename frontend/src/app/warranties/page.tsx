@@ -5,6 +5,8 @@ import { CoverageText } from "@/components/assets/CoverageText";
 import { Alert } from "@/components/ui/Alert";
 import type { CoverageView } from "@/lib/assets";
 import { assetsGet } from "@/lib/assetsApi";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { WarrantiesScreen } from "@/components/wealth/AssetsScreens";
 
 export const metadata: Metadata = { title: "Warranties" };
 
@@ -24,6 +26,7 @@ export default async function WarrantiesPage() {
       </Alert>
     );
   }
+  if (await newDesignOn()) return <WarrantiesScreen items={view.items} dueSoon={view.due_soon} windowDays={view.expiring_window_days} />;
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Warranties</h1>

@@ -6,6 +6,8 @@ import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import type { AssetTotals, AssetView } from "@/lib/assets";
 import { assetsGet } from "@/lib/assetsApi";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { AssetsScreen } from "@/components/wealth/AssetsScreens";
 
 export const metadata: Metadata = { title: "Assets" };
 
@@ -18,6 +20,7 @@ export default async function AssetsPage() {
       </Alert>
     );
   }
+  if (await newDesignOn()) return <AssetsScreen items={list.items} totals={list.totals} />;
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
