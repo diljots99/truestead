@@ -15,7 +15,7 @@ import { isUxFlagOn, UX_FLAG_COOKIE } from "@/lib/nav/uxFlag";
 export const metadata: Metadata = { title: "Review" };
 
 /** The new design (specs/026 US3): everything that needs attention in one place, one tab each. */
-async function MergedQueue() {
+function MergedQueue() {
   const panels = {
     bulk: (
       <Suspense fallback={<Skeleton label="Loading entries to categorise" />}>
