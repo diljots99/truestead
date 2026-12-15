@@ -80,7 +80,8 @@ export const PLACES: readonly Place[] = [
     { id: "payees", label: "Payees", href: "/payees" },
     { id: "rules", label: "Rules", href: "/rules" },
   ] },
-  { id: "settings", label: "Settings", href: "/settings/accounts", icon: Settings, intro: "Preferences and safeguards.", tabs: [
+  { id: "settings", label: "Settings", href: "/settings", icon: Settings, intro: "Preferences and safeguards.", tabs: [
+    { id: "overview", label: "Overview", href: "/settings" },
     { id: "matching", label: "Transfer matching", href: "/settings/accounts" },
     { id: "notifications", label: "Reminders", href: "/settings/notifications" },
     { id: "categorisation", label: "Categorisation", href: "/settings/categorisation" },
