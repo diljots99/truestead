@@ -13,72 +13,72 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
 | home | `/` | partly | New Home built: four figure tiles, Needs you, This month so far, Not counted. Full picture and Insights deferred (Coming soon). |
-| home/savings | `/cash-flow` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| home/health | `/health-score` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| home/health | `/health-score/[component]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| home/healthhistory | `/health-score/history` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| home/healthsettings | `/health-score/settings` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
+| home/savings | `/cash-flow` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| home/health | `/health-score` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| home/health | `/health-score/[component]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| home/healthhistory | `/health-score/history` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| home/healthsettings | `/health-score/settings` | partly | Place header and tabs match the prototype; page body still the old layout. |
 | home/insights | `/insights` | deferred | Coming soon placeholder (owner decision). |
-| home/history | `/net-worth` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| home/history | `/net-worth/history` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| home/liquidity | `/net-worth/liquidity` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
+| home/history | `/net-worth` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| home/history | `/net-worth/history` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| home/liquidity | `/net-worth/liquidity` | partly | Place header and tabs match the prototype; page body still the old layout. |
 | Full picture report | `/soon/full-picture` | deferred | Coming soon placeholder (owner decision). |
 
 ## review
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| inbox/reconcile | `/accounts/[id]/statements/[statementId]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| inbox/statements | `/coverage` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| inbox/imports | `/imports` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| inbox/columns | `/imports/[id]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| inbox | `/review` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| inbox/link | `/transfers` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| inbox | `/triage` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
+| inbox/reconcile | `/accounts/[id]/statements/[statementId]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| inbox/statements | `/coverage` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| inbox/imports | `/imports` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| inbox/columns | `/imports/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| inbox | `/review` | partly | Two-pane queue built (list, chosen line, one-tap categories, J/K/1-6/Z keys, bulk, undo), three tabs with counts. Missing: payee link and 'do this for every' rule (no backend call for it yet), statements count. |
+| inbox/link | `/transfers` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| inbox | `/triage` | partly | Place header and tabs match the prototype; page body still the old layout. |
 
 ## transactions
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| transactions/t1 | `/entries/[id]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| transactions/t1 | `/entries/[id]/correct` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| transactions/split | `/record/split` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| transactions | `/transactions` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| transactions/upi | `/upi` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
+| transactions/t1 | `/entries/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| transactions/t1 | `/entries/[id]/correct` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| transactions/split | `/record/split` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| transactions | `/transactions` | partly | Header, 'Needs a category' wording, 'Search and filter' button, in/out totals, date presets. Missing: row selection with bulk set-category on this table, Export CSV. |
+| transactions/upi | `/upi` | partly | Place header and tabs match the prototype; page body still the old layout. |
 
 ## accounts
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| accounts | `/accounts` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| accounts/sav | `/accounts/[id]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| accounts/new | `/accounts/new` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| accounts/cardoverview | `/cards` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| accounts/card | `/cards/[id]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| accounts/cardbill | `/cards/[id]/bills/[statementId]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| accounts/emi | `/cards/[id]/emi` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| accounts/cardsettings | `/cards/[id]/settings` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| accounts/cardcosts | `/cards/costs` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| accounts/debts | `/loans` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| accounts/debts/home | `/loans/[id]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| accounts/calculators | `/loans/calculators` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| accounts/newloan | `/loans/new` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| accounts/years | `/payroll` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| accounts/payslip | `/payroll/[id]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
+| accounts | `/accounts` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| accounts/sav | `/accounts/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| accounts/new | `/accounts/new` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| accounts/cardoverview | `/cards` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| accounts/card | `/cards/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| accounts/cardbill | `/cards/[id]/bills/[statementId]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| accounts/emi | `/cards/[id]/emi` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| accounts/cardsettings | `/cards/[id]/settings` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| accounts/cardcosts | `/cards/costs` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| accounts/debts | `/loans` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| accounts/debts/home | `/loans/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| accounts/calculators | `/loans/calculators` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| accounts/newloan | `/loans/new` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| accounts/years | `/payroll` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| accounts/payslip | `/payroll/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
 
 ## bills
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| bills/alerts | `/alerts` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| bills/alerts | `/alerts/history` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| bills | `/dues` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| bills/repeating | `/obligations` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| bills/view/b1 | `/occurrences/[id]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| bills/repeating | `/recurring` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| bills/subscriptions | `/subscriptions` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| bills | `/upcoming` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| bills/calendar | `/upcoming/calendar` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
+| bills/alerts | `/alerts` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| bills/alerts | `/alerts/history` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| bills | `/dues` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| bills/repeating | `/obligations` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| bills/view/b1 | `/occurrences/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| bills/repeating | `/recurring` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| bills/subscriptions | `/subscriptions` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| bills | `/upcoming` | partly | Bills grouped Overdue, Next 7 days, Later with totals and status words. Missing: Mark paid and Remove buttons on the row (open the bill to do it). |
+| bills/calendar | `/upcoming/calendar` | partly | Place header and tabs match the prototype; page body still the old layout. |
 
 ## payments
 
@@ -90,106 +90,106 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| property/properties | `/properties` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| property/p/house | `/properties/[id]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| property/tenants | `/properties/[id]/tenancies` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| property/tenancy/t3 | `/properties/[id]/tenancies/[tenancyId]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| property/repairs | `/properties/[id]/tickets` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| property/people | `/staff` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| property/people | `/vendors` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
+| property/properties | `/properties` | partly | Whole-card links, empty state. Missing: value figure on the card (the list endpoint does not return it). |
+| property/p/house | `/properties/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| property/tenants | `/properties/[id]/tenancies` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| property/tenancy/t3 | `/properties/[id]/tenancies/[tenancyId]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| property/repairs | `/properties/[id]/tickets` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| property/people | `/staff` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| property/people | `/vendors` | partly | Place header and tabs match the prototype; page body still the old layout. |
 
 ## plan
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| plan/budgets | `/budgets` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/budgets | `/budgets/[id]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/forecast | `/forecast` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/accuracy | `/forecast/accuracy` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/assumptions | `/forecast/assumptions` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/disposable | `/forecast/disposable-income` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/flags | `/forecast/flags` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/items | `/forecast/items` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/scenarios | `/forecast/scenarios` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/scenarios | `/forecast/scenarios/[id]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/flags | `/forecast/settings` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/goals | `/goals` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/goals | `/goals/[id]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/goals | `/goals/new` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/goalsettings | `/goals/settings` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/optimizer | `/optimizer` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/analyses | `/optimizer/analyses` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/optimizer | `/optimizer/plans/[id]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/prepaysettings | `/optimizer/settings` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/tax | `/tax` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/advance | `/tax/advance` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/ais | `/tax/ais` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/deductions | `/tax/deductions` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/pack | `/tax/pack` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/rules | `/tax/rules` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| plan/whatif | `/tax/what-if` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
+| plan/budgets | `/budgets` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/budgets | `/budgets/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/forecast | `/forecast` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/accuracy | `/forecast/accuracy` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/assumptions | `/forecast/assumptions` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/disposable | `/forecast/disposable-income` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/flags | `/forecast/flags` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/items | `/forecast/items` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/scenarios | `/forecast/scenarios` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/scenarios | `/forecast/scenarios/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/flags | `/forecast/settings` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/goals | `/goals` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/goals | `/goals/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/goals | `/goals/new` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/goalsettings | `/goals/settings` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/optimizer | `/optimizer` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/analyses | `/optimizer/analyses` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/optimizer | `/optimizer/plans/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/prepaysettings | `/optimizer/settings` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/tax | `/tax` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/advance | `/tax/advance` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/ais | `/tax/ais` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/deductions | `/tax/deductions` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/pack | `/tax/pack` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/rules | `/tax/rules` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| plan/whatif | `/tax/what-if` | partly | Place header and tabs match the prototype; page body still the old layout. |
 
 ## wealth
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| wealth/assets | `/assets` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/asset | `/assets/[id]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/assets | `/assets/new` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/suggestions | `/assets/suggestions` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/credit | `/credit` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/disputes | `/credit/disputes` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/enquiries | `/credit/enquiries` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/credithistory | `/credit/history` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/creditreports | `/credit/reports` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/creditreports | `/credit/reports/[id]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/creditsuggestions | `/credit/suggestions` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/insurance | `/insurance` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/policy | `/insurance/[id]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/access | `/insurance/access` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/claims | `/insurance/claims` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/cover | `/insurance/coverage` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/newpolicy | `/insurance/new` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/renewals | `/insurance/renewals` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth | `/investments` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/allocation | `/investments/allocation` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/unmatched | `/investments/cash-legs` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/differences | `/investments/discrepancies` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/gold | `/investments/gold` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/gold | `/investments/gold/new` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/holding | `/investments/holdings/[id]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth | `/investments/holdings/new` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/import | `/investments/import` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/retirement | `/investments/retirement` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/returns | `/investments/returns` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/sips | `/investments/sips` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| wealth/warranties | `/warranties` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
+| wealth/assets | `/assets` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/asset | `/assets/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/assets | `/assets/new` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/suggestions | `/assets/suggestions` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/credit | `/credit` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/disputes | `/credit/disputes` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/enquiries | `/credit/enquiries` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/credithistory | `/credit/history` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/creditreports | `/credit/reports` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/creditreports | `/credit/reports/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/creditsuggestions | `/credit/suggestions` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/insurance | `/insurance` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/policy | `/insurance/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/access | `/insurance/access` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/claims | `/insurance/claims` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/cover | `/insurance/coverage` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/newpolicy | `/insurance/new` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/renewals | `/insurance/renewals` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth | `/investments` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/allocation | `/investments/allocation` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/unmatched | `/investments/cash-legs` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/differences | `/investments/discrepancies` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/gold | `/investments/gold` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/gold | `/investments/gold/new` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/holding | `/investments/holdings/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth | `/investments/holdings/new` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/import | `/investments/import` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/retirement | `/investments/retirement` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/returns | `/investments/returns` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/sips | `/investments/sips` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| wealth/warranties | `/warranties` | partly | Place header and tabs match the prototype; page body still the old layout. |
 | Vehicle and appliance logs | `/soon/*` | deferred | Coming soon placeholder (owner decision). |
 
 ## records
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| records | `/documents` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| records/document | `/documents/[id]` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| records/bin | `/documents/bin` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| records/ledger | `/general-ledger` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| records/journal | `/journal` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| records/builder | `/reports` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| records/reports | `/reports/categories` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| records/saved | `/reports/saved` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
+| records | `/documents` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| records/document | `/documents/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| records/bin | `/documents/bin` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| records/ledger | `/general-ledger` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| records/journal | `/journal` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| records/builder | `/reports` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| records/reports | `/reports/categories` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| records/saved | `/reports/saved` | partly | Place header and tabs match the prototype; page body still the old layout. |
 | records/shared | `/s/[token]` | partly | Stands outside the shell; check against prototype later. |
-| records/books | `/trial-balance` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
+| records/books | `/trial-balance` | partly | Place header and tabs match the prototype; page body still the old layout. |
 
 ## people
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| people | `/payees` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| people/household | `/people` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| people/rules | `/rules` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| people/merge | `/rules/payees` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| people/proposals | `/rules/proposals` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
+| people | `/payees` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| people/household | `/people` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| people/rules | `/rules` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| people/merge | `/rules/payees` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| people/proposals | `/rules/proposals` | partly | Place header and tabs match the prototype; page body still the old layout. |
 
 ## settings
 
@@ -197,15 +197,15 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 |---|---|---|---|
 | settings/signin | `/(auth)/sign-in` | partly | Stands outside the shell; check against prototype later. |
 | settings/designsystem | `/(dev)/design-system` | partly | Stands outside the shell; check against prototype later. |
-| settings/matching | `/settings/accounts` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| settings/ai | `/settings/ai-reading` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| settings/assets | `/settings/assets` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| settings/assistant | `/settings/assistant` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| settings/categorisation | `/settings/categorisation` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| settings/credit | `/settings/credit` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| settings/mailboxes | `/settings/mailboxes` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| settings/notifications | `/settings/notifications` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| settings/periods | `/settings/periods` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| settings/readers | `/settings/readers` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| settings/sharing | `/settings/sharing` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
-| settings/vault | `/settings/vault` | partly | Old layout inside the new shell and tabs; page body not yet rebuilt to the prototype. |
+| settings/matching | `/settings/accounts` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| settings/ai | `/settings/ai-reading` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| settings/assets | `/settings/assets` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| settings/assistant | `/settings/assistant` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| settings/categorisation | `/settings/categorisation` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| settings/credit | `/settings/credit` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| settings/mailboxes | `/settings/mailboxes` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| settings/notifications | `/settings/notifications` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| settings/periods | `/settings/periods` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| settings/readers | `/settings/readers` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| settings/sharing | `/settings/sharing` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| settings/vault | `/settings/vault` | partly | Place header and tabs match the prototype; page body still the old layout. |
