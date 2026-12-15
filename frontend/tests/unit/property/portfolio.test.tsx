@@ -131,3 +131,31 @@ describe("Staff and vendors", () => {
     expect(fetchMock.mock.calls[1][0]).toBe("/api/v1/vendors");
   });
 });
+
+describe("Repairs", () => {
+  it("moves a repair one step on", async () => {
+    const { TicketButton } = await import("@/components/properties/RepairActions");
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({}) });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<TicketButton ticketId="k1" status="approved" issue="Leaking tap" />);
+    fireEvent.click(screen.getByRole("button", { name: /Start/ }));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/tickets/k1/transition");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ to: "in_progress" });
+  });
+  it("offers nothing for a finished repair", async () => {
+    const { TicketButton } = await import("@/components/properties/RepairActions");
+    const { container } = render(<TicketButton ticketId="k1" status="done" issue="x" />);
+    expect(container).toBeEmptyDOMElement();
+  });
+  it("records a repair against the property", async () => {
+    const { RecordRepair } = await import("@/components/properties/RepairActions");
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 201, json: async () => ({}) });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<RecordRepair properties={[{ value: "p1", label: "Sample House" }]} />);
+    fireEvent.change(screen.getByLabelText(/^What is wrong/), { target: { value: "Leaking tap" } });
+    fireEvent.click(screen.getByRole("button", { name: "Record a repair" }));
+    expect(await screen.findByText("Repair recorded.")).toBeInTheDocument();
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/properties/p1/tickets");
+  });
+});

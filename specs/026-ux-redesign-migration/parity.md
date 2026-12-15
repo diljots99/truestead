@@ -4,7 +4,7 @@ One row per prototype screen from the prototype's `MAP` (156 routes) plus the pr
 
 The new look is behind the Settings > New design switch; with it off nothing changes.
 
-**Counts (2026-12-15):** partly 136, built 20.
+**Counts (2026-12-16):** partly 128, built 30 (the property place and vehicles on this branch; other places are updated by their own branches).
 
 Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments, Property, Plan, Wealth and cover, Records, People, Settings.
 
@@ -95,20 +95,22 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
 | property/properties | `/properties` | built | Rebuilt as whole-card links with value. Not compared side by side in a browser (the app cannot be run from this workspace). |
-| property/p/house | `/properties/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| property/tenants | `/properties/[id]/tenancies` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| property/tenancy/t3 | `/properties/[id]/tenancies/[tenancyId]` | built | Summary rebuilt: back link, stats, tenant and agreement cards; rent-ledger, bills, deposit tabs still the app layout; lock-in and tenant view not stored. Not compared side by side in a browser (the app cannot be run from this workspace). |
-| property/repairs | `/properties/[id]/tickets` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| property/people | `/staff` | partly | Place header and tabs match. Labels not found in the app: Serves; Pay or charge (often a wording or unit-suffix difference). |
-| property/people | `/vendors` | partly | Place header and tabs match. Labels not found in the app: Serves; Pay or charge (often a wording or unit-suffix difference). |
+| property/p/house | `/properties/[id]` | built | Rebuilt with the prototype's eleven sections (overview, units and tenants, rent, deposits, utilities with the shared-bill calculator, bill shares, bills, repairs with record and start/done, appliances, profit and loss, record and documents). Not stored: rent amount, bills and appliances linked to a property, owner split of each bill. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| property/tenants | `/properties/[id]/tenancies` | built | Shows the property's Units and tenants section (units with tenant and vacancy, tenants with owed now and status). Rent amount and due day are not stored. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| property/tenancy/t3 | `/properties/[id]/tenancies/[tenancyId]` | built | All five sections: summary; rent ledger with receipts, receipt maker and late fee rule; tenant bills (real, draft/issue/void); deposit and move-out settlement with the prototype's refund arithmetic; what the tenant sees (preview, tenant sign-in not stored). Not stored: waive a charge, deposit movement history, rent amount, increase, lock-in and notice. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| property/repairs | `/properties/[id]/tickets` | built | Shows the property's Repairs section with approve, start and mark done, and Record a repair. Raised date, vendor and cost are not stored. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| property/people | `/staff` | built | Staff and vendors table (name, role, serves, pay or charge, state) from the staff and vendors endpoints, with Add staff or a vendor. Which property a person serves is not stored. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| property/people | `/vendors` | built | Same Staff and vendors table as /staff. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | property/overview | `/property` | built | Built from real data: stat tiles, Needs you, Rent this month. |
 | property/tenants | `/property/tenants` | built | Built from real data: tenants table. |
-| property/rent | `/property/rent` | built | Built from real data: stats, rent-by-month grid, overdue ageing. Missing: receipts table, advance held, match-a-credit. |
+| property/rent | `/property/rent` | built | Built from real data: stats incl. advance held, rent-by-month grid, overdue ageing, receipts table, Match a bank credit to rent (real endpoint). Receipts list shows receipt number, period and amount (the payment records behind the prototype's applied-to column are not stored). Not compared side by side in a browser (the app cannot be run from this workspace). |
 | property/deposits | `/property/deposits` | built | Built from real data: held figures and table. |
-| property/utilities | `/property/utilities` | built | Built: meters table from real data. Shared-bill calculator not built (no backend). |
-| property/tenantbills | `/property/tenant-bills` | partly | Built layout; combined tenant bills are not stored (no backend). |
+| property/utilities | `/property/utilities` | built | Meters table and the shared-bill calculator (prototype's maths, preview only, keeps nothing; saved charges are on each property's Utilities tab). Not stored: previous and latest readings in the list, provider bills linked to a property. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| property/tenantbills | `/property/tenant-bills` | built | Real tenant bills across tenancies with status and Open, and New tenant bill (draft for a month; lines are worked out by the backend). Bill page: see below. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | property/repairs | `/property/repairs` | built | Built from real data: repairs across properties. |
-| property/appliances | `/property/appliances` | partly | Layout and honest note; appliance logs are not stored (no backend). |
+| property/appliances | `/property/appliances` | built | Figures, filter chips with counts, table (cost, value now, warranty, AMC), Needs you, from appliance assets and their covers. Not stored: which property, service log and next service date. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| property/appliance/a1 | `/property/appliances/[id]` | built | New route: summary, services and repairs, warranty and AMC (real covers), cost of ownership. Service and repair log not stored. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| property/tbill/tb1 | `/properties/[id]/tenancies/[tenancyId]/bills/[billId]` | built | New route: bill lines, total, Issue to tenant, Void or delete draft (real endpoints). Not compared side by side in a browser (the app cannot be run from this workspace). |
 
 ## plan
 
@@ -176,7 +178,8 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 | wealth/returns | `/investments/returns` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (3 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
 | wealth/sips | `/investments/sips` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (5 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
 | wealth/warranties | `/warranties` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/vehicles | `/assets/vehicles` | built | Built list from vehicle assets; fuel, service, value and cost logs not stored (no backend). |
+| wealth/vehicles | `/assets/vehicles` | built | Figures, table (value now, insurance and pollution certificate from asset expiries), Needs you. Not stored: odometer, fuel, service and running costs. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| wealth/vehicle/v1 | `/assets/vehicles/[id]` | built | New route: summary, fuel, service and repairs (layout and empty states, not stored), value history (real), insurance and papers (real expiries), cost of ownership (lost value only). Not compared side by side in a browser (the app cannot be run from this workspace). |
 
 ## records
 

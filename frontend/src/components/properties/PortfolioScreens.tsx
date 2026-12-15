@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Money } from "@/components/Money";
+import { RecordRepair, TicketButton } from "@/components/properties/RepairActions";
 import { NewTenantBill } from "@/components/properties/TenantBillActions";
 import { MatchCredit } from "@/components/properties/MatchCredit";
 import { SharedBillCalculator } from "@/components/properties/SharedBillCalculator";
@@ -12,7 +13,6 @@ import {
   ActionList,
   type ActionRow,
   LinkButton,
-  NotAvailableYet,
   PageHeader,
   ProtoCard,
   ProtoTable,
@@ -256,13 +256,21 @@ export async function TenantBillsScreen() {
 export async function RepairsScreen() {
   return withPortfolio((p) => (
     <div className="space-y-4">
-      <PageHeader title="Repairs" description="Issues across all your properties, who pays and where they stand." actions={<LinkButton href="/properties" primary>Record a repair</LinkButton>} />
+      <PageHeader title="Repairs" description="Issues across all your properties, who pays and where they stand." />
       <ProtoTable
         caption="Repairs"
-        columns={[{ h: "Issue" }, { h: "Where" }, { h: "Priority" }, { h: "Who pays" }, { h: "Status" }]}
-        rows={p.tickets.map((k) => [k.issue, <Link key="w" className="text-fg-link underline" href={`/properties/${k.propertyId}/tickets`}>{k.propertyName}</Link>, k.priority, k.cost_bearer, <StatusChip key="s" tone={k.status === "done" ? "success" : k.status === "open" ? "warning" : "info"}>{ticketStatusWords(k.status)}</StatusChip>])}
+        columns={[{ h: "Issue" }, { h: "Where" }, { h: "Priority" }, { h: "Who pays" }, { h: "Status" }, { h: "Action" }]}
+        rows={p.tickets.map((k) => [
+          k.issue,
+          <Link key="w" className="text-fg-link underline" href={`/properties/${k.propertyId}?tab=repairs`}>{k.propertyName}</Link>,
+          k.priority,
+          k.cost_bearer === "tenant" ? "Tenant" : "You",
+          <StatusChip key="s" tone={k.status === "done" ? "success" : k.status === "open" ? "warning" : "info"}>{ticketStatusWords(k.status)}</StatusChip>,
+          <TicketButton key="a" ticketId={k.id} status={k.status} issue={k.issue} />,
+        ])}
         empty="No repairs recorded."
       />
+      <RecordRepair properties={p.properties.map((x) => ({ value: x.id, label: x.name }))} />
     </div>
   ));
 }
