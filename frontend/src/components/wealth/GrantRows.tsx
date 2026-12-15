@@ -25,7 +25,7 @@ export function GrantTable({ grants, names }: { grants: GrantRow[]; names: Recor
           </span>,
           g.status === "active" ? (
             <button key="a" type="button" className={BUTTON_SECONDARY} onClick={() => void send("POST", `/insurance/grants/${g.id}/revoke`)}>
-              Remove<span className="sr-only"> {names[g.grantee_person_id] ?? "access"}</span>
+              Remove <span className="sr-only">{names[g.grantee_person_id] ?? "access"}</span>
             </button>
           ) : (
             "–"

@@ -85,7 +85,7 @@ export function HoldingsScreen({ summary }: { summary: PortfolioSummary }) {
                 <span key="w">
                   <Money value={null} />{" "}
                   <Link className="text-fg-link underline" href={`/investments/holdings/${h.id}`}>
-                    Add value<span className="sr-only"> for {h.display_name}</span>
+                    Add value <span className="sr-only">for {h.display_name}</span>
                   </Link>
                 </span>
               ) : (

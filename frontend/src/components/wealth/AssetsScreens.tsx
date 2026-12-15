@@ -56,7 +56,7 @@ export function AssetsScreen({ items, totals }: { items: AssetView[]; totals: As
             <StatusChip key="a">Disposed</StatusChip>
           ) : (
             <Link key="a" className="inline-flex min-h-9 items-center rounded-control border border-line-input px-3 text-sm font-medium hover:bg-surface-sunken" href={`/assets/${a.id}`}>
-              Dispose<span className="sr-only"> {a.name}</span>
+              Dispose <span className="sr-only">{a.name}</span>
             </Link>
           ),
         ])}
@@ -138,7 +138,7 @@ export function WarrantiesScreen({ items, dueSoon, windowDays }: { items: Warran
           r.covered_until ? displayDate(r.covered_until) : "Unknown",
           due.has(r.asset_id) || r.status === "expired" ? (
             <Link key="a" className="inline-flex min-h-9 items-center rounded-control border border-line-input px-3 text-sm font-medium hover:bg-surface-sunken" href={`/assets/${r.asset_id}`}>
-              Renew<span className="sr-only"> {r.name}</span>
+              Renew <span className="sr-only">{r.name}</span>
             </Link>
           ) : (
             "–"

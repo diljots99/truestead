@@ -41,7 +41,7 @@ export function PoliciesScreen({ items }: { items: PolicyCard[] }) {
           </span>,
           <Money key="c" value={inr(p.sum_assured)} reason="sum insured not recorded" />,
           <Link key="p" className="text-fg-link underline" href={`/insurance/${p.id}`}>
-            See premiums<span className="sr-only"> for {policyName(p)}</span>
+            See premiums <span className="sr-only">for {policyName(p)}</span>
           </Link>,
           p.renewal_date ? displayDate(p.renewal_date) : "Not set",
           <StatusBadge key="s" status={p.status} label={p.status_label} />,

@@ -7,6 +7,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { bureauLabel, scaleText, scoreText, type ReportRow } from "@/lib/credit";
 import { creditGet } from "@/lib/creditApi";
 import { displayDate } from "@/lib/dates";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { CreditReportsScreen } from "@/components/wealth/CreditScreens";
 
 export const metadata: Metadata = { title: "Credit reports" };
 
@@ -19,6 +21,7 @@ async function List() {
       </Alert>
     );
   }
+  if (await newDesignOn()) return <CreditReportsScreen items={data.items} />;
   if (data.items.length === 0) {
     return (
       <p className="text-fg-secondary">
@@ -47,7 +50,14 @@ async function List() {
   );
 }
 
-export default function Page() {
+export default async function Page() {
+  if (await newDesignOn()) {
+    return (
+      <Suspense fallback={<Skeleton label="Loading reports" rows={3} />}>
+        <List />
+      </Suspense>
+    );
+  }
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Credit reports</h1>
