@@ -15,7 +15,7 @@
 | Expert score | 48 | 80 | self-scored | Low |
 | Feature coverage | whole product | primary workflows | see `20` | High |
 
-No time, conversion or satisfaction gain is claimed. Images: `screenshots/before`, `after`, `desktop`, `tablet`,
+No time, conversion or satisfaction gain is claimed. Images: `../screenshots/before`, `after`, `desktop`, `tablet`,
 `mobile`.
 
 <!-- round 2 -->

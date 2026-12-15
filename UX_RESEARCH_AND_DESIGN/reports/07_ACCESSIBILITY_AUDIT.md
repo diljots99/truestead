@@ -11,4 +11,4 @@
 
 **Good:** skip link, spoken money text, labelled fields, visible focus token, reduced-motion tokens.
 **Not tested:** screen readers, zoom, dark theme, compact density, forced colours. No compliance claim is made.
-Prototype results: `testing/ACCESSIBILITY_RESULTS.md`.
+Prototype results: `../testing/ACCESSIBILITY_RESULTS.md`.

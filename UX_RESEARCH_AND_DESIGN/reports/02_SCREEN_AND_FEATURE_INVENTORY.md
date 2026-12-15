@@ -17,4 +17,4 @@
 | S13 | /documents, /imports | Files and statements | owner | upload | search, bin |
 
 Components and states per screen are not tabulated separately. Per-route measures (links, buttons, fields,
-height, overflow, axe) are in `testing/before_measures.json`. Other routes: `20_FEATURE_PRESERVATION_MATRIX.md`.
+height, overflow, axe) are in `../testing/before_measures.json`. Other routes: `20_FEATURE_PRESERVATION_MATRIX.md`.

@@ -21,7 +21,7 @@
 | UX-015 | S1 | Medium | many routes, dev server | "Math.random() while prerendering" console errors | developer noise; production effect unverified | investigate | S | clean console |
 
 Validation for each: its acceptance check and the tasks in `15`. UX-001 to 004 and 008 affect every visit to
-that screen. Screenshots: `screenshots/before`. UX-010, 011 and 015 are code fixes with no prototype screen.
+that screen. Screenshots: `../screenshots/before`. UX-010, 011 and 015 are code fixes with no prototype screen.
 
 ## Heuristics
 1 status: no current-page marker. 2 real world: good plain words except UX-008. 3 control: triage undo is good.
