@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { CoverageState } from "@/components/accounts/CoverageMap";
 import { TransfersPanel } from "@/components/accounts/TransfersPanel";
+import { ReviewPane } from "@/components/triage/ReviewPane";
 import { BulkCategorise, type ReviewRow } from "@/components/ledger/BulkCategorise";
 import { TriageQueue } from "@/components/triage/TriageQueue";
 import { Alert } from "@/components/ui/Alert";
@@ -46,6 +47,16 @@ export async function UncategorisedList({ withUndo = false }: { withUndo?: boole
         <h2 className="text-xl font-semibold">All caught up</h2>
         <p className="text-fg-secondary">Nothing to categorise.</p>
       </div>
+    );
+  }
+  const back = withUndo ? uncategorisedIds(cats.data) : undefined;
+  if (back) {
+    return (
+      <ReviewPane
+        rows={rows}
+        categories={categoryOptions(cats.data)}
+        uncategorised={back}
+      />
     );
   }
   return (

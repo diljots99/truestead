@@ -1,5 +1,6 @@
 "use client";
 
+import Decimal from "decimal.js";
 import { SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -111,6 +112,15 @@ export function Transactions({
     router.push(pagePath({ ...filters, order }));
   }
 
+  const newDesign = presetsToday !== undefined;
+  const totals = rows.reduce(
+    (t, r) => {
+      const a = new Decimal(r.amount.amount).abs();
+      return r.direction === "in" ? { ...t, in: t.in.plus(a) } : r.direction === "out" ? { ...t, out: t.out.plus(a) } : t;
+    },
+    { in: new Decimal(0), out: new Decimal(0) },
+  );
+
   const columns: Column<TransactionRow>[] = [
     {
       key: "date",
@@ -154,7 +164,7 @@ export function Transactions({
             aria-current={filters.view === view ? "page" : undefined}
             className={`rounded-control border border-line-default px-3 py-1 text-sm ${filters.view === view ? "bg-selected font-medium" : ""}`}
           >
-            {label}
+            {newDesign && view === "uncategorised" ? "Needs a category" : label}
           </Link>
         ))}
         <Link href="/reports/categories" className="ml-2 text-sm underline">
@@ -168,7 +178,7 @@ export function Transactions({
         onClick={() => setOpen((v) => !v)}
       >
         <SlidersHorizontal aria-hidden="true" className="size-4" />
-        {open ? "Hide filters" : "Show filters"}
+        {open ? "Hide filters" : newDesign ? "Search and filter" : "Show filters"}
       </Button>
       {open ? (
         <form
@@ -254,7 +264,17 @@ export function Transactions({
         </form>
       ) : null}
       <p className="text-sm text-fg-secondary" aria-live="polite">
-        {`Showing ${rows.length} ${rows.length === 1 ? "transaction" : "transactions"}${next ? ", more available" : ""}.`}
+        {`${newDesign ? "" : "Showing "}${rows.length} ${rows.length === 1 ? "transaction" : "transactions"}${next ? ", more available" : ""}`}
+        {newDesign ? (
+          <>
+            {" · in "}
+            <Money value={{ amount: totals.in.toFixed(2), currency: "INR" }} />
+            {" · out "}
+            <Money value={{ amount: totals.out.toFixed(2), currency: "INR" }} />
+          </>
+        ) : (
+          "."
+        )}
       </p>
       <DataTable
         caption="Transactions across all accounts"
