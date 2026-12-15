@@ -51,7 +51,15 @@ export function GroupedBills({ items, today }: { items: UpcomingItem[]; today: s
                       <br />
                       <span className="text-sm text-fg-secondary">{displayDate(i.due_date)}</span>
                     </span>
-                    <Money value={i.amount} reason="no amount yet" />
+                    <span className="flex items-center gap-3">
+                      <Money value={i.amount} reason="no amount yet" />
+                      <Link
+                        href={`/occurrences/${i.id}`}
+                        className="inline-flex min-h-9 items-center rounded-control border border-line-input px-3 text-sm font-medium hover:bg-surface-sunken"
+                      >
+                        Match payment<span className="sr-only"> for {i.payee_label}</span>
+                      </Link>
+                    </span>
                   </li>
                 ))}
               </ul>

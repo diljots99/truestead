@@ -7,7 +7,7 @@ let flag: string | undefined;
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (flag ? { value: flag } : undefined) }) }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/bff", () => ({
-  serverGet: async (path: string) => (path === "/triage/summary" ? { count: 13 } : [{}, {}]),
+  serverGet: async (path: string) => (path === "/triage/summary" ? { count: 13 } : path === "/coverage" ? { results: [{}] } : [{}, {}]),
 }));
 vi.mock("@/components/triage/ReviewLoaders", () => ({
   UncategorisedList: () => <p>bulk list</p>,
@@ -50,7 +50,7 @@ describe("To review", () => {
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
       "Categorise (13)",
       "Transfers (2)",
-      "Statements",
+      "Statements (1)",
     ]);
     await userEvent.setup().click(screen.getByRole("tab", { name: "Transfers (2)" }));
     expect(screen.getByText("transfers list")).toBeTruthy();

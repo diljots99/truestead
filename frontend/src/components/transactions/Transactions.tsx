@@ -13,7 +13,8 @@ import { DatePresetSelect } from "@/components/ui/DatePresetSelect";
 import { Combobox } from "@/components/ui/Combobox";
 import { Input } from "@/components/ui/Input";
 import { type Column, DataTable, type SortDirection } from "@/components/ui/table/DataTable";
-import { api } from "@/lib/api/client";
+import { api, csrfToken, newIdempotencyKey } from "@/lib/api/client";
+import { problemText } from "@/lib/categories";
 import { displayDate } from "@/lib/dates";
 import {
   apiQuery,
@@ -74,6 +75,50 @@ export function Transactions({
   const [next, setNext] = useState(initialNext);
   const [busy, setBusy] = useState(false);
   const [moreError, setMoreError] = useState(false);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [bulkCategory, setBulkCategory] = useState("");
+  const [bulkMessage, setBulkMessage] = useState<string | null>(null);
+
+  async function setCategoryForSelected() {
+    const items = rows
+      .filter((r) => selected.has(r.id) && r.categoryLines?.length === 1)
+      .map((r) => ({ entry_id: r.id, line_no: r.categoryLines![0], category_id: bulkCategory }));
+    const skipped = selected.size - items.length;
+    if (items.length === 0) {
+      setBulkMessage("None of the selected transactions has one category line to change. Open them one at a time.");
+      return;
+    }
+    const { error } = await api.POST("/category-tags", {
+      params: { header: { "Idempotency-Key": newIdempotencyKey() } },
+      headers: { "X-CSRFToken": csrfToken() },
+      body: { items },
+    });
+    if (error) {
+      setBulkMessage(problemText(error, "Couldn't set the category. Nothing was changed."));
+      return;
+    }
+    setBulkMessage(
+      `Set the category on ${items.length} ${items.length === 1 ? "transaction" : "transactions"}${skipped ? `; ${skipped} left alone (split, transfer or no category line)` : ""}.`,
+    );
+    setSelected(new Set());
+    router.refresh();
+  }
+
+  function exportCsv() {
+    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const lines = [
+      "Date,Description,Account,Category,Direction,Amount",
+      ...rows.map((r) =>
+        [r.date ?? "", r.description, r.accounts, r.category, DIRECTION_WORDS[r.direction], r.amount.amount].map(esc).join(","),
+      ),
+    ].join("\r\n");
+    const url = URL.createObjectURL(new Blob([lines], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "transactions.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   function apply(event: FormEvent) {
     event.preventDefault();
@@ -276,7 +321,45 @@ export function Transactions({
           "."
         )}
       </p>
+      {newDesign ? (
+        <div className="flex flex-wrap items-end gap-2">
+          <Button variant="secondary" onClick={exportCsv}>
+            Export CSV
+          </Button>
+          {selected.size > 0 ? (
+            <>
+              <span className="text-sm font-medium">{selected.size} selected</span>
+              <select
+                aria-label="Category for selected"
+                className="min-h-10 rounded-control border border-line-input bg-surface px-3 text-sm"
+                value={bulkCategory}
+                onChange={(e) => setBulkCategory(e.target.value)}
+              >
+                <option value="">Choose a category</option>
+                {categories.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+              <Button disabled={!bulkCategory} onClick={() => void setCategoryForSelected()}>
+                Set category
+              </Button>
+              <Button variant="ghost" onClick={() => setSelected(new Set())}>
+                Clear selection
+              </Button>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+      {bulkMessage ? (
+        <p role="status" className="text-sm text-fg-secondary">
+          {bulkMessage}
+        </p>
+      ) : null}
       <DataTable
+        selected={newDesign ? selected : undefined}
+        onSelectedChange={newDesign ? setSelected : undefined}
         caption="Transactions across all accounts"
         columns={columns}
         rows={rows}

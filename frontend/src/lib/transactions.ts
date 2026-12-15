@@ -21,6 +21,8 @@ export interface TransactionRow {
   direction: Direction;
   /** True while the entry is a draft. */
   draft: boolean;
+  /** Line numbers of the lines that carry a category, for setting one on many rows at once. */
+  categoryLines?: number[];
 }
 
 export const DIRECTION_WORDS: Record<Direction, string> = {
@@ -86,6 +88,7 @@ export function toTransactionRow(entry: Entry): TransactionRow {
     amount: { amount: shown.toFixed(2), currency },
     direction,
     draft: entry.state === "draft",
+    categoryLines: (entry.lines ?? []).filter((l) => l.category).map((l) => l.line_no ?? 0),
   };
 }
 

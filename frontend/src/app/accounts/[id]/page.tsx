@@ -13,6 +13,7 @@ import { StatementForm } from "@/components/accounts/StatementForm";
 import { OpeningBalanceForm } from "@/components/ledger/OpeningBalanceForm";
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
+import { PageHeader } from "@/components/ui/Page";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tabs } from "@/components/ui/Tabs";
 import { isUxFlagOn, UX_FLAG_COOKIE } from "@/lib/nav/uxFlag";
@@ -186,13 +187,23 @@ async function AccountView({ params }: { params: Promise<{ id: string }> }) {
     };
     return (
       <div className="space-y-6">
-        <header className="space-y-1">
-          <h1 className="font-serif text-3xl font-semibold">{a.nickname}</h1>
-          <p className="text-fg-secondary">
-            {typeLabel(a.type)}
-            {a.institution ? ` · ${a.institution.name}` : ""} · opened {displayDate(a.open_date)}
-          </p>
-        </header>
+        <p>
+          <Link href="/accounts" className="text-sm text-fg-link underline">
+            ← Accounts and debts
+          </Link>
+        </p>
+        <PageHeader
+          title={a.nickname}
+          description={`${typeLabel(a.type)}${a.institution ? ` · ${a.institution.name}` : ""} · opened ${displayDate(a.open_date)}`}
+          actions={
+            <Link
+              href="/record"
+              className="inline-flex min-h-10 items-center rounded-control bg-action-primary px-4 text-sm font-medium text-fg-on-primary hover:bg-action-primary-hover"
+            >
+              Record
+            </Link>
+          }
+        />
         <section aria-labelledby="balance-heading" className="space-y-1">
           <h2 id="balance-heading" className="text-lg font-semibold">
             {natureWords(a.nature)}
@@ -214,8 +225,8 @@ async function AccountView({ params }: { params: Promise<{ id: string }> }) {
           label="Account"
           tabs={[
             { id: "transactions", label: "Transactions" },
-            { id: "details", label: "Details" },
             { id: "statements", label: "Statements" },
+            { id: "details", label: "Details" },
             { id: "upi", label: "UPI ids" },
           ]}
           panels={panels}

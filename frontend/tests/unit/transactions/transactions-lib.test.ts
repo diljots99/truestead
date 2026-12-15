@@ -40,6 +40,7 @@ describe("toTransactionRow", () => {
       amount: money("450.00"),
       direction: "out",
       draft: false,
+      categoryLines: [expect.any(Number)],
     });
   });
 
