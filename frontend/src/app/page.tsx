@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { DashboardHome } from "@/components/networth/DashboardHome";
+import { NewHomeSummary } from "@/components/networth/NewHomeSummary";
+import { serverGet } from "@/lib/bff";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { Dashboard } from "@/lib/networth";
@@ -11,15 +14,27 @@ export const metadata: Metadata = { title: "Your household at a glance" };
 
 async function HomeView({ searchParams }: { searchParams: SearchParams }) {
   const chosen = await chosenFrom(searchParams);
-  const [data, controls] = await Promise.all([
+  const newDesign = await newDesignOn();
+  const [data, controls, triage, proposals] = await Promise.all([
     dashboardGet<Dashboard>("", chosen, "mark_viewed=true"),
     Controls({ path: "/", chosen }),
+    newDesign ? serverGet<{ count: number }>("/triage/summary") : null,
+    newDesign ? serverGet<unknown>("/transfer-proposals") : null,
   ]);
+  const proposalCount = Array.isArray(proposals)
+    ? proposals.length
+    : Array.isArray((proposals as { results?: unknown[] } | null)?.results)
+      ? (proposals as { results: unknown[] }).results.length
+      : null;
   return (
     <div className="space-y-6">
       {controls}
       {data ? (
-        <DashboardHome data={data} />
+        newDesign ? (
+          <NewHomeSummary data={data} waiting={{ uncategorised: triage?.count ?? null, transfers: proposalCount }} />
+        ) : (
+          <DashboardHome data={data} />
+        )
       ) : (
         <Alert tone="danger" title="Couldn't load your dashboard">
           Try again in a moment. Nothing was changed.

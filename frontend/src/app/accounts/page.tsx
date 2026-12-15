@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { AccountCard } from "@/components/accounts/AccountCard";
+import { AccountCard, AccountTile } from "@/components/accounts/AccountCard";
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import { BUTTON_PRIMARY } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TYPE_LABEL, TYPE_ORDER } from "@/lib/accounts";
 import { serverApi } from "@/lib/bff";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { StatTile } from "@/components/ui/Page";
 
 export const metadata: Metadata = { title: "Accounts" };
 
@@ -36,6 +38,34 @@ async function AccountsView({ searchParams }: { searchParams: Promise<{ basis?: 
     );
   }
   const totals = data.totals;
+  if (await newDesignOn()) {
+    const bank = rows.filter((a) => a.type !== "credit_card");
+    return (
+      <div className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <StatTile title="Money you have" value={<Money value={totals?.my_assets ?? null} />} note={basis === "legal" ? "Counted by name" : "Counted by who pays"} />
+          <StatTile title="Money you owe" value={<Money value={totals?.my_liabilities ?? null} />} note="Cards and loans are under Cards and Loans" />
+        </div>
+        {totals?.incomplete ? (
+          <Alert tone="warning" title="These totals are incomplete">
+            {totals.excluded_account_ids?.length ?? 0} account(s) are left out because their balance is Unknown.
+          </Alert>
+        ) : null}
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {bank.map((a) => (
+            <AccountTile key={a.id} account={a} />
+          ))}
+        </div>
+        <p className="text-sm text-fg-secondary">
+          Counting by{" "}
+          <Link className="text-fg-link underline" href={basis === "legal" ? "/accounts" : "/accounts?basis=legal"}>
+            {basis === "legal" ? "who pays" : "name on the account"}
+          </Link>
+          .
+        </p>
+      </div>
+    );
+  }
   return (
     <div className="space-y-8">
       <section aria-label="Totals" className="flex flex-wrap items-start gap-8">

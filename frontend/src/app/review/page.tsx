@@ -5,26 +5,21 @@ import { Suspense } from "react";
 import {
   GapList,
   TransfersLoader,
-  TriageLoader,
   UncategorisedList,
 } from "@/components/triage/ReviewLoaders";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tabs } from "@/components/ui/Tabs";
+import { serverGet } from "@/lib/bff";
 import { isUxFlagOn, UX_FLAG_COOKIE } from "@/lib/nav/uxFlag";
 
 export const metadata: Metadata = { title: "Review" };
 
 /** The new design (specs/026 US3): everything that needs attention in one place, one tab each. */
-function MergedQueue() {
+function MergedQueue({ uncategorised, transfers, statements }: { uncategorised: number | null; transfers: number | null; statements: number | null }) {
   const panels = {
     bulk: (
       <Suspense fallback={<Skeleton label="Loading entries to categorise" />}>
         <UncategorisedList withUndo />
-      </Suspense>
-    ),
-    one: (
-      <Suspense fallback={<Skeleton label="Loading your review queue" />}>
-        <TriageLoader />
       </Suspense>
     ),
     transfers: (
@@ -42,10 +37,9 @@ function MergedQueue() {
     <Tabs
       label="To review"
       tabs={[
-        { id: "bulk", label: "To categorise" },
-        { id: "one", label: "One at a time" },
-        { id: "transfers", label: "Transfers" },
-        { id: "statements", label: "Missing statements" },
+        { id: "bulk", label: uncategorised === null ? "Categorise" : `Categorise (${uncategorised})` },
+        { id: "transfers", label: transfers === null ? "Transfers" : `Transfers (${transfers})` },
+        { id: "statements", label: statements === null ? "Statements" : `Statements (${statements})` },
       ]}
       panels={panels}
     />
@@ -54,14 +48,21 @@ function MergedQueue() {
 
 async function Body() {
   if (isUxFlagOn((await cookies()).get(UX_FLAG_COOKIE)?.value)) {
+    const [triage, proposals, gaps] = await Promise.all([
+      serverGet<{ count: number }>("/triage/summary"),
+      serverGet<unknown>("/transfer-proposals"),
+      serverGet<{ results?: unknown[]; next?: string | null }>("/coverage"),
+    ]);
+    const list = Array.isArray(proposals) ? proposals : (proposals as { results?: unknown[] } | null)?.results;
     return (
       <>
         <h1 className="font-serif text-3xl font-semibold">To review</h1>
         <p className="max-w-reading text-fg-secondary">
-          Lines to categorise, transfers to confirm and statements still missing. Uncategorised lines count in
-          your totals as Uncategorised until you pick a category.
+          One queue for what needs a decision: lines to categorise, possible transfers to confirm and statements
+          still missing. Uncategorised lines count in your totals as Uncategorised until you pick a category.
+          To go through them one at a time, use <a className="text-fg-link underline" href="/triage">One at a time</a>.
         </p>
-        <MergedQueue />
+        <MergedQueue uncategorised={triage?.count ?? null} transfers={Array.isArray(list) ? list.length : null} statements={gaps?.results ? gaps.results.length : null} />
       </>
     );
   }

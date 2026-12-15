@@ -6,6 +6,12 @@ import type { Place } from "@/lib/nav";
 export function SectionTabs({ place, activeId }: { place: Place; activeId?: string }) {
   return (
     <nav aria-label={`${place.label} sections`} className="border-b border-line-subtle bg-surface px-4 lg:px-8">
+      {place.intro ? (
+        <div className="pt-4">
+          <p className="font-serif text-xl font-semibold">{place.label}</p>
+          <p className="text-sm text-fg-secondary">{place.intro}</p>
+        </div>
+      ) : null}
       <ul className="flex gap-1 overflow-x-auto">
         {place.tabs.map((tab) => (
           <li key={tab.id}>

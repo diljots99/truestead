@@ -6,6 +6,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 let flag: string | undefined;
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (flag ? { value: flag } : undefined) }) }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/bff", () => ({
+  serverGet: async (path: string) => (path === "/triage/summary" ? { count: 13 } : path === "/coverage" ? { results: [{}] } : [{}, {}]),
+}));
 vi.mock("@/components/triage/ReviewLoaders", () => ({
   UncategorisedList: () => <p>bulk list</p>,
   TriageLoader: () => <p>one at a time list</p>,
@@ -40,17 +43,16 @@ async function resolveBody(page: ReactElement): Promise<ReactElement> {
 }
 
 describe("To review", () => {
-  it("is one page with four tabs in the new design", async () => {
+  it("is one page with three tabs with counts in the new design", async () => {
     flag = "new";
     render(await resolveBody(ReviewPage()));
     expect(screen.getByRole("heading", { name: "To review" })).toBeTruthy();
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
-      "To categorise",
-      "One at a time",
-      "Transfers",
-      "Missing statements",
+      "Categorise (13)",
+      "Transfers (2)",
+      "Statements (1)",
     ]);
-    await userEvent.setup().click(screen.getByRole("tab", { name: "Transfers" }));
+    await userEvent.setup().click(screen.getByRole("tab", { name: "Transfers (2)" }));
     expect(screen.getByText("transfers list")).toBeTruthy();
   });
   it("is the old categorise page with the switch off", async () => {

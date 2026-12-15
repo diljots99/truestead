@@ -24,24 +24,24 @@ export const PLACES: readonly Place[] = [
     { id: "saved", label: "What you saved", href: "/cash-flow" },
     { id: "insights", label: "Insights", href: "/insights" },
   ] },
-  { id: "review", label: "To review", href: "/review", icon: ListChecks, tabs: [
+  { id: "review", label: "To review", href: "/review", icon: ListChecks, intro: "One place for everything that needs your decision.", tabs: [
     { id: "review", label: "Review", href: "/review" },
     { id: "categorise", label: "Categorise", href: "/triage" },
     { id: "transfers", label: "Transfers", href: "/transfers" },
     { id: "statements", label: "Statements", href: "/coverage" },
     { id: "imports", label: "Imports", href: "/imports" },
   ] },
-  { id: "transactions", label: "Transactions", href: "/transactions", icon: ListOrdered, tabs: [
+  { id: "transactions", label: "Transactions", href: "/transactions", icon: ListOrdered, intro: "Search, filter and fix anything that moved.", tabs: [
     { id: "all", label: "All", href: "/transactions" },
     { id: "split", label: "Split", href: "/record/split" },
   ] },
-  { id: "accounts", label: "Accounts and debts", href: "/accounts", icon: Landmark, tabs: [
+  { id: "accounts", label: "Accounts and debts", href: "/accounts", icon: Landmark, intro: "What you hold and what you owe, in one place.", tabs: [
     { id: "accounts", label: "Accounts", href: "/accounts" },
     { id: "cards", label: "Cards", href: "/cards" },
     { id: "loans", label: "Loans", href: "/loans" },
     { id: "payroll", label: "Payslips", href: "/payroll" },
   ] },
-  { id: "bills", label: "Bills", href: "/dues", icon: CalendarClock, tabs: [
+  { id: "bills", label: "Bills", href: "/dues", icon: CalendarClock, intro: "What is due, what repeats and what is paid.", tabs: [
     { id: "due", label: "Due", href: "/dues" },
     { id: "upcoming", label: "Upcoming", href: "/upcoming" },
     { id: "calendar", label: "Calendar", href: "/upcoming/calendar" },
@@ -50,37 +50,38 @@ export const PLACES: readonly Place[] = [
     { id: "alerts", label: "Alerts", href: "/alerts" },
   ] },
   { id: "payments", label: "Payments", href: "/soon/payments", icon: Receipt, comingSoon: true, tabs: [] },
-  { id: "property", label: "Property", href: "/properties", icon: Building2, tabs: [
+  { id: "property", label: "Property", href: "/properties", icon: Building2, intro: "Properties, tenants, rent, deposits, utilities, repairs and appliances.", tabs: [
     { id: "properties", label: "Properties", href: "/properties" },
     { id: "staff", label: "Staff and vendors", href: "/staff" },
   ] },
-  { id: "plan", label: "Plan", href: "/budgets", icon: Target, tabs: [
+  { id: "plan", label: "Plan", href: "/budgets", icon: Target, intro: "Budgets, goals, forecast and tax.", tabs: [
     { id: "budgets", label: "Budgets", href: "/budgets" },
     { id: "goals", label: "Goals", href: "/goals" },
     { id: "forecast", label: "Forecast", href: "/forecast" },
     { id: "optimizer", label: "Prepayment", href: "/optimizer" },
     { id: "tax", label: "Tax", href: "/tax" },
   ] },
-  { id: "wealth", label: "Wealth and cover", href: "/investments", icon: Wallet, tabs: [
+  { id: "wealth", label: "Wealth and cover", href: "/investments", icon: Wallet, intro: "Investments, property and the policies that protect them.", tabs: [
     { id: "investments", label: "Investments", href: "/investments" },
     { id: "assets", label: "Assets", href: "/assets" },
     { id: "insurance", label: "Insurance", href: "/insurance" },
     { id: "credit", label: "Credit", href: "/credit" },
     { id: "warranties", label: "Warranties", href: "/warranties" },
   ] },
-  { id: "records", label: "Records", href: "/documents", icon: FolderOpen, tabs: [
+  { id: "records", label: "Records", href: "/documents", icon: FolderOpen, intro: "Documents, reports and the books behind them.", tabs: [
     { id: "documents", label: "Documents", href: "/documents" },
     { id: "reports", label: "Reports", href: "/reports" },
     { id: "ledger", label: "General ledger", href: "/general-ledger" },
     { id: "journal", label: "Journal", href: "/journal" },
     { id: "books", label: "Trial balance", href: "/trial-balance" },
   ] },
-  { id: "people", label: "People", href: "/people", icon: Users, tabs: [
+  { id: "people", label: "People", href: "/people", icon: Users, intro: "Who is in the household, who you pay, and how lines get categorised.", tabs: [
     { id: "household", label: "Household", href: "/people" },
     { id: "payees", label: "Payees", href: "/payees" },
     { id: "rules", label: "Rules", href: "/rules" },
   ] },
-  { id: "settings", label: "Settings", href: "/settings/accounts", icon: Settings, tabs: [
+  { id: "settings", label: "Settings", href: "/settings", icon: Settings, intro: "Preferences and safeguards.", tabs: [
+    { id: "overview", label: "Overview", href: "/settings" },
     { id: "matching", label: "Transfer matching", href: "/settings/accounts" },
     { id: "notifications", label: "Reminders", href: "/settings/notifications" },
     { id: "categorisation", label: "Categorisation", href: "/settings/categorisation" },
