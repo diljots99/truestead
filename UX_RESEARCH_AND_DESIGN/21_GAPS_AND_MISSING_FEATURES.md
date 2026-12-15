@@ -91,3 +91,37 @@ One page, with person, basis and period (including your own dates) choices:
   months of cash cover.
 Limits: findings are simple rules, not advice; fixed or flexible uses a fixed category list; the previous period is
 only shown when it has records; month averages count from the first record in the period.
+
+
+## 10. Users, roles and access (Settings › Users and access)
+Who can open the household's records, and what each person may see and change.
+- **Two kinds of person.** A *household member* (Asha, Ravi, Meena) or someone *outside the household* (an accountant, a
+  property manager, a tenant, a financial adviser). Outside people always have an end date, at most 12 months away.
+- **People with access:** both groups in one place with role, what they can see, end date, second sign-in step, last
+  sign-in and status (active, invited, paused, ended). A "Needs a look" list flags: no co-owner to step in, ended
+  access not removed, access ending within 60 days, no second sign-in step, invitations about to run out, outside people
+  who have not signed in for 30 days.
+- **Roles:** Owner, Co-owner, Adult member, Dependant, Family viewer (household); Accountant, Bookkeeper, Property
+  manager, Financial adviser, Tenant (outside); plus your own roles, such as the sample "Rent collector". Built-in roles
+  are fixed; copy one to make your own. A comparison grid shows every role against every part of Truestead.
+- **Permissions:** 13 parts (Home, To review, Transactions, Accounts, Bills, Payments, Properties, Plan and tax,
+  Wealth, Records, People, Settings, Users and access), each None, View, Change (add and edit) or Full (also delete,
+  lock months, change settings). Two extra switches per role: export and share reports; see full account numbers.
+  A person can have these two overridden.
+- **What a person can see (scope):** all records, only their own, or chosen properties and tenancies. A tenant sees only
+  their own tenancy; a property manager only the properties chosen for them.
+- **Rules the screens enforce:** exactly one Owner (ownership is handed over, not duplicated); the owner cannot be
+  removed; outside roles cannot be given Settings or Users and access; outside people need an end date within 12
+  months; duplicate emails are refused; a role in use cannot be deleted; every change is written to the access log.
+- **Preview as:** pick any active person (Demo controls, or "Preview the app as this person") to see the app as they
+  would: menu items they cannot open are hidden, pages they cannot open say why, and buttons they cannot use are dimmed
+  with the reason. The tenant lands on their own tenancy.
+- **Access log:** invitations, role and scope changes, pauses, removals, hand-overs and outside people's sign-ins and
+  exports.
+
+Limits and what the backend would need: the backend today has three membership roles (owner, member, guest with an
+expiry) and exactly one owner per household. Everything finer here (13 areas, levels, custom roles, scope by property or
+tenancy, per-person overrides, invitations, access log) is a design proposal and needs new backend models and
+server-side checks; the prototype only hides and dims in the browser, which is never real protection. Preview enforces
+areas, buttons and property or tenancy scope; it does not filter individual accounts or transactions, and "only their
+own records" is described, not simulated. No real invitation, password or second-step sign-in is sent or asked for.

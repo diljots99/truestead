@@ -110,6 +110,8 @@ dl dt,dl dd{min-width:0;overflow-wrap:anywhere}@media(max-width:520px){dl{grid-t
 .subnav{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 12px}.subnav a{min-height:32px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--line2);border-radius:99px;text-decoration:none;color:var(--fg2);font-size:.85rem}
 .subnav a[aria-current=page]{background:var(--selected);color:var(--fg);font-weight:600}
 input.alloc{width:9rem;text-align:right}.paybar{align-items:center}textarea{width:100%;font:inherit}
+.mx{border-collapse:collapse;min-width:100%}.mx th,.mx td{padding:8px 10px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap;font-size:.9rem}.mx thead th{vertical-align:bottom;font-weight:600}.mx th[scope=row]{text-align:left;position:sticky;left:0;background:var(--surface);font-weight:500}.tw:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+[hidden]{display:none!important}.card,.tw{min-width:0;max-width:100%}.mxw{contain:paint}main{min-width:0}#acbanner{margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}fieldset.field{border:0;padding:0;margin:0 0 10px}fieldset.field legend{font-weight:600;padding:0;margin-bottom:4px}
 /* v2 end */
 </style>
 </head>
@@ -1501,7 +1503,7 @@ function cellDate(t){t=t.trim();let m=t.match(/^(\d{1,2}) (Jan|Feb|Mar|Apr|May|J
  m=t.match(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})$/)||null;if(m)return[`${m[2]}-${p2(MONI[m[1]])}-01`,new Date(Date.UTC(+m[2],MONI[m[1]],0)).toISOString().slice(0,10)];
  m=t.match(/^(\d{4})-(\d{2})$/);if(m)return[`${m[1]}-${m[2]}-01`,new Date(Date.UTC(+m[1],+m[2],0)).toISOString().slice(0,10)];return null}
 const PF_PRESETS=[["any","Any time","",""],["month","This month","2026-12-01",TODAY],["last","Last month","2026-11-01","2026-11-30"],["q","This quarter","2026-10-01",TODAY],["fy","This financial year","2026-04-01",TODAY],["12m","Last 12 months","2025-12-15",TODAY],["custom","Custom dates","",""]];
-const PF_SKIP=/^\/(home|transactions|inbox|record)(\/|$)/;
+const PF_SKIP=/^\/(home|transactions|inbox|record|settings\/(access|roles|role|user))(\/|$)/;
 const pfKey=()=>location.hash.split("?")[0];
 function pfScan(m){return[...m.querySelectorAll("table")].filter(t=>t.tBodies[0]&&t.tBodies[0].rows.length).map(t=>{const hs=[...t.tHead.rows[0].cells].map(c=>c.textContent.trim()),rows=[...t.tBodies[0].rows].filter(r=>!r.classList.contains("pf-none")).map(r=>({tr:r,cells:[...r.cells].map(c=>c.textContent.trim())}));
   let dcol=-1;for(let i=0;i<hs.length;i++){if(/^(action|note)/i.test(hs[i]))continue;const vals=rows.map(r=>r.cells[i]||"").filter(x=>x&&x!=="–");if(vals.length>=2&&vals.filter(x=>cellDate(x)).length/vals.length>=.6){dcol=i;break}}
@@ -1605,6 +1607,209 @@ document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.datase
 const render1=render;render=function(){render1.apply(this,arguments);if(document.getElementById("wic"))wiUpdate()};
 Object.assign(A,{drill:e=>{F.cat=e.dataset.cat==="Not categorised"?"":e.dataset.cat;F.from=e.dataset.from||"";F.to=e.dataset.to||"";F.page=0;location.hash="#/transactions"}});
 PAGES.push(["Insights: where the money goes, what changed, what if (Home)","home/insights"]);
+
+/* ---------- users, roles and access (who can see and do what) ---------- */
+const AREAS=[["home","Home and net worth"],["inbox","To review"],["transactions","Transactions"],["accounts","Accounts and debts"],["bills","Bills"],["payments","Payments"],["property","Properties, tenants and rent"],["plan","Plan and tax"],["wealth","Wealth, vehicles and cover"],["records","Records and documents"],["people","People and who owes whom"],["settings","Settings"],["access","Users and access"]];
+const LVN={n:"No access",v:"View",e:"View and change",m:"Full control"};
+const LVM={n:"Cannot open this",v:"Can look, cannot change anything",e:"Can add, edit and categorise",m:"Can also delete, lock months and change settings"};
+const acRoleOf=id=>S.acl.roles.find(r=>r.id===id);
+const acUser=id=>S.acl.users.find(u=>u.id===id);
+const acAreaName=k=>(AREAS.find(a=>a[0]===k)||[0,k])[1];
+const acStat=u=>u.status==="suspended"?"paused":u.status==="invited"?"invited":(u.ends&&u.ends<TODAY)?"ended":"active";
+const acLv=(u,area)=>{const r=acRoleOf(u.role);if(!r||acStat(u)!=="active")return"n";return r.p[AREAS.findIndex(a=>a[0]===area)]||"n"};
+const acFlag=(u,k)=>{const o=u.over&&u.over[k];return o==="yes"?true:o==="no"?false:!!acRoleOf(u.role)[k]};
+const acArea=(s,r)=>s==="record"?"transactions":s==="settings"&&["access","roles","role","user","accesslog"].includes(r[0])?"access":AREAS.some(a=>a[0]===s)?s:"home";
+const acPrev=()=>{const u=F.as?acUser(F.as):null;return u&&acStat(u)==="active"?u:null};
+const acKind=u=>u.kind==="household"?"Household member":"Outside the household";
+const acTen=id=>{const t=S.tenancies.find(x=>x.id===id);if(!t)return id;const n=S.tenants.find(x=>x.id===t.tenant);return (n?n.name:"Tenant")+" at "+((S.props.find(p=>p.id===t.prop)||{}).name||"")};
+const acScopeText=u=>{const s=u.scope||{rec:"all"};if(s.rec==="all")return"All records";if(s.rec==="own")return"Only their own records";const a=[...(s.props||[]).map(i=>(S.props.find(p=>p.id===i)||{}).name),...(s.tens||[]).map(i=>"Tenancy: "+acTen(i))].filter(Boolean);return a.length?a.join(", "):"Nothing chosen yet"};
+const acLvChip=c=>c==="n"?'<span class="muted" aria-hidden="true">–</span><span class="sr">No access</span>':c==="v"?"View":c==="e"?badgeS("Change","ok"):badgeS("Full","warn");
+const acLog=(text)=>S.acl.log.unshift({date:TODAY,by:"Asha",text});
+const acOwners=()=>S.acl.users.filter(u=>u.role==="owner"&&acStat(u)==="active").length;
+const acP=(...a)=>a.join("");
+
+/* ---- findings ---- */
+function acFindings(){const o=[],U=S.acl.users;
+ if(U.filter(u=>acStat(u)==="active"&&["e","m"].includes(acLv(u,"access"))).length<2)o.push(["Only the owner can manage access. If the owner is locked out, nobody can fix it. Make another adult a Co-owner.","warn","settings/roles"]);
+ U.forEach(u=>{const st=acStat(u),n=esc(u.name);
+  if(st==="ended")o.push([`${n}'s access ended on ${day(u.ends)}. Remove the account so it does not linger.`,"warn","settings/user/"+u.id]);
+  else if(st==="active"&&u.kind==="external"&&u.ends&&dUntil(u.ends)<=60)o.push([`${n} (${esc(acRoleOf(u.role).name)}) loses access in ${dUntil(u.ends)} days, on ${day(u.ends)}. Extend it or let it end.`,"info","settings/user/"+u.id]);
+  if(st==="active"&&u.role!=="tenant"&&!u.mfa)o.push([`${n} has no second sign-in step. Ask for one.`,"warn","settings/user/"+u.id]);
+  if(st==="invited"&&u.inviteEnds&&dUntil(u.inviteEnds)<=7)o.push([`${n}'s invitation runs out in ${Math.max(0,dUntil(u.inviteEnds))} days. Resend it if they still need it.`,"info","settings/user/"+u.id]);
+  if(st==="active"&&u.kind==="external"&&u.last&&-dUntil(u.last)>=30)o.push([`${n} has not signed in for ${-dUntil(u.last)} days. Do they still need access?`,"info","settings/user/"+u.id])});
+ return o}
+
+/* ---- pages ---- */
+const acTabs=cur=>tabs("settings",[["access","People with access"],["roles","Roles"],["accesslog","Access log"]],cur,"Access sections");
+function acRow(u){const rl=acRoleOf(u.role),st=acStat(u);
+ const stb=st==="active"?badgeS("Active","ok"):st==="invited"?badgeS("Invited","warn"):st==="paused"?badgeS("Paused","warn"):badgeS("Ended","bad");
+ return [`<a href="#/settings/user/${u.id}">${esc(u.name)}</a><br><span class="muted">${esc(u.email)}</span>`,esc(rl?rl.name:"–"),esc(acScopeText(u)),u.ends?day(u.ends):"No end date",st==="invited"?"–":u.mfa?"On":badgeS("Off","warn"),st==="invited"?"Not yet":dUntil(u.last)===0?"Today":day(u.last),stb,
+  `<a class="btn sm" href="#/settings/user/${u.id}">Open<span class="sr"> ${esc(u.name)}</span></a>`]}
+function accessPage(){const U=S.acl.users,fi=acFindings(),hh=U.filter(u=>u.kind==="household"),ex=U.filter(u=>u.kind==="external"),on=U.filter(u=>acStat(u)==="active");
+ const cols=["Person","Role","Can see","Access ends","2-step","Last signed in","Status","Action"];
+ return `<p class="muted">Everyone who can open this household's records. A person is either a member of the household or someone outside it, such as an accountant, a property manager or a tenant. Each person has one role, and a role says what they can see and change in each part of Truestead.</p>`+
+ stats([["People with access",on.length,`${on.filter(u=>u.kind==="household").length} in the household, ${on.filter(u=>u.kind==="external").length} outside it`],["Waiting to accept",U.filter(u=>acStat(u)==="invited").length,"Invitations not yet used"],["Outside the household",ex.filter(u=>acStat(u)==="active").length,"Every one has an end date"],["Need a look",fi.length,fi.length?"See the list below":"Nothing to review"]])+spacer+
+ `<div class="row" style="margin-bottom:12px">${btn("Invite a household member","acInvite","p",'data-kind="household"',true)}${btn("Invite someone outside the household","acInvite","",'data-kind="external"',true)}</div>`+
+ card("Needs a look",fi.length?`<ul class="list">${fi.map(([t,k,h])=>`<li><span>${badgeS(k==="warn"?"Check":"Note",k==="warn"?"warn":"")} ${t}</span><a class="btn sm" href="#/${h}">Open</a></li>`).join("")}</ul>`:`<p>${badgeS("All good","ok")} Nobody has access they should not have.</p>`)+spacer+
+ card("Household members",simple("People in the household",cols,hh.map(acRow)))+spacer+
+ card("People outside the household",simple("Outside people with access",cols,ex.map(acRow)),"")+
+ `<p class="muted" style="margin-top:10px">Outside people only see what their role and chosen records allow. Their access always has an end date, at most 12 months away, and can be paused at any time. Members of the household appear under ${link("people/household","People › Household")} too.</p>`}
+
+function userPage(id){const u=acUser(id);if(!u)return head("Person not found","")+link("settings/access","Back to people with access");
+ const rl=acRoleOf(u.role),st=acStat(u),log=S.acl.log.filter(l=>l.text.includes(u.name)).slice(0,6);
+ const rows=AREAS.map(([k,n],i)=>[esc(n),acLvChip(acLv({...u,status:"active",ends:""},k)),LVM[rl.p[i]]]);
+ const acts=[st==="active"?btn("Preview the app as this person","acPreview","",`data-id="${u.id}"`):"",st==="paused"?btn("Resume access","acResume","p",`data-id="${u.id}"`):st==="active"?btn("Pause access","acSuspend","",`data-id="${u.id}"`,true):"",u.role==="owner"?"":btn("Remove access","acRemove","",`data-id="${u.id}"`,true)].join("");
+ return `<p>${link("settings/access","Back to people with access")}</p>`+head(esc(u.name),`${acKind(u)} · ${esc(rl.name)}`,acts)+
+ (st==="ended"?`<div class="alert warn">Access ended on ${day(u.ends)}. This person can no longer sign in. Extend the end date or remove the account.</div>`:st==="paused"?`<div class="alert warn">Access is paused. This person cannot sign in until you resume it.</div>`:st==="invited"?`<div class="alert info">Invitation sent on ${day(u.sent)}. It runs out on ${day(u.inviteEnds)}. They have no access until they accept it.</div>`:"")+
+ `<div class="grid2">`+card("Access",kv([["Person",esc(u.full||u.name)],["Email",esc(u.email)],["Belongs to",acKind(u)],["Role",esc(rl.name)+" "+(u.role==="owner"?btn("Hand over ownership","acTransfer","sm",`data-id="${u.id}"`,true):btn("Change","acRoleChange","sm",`data-id="${u.id}"`,true))],["Can see",esc(acScopeText(u))+" "+btn("Change","acScope","sm",`data-id="${u.id}"`,true)],["Access ends",(u.ends?day(u.ends):"No end date")+" "+btn("Change","acEnds","sm",`data-id="${u.id}"`,true)],["Second sign-in step",u.mfa?"On":"Off "+btn("Require it","acMfa","sm",`data-id="${u.id}"`,true)],["Last signed in",st==="invited"?"Not yet":day(u.last)],["Added",u.by?`${day(u.since)} by ${esc(u.by)}`:day(u.since)]]))+
+ card("Extra rules for this person",kv([["May export or share reports",acFlag(u,"exp")?"Yes":"No",],["May see full account numbers",acFlag(u,"acct")?"Yes":"No"]])+`<p class="muted">Starts from what the role allows. ${u.over&&(u.over.exp&&u.over.exp!=="default"||u.over.acct&&u.over.acct!=="default")?"This person has been given different rules.":"Nothing has been changed for this person."}</p>`,btn("Change","acFlags","sm",`data-id="${u.id}"`,true))+`</div>`+spacer+
+ card("What this person can do",simple(`What ${esc(u.name)} can do in each part of Truestead`,["Part of Truestead","Level","Meaning"],rows)+`<p class="muted">${esc(rl.name)}: ${esc(rl.desc)} ${link("settings/role/"+rl.id,"See the role")}.</p>`)+spacer+
+ card("Recent activity",log.length?simple("Access changes and sign-ins for this person",["Date","What happened"],log.map(l=>[day(l.date),esc(l.text)])):"<p>Nothing recorded yet.</p>")}
+
+function rolesPage(){const R=S.acl.roles,U=S.acl.users.filter(u=>acStat(u)!=="ended");
+ const head1=`<tr><th scope="col">Part of Truestead</th>${R.map(r=>`<th scope="col"><a href="#/settings/role/${r.id}">${esc(r.name)}</a><br><span class="muted">${r.who==="household"?"Household":"Outside"}</span></th>`).join("")}</tr>`;
+ return `<p class="muted">A role is a named set of permissions. Give each person one role instead of setting things one by one. Built-in roles cannot be changed; copy one to make your own.</p>`+
+ `<div class="row" style="margin-bottom:12px">${btn("Create a role","acNewRole","p","",true)}</div>`+
+ card("Roles",simple("Roles and who has them",["Role","For","What it is for","People",N("Using it"),"Action"],R.map(r=>[`<a href="#/settings/role/${r.id}">${esc(r.name)}</a>${r.built?"":" "+badgeS("Your own")}`,r.who==="household"?"Household members":"Outside people",esc(r.desc),esc(U.filter(u=>u.role===r.id).map(u=>u.name).join(", ")||"Nobody"),String(U.filter(u=>u.role===r.id).length),`<a class="btn sm" href="#/settings/role/${r.id}">Open<span class="sr"> ${esc(r.name)}</span></a>`])))+spacer+
+ card("Who can do what",`<p class="muted">One column per role. <b>View</b> is read-only. <b>Change</b> can add, edit and categorise. <b>Full</b> can also delete, lock months and change settings of that part.</p><div class="tw mxw" tabindex="0" role="region" aria-label="Permissions by role. Scroll sideways to see every role."><table class="mx"><caption class="sr">What each role can do in each part of Truestead</caption><thead>${head1}</thead><tbody>${AREAS.map(([k,n],i)=>`<tr><th scope="row">${esc(n)}</th>${R.map(r=>`<td>${acLvChip(r.p[i])}</td>`).join("")}</tr>`).join("")}
+ <tr><th scope="row">Export and share reports</th>${R.map(r=>`<td>${r.exp?"Yes":'<span class="muted">No</span>'}</td>`).join("")}</tr><tr><th scope="row">See full account numbers</th>${R.map(r=>`<td>${r.acct?"Yes":'<span class="muted">No</span>'}</td>`).join("")}</tr></tbody></table></div>`)}
+
+function rolePage(id){const r=acRoleOf(id);if(!r)return head("Role not found","")+link("settings/roles","Back to roles");
+ const users=S.acl.users.filter(u=>u.role===id&&acStat(u)!=="ended");
+ const sel=(i,v)=>`<select id="acl${i}" data-area="${i}" ${r.built?'disabled aria-disabled="true"':""}>${opts(Object.entries(LVN),v)}</select>`;
+ return `<p>${link("settings/roles","Back to roles")}</p>`+head(esc(r.name),`${r.who==="household"?"For household members":"For people outside the household"}${r.built?" · Built in, cannot be changed":" · Your own role"}`,btn("Copy as a new role","acNewRole","",`data-copy="${r.id}"`,true)+(r.built?"":btn("Delete role","acRoleDel","",`data-id="${r.id}"`,true)))+
+ `<p>${esc(r.desc)}</p>`+(r.built?`<div class="alert info">Built-in roles are fixed so everyone means the same thing by them. Use <b>Copy as a new role</b> to make a version you can change.</div>`:`<div id="acrs" role="alert"></div>`)+
+ card("What this role can do",`<form data-form="none" aria-label="Permissions for ${esc(r.name)}"><div class="tw"><table class="stackable"><caption class="sr">Permissions for ${esc(r.name)}</caption><thead><tr><th scope="col">Part of Truestead</th><th scope="col">Level</th></tr></thead><tbody>${AREAS.map(([k,n],i)=>`<tr><td data-l="Part of Truestead"><label for="acl${i}">${esc(n)}</label></td><td data-l="Level">${sel(i,r.p[i])}</td></tr>`).join("")}
+ <tr><td data-l="Part of Truestead"><label for="acx">Export and share reports</label></td><td data-l="Level"><select id="acx" ${r.built?'disabled aria-disabled="true"':""}>${opts([["yes","Yes"],["no","No"]],r.exp?"yes":"no")}</select></td></tr>
+ <tr><td data-l="Part of Truestead"><label for="acn">See full account numbers</label></td><td data-l="Level"><select id="acn" ${r.built?'disabled aria-disabled="true"':""}>${opts([["yes","Yes"],["no","No"]],r.acct?"yes":"no")}</select></td></tr></tbody></table></div>
+ ${r.built?"":`<div class="row" style="margin-top:12px">${btn("Save role","acRoleSave","p",`data-id="${r.id}"`,true)}</div>`}</form>`)+spacer+
+ card("People with this role",users.length?simple("People using this role",["Person","Belongs to","Action"],users.map(u=>[esc(u.name),acKind(u),`<a class="btn sm" href="#/settings/user/${u.id}">Open<span class="sr"> ${esc(u.name)}</span></a>`])):"<p>Nobody has this role yet.</p>")}
+
+function accessLogPage(){const L=S.acl.log;return `<p class="muted">Every change to who can see what, and the sign-ins of people outside the household. It cannot be edited or turned off.</p>`+card("Access log",simple("Access changes, newest first",["Date","Who","What happened"],L.map(l=>[day(l.date),esc(l.by),esc(l.text)])))}
+
+/* ---- wire pages ---- */
+SEC.settings[1].splice(1,0,["access","Users and access",[P2("access","People with access"),P2("roles","Roles"),P2("accesslog","Access log")]]);
+const extra6=extra;extra=function(s,p){if(s==="settings"){if(p==="access")return accessPage();if(p==="roles")return rolesPage();if(p==="accesslog")return accessLogPage()}return extra6(s,p)};
+const settingsV2=V.settings;V.settings=r=>r[0]==="user"&&r[1]?userPage(r[1]):r[0]==="role"&&r[1]?rolePage(r[1]):settingsV2(r);
+
+/* ---- seed ---- */
+const acPS=(...a)=>a.join("");
+const seedAC=seed;seed=function(){const s=seedAC();
+ const R=(id,name,who,desc,p,exp,acct,extra={})=>({id,name,who,desc,p,exp,acct,built:true,...extra});
+ s.acl={roles:[
+  R("owner","Owner","household","Full control of everything, including who has access. There is exactly one owner; ownership can be handed over.",acPS("m".repeat(13)),true,true,{mfaReq:true}),
+  R("admin","Co-owner","household","Full control of the records. Can invite and change people, and can step in if the owner is locked out. Cannot remove or replace the owner.",acPS("m".repeat(12),"e"),true,true,{mfaReq:true}),
+  R("adult","Adult member","household","Records money and bills like anyone in the household. Cannot change settings or access.",acPS("v","e".repeat(10),"nn"),true,true),
+  R("dependant","Dependant","household","A child or young person. Sees only their own records and cannot change shared ones.",acPS("vnvvnnnvnnnnn"),false,false,{defScope:"own"}),
+  R("viewer","Family viewer","household","Can look at everything shared with the household but change nothing.",acPS("v".repeat(11),"nn"),false,false),
+  R("accountant","Accountant","external","Reads the books and tax records, prepares the tax pack and can export. Cannot change bills or accounts.",acPS("vvvvvvv","e","v","e","nnn"),true,false,{mfaReq:true,ends:12}),
+  R("bookkeeper","Bookkeeper","external","Categorises transactions and enters bills and payments. Cannot see wealth, plans or people.",acPS("veeveennnennn"),false,false,{mfaReq:true,ends:12}),
+  R("pm","Property manager","external","Runs the chosen properties: rent, bills and repairs. Sees nothing about the household's money.",acPS("nnnn","e","v","e","nn","v","nnn"),false,false,{ends:12}),
+  R("adviser","Financial adviser","external","Reads accounts, plans and wealth to give advice. Cannot see transactions or change anything.",acPS("vnnvnnvvvnnnn"),false,false,{mfaReq:true,ends:12}),
+  R("tenant","Tenant","external","Sees only their own tenancy: rent, bills and receipts. Nothing else.",acPS("nnnnnn","v","nnnnnn"),false,false,{fixedScope:"tenancy"}),
+  R("rent","Rent collector","external","Records rent received and sends tenant bills for chosen properties.",acPS("nnnn","v","e","e","nnnnnn"),false,false,{built:false,ends:12})],
+ users:[
+  {id:"u1",name:"Asha",full:"Asha Sample",email:"asha@example.com",kind:"household",role:"owner",status:"active",scope:{rec:"all"},ends:"",mfa:true,last:TODAY,since:"2026-01-04",by:"",over:{}},
+  {id:"u2",name:"Ravi",full:"Ravi Sample",email:"ravi@example.com",kind:"household",role:"admin",status:"active",scope:{rec:"all"},ends:"",mfa:true,last:TODAY,since:"2026-01-04",by:"Asha",over:{}},
+  {id:"u3",name:"Meena",full:"Meena Sample",email:"meena@example.com",kind:"household",role:"dependant",status:"active",scope:{rec:"own"},ends:"",mfa:false,last:"2026-12-12",since:"2026-02-10",by:"Asha",over:{}},
+  {id:"u4",name:"Karan Mehta",full:"Karan Mehta (Mehta and Co, accountants)",email:"karan@example.com",kind:"external",role:"accountant",status:"active",scope:{rec:"all"},ends:"2027-01-31",mfa:true,last:"2026-12-02",since:"2026-04-02",by:"Asha",over:{}},
+  {id:"u5",name:"Priya Nair",full:"Priya Nair (Nair Property Care)",email:"priya@example.com",kind:"external",role:"pm",status:"active",scope:{rec:"chosen",props:["house","shop"],tens:[]},ends:"2027-06-30",mfa:false,last:"2026-12-14",since:"2026-05-12",by:"Asha",over:{}},
+  {id:"u6",name:"Neha Sample",full:"Neha Sample (tenant, Green Park house)",email:"neha.tenant@example.com",kind:"external",role:"tenant",status:"active",scope:{rec:"chosen",props:[],tens:["t2"]},ends:"2027-04-30",mfa:false,last:"2026-12-09",since:"2026-06-01",by:"Ravi",over:{}},
+  {id:"u7",name:"Rohan Iyer",full:"Rohan Iyer (independent adviser)",email:"rohan@example.com",kind:"external",role:"adviser",status:"invited",scope:{rec:"all"},ends:"2027-06-14",mfa:false,last:"",since:"2026-12-10",sent:"2026-12-10",inviteEnds:"2026-12-21",by:"Asha",over:{}},
+  {id:"u8",name:"Deepa Joshi",full:"Deepa Joshi (former bookkeeper)",email:"deepa@example.com",kind:"external",role:"bookkeeper",status:"active",scope:{rec:"all"},ends:"2026-11-30",mfa:true,last:"2026-11-28",since:"2026-05-30",by:"Asha",over:{}}],
+ log:[
+  {date:"2026-12-10",by:"Asha",text:"Invited Rohan Iyer as Financial adviser"},
+  {date:"2026-12-09",by:"Neha Sample",text:"Neha Sample signed in (Tenant)"},
+  {date:"2026-12-02",by:"Karan Mehta",text:"Karan Mehta exported the tax pack (Accountant)"},
+  {date:"2026-11-30",by:"System",text:"Access for Deepa Joshi ended on the date set"},
+  {date:"2026-10-15",by:"Asha",text:"Changed what Priya Nair can see to Green Park house and Market Road shop"},
+  {date:"2026-08-20",by:"Asha",text:"Created the role Rent collector"},
+  {date:"2026-06-01",by:"Ravi",text:"Invited Neha Sample as Tenant of Green Park house"},
+  {date:"2026-04-02",by:"Asha",text:"Invited Karan Mehta as Accountant, access until 31 Jan 2027"},
+  {date:"2026-01-04",by:"Asha",text:"Added Ravi as Co-owner"}]};
+ return s};
+
+/* ---- actions ---- */
+const acEmail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+const acRoleOpts=kind=>S.acl.roles.filter(r=>r.who===kind&&(kind==="external"||r.id!=="owner")).map(r=>[r.id,r.name]);
+Object.assign(A,{
+ acInvite:e=>{const ext=e.dataset.kind==="external";
+  askv(ext?"Invite someone outside the household":"Invite a household member",[{id:"acname",label:"Name"},{id:"acemail",label:"Email address",type:"email"},{id:"acrole",label:"Role",options:acRoleOpts(ext?"external":"household"),value:ext?"accountant":"adult",help:"You can see what each role allows on the Roles page."},{id:"acends",label:ext?"Access ends on":"Access ends on (leave empty for no end)",type:"date",value:ext?addM(TODAY,6):"",opt:!ext,help:ext?"Outside people always get an end date, at most 12 months from today.":""},{id:"acrecs",label:"Which records can they see",options:[["all","All records"],["own","Only their own records"],["chosen","Chosen properties or a tenancy (you pick next)"]],value:"all"}],"Send invitation",
+   o=>!acEmail(o.acemail)?["acemail","Enter an email address like name@example.com."]:S.acl.users.some(u=>u.email.toLowerCase()===o.acemail.toLowerCase())?["acemail","Someone with this email already has access or an invitation."]:ext&&!o.acends?["acends","Pick the day this access ends."]:o.acends&&o.acends<=TODAY?["acends","The end date must be after today."]:ext&&o.acends>addM(TODAY,12)?["acends","Outside people can have access for at most 12 months. Pick an earlier date."]:null,
+   o=>{const id=uid("u"),rl=acRoleOf(o.acrole),sc=rl.fixedScope==="tenancy"?{rec:"chosen",props:[],tens:[]}:{rec:o.acrecs==="all"&&rl.defScope?rl.defScope:o.acrecs,props:[],tens:[]};
+    change(`Invitation sent to ${o.acname}.`,()=>{S.acl.users.push({id,name:o.acname,full:o.acname,email:o.acemail,kind:ext?"external":"household",role:o.acrole,status:"invited",scope:sc,ends:o.acends||"",mfa:false,last:"",since:TODAY,sent:TODAY,inviteEnds:addDaysD(TODAY,14),by:"Asha",over:{}});acLog(`Invited ${o.acname} as ${rl.name}${o.acends?", access until "+day(o.acends):""}`)});
+    if(sc.rec==="chosen")A.acScope({dataset:{id}});else location.hash="#/settings/user/"+id})},
+ acRoleChange:e=>{const u=acUser(e.dataset.id);if(u.role==="owner"){toast("The owner role moves only by handing over ownership.");return}askv("Change role for "+u.name,[{id:"acrole",label:"Role",options:acRoleOpts(u.kind),value:u.role}],"Save",null,
+   o=>{const rl=acRoleOf(o.acrole);change(`${u.name} is now ${rl.name}.`,()=>{u.role=o.acrole;if(rl.fixedScope==="tenancy"&&u.scope.rec!=="chosen")u.scope={rec:"chosen",props:[],tens:[]};acLog(`Changed ${u.name}'s role to ${rl.name}`)})})},
+ acScope:e=>{const u=acUser(e.dataset.id),sc=u.scope||{rec:"all"},rl=acRoleOf(u.role),tenOnly=rl.fixedScope==="tenancy",
+   rad=(v,l)=>`<label class="row" style="gap:8px;min-height:36px"><input type="radio" name="acrec" value="${v}" ${sc.rec===v?"checked":""}> ${l}</label>`,
+   chk=(n,v,l,on)=>`<label class="row" style="gap:8px;min-height:36px"><input type="checkbox" name="${n}" value="${v}" ${on?"checked":""}> ${esc(l)}</label>`;
+  dialog("What can "+esc(u.name)+" see?",`<div class="field" role="radiogroup" aria-label="Which records">${tenOnly?"":rad("all","All records")+rad("own","Only their own records")}${rad("chosen","Only the ones I pick below")}</div>
+   <fieldset class="field"><legend>Properties</legend>${S.props.map(p=>chk("acp",p.id,p.name,(sc.props||[]).includes(p.id))).join("")}</fieldset>
+   <fieldset class="field"><legend>Tenancies (for a tenant)</legend>${S.tenancies.map(t=>chk("act",t.id,acTen(t.id),(sc.tens||[]).includes(t.id))).join("")}</fieldset><input type="hidden" id="acscope"><span class="err" id="acscope-err"></span>`,"Save",d=>{
+   const rec=d.get("acrec")||"chosen",p=d.getAll("acp"),t=d.getAll("act");document.getElementById("acscope").removeAttribute("aria-invalid");document.getElementById("acscope-err").textContent="";
+   if(rec==="chosen"&&!p.length&&!t.length){bad("acscope","Pick at least one property or tenancy, or choose another option.");return}
+   closeDlg();change(`Saved what ${u.name} can see.`,()=>{u.scope=rec==="chosen"?{rec,props:p,tens:t}:{rec};acLog(`Changed what ${u.name} can see to ${acScopeText(u)}`)});location.hash="#/settings/user/"+u.id})},
+ acEnds:e=>{const u=acUser(e.dataset.id),ext=u.kind==="external";askv("Access end date for "+u.name,[{id:"acends",label:ext?"Access ends on":"Access ends on (leave empty for no end)",type:"date",value:u.ends||"",opt:!ext,help:ext?"At most 12 months from today.":""}],"Save",
+   o=>ext&&!o.acends?["acends","Outside people always need an end date."]:o.acends&&o.acends<=TODAY?["acends","The end date must be after today."]:ext&&o.acends>addM(TODAY,12)?["acends","Outside people can have access for at most 12 months."]:null,
+   o=>change("End date saved.",()=>{u.ends=o.acends;acLog(`Changed access end for ${u.name} to ${o.acends?day(o.acends):"no end date"}`)}))},
+ acMfa:e=>{const u=acUser(e.dataset.id);change(`${u.name} must use a second sign-in step.`,()=>{u.mfa=true;acLog(`Required a second sign-in step for ${u.name}`)})},
+ acFlags:e=>{const u=acUser(e.dataset.id),o3=[["default","Same as the role"],["yes","Allowed"],["no","Not allowed"]];askv("Extra rules for "+u.name,[{id:"acx",label:"May export or share reports",options:o3,value:(u.over&&u.over.exp)||"default"},{id:"acn",label:"May see full account numbers",options:o3,value:(u.over&&u.over.acct)||"default"}],"Save",null,
+   o=>change("Saved.",()=>{u.over={exp:o.acx,acct:o.acn};acLog(`Changed extra rules for ${u.name}`)}))},
+ acSuspend:e=>{const u=acUser(e.dataset.id);dialog("Pause access for "+esc(u.name)+"?",`<p>${esc(u.name)} will not be able to sign in until you resume access. Nothing they entered is deleted.</p>`,"Pause access",()=>{closeDlg();change(`Access paused for ${u.name}.`,()=>{u.status="suspended";acLog(`Paused access for ${u.name}`)})})},
+ acTransfer:e=>{const u=acUser(e.dataset.id),c=S.acl.users.filter(x=>x.kind==="household"&&acStat(x)==="active"&&x.id!==u.id).map(x=>[x.id,x.name]);if(!c.length){toast("There is no other active household member to hand over to.");return}
+  askv("Hand over ownership",[{id:"acto",label:"New owner",options:c,value:c[0][0],help:"They become the owner with full control. "+u.name+" becomes a Co-owner. A household has exactly one owner."}],"Hand over",null,o=>{const n=acUser(o.acto);change(`${n.name} is now the owner.`,()=>{n.role="owner";u.role="admin";acLog(`Handed ownership from ${u.name} to ${n.name}`)})})},
+ acResume:e=>{const u=acUser(e.dataset.id);change(`Access resumed for ${u.name}.`,()=>{u.status="active";acLog(`Resumed access for ${u.name}`)})},
+ acRemove:e=>{const u=acUser(e.dataset.id);if(u.role==="owner"){toast("The owner cannot be removed. Hand over ownership first.");return}
+  dialog("Remove access for "+esc(u.name)+"?",`<p>${esc(u.name)} loses all access now. Records they entered stay. You can invite them again later. This is recorded in the access log.</p>`,"Remove access",()=>{closeDlg();change(`${u.name} removed.`,()=>{S.acl.users=S.acl.users.filter(x=>x.id!==u.id);acLog(`Removed access for ${u.name}`)});location.hash="#/settings/access"})},
+ acResend:e=>{const u=acUser(e.dataset.id);change(`Invitation sent again to ${u.name}.`,()=>{u.sent=TODAY;u.inviteEnds=addDaysD(TODAY,14);acLog(`Resent the invitation to ${u.name}`)})},
+ acNewRole:e=>{const c=e&&e.dataset&&e.dataset.copy;askv(c?"Copy "+acRoleOf(c).name:"Create a role",[{id:"acname",label:"Role name"},{id:"acdesc",label:"What it is for",opt:true},{id:"acwho",label:"For",options:[["household","Household members"],["external","People outside the household"]],value:c?acRoleOf(c).who:"external"},{id:"accopy",label:"Start from",options:S.acl.roles.map(r=>[r.id,r.name]),value:c||"viewer"}],"Create role",
+   o=>S.acl.roles.some(r=>r.name.toLowerCase()===o.acname.toLowerCase())?["acname","A role with this name already exists."]:o.acname.length>40?["acname","Use 40 characters or fewer."]:null,
+   o=>{const b=acRoleOf(o.accopy),id=uid("r");let p=b.p;if(o.acwho==="external")p=p.slice(0,11)+(p[11]==="m"||p[11]==="e"?"v":p[11])+"n";change("Role created. Now choose what it can do.",()=>{S.acl.roles.push({id,name:o.acname,who:o.acwho,desc:o.acdesc||"Your own role.",p,exp:b.exp&&o.acwho==="household",acct:b.acct&&o.acwho==="household",built:false,ends:o.acwho==="external"?12:0});acLog(`Created the role ${o.acname}`)});location.hash="#/settings/role/"+id})},
+ acRoleSave:e=>{const r=acRoleOf(e.dataset.id),sel=[...document.querySelectorAll("select[data-area]")],p=sel.map(s=>s.value).join(""),out=document.getElementById("acrs");
+  if(r.who==="external"&&(p[11]==="e"||p[11]==="m"||p[12]!=="n")){out.innerHTML=`<div class="alert bad">Outside people cannot be given Settings or Users and access beyond viewing settings. Set Users and access to No access and Settings to View or less.</div>`;return}
+  if(r.who==="household"&&p[12]==="m"){out.innerHTML=`<div class="alert bad">Only the built-in Owner role can have full control of Users and access.</div>`;return}
+  out.innerHTML="";change("Role saved.",()=>{r.p=p;r.exp=document.getElementById("acx").value==="yes";r.acct=document.getElementById("acn").value==="yes";acLog(`Changed the role ${r.name}`)})},
+ acRoleDel:e=>{const r=acRoleOf(e.dataset.id),n=S.acl.users.filter(u=>u.role===r.id).length;if(n){toast(`${n} ${n===1?"person has":"people have"} this role. Give them another role first.`);return}
+  dialog("Delete the role "+esc(r.name)+"?",`<p>Nobody has this role. Deleting it cannot be undone from here.</p>`,"Delete role",()=>{closeDlg();change("Role deleted.",()=>{S.acl.roles=S.acl.roles.filter(x=>x.id!==r.id);acLog(`Deleted the role ${r.name}`)});location.hash="#/settings/roles"})},
+ acPreview:e=>{const u=acUser(e.dataset.id);F.as=u.id;const t=(u.scope&&u.scope.tens||[])[0];location.hash=acRoleOf(u.role).fixedScope==="tenancy"&&t?"#/property/tenancy/"+t+"/tenantview":"#/home";render();toast(`Now previewing as ${u.name}. Nothing is changed for them.`)},
+ acStopPreview:()=>{F.as=null;role=document.getElementById("role").value;location.hash="#/settings/access";render()}});
+
+/* ---- preview: what a person would see ---- */
+const ACSAFE=new Set(["clear","close","density","field","filters","go","kind","more","page","palette","pick","pickAll","reauth","reset","retry","showCat","skip","sort","theme","undo","unsel","drill","reveal","acPreview","acStopPreview"]);
+const ACEXP=/^(export|fpExport|fpShare|share)$/;
+const ACDEL=/^(del|recDel|draftDel|void|reverse|lock|moveOut|waive|restore|applSold|vSold)/;
+function acSetRole(){const u=acPrev();if(!u)return;const {s,r}=route(),lv=acLv(u,acArea(s,r));role=(lv==="e"||lv==="m")?(u.role==="owner"||u.role==="admin"?"owner":"member"):"viewer"}
+function acDeny(u,s,r,area,lv){const sc=u.scope||{},rl=acRoleOf(u.role);
+ if(lv==="n")return `Your role, ${rl.name}, does not include ${acAreaName(area)}.`;
+ if(s==="property"&&(sc.tens||[]).length&&!(sc.props||[]).length){const ok=(r[0]==="tenancy"&&sc.tens.includes(r[1]))||(r[0]==="tbill"&&(S.tbills.find(b=>b.id===r[1])||{}).ten&&sc.tens.includes(S.tbills.find(b=>b.id===r[1]).ten));if(!ok)return "You can open your own tenancy only."}
+ if(s==="property"&&r[0]==="p"&&(sc.props||[]).length&&!sc.props.includes(r[1]))return `You can open ${(sc.props||[]).map(i=>(S.props.find(p=>p.id===i)||{}).name).join(" and ")} only.`;
+ return null}
+function acDemo(){const d=document.querySelector(".demo");if(!d)return;let s=document.getElementById("asuser");if(!s){d.insertAdjacentHTML("beforeend",`<div style="margin-top:8px"><label for="asuser">Preview as</label><select id="asuser"></select></div>`);s=document.getElementById("asuser")}
+ const w=`<option value="">Full view (no preview)</option>`+S.acl.users.filter(u=>acStat(u)==="active").map(u=>`<option value="${u.id}">${esc(u.name)}: ${esc(acRoleOf(u.role).name)}</option>`).join("");if(s.dataset.k!==w){s.innerHTML=w;s.dataset.k=w}s.value=F.as||""}
+function acEnforce(){const old=document.getElementById("acbanner");if(old)old.remove();const u=acPrev(),r0=document.getElementById("role");acDemo();
+ if(r0){r0.disabled=!!u;r0.title=u?"Stop previewing to change this.":""}
+ if(!u||!acRoleOf(u.role)){document.querySelectorAll("#nav [hidden]").forEach(a=>a.hidden=false);return}
+ const {s,r}=route(),area=acArea(s,r),lv=acLv(u,area),rl=acRoleOf(u.role),m=document.querySelector("main"),why=acDeny(u,s,r,area,lv),sc=u.scope||{};
+ document.querySelectorAll("#nav a").forEach(a=>{const k=(a.getAttribute("href")||"").replace(/^#\//,"").split("/")[0];a.hidden=acLv(u,acArea(k,[]))==="n"});
+ const allowed=AREAS.filter(a=>a[0]!=="access"||acLv(u,"access")!=="n").filter(a=>acLv(u,a[0])!=="n");
+ const banner=`<div class="alert info" id="acbanner" role="status"><span>Previewing as <b>${esc(u.name)}</b>: ${esc(rl.name)}, ${u.kind==="household"?"household member":"outside the household"}. Buttons this person cannot use are dimmed.</span> <button type="button" class="btn sm" data-act="acStopPreview">Stop previewing</button></div>`;
+ if(why){const own=(sc.tens||[])[0];m.innerHTML=head("You do not have access to this page","")+`<div class="alert warn" role="alert">${esc(why)} Ask Asha, the owner, if you need more.</div>`+card("What you can open",`<ul class="list">${allowed.map(([k,n])=>`<li><span>${esc(n)} (${LVN[acLv(u,k)].toLowerCase()})</span><a class="btn sm" href="#/${k==="access"?"settings/access":k==="property"&&own?"property/tenancy/"+own+"/tenantview":k}">Open<span class="sr"> ${esc(n)}</span></a></li>`).join("")}</ul>`);m.insertAdjacentHTML("afterbegin",banner);return}
+ m.insertAdjacentHTML("afterbegin",banner);
+ if((sc.tens||[]).length&&s==="property")m.querySelectorAll("nav.tabs,nav.subnav").forEach(n=>n.hidden=true);
+ if((sc.props||[]).length&&s==="property")m.querySelectorAll('a[href*="property/p/"]').forEach(a=>{const id=(a.getAttribute("href").match(/property\/p\/([^/]+)/)||[])[1];if(id&&!sc.props.includes(id)){const h=a.closest("tr,li");if(h)h.hidden=true}});
+ const stop=(b,t)=>{b.setAttribute("aria-disabled","true");b.title=t};
+ document.querySelectorAll("[data-act]").forEach(b=>{const a=b.dataset.act;if(b.closest("#acbanner")||b.getAttribute("aria-disabled")==="true")return;
+  if(ACEXP.test(a)){if(!acFlag(u,"exp"))stop(b,`Your role, ${rl.name}, cannot export or share.`);return}
+  if(ACSAFE.has(a))return;
+  if(a==="submit"||a==="submitMore"){const f=b.closest("form");if(f&&f.dataset.form!=="none"&&lv==="v")stop(b,`Your role, ${rl.name}, can view this but not change it.`);return}
+  if(lv==="v")stop(b,`Your role, ${rl.name}, can view this but not change it.`);else if(lv==="e"&&ACDEL.test(a))stop(b,`Deleting here needs full control. Your role, ${rl.name}, can change but not delete.`)});
+ if(lv==="v")m.querySelectorAll('a.btn[href="#/record"],a.btn[href*="/new"]').forEach(a=>stop(a,`Your role, ${rl.name}, can view this but not change it.`));
+ if(acLv(u,"transactions")!=="e"&&acLv(u,"transactions")!=="m")document.querySelectorAll('a[href="#/record"]').forEach(a=>{if(!m.contains(a))stop(a,`Your role, ${rl.name}, cannot record money.`)})}
+document.addEventListener("click",e=>{const a=e.target.closest("a[aria-disabled='true']");if(a){e.preventDefault();e.stopPropagation();toast(a.title||"Not available.")}},true);
+document.addEventListener("change",e=>{if(e.target.id==="asuser"){F.as=e.target.value||null;const u=acPrev();if(u){const t=(u.scope&&u.scope.tens||[])[0];location.hash=acRoleOf(u.role).fixedScope==="tenancy"&&t?"#/property/tenancy/"+t+"/tenantview":"#/home"}else role=document.getElementById("role").value;render()}});
+const render7=render;render=function(){acSetRole();render7.apply(this,arguments);acEnforce()};
+PAGES.push(["People with access (Settings)","settings/access"],["Roles and permissions (Settings)","settings/roles"],["Access log (Settings)","settings/accesslog"],["One person's access (Settings)","settings/user/u4"],["One role (Settings)","settings/role/pm"]);
 S=seed();
 render();
 </script>

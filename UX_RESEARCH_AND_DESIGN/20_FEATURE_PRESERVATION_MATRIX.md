@@ -31,4 +31,4 @@ reconcile, linking transfers, payee merging, proposed rules.
 
 ## Not preserved in the prototype
 Scope, basis and as-of filters on home totals; drafts and payment reference on the record form; payee linking while
-categorising; month locking is not enforced on property and bill actions; member permissions are only simulated.
+categorising; month locking is not enforced on property and bill actions; the real app has owner, member and guest only; the finer roles, scopes and the preview are a proposal and are only simulated in the browser.
