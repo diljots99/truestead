@@ -99,8 +99,7 @@ T006, T007, T008, T009 together; T015, T016, T019, T021 together; T028 and T029 
 
 ## Status notes (2026-12-16)
 
-- T027: `DataTable` already stacks rows on phones (`layout="stack"`), so no change was needed.
-- T021: Home already shows a backend-driven "Not yet tracked" line (`NotYetTracked`), which stays correct once loans, cards and investments report; no static text added.
-- T033, T034: the merged page is tabs over the four existing screens; categorising keeps the existing triage undo (T035 not extended to bulk). Tests for account tabs and the merged queue (T032, T036) are not written yet.
-- T034: the To review count in the menu is not done (needs a count endpoint call in the shell).
-- Not done: T023, T037, T039 (Property sub-screens), T040 detail, T041 to T046.
+- T027: `DataTable` already stacked rows on phones (`layout="stack"`); no change needed.
+- T021: Home already shows a backend-driven "Not yet tracked" line; no static text added.
+- Done since: date presets on Transactions and a filter bar on Coming up (T037, T045 in part; other lists not yet), To review count in the menu (T034), undo for bulk categorise (T035, uses the Uncategorised category, so lines return to One at a time), tests for loan tabs, merged queue and bulk undo (T032, T036 in part; no test for the account page itself), Playwright specs written but not run (T023, T042 in part), audit fixes UX-006 (new design only), UX-008, UX-009 (new design only), UX-010 (T041), Property utilities screen (T039 in part).
+- Not done: filter bar on Bills due, review tabs and Records lists; confirm-to-undo inventory (T044); axe checks per phase run (T046); account page test; Property deposits and move-out screens; Payments (needs its own feature).
