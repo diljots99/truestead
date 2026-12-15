@@ -10,6 +10,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { displayDate } from "@/lib/dates";
 import { type DueRow, inr, type PolicyDetail, policyTypeLabel } from "@/lib/insurance";
 import { insuranceGet } from "@/lib/insuranceApi";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { PolicyScreen } from "@/components/wealth/InsuranceScreens";
 
 export const metadata: Metadata = { title: "Policy" };
 
@@ -24,6 +26,9 @@ async function View({ params }: { params: Promise<{ id: string }> }) {
     );
   }
   const premiums = await insuranceGet<{ dues: DueRow[] }>(`/policies/${id}/premiums`);
+  if (await newDesignOn()) {
+    return <PolicyScreen policy={policy} waiting={policy.waiting_periods ?? []} premiums={<DueList dues={premiums?.dues ?? []} />} />;
+  }
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
