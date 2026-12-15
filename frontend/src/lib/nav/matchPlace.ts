@@ -38,3 +38,9 @@ export function matchPlace(pathname: string): PlaceMatch | null {
   }
   return { place, tab };
 }
+
+/** The screen-map pattern a path belongs to (for example `/accounts/[id]`), or null. */
+export function matchPattern(pathname: string): string | null {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  return COMPILED.find(({ re }) => re.test(path))?.entry.pattern ?? null;
+}

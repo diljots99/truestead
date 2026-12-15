@@ -9,7 +9,7 @@ import { LiveAlertsBadge } from "@/components/alerts/LiveAlertsBadge";
 import { DensityToggle } from "@/components/layout/DensityToggle";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { ToastProvider } from "@/components/ui/Toast";
-import { matchPlace, PLACES } from "@/lib/nav";
+import { matchPattern, matchPlace, PLACES, SCREEN_INTROS } from "@/lib/nav";
 
 import { BottomBar } from "./BottomBar";
 import { CommandPalette } from "./CommandPalette";
@@ -23,6 +23,8 @@ const LINK =
 export function NavShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const current = matchPlace(pathname);
+  const pattern = matchPattern(pathname);
+  const intro = pattern ? SCREEN_INTROS[pattern] : undefined;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const reviewCount = useReviewCount();
 
@@ -102,6 +104,7 @@ export function NavShell({ children }: { children: ReactNode }) {
           <SectionTabs place={current.place} activeId={current.tab?.id} />
         ) : null}
         <main id="content" tabIndex={-1} className="mx-auto w-full max-w-content flex-1 px-4 py-6 lg:px-8">
+          {intro ? <p className="mb-3 text-sm text-fg-secondary">{intro}</p> : null}
           {children}
         </main>
       </div>
