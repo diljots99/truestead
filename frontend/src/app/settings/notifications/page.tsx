@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ChannelSettings } from "@/components/obligations/ChannelSettings";
 import { Alert } from "@/components/ui/Alert";
 import { KeyValue, LinkButton, PageHeader, ProtoCard } from "@/components/ui/Page";
-import { FormCard } from "@/components/ui/ProtoSettings";
+import { FormCard } from "@/components/settings/FormCard";
 import { assetsGet } from "@/lib/assetsApi";
 import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { Skeleton } from "@/components/ui/Skeleton";

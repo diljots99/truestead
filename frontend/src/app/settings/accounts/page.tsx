@@ -8,7 +8,7 @@ import { serverApi } from "@/lib/bff";
 
 import { PageHeader } from "@/components/ui/Page";
 import { newDesignOn } from "@/lib/nav/uxFlagServer";
-import { FormCard } from "@/components/ui/ProtoSettings";
+import { FormCard } from "@/components/settings/FormCard";
 
 export const metadata: Metadata = { title: "Transfer matching" };
 
