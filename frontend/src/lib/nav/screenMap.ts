@@ -50,6 +50,7 @@ const ROWS: ReadonlyArray<readonly [string, PlaceId]> = [
   ["/forecast/scenarios/[id]", "plan"],
   ["/forecast/settings", "plan"],
   ["/general-ledger", "records"],
+  ["/full-picture", "home"],
   ["/goals", "plan"],
   ["/goals/[id]", "plan"],
   ["/goals/new", "plan"],

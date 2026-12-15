@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import { type ActionRow, ActionList, SectionCard, StatTile } from "@/components/ui/Page";
@@ -124,6 +126,11 @@ export function NewHomeSummary({ data, waiting }: { data: Dashboard; waiting: Wa
           ) : null}
         </SectionCard>
       </div>
+      <p>
+        <Link className="text-fg-link underline" href="/full-picture">
+          Full picture: assets, liabilities, income and expenses on one page
+        </Link>
+      </p>
       {sheet.unknown_items.length > 0 ? (
         <Alert tone="warning" title="Not counted (unknown, not zero)">
           {sheet.unknown_items.map((i) => i.label).join(", ")}.

@@ -18,7 +18,8 @@ import type { Place } from "./types";
 /** The 12 places of the new design (specs/026 FR-001). Record is a button beside them, not a place. */
 export const PLACES: readonly Place[] = [
   { id: "home", label: "Home", href: "/", icon: Gauge, tabs: [
-    { id: "glance", label: "At a glance", href: "/" },
+    { id: "glance", label: "Overview", href: "/" },
+    { id: "full-picture", label: "Full picture", href: "/full-picture" },
     { id: "net-worth", label: "Net worth", href: "/net-worth" },
     { id: "health", label: "Health score", href: "/health-score" },
     { id: "saved", label: "What you saved", href: "/cash-flow" },
