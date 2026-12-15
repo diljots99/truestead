@@ -6,7 +6,7 @@ import { BulkCategorise, type ReviewRow } from "@/components/ledger/BulkCategori
 import { TriageQueue } from "@/components/triage/TriageQueue";
 import { Alert } from "@/components/ui/Alert";
 import { serverApi, serverGet } from "@/lib/bff";
-import { categoryOptions } from "@/lib/categories";
+import { categoryOptions, uncategorisedIds } from "@/lib/categories";
 import { monthLabel } from "@/lib/coverage";
 import { displayDate } from "@/lib/dates";
 import type { TriageItem } from "@/lib/f05";
@@ -14,7 +14,7 @@ import { LoadFailed, loadChoices } from "@/lib/f05-server";
 
 /** The loaders of the four review screens, shared by their own pages and the merged To review page. */
 
-export async function UncategorisedList() {
+export async function UncategorisedList({ withUndo = false }: { withUndo?: boolean } = {}) {
   const api = await serverApi();
   const [list, cats] = await Promise.all([
     api.GET("/entries", { params: { query: { uncategorised: true } } }),
@@ -47,7 +47,13 @@ export async function UncategorisedList() {
       </div>
     );
   }
-  return <BulkCategorise rows={rows} categories={categoryOptions(cats.data)} />;
+  return (
+    <BulkCategorise
+      rows={rows}
+      categories={categoryOptions(cats.data)}
+      uncategorised={withUndo ? uncategorisedIds(cats.data) : undefined}
+    />
+  );
 }
 
 export async function TriageLoader() {

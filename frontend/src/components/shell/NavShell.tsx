@@ -8,6 +8,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { LiveAlertsBadge } from "@/components/alerts/LiveAlertsBadge";
 import { DensityToggle } from "@/components/layout/DensityToggle";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { ToastProvider } from "@/components/ui/Toast";
 import { matchPlace, PLACES } from "@/lib/nav";
 
 import { BottomBar } from "./BottomBar";
@@ -37,6 +38,7 @@ export function NavShell({ children }: { children: ReactNode }) {
   }, []);
 
   return (
+    <ToastProvider>
     <div className="min-h-screen bg-canvas text-fg-primary lg:grid lg:grid-cols-[var(--ts-size-sidebar)_1fr]">
       <a
         href="#content"
@@ -106,5 +108,6 @@ export function NavShell({ children }: { children: ReactNode }) {
       <BottomBar currentId={current?.place.id} reviewCount={reviewCount} />
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </div>
+    </ToastProvider>
   );
 }

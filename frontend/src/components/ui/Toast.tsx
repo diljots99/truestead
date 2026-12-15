@@ -25,6 +25,11 @@ export function useToast(): ToastApi {
   return api;
 }
 
+/** Like `useToast`, but null outside a provider, for components that also run in the old frame. */
+export function useOptionalToast(): ToastApi | null {
+  return useContext(ToastContext);
+}
+
 let nextId = 1;
 
 /** Polite live region of dismissible confirmations. Toasts stay until dismissed, so they can be read. */

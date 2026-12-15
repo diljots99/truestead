@@ -19,7 +19,7 @@ async function MergedQueue() {
   const panels = {
     bulk: (
       <Suspense fallback={<Skeleton label="Loading entries to categorise" />}>
-        <UncategorisedList />
+        <UncategorisedList withUndo />
       </Suspense>
     ),
     one: (
