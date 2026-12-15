@@ -32,7 +32,7 @@ export function ListFilterBar({
   ignoredBy?: string;
 }) {
   function setPreset(preset: RangePreset) {
-    onChange({ ...value, preset, range: preset === "custom" ? (value.range ?? presetRange("this-month", today)) : presetRange(preset, today) });
+    onChange({ ...value, preset, range: preset === "all" ? null : preset === "custom" ? (value.range ?? presetRange("this-month", today)) : presetRange(preset, today) });
   }
   return (
     <div role="search" className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">

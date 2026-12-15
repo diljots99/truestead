@@ -1,8 +1,9 @@
 /** Date range presets shared by every list (specs/026 FR-010). All dates are ISO `YYYY-MM-DD`. */
 
-export type RangePreset = "this-month" | "last-month" | "this-quarter" | "this-fy" | "last-12-months" | "custom";
+export type RangePreset = "all" | "this-month" | "last-month" | "this-quarter" | "this-fy" | "last-12-months" | "custom";
 
 export const PRESET_LABELS: Record<RangePreset, string> = {
+  all: "All dates",
   "this-month": "This month",
   "last-month": "Last month",
   "this-quarter": "This quarter",
@@ -21,7 +22,7 @@ const iso = (y: number, m: number, d: number) =>
 const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 
 /** The range for a preset, from today's date. The financial year runs April to March (India). */
-export function presetRange(preset: Exclude<RangePreset, "custom">, today: string): DateRange {
+export function presetRange(preset: Exclude<RangePreset, "custom" | "all">, today: string): DateRange {
   const [y, m, d] = today.split("-").map(Number);
   switch (preset) {
     case "this-month":

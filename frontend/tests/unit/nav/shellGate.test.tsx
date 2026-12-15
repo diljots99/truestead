@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/alerts/LiveAlertsBadge", () => ({ LiveAlertsBadge: () => null }));
+vi.mock("@/components/shell/useReviewCount", () => ({ useReviewCount: () => 3 }));
 vi.mock("@/components/layout/ThemeToggle", () => ({ ThemeToggle: () => null }));
 vi.mock("@/components/layout/DensityToggle", () => ({ DensityToggle: () => null }));
 

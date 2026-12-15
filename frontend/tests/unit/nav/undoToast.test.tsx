@@ -32,3 +32,19 @@ describe("ListFilterBar", () => {
     expect(screen.getByText(/totals cards do not follow/i)).toBeTruthy();
   });
 });
+
+import { FilteredUpcoming } from "@/components/obligations/FilteredUpcoming";
+
+describe("FilteredUpcoming", () => {
+  const item = (id: string, payee: string, due: string) => ({
+    id, obligation_id: id, payee_label: payee, kind: "bill", due_date: due, amount: null, recent_range: null,
+    status: "upcoming", days_overdue: null, remainder: null, paying_account_label: null, above_mandate_limit: false,
+  });
+  it("filters by search words", async () => {
+    const user = userEvent.setup();
+    render(<FilteredUpcoming today="2026-12-15" items={[item("1", "Electricity", "2026-12-20"), item("2", "Broadband", "2026-12-22")]} />);
+    await user.type(screen.getByLabelText("Search"), "broad");
+    expect(screen.queryByText("Electricity")).toBeNull();
+    expect(screen.getByText("Broadband")).toBeTruthy();
+  });
+});

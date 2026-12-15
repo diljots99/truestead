@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 
 import { Transactions } from "@/components/transactions/Transactions";
@@ -7,6 +8,8 @@ import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
 import { categoryOptions } from "@/lib/categories";
+import { householdToday } from "@/lib/dates";
+import { isUxFlagOn, UX_FLAG_COOKIE } from "@/lib/nav/uxFlag";
 import { apiQuery, filtersFromParams, pagePath } from "@/lib/transactions";
 
 export const metadata: Metadata = { title: "Transactions" };
@@ -53,6 +56,7 @@ async function List({
     .flat()
     .sort((a, b) => a.label.localeCompare(b.label));
   const { data: categories } = await api.GET("/categories");
+  const newDesign = isUxFlagOn((await cookies()).get(UX_FLAG_COOKIE)?.value);
   return (
     <Transactions
       key={pagePath(filters)}
@@ -61,6 +65,7 @@ async function List({
       categories={categoryOptions(categories ?? []).map((c) => ({ value: c.id, label: c.name }))}
       initial={data.results ?? []}
       next={data.next ?? null}
+      presetsToday={newDesign ? householdToday() : undefined}
     />
   );
 }

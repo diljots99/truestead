@@ -6,6 +6,7 @@ const push = vi.fn();
 const path = "/accounts/abc";
 vi.mock("next/navigation", () => ({ usePathname: () => path, useRouter: () => ({ push }) }));
 vi.mock("@/components/alerts/LiveAlertsBadge", () => ({ LiveAlertsBadge: () => null }));
+vi.mock("@/components/shell/useReviewCount", () => ({ useReviewCount: () => 3 }));
 vi.mock("@/components/layout/ThemeToggle", () => ({ ThemeToggle: () => null }));
 vi.mock("@/components/layout/DensityToggle", () => ({ DensityToggle: () => null }));
 
@@ -30,5 +31,12 @@ describe("NavShell", () => {
     await user.keyboard("net worth");
     await user.keyboard("{Enter}");
     expect(push).toHaveBeenCalledWith("/net-worth");
+  });
+});
+
+describe("review count", () => {
+  it("shows how many lines wait in To review", () => {
+    render(<NavShell>page</NavShell>);
+    expect(screen.getAllByText(/to review/).length).toBeGreaterThan(0);
   });
 });

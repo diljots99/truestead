@@ -16,10 +16,10 @@ const ITEMS = [
 ] as const;
 
 const ITEM =
-  "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium text-fg-secondary aria-[current=page]:text-action-primary";
+  "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium text-fg-secondary aria-[current=page]:text-action-primary";
 
 /** Phone navigation below 1024 px: four places and More, which leads to every other place (SC-001). */
-export function BottomBar({ currentId }: { currentId?: PlaceId }) {
+export function BottomBar({ currentId, reviewCount }: { currentId?: PlaceId; reviewCount?: number | null }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const inMore = currentId && !ITEMS.some((item) => item.id === currentId);
   return (
@@ -32,6 +32,8 @@ export function BottomBar({ currentId }: { currentId?: PlaceId }) {
           <Link key={id} href={href} className={ITEM} aria-current={currentId === id ? "page" : undefined}>
             <Icon aria-hidden="true" className="size-5" />
             {label}
+            {id === "review" && reviewCount ? <span className="sr-only"> ({reviewCount} to review)</span> : null}
+            {id === "review" && reviewCount ? <span aria-hidden="true" className="absolute right-4 top-1 rounded-tag bg-action-primary px-1.5 text-xs text-fg-on-primary">{reviewCount}</span> : null}
           </Link>
         ))}
         <button type="button" className={ITEM} aria-current={inMore ? "page" : undefined} onClick={() => setMoreOpen(true)}>

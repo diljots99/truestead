@@ -13,6 +13,7 @@ import { matchPlace, PLACES } from "@/lib/nav";
 import { BottomBar } from "./BottomBar";
 import { CommandPalette } from "./CommandPalette";
 import { SectionTabs } from "./SectionTabs";
+import { useReviewCount } from "./useReviewCount";
 
 const LINK =
   "flex min-h-10 items-center gap-3 rounded-control px-2 text-sm font-medium text-fg-secondary hover:bg-hover hover:text-fg-primary aria-[current=page]:bg-hover aria-[current=page]:text-fg-primary";
@@ -22,6 +23,7 @@ export function NavShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const current = matchPlace(pathname);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const reviewCount = useReviewCount();
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -58,6 +60,12 @@ export function NavShell({ children }: { children: ReactNode }) {
                   <Icon aria-hidden="true" className="size-5" />
                   {label}
                   {comingSoon ? <span className="ml-auto text-xs text-fg-muted">Soon</span> : null}
+                  {id === "review" && reviewCount ? (
+                    <span className="ml-auto rounded-tag bg-selected px-2 text-xs">
+                      {reviewCount}
+                      <span className="sr-only"> to review</span>
+                    </span>
+                  ) : null}
                 </Link>
               </li>
             ))}
@@ -95,7 +103,7 @@ export function NavShell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
-      <BottomBar currentId={current?.place.id} />
+      <BottomBar currentId={current?.place.id} reviewCount={reviewCount} />
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </div>
   );
