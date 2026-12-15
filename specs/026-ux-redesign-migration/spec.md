@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-15
 
-**Status**: Draft
+**Status**: Draft (clarifications resolved 2026-12-15 with owner-approved defaults: FR-016, FR-017, FR-018)
 
 **Input**: User description: "Migrate the Truestead web app to the redesign prototype in `UX_RESEARCH_AND_DESIGN` (PR 86). Keep every screen and rule working, put the new navigation behind one switch, build shared parts first, then the main flows, then the rest. Separate screen-only work from work that needs new backend, and from things the prototype only pretends to do."
 
@@ -147,9 +147,9 @@ As the owner, I can pay several bills with one payment (fully or partly), see wh
 - **FR-013**: Work that needs new backend (see "Where things stand") MUST be delivered as its own feature, each with its own spec, and this feature MUST NOT show a screen as working while its backend does not exist.
 - **FR-014**: Each phase MUST ship on its own and leave the app working: shared parts, then To review and account pages, then Bills, Wealth and Records grouping, then refinement.
 - **FR-015**: Each phase MUST meet the accessibility checks (automated checks clean, keyboard path, correct names and roles) before the next starts.
-- **FR-016**: [NEEDS CLARIFICATION: Payroll placement. The prototype puts Payroll under Accounts > Payslips; the owner asked earlier for Payroll as its own item in the sidebar. Which should the new design use?]
-- **FR-017**: [NEEDS CLARIFICATION: Are the new-feature pages in the prototype (Insights, the one-page Full picture report, owner/holder/payer with "who owes whom", appliance and vehicle logs) part of this migration, or separate features later, with only a placeholder place in the menu now?]
-- **FR-018**: [NEEDS CLARIFICATION: Users and access. The prototype shows 13 areas, four levels, scoped access and outside people; the backend has owner, member and guest. Is the finer access model in scope now, or later as its own feature, with this migration keeping today's three roles?]
+- **FR-016**: Payroll MUST keep its own top-level item in the sidebar (owner decision); the Accounts place MAY link to it from a Payslips tab so both routes lead to the same screens.
+- **FR-017**: New-feature pages of the prototype (Insights, the one-page Full picture report, owner/holder/payer with "who owes whom", appliance and vehicle logs) are OUT of this migration; each is a separate later feature. The menu shows each only as a clearly marked "Coming soon" placeholder, never as a working page.
+- **FR-018**: Fine-grained roles, scoped access and "preview as" are OUT of this migration (later feature). Today's owner, member and guest roles are kept unchanged, with the server checks as they are.
 
 ### Key Entities *(include if feature involves data)*
 
