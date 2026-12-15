@@ -267,19 +267,6 @@ export async function RepairsScreen() {
   ));
 }
 
-export function AppliancesScreen() {
-  return (
-    <div className="space-y-4">
-      <PageHeader title="Appliances" description="Appliances kept with their property: service, warranty and AMC." />
-      <NotAvailableYet>Appliance logs are not stored yet. Appliances you own are kept as assets, with their warranty and cover.</NotAvailableYet>
-      <div className="flex gap-2">
-        <LinkButton href="/assets">See assets</LinkButton>
-        <LinkButton href="/warranties">See warranties</LinkButton>
-      </div>
-    </div>
-  );
-}
-
 export async function PropertyCardsList() {
   return withPortfolio((p) => (
     <ul className="grid gap-3 sm:grid-cols-2">
