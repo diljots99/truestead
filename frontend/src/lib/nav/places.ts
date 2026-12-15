@@ -78,6 +78,7 @@ export const PLACES: readonly Place[] = [
   { id: "wealth", label: "Wealth and cover", href: "/investments", icon: Wallet, intro: "Investments, property and the policies that protect them.", tabs: [
     { id: "investments", label: "Investments", href: "/investments" },
     { id: "assets", label: "Assets", href: "/assets" },
+    { id: "vehicles", label: "Vehicles", href: "/assets/vehicles" },
     { id: "insurance", label: "Insurance", href: "/insurance" },
     { id: "credit", label: "Credit", href: "/credit" },
     { id: "warranties", label: "Warranties", href: "/warranties" },
