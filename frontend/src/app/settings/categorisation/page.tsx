@@ -10,7 +10,6 @@ import { LoadFailed } from "@/lib/f05-server";
 
 import { PageHeader } from "@/components/ui/Page";
 import { newDesignOn } from "@/lib/nav/uxFlagServer";
-import { FormCard } from "@/components/ui/ProtoSettings";
 
 export const metadata: Metadata = { title: "Categorisation settings" };
 

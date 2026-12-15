@@ -17,15 +17,23 @@ export function monthChoices(today: string): { value: string; label: string }[] 
   });
 }
 
-const paise = (amount: string) => {
-  const [whole, frac = ""] = amount.replace(/,/g, "").split(".");
-  return Number(whole) * 100 + Number(`${frac}00`.slice(0, 2)) * (whole.startsWith("-") ? -1 : 1);
+const ZERO = BigInt(0);
+const TWO = BigInt(2);
+const HUNDRED = BigInt(100);
+
+/** Whole paise as a bigint, so money is never a float. */
+const paise = (amount: string): bigint => {
+  const negative = amount.startsWith("-");
+  const [whole, frac = ""] = amount.replace(/[,-]/g, "").split(".");
+  const value = BigInt(whole || "0") * HUNDRED + BigInt(`${frac}00`.slice(0, 2));
+  return negative ? -value : value;
 };
+const rupees = (p: bigint) => `${p / HUNDRED}.${String(p % HUNDRED).padStart(2, "0")}`;
 
 /** The prototype's Spending by category: month picker, one row per category with its share, and the total. */
 export function CategoryScreen({ rows, month, months }: { rows: CategoryTotalRow[]; month: string; months: { value: string; label: string }[] }) {
-  const spend = rows.filter((r) => r.kind === "expense").sort((a, b) => paise(b.total.amount) - paise(a.total.amount));
-  const total = spend.reduce((t, r) => t + paise(r.total.amount), 0);
+  const spend = rows.filter((r) => r.kind === "expense").sort((a, b) => (paise(b.total.amount) > paise(a.total.amount) ? 1 : paise(b.total.amount) < paise(a.total.amount) ? -1 : 0));
+  const total = spend.reduce((t, r) => t + paise(r.total.amount), ZERO);
   return (
     <div className="space-y-4">
       <form action="/reports/categories" method="get" className="flex flex-wrap items-end gap-2">
@@ -50,7 +58,7 @@ export function CategoryScreen({ rows, month, months }: { rows: CategoryTotalRow
         columns={[{ h: "Category" }, { h: "Amount", num: true }, { h: "Share" }]}
         empty="No spending in this month."
         rows={spend.map((r) => {
-          const pct = total > 0 ? Math.round((paise(r.total.amount) / total) * 100) : 0;
+          const pct = total > ZERO ? parseInt(((paise(r.total.amount) * HUNDRED + total / TWO) / total).toString(), 10) : 0;
           const uncategorised = r.is_uncategorised ?? r.name === "Uncategorised";
           return [
             uncategorised ? (
@@ -72,7 +80,7 @@ export function CategoryScreen({ rows, month, months }: { rows: CategoryTotalRow
       />
       {spend.length > 0 ? (
         <p className="font-semibold">
-          Total <Money value={{ amount: (total / 100).toFixed(2), currency: spend[0].total.currency }} />
+          Total <Money value={{ amount: rupees(total), currency: spend[0].total.currency }} />
         </p>
       ) : null}
     </div>

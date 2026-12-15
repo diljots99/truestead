@@ -14,7 +14,7 @@ interface Total {
   credit?: string;
 }
 
-const isZero = (m?: { amount: string }) => !m || Number(m.amount) === 0;
+const isZero = (m?: { amount: string }) => !m || /^-?0*(\.0*)?$/.test(m.amount);
 
 /** The prototype's Trial balance: Account, Debit, Credit, then one Total row per currency. */
 export function TrialBalanceScreen({ rows, totals }: { rows: Row[]; totals: Total[] }) {
