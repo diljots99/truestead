@@ -4,7 +4,10 @@ import { Suspense } from "react";
 import { JournalEditor } from "@/components/ledger/JournalEditor";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { JournalScreen } from "@/components/records/JournalScreen";
+import { PageHeader } from "@/components/ui/Page";
 import { serverApi } from "@/lib/bff";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { requestToday } from "@/lib/today";
 
 export const metadata: Metadata = { title: "Journal entry" };
@@ -20,10 +23,21 @@ async function JournalLoader() {
     );
   }
   const rows = (accounts.data.results ?? []).map((a) => ({ id: a.id, name: a.name, type: a.type }));
+  if (await newDesignOn()) return <JournalScreen accounts={rows} today={await requestToday()} />;
   return <JournalEditor accounts={rows} today={await requestToday()} />;
 }
 
-export default function JournalPage() {
+export default async function JournalPage() {
+  if (await newDesignOn()) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Journal entry" description="A journal entry for adjustments. Debits and credits must be equal." />
+        <Suspense fallback={<Skeleton label="Loading your accounts" rows={5} />}>
+          <JournalLoader />
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className="space-y-6">
       <div>

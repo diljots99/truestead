@@ -5,7 +5,9 @@ import { Suspense } from "react";
 import { GeneralLedger } from "@/components/ledger/GeneralLedger";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { PageHeader } from "@/components/ui/Page";
 import { serverApi } from "@/lib/bff";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { requestToday } from "@/lib/today";
 import { apiQuery, filtersFromParams, queryString } from "@/lib/generalLedger";
 
@@ -56,11 +58,21 @@ async function Ledger({
   return <GeneralLedger key={queryString(filters)} filters={filters} accounts={accounts} initial={data} />;
 }
 
-export default function GeneralLedgerPage({
+export default async function GeneralLedgerPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  if (await newDesignOn()) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="General ledger" description="General ledger with filters by account, date, entry type and text." />
+        <Suspense fallback={<Skeleton label="Loading the general ledger" rows={6} />}>
+          <Ledger searchParams={searchParams} />
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">General ledger</h1>
