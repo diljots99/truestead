@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Money } from "@/components/Money";
+import { BudgetCard } from "@/components/plan/BudgetCard";
 import { Alert } from "@/components/ui/Alert";
+import { LinkButton } from "@/components/ui/Page";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD } from "@/components/ui/field";
 import { type CategoryChoice, f05, inr } from "@/lib/f05";
 import { type BudgetRow, BudgetMeter } from "./BudgetMeter";
@@ -17,6 +19,10 @@ export interface OverviewData {
   uncategorised: string | null;
 }
 
+function monthLabel(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
 /**
  * The month's budgets with Plan and Actual, the spending nobody budgeted for, and the amount still
  * uncategorised (FR-009, SC-009). A scope switch picks household or personal budgets.
@@ -25,10 +31,12 @@ export function BudgetsOverview({
   data,
   categories,
   scope,
+  newDesign = false,
 }: {
   data: OverviewData;
   categories: CategoryChoice[];
   scope: "household" | "personal";
+  newDesign?: boolean;
 }) {
   const router = useRouter();
   const [category, setCategory] = useState("");
@@ -55,6 +63,14 @@ export function BudgetsOverview({
 
   return (
     <div className="space-y-6">
+      {newDesign ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-fg-secondary">{monthLabel(data.period_start)}</p>
+          <LinkButton href="#set-budget" primary>
+            New budget
+          </LinkButton>
+        </div>
+      ) : null}
       <div className="flex gap-2" role="group" aria-label="Whose budgets">
         {(["household", "personal"] as const).map((s) => (
           <button
@@ -77,7 +93,7 @@ export function BudgetsOverview({
         <ul className="grid gap-3 sm:grid-cols-2">
           {data.budgets.map((b) => (
             <li key={b.id}>
-              <BudgetMeter label={name(b.category_id)} row={b} />
+              {newDesign ? <BudgetCard label={name(b.category_id)} row={b} /> : <BudgetMeter label={name(b.category_id)} row={b} />}
             </li>
           ))}
         </ul>
@@ -101,6 +117,7 @@ export function BudgetsOverview({
         </p>
       ) : null}
       <form
+        id="set-budget"
         className="space-y-3 rounded-card border border-line-subtle bg-surface p-4"
         onSubmit={(e) => {
           e.preventDefault();
