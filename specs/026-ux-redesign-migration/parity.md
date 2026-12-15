@@ -4,7 +4,7 @@ One row per prototype screen from the prototype's `MAP` (156 routes) plus the pr
 
 The new look is behind the Settings > New design switch; with it off nothing changes.
 
-**Counts (2026-12-15):** partly 138, built 18.
+**Counts (2026-12-15):** partly 136, built 20.
 
 Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments, Property, Plan, Wealth and cover, Records, People, Settings.
 
@@ -74,7 +74,7 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 | bills/alerts | `/alerts/history` | partly | Place header and tabs match. Labels not found in the app: Budget alert at (%); Email me (often a wording or unit-suffix difference). |
 | bills | `/dues` | partly | Place header and tabs match the prototype; page body still the old layout. |
 | bills/repeating | `/obligations` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (7 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| bills/view/b1 | `/occurrences/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| bills/view/b1 | `/occurrences/[id]` | built | Rebuilt bill page: stats, details, payments for this bill, reminders; breakdown and split shown as not stored yet. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | bills/repeating | `/recurring` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (7 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
 | bills/subscriptions | `/subscriptions` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (6 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
 | bills | `/upcoming` | built | Rebuilt as the prototype's grouped bill list (Overdue, Next 7 days, Later) under 'To pay'. Not compared side by side in a browser (the app cannot be run from this workspace). |
@@ -97,7 +97,7 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 | property/properties | `/properties` | built | Rebuilt as whole-card links with value. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | property/p/house | `/properties/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
 | property/tenants | `/properties/[id]/tenancies` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| property/tenancy/t3 | `/properties/[id]/tenancies/[tenancyId]` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| property/tenancy/t3 | `/properties/[id]/tenancies/[tenancyId]` | built | Summary rebuilt: back link, stats, tenant and agreement cards; rent-ledger, bills, deposit tabs still the app layout; lock-in and tenant view not stored. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | property/repairs | `/properties/[id]/tickets` | partly | Place header and tabs match the prototype; page body still the old layout. |
 | property/people | `/staff` | partly | Place header and tabs match. Labels not found in the app: Serves; Pay or charge (often a wording or unit-suffix difference). |
 | property/people | `/vendors` | partly | Place header and tabs match. Labels not found in the app: Serves; Pay or charge (often a wording or unit-suffix difference). |
