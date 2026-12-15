@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 
 import { ArrearsAgeing } from "@/components/properties/ArrearsAgeing";
-import { DepositPanel } from "@/components/properties/DepositPanel";
 import { LateFeeForm } from "@/components/properties/LateFeeForm";
 import { ReceiptForm } from "@/components/properties/ReceiptForm";
+import { TenancyNew } from "@/components/properties/TenancyScreens";
 import { Alert } from "@/components/ui/Alert";
-import { KeyValue, NotAvailableYet, PageHeader, ProtoCard, StatGrid } from "@/components/ui/Page";
-import Link from "next/link";
 import { serverGet } from "@/lib/bff";
 import { formatMoney } from "@/lib/format/money";
 import { dateWords } from "@/lib/health";
@@ -22,13 +20,20 @@ interface RentResponse {
   advance_held: string;
 }
 
-export default async function TenancyPage({ params }: { params: Promise<{ tenancyId: string }> }) {
-  const { tenancyId } = await params;
+export default async function TenancyPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string; tenancyId: string }>;
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const { id, tenancyId } = await params;
+  const { tab } = await searchParams;
   const newDesign = isUxFlagOn((await cookies()).get(UX_FLAG_COOKIE)?.value);
-  const [tenancy, rent, deposit] = await Promise.all([
+  if (newDesign) return <TenancyNew propertyId={id} tenancyId={tenancyId} tab={tab ?? "summary"} />;
+  const [tenancy, rent] = await Promise.all([
     serverGet<TenancyRow>(`/tenancies/${tenancyId}`),
     serverGet<RentResponse>(`/tenancies/${tenancyId}/rent`),
-    newDesign ? serverGet<{ held: string }>(`/tenancies/${tenancyId}/deposit`) : Promise.resolve(null),
   ]);
   if (!tenancy || !rent) {
     return (
@@ -39,49 +44,7 @@ export default async function TenancyPage({ params }: { params: Promise<{ tenanc
   }
   return (
     <div className="space-y-6">
-      {newDesign ? (
-        <>
-          <p>
-            <Link href="/property/tenants" className="text-fg-link underline">
-              ← Tenants
-            </Link>
-          </p>
-          <PageHeader
-            title={tenancy.tenant.name}
-            description={`${tenancy.unit_name ?? "Unit"} · ${tenancy.status}`}
-          />
-          <StatGrid
-            items={[
-              { title: "Owed now", value: formatMoney(inr(tenancy.arrears_total ?? "0")).text },
-              { title: "Deposit held", value: formatMoney(inr(deposit?.held ?? "0")).text, note: "Owed back to the tenant" },
-              { title: "Advance rent held", value: formatMoney(inr(rent.advance_held ?? "0")).text },
-            ]}
-          />
-          <div className="grid gap-3 md:grid-cols-2">
-            <ProtoCard title="Tenant">
-              <KeyValue
-                rows={[
-                  ["Name", tenancy.tenant.name],
-                  ["Phone", tenancy.tenant.phone ?? "Not recorded"],
-                  ["Identity", tenancy.tenant.id_number ? "On file" : "Not recorded"],
-                ]}
-              />
-            </ProtoCard>
-            <ProtoCard title="Agreement">
-              <KeyValue
-                rows={[
-                  ["From", dateWords(tenancy.start_date)],
-                  ["To", tenancy.end_date ? dateWords(tenancy.end_date) : "Open ended"],
-                ]}
-              />
-            </ProtoCard>
-          </div>
-          <NotAvailableYet>
-            Rent increase, lock-in, notice period and the tenant&apos;s own view are not stored yet.
-          </NotAvailableYet>
-        </>
-      ) : null}
-      <header className={newDesign ? "sr-only" : undefined}>
+      <header>
         <h1 className="font-serif text-3xl font-semibold">{tenancy.tenant.name}</h1>
         <p className="text-fg-secondary">
           Since {dateWords(tenancy.start_date)}
@@ -127,12 +90,6 @@ export default async function TenancyPage({ params }: { params: Promise<{ tenanc
         <h2 id="fee-h" className="text-xl font-semibold">Late fees</h2>
         <LateFeeForm tenancyId={tenancyId} />
       </section>
-      {newDesign && deposit ? (
-        <section aria-labelledby="deposit-h" className="space-y-2">
-          <h2 id="deposit-h" className="text-xl font-semibold">Deposit and moving out</h2>
-          <DepositPanel tenancyId={tenancyId} held={deposit.held} />
-        </section>
-      ) : null}
     </div>
   );
 }
