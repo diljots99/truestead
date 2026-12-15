@@ -48,3 +48,21 @@ describe("FilteredUpcoming", () => {
     expect(screen.getByText("Broadband")).toBeTruthy();
   });
 });
+
+import { FilteredDues } from "@/components/cards/FilteredDues";
+
+describe("FilteredDues", () => {
+  const bill = (id: string, nick: string, due: string | null) =>
+    ({ statement_id: id, account_id: id, card: { nickname: nick, last4: null }, due_date: due, remaining: null, status: "open", on_time: null }) as never;
+  it("filters by card name and by date range", async () => {
+    const user = userEvent.setup();
+    render(<FilteredDues today="2026-12-15" bills={[bill("1", "HDFC Regalia", "2026-12-20"), bill("2", "SBI Cashback", "2027-02-01")]} />);
+    await user.type(screen.getByLabelText("Search"), "sbi");
+    expect(screen.queryByText(/HDFC/)).toBeNull();
+    expect(screen.getByText(/SBI Cashback/)).toBeTruthy();
+    await user.clear(screen.getByLabelText("Search"));
+    await user.selectOptions(screen.getByLabelText("Dates"), "this-month");
+    expect(screen.getByText(/HDFC Regalia/)).toBeTruthy();
+    expect(screen.queryByText(/SBI Cashback/)).toBeNull();
+  });
+});
