@@ -254,6 +254,12 @@ export const CAUSE_WORDS: Record<string, string> = {
   not_explained: "Not explained yet",
   market_change: "Market movement",
   other: "Other changes",
+  // retirement contributions (UX-008): never show the raw key
+  epf_employee: "Your EPF contribution",
+  epf_employer: "Your employer's EPF contribution",
+  nps_employee: "Your NPS contribution",
+  nps_employer: "Your employer's NPS contribution",
+  eps_employer: "Your employer's EPS contribution",
 };
 
 export function causeWords(cause: string): string {

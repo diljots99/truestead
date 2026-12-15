@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
 import { BUTTON_PRIMARY, FIELD } from "@/components/ui/field";
@@ -16,8 +16,10 @@ export function SignInForm({ next }: { next: string }) {
   const [busy, setBusy] = useState(false);
 
   // Visiting Django's sign-in page once gives the browser its CSRF cookie.
+  // Submitting before it arrives would be refused (UX-010), so submit waits for it.
+  const primed = useRef<Promise<unknown>>(Promise.resolve());
   useEffect(() => {
-    void fetch("/api/auth/login/", { credentials: "same-origin" }).catch(() => undefined);
+    primed.current = fetch("/api/auth/login/", { credentials: "same-origin" }).catch(() => undefined);
   }, []);
 
   async function submit(form: HTMLFormElement) {
@@ -31,6 +33,7 @@ export function SignInForm({ next }: { next: string }) {
     setBusy(true);
     setProblem(null);
     try {
+      await primed.current;
       const response = await fetch("/api/auth/login/", {
         method: "POST",
         credentials: "same-origin",
@@ -41,6 +44,12 @@ export function SignInForm({ next }: { next: string }) {
       if (response.redirected && !path.startsWith("/api/auth/login")) {
         // Signed in. A further step (for example the authenticator code) is a Django page.
         window.location.assign(path.startsWith("/api/auth/") ? path : next);
+        return;
+      }
+      if (response.status === 403) {
+        // Not a wrong password: the security check cookie was missing (UX-010).
+        setProblem("The page wasn't ready yet. Wait a moment, then try again.");
+        setBusy(false);
         return;
       }
       const page = await response.text();

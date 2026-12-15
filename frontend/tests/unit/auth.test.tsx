@@ -120,6 +120,16 @@ describe("SignInForm", () => {
     expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
   });
 
+  it("does not call a missing security cookie a wrong password (UX-010)", async () => {
+    render(<SignInForm next="/" />);
+    fetchMock.mockResolvedValue({ url: "http://localhost:3000/api/auth/login/", redirected: false, status: 403, text: async () => "" });
+    await fill();
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("wasn't ready yet");
+    expect(alert).not.toHaveTextContent("don't match");
+  });
+
   it("says so when too many tries have locked sign-in for a while", async () => {
     render(<SignInForm next="/" />);
     fetchMock.mockResolvedValue({

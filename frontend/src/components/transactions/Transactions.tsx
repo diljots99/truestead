@@ -8,6 +8,7 @@ import { type FormEvent, useId, useState } from "react";
 import { Money } from "@/components/Money";
 import { Badge } from "@/components/ui/Display";
 import { Button } from "@/components/ui/Button";
+import { DatePresetSelect } from "@/components/ui/DatePresetSelect";
 import { Combobox } from "@/components/ui/Combobox";
 import { Input } from "@/components/ui/Input";
 import { type Column, DataTable, type SortDirection } from "@/components/ui/table/DataTable";
@@ -53,12 +54,15 @@ export function Transactions({
   categories,
   initial,
   next: initialNext,
+  presetsToday,
 }: {
   filters: Filters;
   accounts: Option[];
   categories: Option[];
   initial: Entry[];
   next: string | null;
+  /** New design: show the shared date presets, given the household's today. */
+  presetsToday?: string;
 }) {
   const router = useRouter();
   const filtersId = useId();
@@ -189,6 +193,9 @@ export function Transactions({
               onChange={(value) => setDraft({ ...draft, category: value })}
             />
           </div>
+          {presetsToday ? (
+            <DatePresetSelect today={presetsToday} onPick={(range) => setDraft({ ...draft, from: range.from, to: range.to })} />
+          ) : null}
           <Input
             label="From"
             type="date"

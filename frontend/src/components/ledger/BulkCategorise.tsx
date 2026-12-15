@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
+import { useOptionalToast } from "@/components/ui/Toast";
 import { BUTTON_PRIMARY, FIELD } from "@/components/ui/field";
 import { api, csrfToken, newIdempotencyKey } from "@/lib/api/client";
 import type { ApiMoney } from "@/lib/format/money";
@@ -25,8 +26,18 @@ export interface ReviewRow {
 const KIND_WORDS = { expense: "money out", income: "money in" } as const;
 
 /** The review list with row selection and "Categorise N as…" (patterns.md "Review", FR-017). */
-export function BulkCategorise({ rows, categories }: { rows: ReviewRow[]; categories: CategoryOption[] }) {
+export function BulkCategorise({
+  rows,
+  categories,
+  uncategorised,
+}: {
+  rows: ReviewRow[];
+  categories: CategoryOption[];
+  /** The "Uncategorised" category id per kind. When given (new design), a bulk action offers Undo. */
+  uncategorised?: { expense: string; income: string };
+}) {
   const router = useRouter();
+  const toaster = useOptionalToast();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [category, setCategory] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
@@ -68,6 +79,20 @@ export function BulkCategorise({ rows, categories }: { rows: ReviewRow[]; catego
     key.current = newIdempotencyKey();
     const name = options.find((c) => c.id === category)?.name ?? "the category";
     setDone(`Categorised ${chosen.length} as ${name}.`);
+    if (toaster && uncategorised && kind) {
+      const items = chosen.map((r) => ({ entry_id: r.entryId, line_no: r.lineNo, category_id: uncategorised[kind] }));
+      toaster.toast(`Categorised ${chosen.length} as ${name}.`, {
+        undo: async () => {
+          const back = await api.POST("/category-tags", {
+            params: { header: { "Idempotency-Key": newIdempotencyKey() } },
+            headers: { "X-CSRFToken": csrfToken() },
+            body: { items },
+          });
+          setDone(back.error ? "Couldn't undo. Nothing was changed." : "Undone. The lines are back in One at a time.");
+          router.refresh();
+        },
+      });
+    }
     setSelected(new Set());
     setCategory("");
     router.refresh();

@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 
 import { Money } from "@/components/Money";
 import { HorizonLinks } from "@/components/obligations/HorizonLinks";
+import { FilteredUpcoming } from "@/components/obligations/FilteredUpcoming";
 import { UpcomingTable } from "@/components/obligations/UpcomingTable";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { householdToday } from "@/lib/dates";
+import { isUxFlagOn, UX_FLAG_COOKIE } from "@/lib/nav/uxFlag";
 import type { UpcomingList } from "@/lib/obligations";
 import { obligationsGet } from "@/lib/obligationsApi";
 
@@ -20,6 +24,7 @@ async function UpcomingView({ horizon }: { horizon: number }) {
       </Alert>
     );
   }
+  const newDesign = isUxFlagOn((await cookies()).get(UX_FLAG_COOKIE)?.value);
   return (
     <div className="space-y-4">
       <HorizonLinks current={horizon} />
@@ -29,7 +34,7 @@ async function UpcomingView({ horizon }: { horizon: number }) {
           ? `, plus ${data.unknown_amount_count} ${data.unknown_amount_count === 1 ? "bill" : "bills"} with no amount yet`
           : ""}
       </p>
-      <UpcomingTable items={data.items} />
+      {newDesign ? <FilteredUpcoming items={data.items} today={householdToday()} /> : <UpcomingTable items={data.items} />}
     </div>
   );
 }

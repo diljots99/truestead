@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-15
 
-**Status**: Draft
+**Status**: Draft (clarifications resolved 2026-12-15 with owner-approved defaults: FR-016, FR-017, FR-018)
 
 **Input**: User description: "Migrate the Truestead web app to the redesign prototype in `UX_RESEARCH_AND_DESIGN` (PR 86). Keep every screen and rule working, put the new navigation behind one switch, build shared parts first, then the main flows, then the rest. Separate screen-only work from work that needs new backend, and from things the prototype only pretends to do."
 
@@ -53,7 +53,7 @@ As the owner, I can turn the new design on for myself, compare it with the old o
 
 1. **Given** the switch is off, **When** I use the app, **Then** pages, addresses and behaviour are the same as before this feature.
 2. **Given** the switch is on, **When** I switch it off from the same place, **Then** the old design returns on the next page load and the data I entered is still there.
-3. **Given** the switch is on for me, **When** another household member has it off, **Then** each of us sees our own choice.
+3. **Given** the switch is on for me, **When** another household member has it off on their device, **Then** each of us sees our own choice.
 
 ---
 
@@ -113,7 +113,7 @@ As the owner, I can pay several bills with one payment (fully or partly), see wh
 
 **Acceptance Scenarios**:
 
-1. **Given** three bills are due, **When** I record one payment covering two in full and one in part, **Then** each bill shows what was paid, the part-paid bill shows what is left, and totals add up to the payment.
+1. **Deferred to the payments feature (needs a payment object, FR-013).** **Given** three bills are due, **When** I record one payment covering two in full and one in part, **Then** each bill shows what was paid, the part-paid bill shows what is left, and totals add up to the payment.
 2. **Given** I open a property, **When** I choose Utilities, **Then** I can see meters and readings and issue a tenant bill, using the rules the backend already has.
 
 ---
@@ -132,8 +132,8 @@ As the owner, I can pay several bills with one payment (fully or partly), see wh
 
 ### Functional Requirements
 
-- **FR-001**: The app MUST offer the new navigation of 12 places with the current place marked, and a bottom bar with a "More" place on screens narrower than 1024 px.
-- **FR-002**: The new navigation MUST be turned on and off by one switch per person, and with it off the app MUST behave exactly as today.
+- **FR-001**: The app MUST offer the new navigation of 12 places (Record is an action button beside them, not a place) with the current place marked, and a bottom bar with a "More" place on screens narrower than 1024 px.
+- **FR-002**: The new navigation MUST be turned on and off by one switch per person (kept per browser in this feature; a server-side setting that follows the person across devices is a later change), and with it off the app MUST behave exactly as today.
 - **FR-003**: Every one of the app's existing screens MUST remain reachable in the new design, and old addresses MUST lead to the screen's new place.
 - **FR-004**: A check MUST fail a release when any existing screen has no place in the new design.
 - **FR-005**: Users MUST be able to find a page, an account, a payee or transactions by typing in a find-anything search that works with the keyboard alone.
@@ -147,9 +147,9 @@ As the owner, I can pay several bills with one payment (fully or partly), see wh
 - **FR-013**: Work that needs new backend (see "Where things stand") MUST be delivered as its own feature, each with its own spec, and this feature MUST NOT show a screen as working while its backend does not exist.
 - **FR-014**: Each phase MUST ship on its own and leave the app working: shared parts, then To review and account pages, then Bills, Wealth and Records grouping, then refinement.
 - **FR-015**: Each phase MUST meet the accessibility checks (automated checks clean, keyboard path, correct names and roles) before the next starts.
-- **FR-016**: [NEEDS CLARIFICATION: Payroll placement. The prototype puts Payroll under Accounts > Payslips; the owner asked earlier for Payroll as its own item in the sidebar. Which should the new design use?]
-- **FR-017**: [NEEDS CLARIFICATION: Are the new-feature pages in the prototype (Insights, the one-page Full picture report, owner/holder/payer with "who owes whom", appliance and vehicle logs) part of this migration, or separate features later, with only a placeholder place in the menu now?]
-- **FR-018**: [NEEDS CLARIFICATION: Users and access. The prototype shows 13 areas, four levels, scoped access and outside people; the backend has owner, member and guest. Is the finer access model in scope now, or later as its own feature, with this migration keeping today's three roles?]
+- **FR-016**: Payroll MUST keep its own top-level item in the sidebar (owner decision); the Accounts place MAY link to it from a Payslips tab so both routes lead to the same screens.
+- **FR-017**: New-feature pages of the prototype (Insights, the one-page Full picture report, owner/holder/payer with "who owes whom", appliance and vehicle logs) are OUT of this migration; each is a separate later feature. The menu shows each only as a clearly marked "Coming soon" placeholder, never as a working page.
+- **FR-018**: Fine-grained roles, scoped access and "preview as" are OUT of this migration (later feature). Today's owner, member and guest roles are kept unchanged, with the server checks as they are.
 
 ### Key Entities *(include if feature involves data)*
 
