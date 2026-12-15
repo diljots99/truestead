@@ -53,7 +53,7 @@ As the owner, I can turn the new design on for myself, compare it with the old o
 
 1. **Given** the switch is off, **When** I use the app, **Then** pages, addresses and behaviour are the same as before this feature.
 2. **Given** the switch is on, **When** I switch it off from the same place, **Then** the old design returns on the next page load and the data I entered is still there.
-3. **Given** the switch is on for me, **When** another household member has it off, **Then** each of us sees our own choice.
+3. **Given** the switch is on for me, **When** another household member has it off on their device, **Then** each of us sees our own choice.
 
 ---
 
@@ -113,7 +113,7 @@ As the owner, I can pay several bills with one payment (fully or partly), see wh
 
 **Acceptance Scenarios**:
 
-1. **Given** three bills are due, **When** I record one payment covering two in full and one in part, **Then** each bill shows what was paid, the part-paid bill shows what is left, and totals add up to the payment.
+1. **Deferred to the payments feature (needs a payment object, FR-013).** **Given** three bills are due, **When** I record one payment covering two in full and one in part, **Then** each bill shows what was paid, the part-paid bill shows what is left, and totals add up to the payment.
 2. **Given** I open a property, **When** I choose Utilities, **Then** I can see meters and readings and issue a tenant bill, using the rules the backend already has.
 
 ---
@@ -132,8 +132,8 @@ As the owner, I can pay several bills with one payment (fully or partly), see wh
 
 ### Functional Requirements
 
-- **FR-001**: The app MUST offer the new navigation of 12 places with the current place marked, and a bottom bar with a "More" place on screens narrower than 1024 px.
-- **FR-002**: The new navigation MUST be turned on and off by one switch per person, and with it off the app MUST behave exactly as today.
+- **FR-001**: The app MUST offer the new navigation of 12 places (Record is an action button beside them, not a place) with the current place marked, and a bottom bar with a "More" place on screens narrower than 1024 px.
+- **FR-002**: The new navigation MUST be turned on and off by one switch per person (kept per browser in this feature; a server-side setting that follows the person across devices is a later change), and with it off the app MUST behave exactly as today.
 - **FR-003**: Every one of the app's existing screens MUST remain reachable in the new design, and old addresses MUST lead to the screen's new place.
 - **FR-004**: A check MUST fail a release when any existing screen has no place in the new design.
 - **FR-005**: Users MUST be able to find a page, an account, a payee or transactions by typing in a find-anything search that works with the keyboard alone.

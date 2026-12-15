@@ -12,11 +12,11 @@ All paths are under `frontend/` unless stated. Run checks only (typecheck, lint,
 ## Phase 2: Foundational (blocks all stories)
 
 - [ ] T003 Define types Place, Tab and ScreenEntry (fields and `status` values per data-model.md `ScreenEntry.status`) in `src/lib/nav/types.ts`
-- [ ] T004 Write the 12 places with labels, icons and tabs in `src/lib/nav/places.ts` (labels in plain sentence case; Payroll kept as its own item per FR-016)
+- [ ] T004 Write the 12 places with labels, icons and tabs in `src/lib/nav/places.ts` (labels in plain sentence case; `Place.id` values per data-model.md `Place.id`; Record is a button, not a place; Payroll kept as its own item per FR-016)
 - [ ] T005 Convert the prototype MAP (`UX_RESEARCH_AND_DESIGN/prototype/index.html` line with `const MAP=`) into `src/lib/nav/screenMap.ts`, one entry per `page.tsx`, with the status of each
 - [ ] T006 [P] Implement `matchPlace(pathname)` per contracts/ui-contracts.md in `src/lib/nav/matchPlace.ts`
 - [ ] T007 [P] Implement `getUxFlag()` (server, cookie `ts-ux` per data-model.md `UxFlag`) in `src/lib/nav/uxFlag.ts`
-- [ ] T008 [P] Unit test: every `src/app/**/page.tsx` has a map entry and every entry has a page; every entry has exactly one place, in `tests/unit/nav/screenMap.test.ts`
+- [ ] T008 [P] Unit test: every `src/app/**/page.tsx` has a map entry and every entry has a page; every entry has exactly one place; new routes `/soon/[slug]`, `/all-screens` and `/api/*` are mapped or listed as exempt; in `tests/unit/nav/screenMap.test.ts`
 - [ ] T009 [P] Unit test `matchPlace` for static, dynamic and unknown paths in `tests/unit/nav/matchPlace.test.ts`
 
 ## Phase 3: User Story 2 - Switch on, check, switch off (P1)
@@ -47,14 +47,14 @@ All paths are under `frontend/` unless stated. Run checks only (typecheck, lint,
 
 - [ ] T024 [US5] Add an "All screens" page (linked from the More panel) listing all map entries grouped by place at `src/app/all-screens/page.tsx`
 - [ ] T025 [US5] Unit test: each map entry with a static route resolves to a real page and the list page renders every entry, in `tests/unit/nav/allScreens.test.tsx`
-- [ ] T026 [US5] Add the screen-coverage check to the CI test script (`pnpm test` already runs it) and document in `docs/handoff.md`
+- [ ] T026 [US5] Document the screen-coverage check (T008 runs under `pnpm test`) in `docs/handoff.md`
 
 **Checkpoint P1**: report to owner; typecheck, lint, vitest green; flag off identical.
 
 ## Phase 6: Shared parts (P2 of report 17; blocks US3, US4)
 
 - [ ] T027 Add stacked-row mode to `src/components/ui/table/DataTable.tsx` (cards below 640 px with `data-label`, no page-level sideways scroll at 320 px; FR-008) and test in `tests/unit/components/dataTableStacked.test.tsx`
-- [ ] T028 [P] Add undo support to `src/components/ui/Toast.tsx` (`UndoEntry`, 8 s, keyboard reachable) with test
+- [ ] T028 [P] Add undo support to `src/components/ui/Toast.tsx` (data-model.md `UndoEntry.label` and `UndoEntry.undo`, 8 s expiry, keyboard reachable) with test
 - [ ] T029 [P] Build shared `ListFilterBar` with search, date presets (this month, last month, this quarter, this financial year, last 12 months, custom) and value filters in `src/components/ui/ListFilterBar.tsx`, using `lib/dates.ts`, with test; cards say when they ignore the filter (FR-010)
 
 ## Phase 7: User Story 4 - Account pages open on transactions (P2)
@@ -77,9 +77,13 @@ All paths are under `frontend/` unless stated. Run checks only (typecheck, lint,
 - [ ] T037 [US6] Group Bills tabs (due, calendar, repeating, subscriptions, alerts) and apply `ListFilterBar` in `src/app/dues`, `src/app/upcoming`
 - [ ] T038 [P] [US6] Group Wealth and Records places via section tabs and route layouts (map-driven, no route moves)
 - [ ] T039 [P] [US6] Property tabs (tenants, rent, deposits, repairs, staff) from existing pages; utilities, meter readings and move-out settlement shown as "not available yet" until a screen feature exists (FR-013)
-- [ ] T040 [US6] Payments place: show "not available yet" with link to bills; separate feature for the payment object (FR-013)
+- [ ] T040 [US6] Payments place (payment covering many bills is deferred to its own feature, spec US6 scenario 1): show "not available yet" with link to bills; separate feature for the payment object (FR-013)
 
 ## Phase 10: Polish
+
+- [ ] T044 [P] Inventory every confirm dialog in `src/components`, convert reversible ones to action plus Undo, keep confirms for permanent deletes (FR-009)
+- [ ] T045 [P] Apply `ListFilterBar` to Transactions, Entries and Records lists (FR-010)
+- [ ] T046 Run the axe and keyboard specs (T023, T042) at each phase checkpoint before starting the next phase (FR-015)
 
 - [ ] T041 [P] Fix audit code items UX-006, UX-008, UX-009, UX-010 where small and flagged-independent, each its own commit
 - [ ] T042 [P] Axe and keyboard specs for moved pages, 200% zoom, dark and compact checks in `tests/a11y/`
