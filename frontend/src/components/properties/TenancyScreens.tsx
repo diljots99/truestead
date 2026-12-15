@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/Page";
 import { serverGet } from "@/lib/bff";
 import { displayDate } from "@/lib/dates";
-import { inr, outstanding, rentStatusWords, tenancyStatusWords, type RentRow, type TenancyRow, type TicketRow } from "@/lib/properties";
+import { inr, outstanding, rentStatusWords, tenancyStatusWords, type RentReceipt, type RentRow, type TenantBill, type TenancyRow, type TicketRow } from "@/lib/properties";
 
 export const TENANCY_TABS = [
   { id: "summary", label: "Summary" },
@@ -31,21 +31,6 @@ export const TENANCY_TABS = [
   { id: "tenantview", label: "What the tenant sees" },
 ] as const;
 
-export interface TenantBill {
-  id: string;
-  number: string | null;
-  status: string;
-  period: string;
-  total: string;
-  lines: { kind: string; amount: string; description: string; computation?: unknown }[];
-}
-export interface RentReceipt {
-  document_id: string;
-  number: string;
-  from: string;
-  to: string;
-  amount: string;
-}
 interface RentResponse {
   items: RentRow[];
   arrears: Record<string, string>;

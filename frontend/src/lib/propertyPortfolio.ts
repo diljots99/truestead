@@ -3,7 +3,7 @@ import "server-only";
 import Decimal from "decimal.js";
 
 import { serverGet } from "@/lib/bff";
-import type { ManagedProperty, MeterRow, RentRow, TenancyRow, TicketRow, UnitRow } from "@/lib/properties";
+import type { ManagedProperty, MeterRow, RentReceipt, RentRow, TenancyRow, TenantBill, TicketRow, UnitRow } from "@/lib/properties";
 
 export interface TenancyView extends TenancyRow {
   propertyId: string;
@@ -11,6 +11,9 @@ export interface TenancyView extends TenancyRow {
   rent: RentRow[];
   arrears: Record<string, string> | null;
   deposit: string | null;
+  advance: string | null;
+  receipts: RentReceipt[];
+  bills: TenantBill[];
 }
 
 export interface Portfolio {
@@ -35,9 +38,11 @@ export async function loadPortfolio(): Promise<Portfolio | null> {
       ]);
       const tv = await Promise.all(
         (tenancies?.items ?? []).map(async (t): Promise<TenancyView> => {
-          const [rent, dep] = await Promise.all([
-            serverGet<{ items: RentRow[]; arrears: Record<string, string> }>(`/tenancies/${t.id}/rent`),
+          const [rent, dep, receipts, bills] = await Promise.all([
+            serverGet<{ items: RentRow[]; arrears: Record<string, string>; advance_held?: string }>(`/tenancies/${t.id}/rent`),
             serverGet<{ held: string }>(`/tenancies/${t.id}/deposit`),
+            serverGet<RentReceipt[]>(`/tenancies/${t.id}/rent-receipts`),
+            serverGet<{ items: TenantBill[] }>(`/tenancies/${t.id}/bills`),
           ]);
           return {
             ...t,
@@ -46,6 +51,9 @@ export async function loadPortfolio(): Promise<Portfolio | null> {
             rent: rent?.items ?? [],
             arrears: rent?.arrears ?? null,
             deposit: dep?.held ?? null,
+            advance: rent?.advance_held ?? null,
+            receipts: receipts ?? [],
+            bills: bills?.items ?? [],
           };
         }),
       );

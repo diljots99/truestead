@@ -6,10 +6,17 @@ import { type FormEvent, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { f05 } from "@/lib/f05";
 
 /** Make a draft bill for a month. The backend works the lines out from rent, meter charges and repairs billed to the tenant. */
-export function NewTenantBill({ tenancyId }: { tenancyId: string }) {
+export function NewTenantBill({
+  tenancyId,
+  tenancies,
+}: {
+  tenancyId?: string;
+  tenancies?: { value: string; label: string }[];
+}) {
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -17,10 +24,12 @@ export function NewTenantBill({ tenancyId }: { tenancyId: string }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const period = String(new FormData(event.currentTarget).get("period") ?? "");
+    const form = new FormData(event.currentTarget);
+    const period = String(form.get("period") ?? "");
+    const id = tenancyId ?? String(form.get("tenancy") ?? "");
     setBusy(true);
     setMessage(null);
-    const result = await f05("POST", `/tenancies/${tenancyId}/bills`, { period }, "Couldn't make the draft. Nothing was changed.");
+    const result = await f05("POST", `/tenancies/${id}/bills`, { period }, "Couldn't make the draft. Nothing was changed.");
     setBusy(false);
     if (!result.ok) return setMessage(result.message);
     router.refresh();
@@ -28,8 +37,9 @@ export function NewTenantBill({ tenancyId }: { tenancyId: string }) {
 
   return (
     <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => void submit(e)} aria-label="New bill for this tenant">
+      {tenancies ? <Select label="Tenant" name="tenancy" options={tenancies} /> : null}
       <Input label="Bill for the month starting" name="period" type="date" defaultValue={first} required />
-      <Button type="submit" disabled={busy}>New bill for this tenant</Button>
+      <Button type="submit" disabled={busy || (tenancies !== undefined && tenancies.length === 0)}>New bill for this tenant</Button>
       {message ? (
         <div className="basis-full">
           <Alert tone="danger" title="Not saved" live>{message}</Alert>

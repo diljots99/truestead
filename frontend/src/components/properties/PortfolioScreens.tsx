@@ -3,6 +3,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Money } from "@/components/Money";
+import { NewTenantBill } from "@/components/properties/TenantBillActions";
+import { MatchCredit } from "@/components/properties/MatchCredit";
+import { SharedBillCalculator } from "@/components/properties/SharedBillCalculator";
+import { billTone, billWords, receiptsTable } from "@/components/properties/TenancyScreens";
 import { Alert } from "@/components/ui/Alert";
 import {
   ActionList,
@@ -15,6 +19,7 @@ import {
   StatGrid,
   StatusChip,
 } from "@/components/ui/Page";
+import { serverGet } from "@/lib/bff";
 import { displayDate } from "@/lib/dates";
 import {
   inr,
@@ -24,6 +29,8 @@ import {
   ticketStatusWords,
   usageWords,
 } from "@/lib/properties";
+import { toTransactionRow } from "@/lib/transactions";
+import type { components } from "@/lib/api/schema";
 import { loadPortfolio, owed, type Portfolio, sumStr, type TenancyView } from "@/lib/propertyPortfolio";
 
 const money = (a: string) => <Money value={inr(a)} />;
@@ -33,7 +40,7 @@ function StatusFor({ status }: { status: string }) {
   return <StatusChip tone={TONE[status as keyof typeof TONE] ?? "neutral"}>{rentStatusWords(status)}</StatusChip>;
 }
 
-async function withPortfolio(render: (p: Portfolio) => ReactNode): Promise<ReactNode> {
+async function withPortfolio(render: (p: Portfolio) => ReactNode | Promise<ReactNode>): Promise<ReactNode> {
   const p = await loadPortfolio();
   if (!p) {
     return (
@@ -42,7 +49,7 @@ async function withPortfolio(render: (p: Portfolio) => ReactNode): Promise<React
       </Alert>
     );
   }
-  return render(p);
+  return await render(p);
 }
 
 const where = (t: TenancyView, p: Portfolio) => `${t.propertyName}, ${t.unit_name ?? p.units.find((u) => u.id === t.unit_id)?.name ?? ""}`;
@@ -107,10 +114,17 @@ export async function TenantsScreen() {
 }
 
 export async function RentScreen() {
-  return withPortfolio((p) => {
+  return withPortfolio(async (p) => {
     const months = [...new Set(p.tenancies.flatMap((t) => t.rent.map((r) => r.period)))].sort().slice(-6);
     const lets = p.tenancies;
     const latest = p.tenancies.flatMap((t) => t.rent.filter((r) => r.period === months[months.length - 1]));
+    const entries = await serverGet<{ results: components["schemas"]["Entry"][] }>("/entries");
+    const credits = (entries?.results ?? [])
+      .map(toTransactionRow)
+      .filter((r) => r.direction === "in" && !r.draft)
+      .slice(0, 8)
+      .map((r) => ({ value: r.id, label: `${r.date ? displayDate(r.date) : "No date"} · ${r.description} · ${r.amount.amount}` }));
+    const receipts = lets.flatMap((t) => t.receipts.map((r) => ({ ...r, who: t.tenant.name })));
     return (
       <div className="space-y-4">
         <PageHeader title="Rent collection" description="Rent by month. Open a tenant for the full ledger." actions={<LinkButton href="/property/tenants" primary>Record rent received</LinkButton>} />
@@ -119,7 +133,7 @@ export async function RentScreen() {
             { title: "Expected for the latest month", value: money(sumStr(latest.map((r) => r.amount))) },
             { title: "Received for the latest month", value: money(sumStr(latest.map((r) => r.received))) },
             { title: "Still owed, all months", value: money(sumStr(lets.map(owed))) },
-            { title: "Advance held", value: "Open a tenant" },
+            { title: "Advance held", value: money(sumStr(lets.map((t) => t.advance))) },
           ]}
         />
         <ProtoTable
@@ -146,6 +160,9 @@ export async function RentScreen() {
             rows={[Object.keys(ageing(p)).map((k) => money(ageing(p)[k]))]}
           />
         </ProtoCard>
+        <h2 className="text-lg font-semibold">Receipts</h2>
+        {receiptsTable(receipts.map((r) => ({ ...r, number: `${r.number} · ${r.who}` })), "No receipts yet.")}
+        <MatchCredit credits={credits} tenancies={lets.filter(live).map((t) => ({ value: t.id, label: `${t.tenant.name} (${where(t, p)})` }))} />
       </div>
     );
   });
@@ -181,7 +198,7 @@ export async function UtilitiesScreen() {
         caption="Meters"
         columns={[{ h: "Meter" }, { h: "Property" }, { h: "Serves" }, { h: "Provider" }, { h: "Action" }]}
         rows={p.meters.map((m) => [
-          <span key="m">{m.utility} {m.meter_number ?? m.identifier ?? ""}</span>,
+          <span key="m">{m.utility} {m.meter_number ?? m.identifier ?? ""}<br /><span className="text-fg-secondary">{m.provider ?? "Provider not set"}</span></span>,
           <Link key="p" className="text-fg-link underline" href={`/properties/${m.propertyId}/utilities`}>{m.propertyName}</Link>,
           m.unit_id ? p.units.find((u) => u.id === m.unit_id)?.name ?? "A unit" : "Whole property",
           m.provider ?? "Not set",
@@ -189,21 +206,51 @@ export async function UtilitiesScreen() {
         ])}
         empty="No meters yet. Add one from a property's Utilities page."
       />
-      <ProtoCard title="Share a main electricity bill">
-        <NotAvailableYet>The shared-bill calculator is laid out in the prototype but has no backend yet, so it cannot split a bill here. Meter readings are kept on each property&apos;s Utilities page.</NotAvailableYet>
-      </ProtoCard>
+      <SharedBillCalculator
+        properties={p.properties
+          .map((x) => ({
+            id: x.id,
+            name: x.name,
+            floors: p.meters
+              .filter((m) => m.propertyId === x.id && m.kind === "sub" && m.unit_id)
+              .map((m) => ({
+                meterId: m.id,
+                unit: p.units.find((u) => u.id === m.unit_id)?.name ?? "A unit",
+                tenant: p.tenancies.find((t) => t.unit_id === m.unit_id && live(t))?.tenant.name ?? null,
+              })),
+          }))
+          .filter((x) => x.floors.length > 0)}
+      />
     </div>
   ));
 }
 
-export function TenantBillsScreen() {
-  return (
-    <div className="space-y-4">
-      <PageHeader title="Tenant bills" description="One bill to the tenant for rent, utilities and repayments." />
-      <NotAvailableYet>Combined tenant bills are not stored yet. Rent is tracked per tenant on Rent collection, and repairs charged to a tenant are on Repairs.</NotAvailableYet>
-      <ProtoTable caption="One bill to the tenant for rent, utilities and repayments" columns={[{ h: "Bill" }, { h: "Tenant" }, { h: "Due" }, { h: "Total", num: true }, { h: "Status" }]} rows={[]} empty="No tenant bills yet." />
-    </div>
-  );
+export async function TenantBillsScreen() {
+  return withPortfolio((p) => {
+    const rows = p.tenancies.flatMap((t) => t.bills.map((b) => ({ t, b }))).sort((x, y) => y.b.period.localeCompare(x.b.period));
+    const monthName = (d: string) => new Date(d).toLocaleString("en-IN", { month: "long", year: "numeric" });
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Tenant bills" description="One bill to the tenant for rent, utilities and repayments." />
+        <ProtoTable
+          caption="One bill to the tenant for rent, utilities and repayments"
+          columns={[{ h: "Bill" }, { h: "Tenant" }, { h: "For" }, { h: "Total", num: true }, { h: "Status" }, { h: "Action" }]}
+          rows={rows.map(({ t, b }) => [
+            <Link key="b" className="text-fg-link underline" href={`/properties/${t.propertyId}/tenancies/${t.id}/bills/${b.id}`}>{b.number ?? `${monthName(b.period)} bill`}</Link>,
+            tenantLink(t),
+            monthName(b.period),
+            money(b.total),
+            <StatusChip key="s" tone={billTone(b.status)}>{billWords(b.status)}</StatusChip>,
+            <Link key="a" className="text-fg-link underline" href={`/properties/${t.propertyId}/tenancies/${t.id}/bills/${b.id}`}>
+              Open<span className="sr-only"> {monthName(b.period)} bill for {t.tenant.name}</span>
+            </Link>,
+          ])}
+          empty="No tenant bills yet. Make one for a tenant below."
+        />
+        <NewTenantBill tenancies={p.tenancies.filter(live).map((t) => ({ value: t.id, label: `${t.tenant.name} (${where(t, p)})` }))} />
+      </div>
+    );
+  });
 }
 
 export async function RepairsScreen() {
