@@ -6,6 +6,8 @@ import { DepositPanel } from "@/components/properties/DepositPanel";
 import { LateFeeForm } from "@/components/properties/LateFeeForm";
 import { ReceiptForm } from "@/components/properties/ReceiptForm";
 import { Alert } from "@/components/ui/Alert";
+import { KeyValue, NotAvailableYet, PageHeader, ProtoCard, StatGrid } from "@/components/ui/Page";
+import Link from "next/link";
 import { serverGet } from "@/lib/bff";
 import { formatMoney } from "@/lib/format/money";
 import { dateWords } from "@/lib/health";
@@ -37,7 +39,49 @@ export default async function TenancyPage({ params }: { params: Promise<{ tenanc
   }
   return (
     <div className="space-y-6">
-      <header>
+      {newDesign ? (
+        <>
+          <p>
+            <Link href="/property/tenants" className="text-fg-link underline">
+              ← Tenants
+            </Link>
+          </p>
+          <PageHeader
+            title={tenancy.tenant.name}
+            description={`${tenancy.unit_name ?? "Unit"} · ${tenancy.status}`}
+          />
+          <StatGrid
+            items={[
+              { title: "Owed now", value: formatMoney(inr(tenancy.arrears_total ?? "0")).text },
+              { title: "Deposit held", value: formatMoney(inr(deposit?.held ?? "0")).text, note: "Owed back to the tenant" },
+              { title: "Advance rent held", value: formatMoney(inr(rent.advance_held ?? "0")).text },
+            ]}
+          />
+          <div className="grid gap-3 md:grid-cols-2">
+            <ProtoCard title="Tenant">
+              <KeyValue
+                rows={[
+                  ["Name", tenancy.tenant.name],
+                  ["Phone", tenancy.tenant.phone ?? "Not recorded"],
+                  ["Identity", tenancy.tenant.id_number ? "On file" : "Not recorded"],
+                ]}
+              />
+            </ProtoCard>
+            <ProtoCard title="Agreement">
+              <KeyValue
+                rows={[
+                  ["From", dateWords(tenancy.start_date)],
+                  ["To", tenancy.end_date ? dateWords(tenancy.end_date) : "Open ended"],
+                ]}
+              />
+            </ProtoCard>
+          </div>
+          <NotAvailableYet>
+            Rent increase, lock-in, notice period and the tenant&apos;s own view are not stored yet.
+          </NotAvailableYet>
+        </>
+      ) : null}
+      <header className={newDesign ? "sr-only" : undefined}>
         <h1 className="font-serif text-3xl font-semibold">{tenancy.tenant.name}</h1>
         <p className="text-fg-secondary">
           Since {dateWords(tenancy.start_date)}
