@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
-let path = "/accounts/abc";
+const path = "/accounts/abc";
 vi.mock("next/navigation", () => ({ usePathname: () => path, useRouter: () => ({ push }) }));
 vi.mock("@/components/alerts/LiveAlertsBadge", () => ({ LiveAlertsBadge: () => null }));
 vi.mock("@/components/layout/ThemeToggle", () => ({ ThemeToggle: () => null }));

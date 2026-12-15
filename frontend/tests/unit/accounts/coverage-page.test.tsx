@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const GET = vi.fn();
 vi.mock("@/lib/bff", () => ({ serverApi: async () => ({ GET: (...a: unknown[]) => GET(...a) }) }));
 
+vi.mock("server-only", () => ({}));
+
 import CoveragePage from "@/app/coverage/page";
 
 const row = (month: string, nickname: string, state: string, id = "a1", last4: string | null = "1234") => ({

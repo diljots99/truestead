@@ -21,7 +21,7 @@ export function NewDesignSwitch({ compact = false }: { compact?: boolean }) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ on: next }),
     });
-    if (response.ok) window.location.assign("/");
+    if (response.ok) window.location.reload();
     else setBusy(false);
   }
 
