@@ -60,7 +60,7 @@ export function StatTile({
   return (
     <section aria-label={title} className="space-y-2 rounded-card border border-line-subtle bg-surface p-4">
       <h2 className="text-base font-semibold">{title}</h2>
-      <p className="font-serif text-3xl font-semibold">{value}</p>
+      <p className="text-2xl font-semibold tabular">{value}</p>
       {note ? <p className="text-sm text-fg-secondary">{note}</p> : null}
       {href ? (
         <Link className="text-sm text-fg-link underline hover:text-fg-link-hover" href={href}>
@@ -107,5 +107,86 @@ export function ActionList({ rows, emptyText }: { rows: ActionRow[]; emptyText: 
         </li>
       ))}
     </ul>
+  );
+}
+
+/** A row of headline figures (the prototype's `stats`): each tile has a title, a figure and one line of context. */
+export function StatGrid({
+  items,
+}: {
+  items: { title: string; value: ReactNode; note?: ReactNode; href?: string }[];
+}) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {items.map((i) => (
+        <StatTile key={i.title} title={i.title} value={i.value} note={i.note} href={i.href} />
+      ))}
+    </div>
+  );
+}
+
+/** Label and value pairs (the prototype's `kv`). */
+export function KeyValue({ rows }: { rows: [string, ReactNode][] }) {
+  return (
+    <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+      {rows.map(([k, v]) => (
+        <div key={k} className="contents">
+          <dt className="text-fg-secondary">{k}</dt>
+          <dd className="min-w-0 break-words">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** A card with its title and optional action buttons at the bottom. */
+export function ProtoCard({
+  title,
+  children,
+  actions,
+}: {
+  title: string;
+  children: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <SectionCard title={title}>
+      {children}
+      {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+    </SectionCard>
+  );
+}
+
+/** Says plainly that a screen is laid out but a save is not wired to the backend yet. */
+export function NotAvailableYet({ children }: { children?: ReactNode }) {
+  return (
+    <p role="note" className="rounded-card border border-info-border bg-info-bg p-3 text-sm text-info-fg">
+      {children ?? "Saving is not available yet. This screen shows how it will work; nothing you enter here is stored."}
+    </p>
+  );
+}
+
+/** A link styled as a button, for screen actions that go somewhere. */
+export function LinkButton({
+  href,
+  children,
+  primary = false,
+}: {
+  href: string;
+  children: ReactNode;
+  primary?: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "inline-flex min-h-10 items-center justify-center rounded-control border px-4 text-sm font-medium",
+        primary
+          ? "border-action-primary bg-action-primary text-fg-on-primary hover:bg-action-primary-hover"
+          : "border-line-input bg-surface hover:bg-surface-sunken",
+      )}
+    >
+      {children}
+    </Link>
   );
 }

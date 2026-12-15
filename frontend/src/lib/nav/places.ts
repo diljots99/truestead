@@ -41,15 +41,20 @@ export const PLACES: readonly Place[] = [
     { id: "loans", label: "Loans", href: "/loans" },
     { id: "payroll", label: "Payslips", href: "/payroll" },
   ] },
-  { id: "bills", label: "Bills", href: "/dues", icon: CalendarClock, intro: "What is due, what repeats and what is paid.", tabs: [
-    { id: "due", label: "Due", href: "/dues" },
-    { id: "upcoming", label: "Upcoming", href: "/upcoming" },
-    { id: "calendar", label: "Calendar", href: "/upcoming/calendar" },
+  { id: "bills", label: "Bills", href: "/upcoming", icon: CalendarClock, intro: "What you owe to billers, and every detail of each bill. Payments are recorded separately.", tabs: [
+    { id: "due", label: "To pay", href: "/upcoming" },
+    { id: "paid", label: "Paid", href: "/upcoming/paid" },
+    { id: "all", label: "All bills", href: "/upcoming/all" },
     { id: "repeating", label: "Repeating", href: "/recurring" },
     { id: "subscriptions", label: "Subscriptions", href: "/subscriptions" },
-    { id: "alerts", label: "Alerts", href: "/alerts" },
+    { id: "calendar", label: "Calendar", href: "/upcoming/calendar" },
+    { id: "alerts", label: "Alerts and reminders", href: "/alerts" },
+    { id: "cards", label: "Card bills due", href: "/dues" },
   ] },
-  { id: "payments", label: "Payments", href: "/soon/payments", icon: Receipt, comingSoon: true, tabs: [] },
+  { id: "payments", label: "Payments", href: "/payments", icon: Receipt, intro: "Money that left to settle bills. Open one to see which bills it covered.", tabs: [
+    { id: "all", label: "All payments", href: "/payments" },
+    { id: "new", label: "New payment", href: "/payments/new" },
+  ] },
   { id: "property", label: "Property", href: "/properties", icon: Building2, intro: "Properties, tenants, rent, deposits, utilities, repairs and appliances.", tabs: [
     { id: "properties", label: "Properties", href: "/properties" },
     { id: "staff", label: "Staff and vendors", href: "/staff" },
