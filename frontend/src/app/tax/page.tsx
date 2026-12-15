@@ -5,6 +5,8 @@ import { NoRuleSet } from "@/components/tax/NoRuleSet";
 import { EstimateLabel } from "@/components/tax/EstimateLabel";
 import { RegimeComparison } from "@/components/tax/RegimeComparison";
 import { Alert } from "@/components/ui/Alert";
+import { TaxOverviewBody } from "@/components/plan/TaxBodies";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { Estimate } from "@/lib/tax";
 import { taxContext, taxGet } from "@/lib/taxApi";
@@ -19,6 +21,7 @@ async function View({ params }: { params: Params }) {
     ? await taxGet<Estimate>(`/people/${person}/estimate?financial_year=${year}`)
     : null;
   if (!estimate) return <NoRuleSet />;
+  if (await newDesignOn()) return <TaxOverviewBody estimate={estimate} />;
   return (
     <div className="space-y-4">
       <EstimateLabel
@@ -45,13 +48,16 @@ async function View({ params }: { params: Params }) {
   );
 }
 
-export default function Page({ searchParams }: { searchParams: Params }) {
+export default async function Page({ searchParams }: { searchParams: Params }) {
+  const newDesign = await newDesignOn();
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Your tax estimate</h1>
-      <p className="max-w-reading text-fg-secondary">
+      {newDesign ? null : (
+        <p className="max-w-reading text-fg-secondary">
         An estimate under both regimes, from what Truestead already knows. It does not file anything.
-      </p>
+        </p>
+      )}
       <Suspense fallback={<Skeleton label="Loading" rows={5} />}>
         <View params={searchParams} />
       </Suspense>

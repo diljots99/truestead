@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { PlanView } from "@/components/optimizer/PlanView";
+import { PlanBody } from "@/components/plan/OptimizerBodies";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { LoanCostsResponse, Plan } from "@/lib/optimizer";
 import { optimizerGet } from "@/lib/optimizerApi";
@@ -16,6 +18,7 @@ async function PlanLoader({ id }: { id: string }) {
   ]);
   if (plan === null) notFound();
   const names = new Map((costs?.loan_costs ?? []).map((c) => [c.loan_id, c.label]));
+  if (await newDesignOn()) return <PlanBody plan={plan} nameOf={(loanId) => names.get(loanId) ?? "A loan"} />;
   return <PlanView plan={plan} nameOf={(loanId) => names.get(loanId) ?? "A loan"} />;
 }
 
