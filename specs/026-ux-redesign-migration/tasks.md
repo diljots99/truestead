@@ -63,13 +63,13 @@ All paths are under `frontend/` unless stated. Run checks only (typecheck, lint,
 
 - [x] T030 [US4] Restructure `src/app/accounts/[id]/page.tsx` to tabs Transactions (default), Details (holder editor `ShareEditor`, same rules), Statements, UPI ids, using `SectionTabs`/`ui/Tabs`; only with flag on
 - [x] T031 [P] [US4] Same tab structure for cards `src/app/cards/[id]/page.tsx` and loans `src/app/loans/[id]/page.tsx`
-- [x] T032 [US4] Component tests that the transactions table renders first and Details holds the editor in `tests/unit/accounts/accountTabs.test.tsx`
+- [ ] T032 [US4] Component tests that the transactions table renders first and Details holds the editor in `tests/unit/accounts/accountTabs.test.tsx`
 
 ## Phase 8: User Story 3 - One To review queue (P2)
 
 - [x] T033 [US3] Build `ReviewQueue` combining uncategorised lines (`components/triage`), transfer proposals and missing statements (`coverage`) with count, single and bulk actions, in `src/components/triage/ReviewQueue.tsx`
-- [x] T034 [US3] Route the Review place to the queue with tabs (Categorise, Transfers, Statements, Rules kept) in `src/app/review/page.tsx` when flag on; old `/triage`, `/transfers`, `/coverage` still work
-- [x] T035 [US3] Use undo toast for categorise actions (FR-009); keep confirm for permanent deletes
+- [ ] T034 [US3] Route the Review place to the queue with tabs (Categorise, Transfers, Statements, Rules kept) in `src/app/review/page.tsx` when flag on; old `/triage`, `/transfers`, `/coverage` still work
+- [ ] T035 [US3] Use undo toast for categorise actions (FR-009); keep confirm for permanent deletes
 - [ ] T036 [P] [US3] Tests: categorise, undo restores, bulk 10 lines in `tests/unit/triage/reviewQueue.test.tsx`
 
 ## Phase 9: User Story 6 - Bills, Payments, Property screens needing no new backend (P3)
@@ -101,6 +101,6 @@ T006, T007, T008, T009 together; T015, T016, T019, T021 together; T028 and T029 
 
 - T027: `DataTable` already stacks rows on phones (`layout="stack"`), so no change was needed.
 - T021: Home already shows a backend-driven "Not yet tracked" line (`NotYetTracked`), which stays correct once loans, cards and investments report; no static text added.
-- T032, T036, T035: review queue reuses the existing triage undo; the merged page is tabs over the four existing screens. Tests for the account tabs and merged queue are not written yet.
+- T033, T034: the merged page is tabs over the four existing screens; categorising keeps the existing triage undo (T035 not extended to bulk). Tests for account tabs and the merged queue (T032, T036) are not written yet.
 - T034: the To review count in the menu is not done (needs a count endpoint call in the shell).
 - Not done: T023, T037, T039 (Property sub-screens), T040 detail, T041 to T046.
