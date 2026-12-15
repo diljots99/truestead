@@ -33,7 +33,8 @@ export async function UncategorisedList({ withUndo = false }: { withUndo?: boole
       .map((line) => ({
         entryId: entry.id ?? "",
         lineNo: line.line_no ?? 0,
-        summary: entry.plain_summary ?? "",
+        // UX-009 (new design): the narration, because the amount already has its own column
+        summary: (withUndo ? entry.description : undefined) || (entry.plain_summary ?? ""),
         date: entry.date ?? "",
         kind: entry.kind === "income" ? ("income" as const) : ("expense" as const),
         amount: line.amount,
