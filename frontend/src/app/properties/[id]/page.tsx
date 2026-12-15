@@ -62,6 +62,7 @@ async function View({ id }: { id: string }) {
         <nav aria-label="Property sections" className="mt-2 flex gap-4 text-sm">
           <Link className="text-fg-link underline" href={`/properties/${id}/tenancies`}>Tenancies</Link>
           <Link className="text-fg-link underline" href={`/properties/${id}/tickets`}>Repairs</Link>
+          <Link className="text-fg-link underline" href={`/properties/${id}/utilities`}>Utilities</Link>
         </nav>
       </header>
       <PropertyRecord
