@@ -190,3 +190,45 @@ export function LinkButton({
     </Link>
   );
 }
+
+/** The prototype's `simple` table: a visible caption, a shaded header row, right-aligned figures. */
+export function ProtoTable({
+  caption,
+  columns,
+  rows,
+  empty = "Nothing here.",
+}: {
+  caption: string;
+  columns: { h: string; num?: boolean }[];
+  rows: ReactNode[][];
+  empty?: string;
+}) {
+  if (rows.length === 0) return <p className="rounded-card border border-line-subtle bg-surface p-4 text-fg-secondary">{empty}</p>;
+  return (
+    <div className="overflow-x-auto rounded-card border border-line-subtle bg-surface">
+      <table className="w-full border-collapse text-sm">
+        <caption className="px-3 pb-1 pt-3 text-left text-fg-secondary">{caption}</caption>
+        <thead className="bg-surface-sunken">
+          <tr>
+            {columns.map((c) => (
+              <th key={c.h} scope="col" className={cn("px-3 py-2 font-semibold", c.num ? "text-right" : "text-left")}>
+                {c.h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i} className="border-t border-line-subtle">
+              {r.map((cell, j) => (
+                <td key={j} className={cn("px-3 py-2 align-middle", columns[j]?.num && "text-right tabular")}>
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

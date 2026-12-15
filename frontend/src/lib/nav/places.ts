@@ -55,8 +55,16 @@ export const PLACES: readonly Place[] = [
     { id: "all", label: "All payments", href: "/payments" },
     { id: "new", label: "New payment", href: "/payments/new" },
   ] },
-  { id: "property", label: "Property", href: "/properties", icon: Building2, intro: "Properties, tenants, rent, deposits, utilities, repairs and appliances.", tabs: [
+  { id: "property", label: "Property", href: "/property", icon: Building2, intro: "Properties, tenants, rent, deposits, utilities, repairs and appliances.", tabs: [
+    { id: "overview", label: "Overview", href: "/property" },
     { id: "properties", label: "Properties", href: "/properties" },
+    { id: "tenants", label: "Tenants", href: "/property/tenants" },
+    { id: "rent", label: "Rent collection", href: "/property/rent" },
+    { id: "deposits", label: "Security deposits", href: "/property/deposits" },
+    { id: "utilities", label: "Utilities and meters", href: "/property/utilities" },
+    { id: "tenant-bills", label: "Tenant bills", href: "/property/tenant-bills" },
+    { id: "repairs", label: "Repairs", href: "/property/repairs" },
+    { id: "appliances", label: "Appliances", href: "/property/appliances" },
     { id: "staff", label: "Staff and vendors", href: "/staff" },
   ] },
   { id: "plan", label: "Plan", href: "/budgets", icon: Target, intro: "Budgets, goals, forecast and tax.", tabs: [
