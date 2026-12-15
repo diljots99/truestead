@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Display";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD } from "@/components/ui/field";
 import { api, csrfToken, newIdempotencyKey } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
@@ -24,7 +25,7 @@ const RELATIONSHIP_LABEL: Record<string, string> = {
 };
 
 /** The people who can hold or bear an account, or owe you money. Nobody is ever deleted. */
-export function PeopleManager({ people, canEdit }: { people: Person[]; canEdit: boolean }) {
+export function PeopleManager({ people, canEdit, proto = false }: { people: Person[]; canEdit: boolean; proto?: boolean }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [relationship, setRelationship] = useState("");
@@ -81,9 +82,35 @@ export function PeopleManager({ people, canEdit }: { people: Person[]; canEdit: 
           {problem}
         </Alert>
       ) : null}
-      {people.length === 0 ? (
+      {proto && people.length > 0 ? (
+        <section aria-label="Members" className="rounded-card border border-line-subtle bg-surface p-4">
+          <ul className="divide-y divide-line-subtle">
+            {people.map((person) => (
+              <li key={person.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                <span>
+                  <b>{person.display_name}</b>
+                  <span className="block text-sm text-fg-secondary">
+                    {person.relationship ? RELATIONSHIP_LABEL[person.relationship] : "Relationship not set"}
+                    {person.in_household ? "" : " · outside your household"}
+                  </span>
+                </span>
+                <span className="flex flex-wrap items-center gap-2">
+                  <Badge tone={person.relationship === "self" ? "info" : "neutral"}>{person.relationship === "self" ? "Owner" : "Member"}</Badge>
+                  {!person.active ? <Badge>Inactive</Badge> : null}
+                  {canEdit && !person.is_platform_user ? (
+                    <button type="button" className={BUTTON_SECONDARY} onClick={() => void toggleActive(person)}>
+                      {person.active ? "Make inactive" : "Make active"}
+                      <span className="sr-only"> {person.display_name}</span>
+                    </button>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : people.length === 0 ? (
         <p className="text-fg-secondary">No people yet. Add the people who hold or pay for your accounts.</p>
-      ) : (
+      ) : proto ? null : (
         <ul className="divide-y divide-line-subtle">
           {people.map((person) => (
             <li key={person.id} className="flex flex-wrap items-center gap-3 py-3">
@@ -105,6 +132,7 @@ export function PeopleManager({ people, canEdit }: { people: Person[]; canEdit: 
       )}
       {canEdit ? (
         <form
+          id="add-member"
           className="space-y-4"
           noValidate
           onSubmit={(event) => {
@@ -112,7 +140,7 @@ export function PeopleManager({ people, canEdit }: { people: Person[]; canEdit: 
             void add();
           }}
         >
-          <h2 className="text-lg font-semibold">Add a person</h2>
+          <h2 className="text-lg font-semibold">{proto ? "Add a member" : "Add a person"}</h2>
           <div className="space-y-1">
             <label htmlFor="person-name" className="block text-sm font-medium">
               Name
@@ -137,7 +165,7 @@ export function PeopleManager({ people, canEdit }: { people: Person[]; canEdit: 
             Lives in my household (their share counts in the household&apos;s figures)
           </label>
           <button type="submit" disabled={busy} aria-busy={busy || undefined} className={BUTTON_PRIMARY}>
-            {busy ? "Adding…" : "Add person"}
+            {busy ? "Adding…" : proto ? "Add member" : "Add person"}
           </button>
         </form>
       ) : (
