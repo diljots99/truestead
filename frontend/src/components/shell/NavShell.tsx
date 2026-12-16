@@ -58,12 +58,11 @@ export function NavShell({ children }: { children: ReactNode }) {
         </Link>
         <nav aria-label="Main">
           <ul className="space-y-1">
-            {PLACES.map(({ id, label, href, icon: Icon, comingSoon }) => (
+            {PLACES.map(({ id, label, href, icon: Icon }) => (
               <li key={id}>
                 <Link href={href} className={LINK} aria-current={current?.place.id === id ? "page" : undefined}>
                   <Icon aria-hidden="true" className="size-5" />
                   {label}
-                  {comingSoon ? <span className="ml-auto text-xs text-fg-muted">Soon</span> : null}
                   {id === "review" && reviewCount ? (
                     <span className="ml-auto rounded-tag bg-selected px-2 text-xs">
                       {reviewCount}

@@ -31,8 +31,6 @@ export interface Place {
   tabs: readonly Tab[];
   /** The one plain sentence shown under the place name (the prototype's place header). */
   intro?: string;
-  /** Shown as "Coming soon" until its own feature ships (FR-013, FR-017). */
-  comingSoon?: boolean;
 }
 
 export interface ScreenEntry {
