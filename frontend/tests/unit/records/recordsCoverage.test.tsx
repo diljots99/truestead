@@ -125,6 +125,18 @@ describe("DocumentDetailView", () => {
     render(<DocumentDetailView doc={locked} types={[]} />);
     expect(screen.getByText("Password protected")).toBeInTheDocument();
   });
+
+  it("hides its own heading inside another screen", () => {
+    api.GET.mockResolvedValue({ data: undefined });
+    const inner = {
+      id: "d2", original_filename: "tea.pdf", size_bytes: 1, document_date: null, extraction_status: "done", is_locked: false,
+      tags: [], suggestions: [], links: [], versions: [], doc_type: null, issuer_name: null, notes: "", sha256: "a".repeat(64),
+      is_sensitive: false, expires_on: null, renew_by: null, details_version: 1, uploaded_at: "2026-04-02T00:00:00Z",
+      superseded_by_id: null, supersedes_id: null, extraction: { status: "done" }, media_type: "application/pdf",
+    } as never;
+    render(<DocumentDetailView doc={inner} types={[]} hideHeading />);
+    expect(screen.getByRole("heading", { level: 1, name: "tea.pdf" }).parentElement).toHaveClass("hidden");
+  });
 });
 
 describe("JournalScreen", () => {

@@ -169,6 +169,15 @@ describe("NavShell", () => {
   });
 });
 
+describe("NavShell intro", () => {
+  it("shows the screen's one-line intro", () => {
+    f05.mockResolvedValue({ ok: true, data: { count: 0 } });
+    path.mockReturnValue("/cash-flow");
+    render(<NavShell>page</NavShell>);
+    expect(screen.getAllByText(/What you saved/).length).toBeGreaterThan(0);
+  });
+});
+
 describe("DatePresetSelect", () => {
   it("fills a range for a preset and ignores the blank choice", () => {
     const onPick = vi.fn();

@@ -20,7 +20,7 @@ import {
 } from "@/lib/assetLogs";
 import type { AssetView } from "@/lib/assets";
 import { categoryOptions, problemText, uncategorisedIds } from "@/lib/categories";
-import { payees, type Payment } from "@/lib/insights";
+import { payees, unusual, type Payment } from "@/lib/insights";
 import { matchPattern, matchPlace } from "@/lib/nav/matchPlace";
 import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { UX_FLAG_ON } from "@/lib/nav/uxFlag";
@@ -132,6 +132,13 @@ describe("insights payees", () => {
   });
 });
 
+describe("unusual", () => {
+  it("leaves out a large payment that is normal for its category", () => {
+    const list = ["1", "2", "3", "4"].map((id) => ({ id, category: "rent", amount: new Decimal(5000) })) as unknown as Payment[];
+    expect(unusual(list)).toEqual([]);
+  });
+});
+
 describe("nav matching", () => {
   it("handles the root, trailing slashes, record, soon and unknown paths", () => {
     expect(matchPlace("/")?.place.id).toBe("home");
@@ -139,6 +146,8 @@ describe("nav matching", () => {
     expect(matchPlace("/record")?.place.id).toBe("transactions");
     expect(matchPlace("/soon/payments")).toMatchObject({ tab: null });
     expect(matchPlace("/no/such/page")).toBeNull();
+    // Two tabs fit this path; the longer one wins.
+    expect(matchPlace("/upcoming/paid")?.tab?.id).toBe("paid");
     expect(matchPattern("/")).toBe("/");
     expect(matchPattern("/accounts/abc/")).toBe("/accounts/[id]");
     expect(matchPattern("/no/such/page")).toBeNull();
