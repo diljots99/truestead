@@ -92,7 +92,7 @@ export function FullPictureScreen({
   const spending = categories ? categoryLines(categories, "expense", previous) : [];
   const earned = total(income);
   const spent = total(spending);
-  const uncategorised = categories?.some((r) => r.name === "Uncategorised" && Number(r.total.amount) !== 0) ?? false;
+  const uncategorised = categories?.some((r) => r.name === "Uncategorised" && !new Decimal(r.total.amount).isZero()) ?? false;
 
   const checks: ActionRow[] = [];
   if (sheet.unknown_items.length > 0) {

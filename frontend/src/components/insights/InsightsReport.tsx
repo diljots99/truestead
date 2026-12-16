@@ -8,7 +8,7 @@ import { WhatIf } from "@/components/insights/WhatIf";
 import { Money } from "@/components/Money";
 import { type CategoryLine, rupees, share, total } from "@/components/reports/categoryMath";
 import { DateRangeForm } from "@/components/reports/HistoryScreen";
-import { PageHeader, ProtoCard, ProtoTable, StatGrid, StatusChip, SubTabs } from "@/components/ui/Page";
+import { KeyValue, PageHeader, ProtoCard, ProtoTable, StatGrid, StatusChip, SubTabs } from "@/components/ui/Page";
 import { formatMoney } from "@/lib/format/money";
 import { type MonthSpend, type Payment, biggest, findings, isFixed, payees, percentChange, stacked, unusual } from "@/lib/insights";
 import { type Dashboard, dateWords } from "@/lib/networth";
@@ -213,23 +213,21 @@ export function InsightsReport({
       <ProtoCard title="Cash and what is already committed">
         {liquidity && cash && after ? (
           <>
-            <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
-              <dt className="text-fg-secondary">Cash you can use now</dt>
-              <dd>
-                <Money value={liquidity.immediately_available} />
-              </dd>
-              <dt className="text-fg-secondary">Due in the next {liquidity.dues_window_days} days</dt>
-              <dd>
-                <Money value={liquidity.dues_total} />
-              </dd>
-              <dt className="text-fg-secondary">Left after those</dt>
-              <dd className="flex flex-wrap items-center gap-2">
-                <Money value={liquidity.available_after_dues} />
-                <StatusChip tone={after.lt(0) ? "danger" : after.lt(average) ? "warning" : "success"}>
-                  {after.lt(0) ? "Short" : after.lt(average) ? "Tight" : "Comfortable"}
-                </StatusChip>
-              </dd>
-            </dl>
+            <KeyValue
+              rows={[
+                ["Cash you can use now", <Money key="c" value={liquidity.immediately_available} />],
+                [`Due in the next ${liquidity.dues_window_days} days`, <Money key="d" value={liquidity.dues_total} />],
+                [
+                  "Left after those",
+                  <span key="a" className="flex flex-wrap items-center gap-2">
+                    <Money value={liquidity.available_after_dues} />
+                    <StatusChip tone={after.lt(0) ? "danger" : after.lt(average) ? "warning" : "success"}>
+                      {after.lt(0) ? "Short" : after.lt(average) ? "Tight" : "Comfortable"}
+                    </StatusChip>
+                  </span>,
+                ],
+              ]}
+            />
             <p className="text-sm text-fg-secondary">
               An emergency fund of 6 months of spending would be <Money value={rupees(average.times(6))} />. You can use <Money value={liquidity.immediately_available} /> now.
             </p>

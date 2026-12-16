@@ -1,9 +1,11 @@
 import Link from "next/link";
 
+import { ShareBar } from "@/components/charts/Bars";
 import { Money } from "@/components/Money";
 import type { CategoryTotalRow } from "@/components/reports/CategoryTotals";
 import { BUTTON_SECONDARY, FIELD } from "@/components/ui/field";
 import { ProtoTable } from "@/components/ui/Page";
+import { monthBounds } from "@/lib/f05";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -34,6 +36,7 @@ const rupees = (p: bigint) => `${p / HUNDRED}.${String(p % HUNDRED).padStart(2, 
 export function CategoryScreen({ rows, month, months }: { rows: CategoryTotalRow[]; month: string; months: { value: string; label: string }[] }) {
   const spend = rows.filter((r) => r.kind === "expense").sort((a, b) => (paise(b.total.amount) > paise(a.total.amount) ? 1 : paise(b.total.amount) < paise(a.total.amount) ? -1 : 0));
   const total = spend.reduce((t, r) => t + paise(r.total.amount), ZERO);
+  const { from, to } = monthBounds(`${month}-01`);
   return (
     <div className="space-y-4">
       <form action="/reports/categories" method="get" className="flex flex-wrap items-end gap-2">
@@ -66,15 +69,12 @@ export function CategoryScreen({ rows, month, months }: { rows: CategoryTotalRow
                 Needs a category · <Link href="/review" className="text-fg-link underline">Categorise now</Link>
               </span>
             ) : (
-              r.name
+              <Link key="c" href={`/transactions?category=${r.category_id}&from=${from}&to=${to}`} className="text-fg-link underline">
+                {r.name}
+              </Link>
             ),
             <Money key="a" value={r.total} flow="out" />,
-            <span key="s" className="flex items-center gap-2">
-              <span className="block h-2 w-32 rounded-control bg-surface-sunken" aria-hidden="true">
-                <span className="block h-2 rounded-control bg-action-primary" style={{ width: `${pct}%` }} />
-              </span>
-              {pct}%
-            </span>,
+            <ShareBar key="s" percent={pct} />,
           ];
         })}
       />

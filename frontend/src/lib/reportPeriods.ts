@@ -23,7 +23,6 @@ export interface Period {
 /** How far back "Everything recorded" looks: the most months the dashboard endpoints return. */
 const ALL_MONTHS = 119;
 
-const pad = (n: number) => String(n).padStart(2, "0");
 const isDate = (s: string | undefined): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const utc = (y: number, m: number, d: number) => iso(new Date(Date.UTC(y, m, d)));

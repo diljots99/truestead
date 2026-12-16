@@ -1,3 +1,5 @@
+import Decimal from "decimal.js";
+
 import { ColumnChart } from "@/components/charts/Bars";
 import { LineChart } from "@/components/charts/LineChart";
 import { ChartKey, Numbers } from "@/components/charts/Parts";
@@ -8,7 +10,8 @@ import { type ApiMoney, formatMoney } from "@/lib/format/money";
 import { type CashFlowSeries, type History, dateWords, monthWords } from "@/lib/networth";
 import { monthTick } from "@/lib/reportPeriods";
 
-const num = (m: ApiMoney | null) => (m ? Number(m.amount) : null);
+const plot = (amount: string) => new Decimal(amount).toNumber();
+const num = (m: ApiMoney | null) => (m ? plot(m.amount) : null);
 const words = (m: ApiMoney | null) => (m ? formatMoney(m).text : "Unknown");
 
 /** Net worth over time: assets, liabilities and net worth on one axis, with its table. */
@@ -65,7 +68,7 @@ export function NetWorthChart({ history, note }: { history: History | null; note
 export function MoneyInOutChart({ flow }: { flow: CashFlowSeries | null }) {
   // Months before the first record are all zero: leave them off.
   const all = flow?.months ?? [];
-  const start = all.findIndex((m) => Number(m.income.amount) !== 0 || Number(m.expenses.amount) !== 0);
+  const start = all.findIndex((m) => plot(m.income.amount) !== 0 || plot(m.expenses.amount) !== 0);
   const months = start < 0 ? [] : all.slice(start);
   const names = ["Money in (income)", "Money out (expenses)"];
   return (
@@ -86,8 +89,8 @@ export function MoneyInOutChart({ flow }: { flow: CashFlowSeries | null }) {
             summary={`Money in and money out for each month. ${months.map((m) => `${monthWords(m.month)}: in ${words(m.income)}, out ${words(m.expenses)}`).join("; ")}`}
             periods={months.map((m) => monthTick(m.month))}
             series={[
-              { name: names[0], values: months.map((m) => Number(m.income.amount)) },
-              { name: names[1], values: months.map((m) => Number(m.expenses.amount)) },
+              { name: names[0], values: months.map((m) => plot(m.income.amount)) },
+              { name: names[1], values: months.map((m) => plot(m.expenses.amount)) },
             ]}
           />
           <ChartKey items={names} />

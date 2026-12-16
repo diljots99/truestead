@@ -5,7 +5,9 @@ const MINUS = "−";
 
 /** About four evenly spaced round ticks covering `lo` to `hi`. */
 export function niceTicks(lo: number, hi: number): number[] {
-  const raw = (hi - lo || 1) / 4;
+  // A flat range (everything zero) still needs two ticks, or the axis would have no height.
+  if (hi === lo) hi = lo + 1;
+  const raw = (hi - lo) / 4;
   const power = Math.pow(10, Math.floor(Math.log10(raw)));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((x) => x >= raw) as number;
   const first = Math.floor(lo / step) * step;

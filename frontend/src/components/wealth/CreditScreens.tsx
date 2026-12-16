@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { ScoreHistoryChart } from "@/components/credit/ScoreHistoryChart";
 import { MatchBadge } from "@/components/credit/MatchBadge";
 import { NotAvailableYet, PageHeader, ProtoTable, SectionCard, StatGrid, StatusChip } from "@/components/ui/Page";
 import {
@@ -152,6 +153,9 @@ export function CreditHistoryScreen({ series }: { series: HistorySeries[] }) {
     <div className="space-y-4">
       <PageHeader title="Score history" />
       <WealthSubNav tab="credit" current="/credit/history" />
+      {series.map((s) => (
+        <ScoreHistoryChart key={`${s.member_id}-${s.bureau}`} series={s} hideTable />
+      ))}
       <ProtoTable
         caption="Score history"
         columns={[{ h: "Dated" }, { h: "Score", num: true }, { h: "Bureau" }]}

@@ -78,9 +78,9 @@ export function HBars({ label, rows }: { label: string; rows: { name: string; va
   return (
     <ul aria-label={label} className="space-y-2 text-sm">
       {rows.map((r) => (
-        <li key={r.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 sm:grid-cols-[12rem_minmax(0,1fr)_auto]">
-          <span className="truncate">{r.name}</span>
-          <span aria-hidden="true" className="order-last col-span-2 h-3 rounded-control bg-surface-sunken sm:order-none sm:col-span-1">
+        <li key={r.name} className="flex flex-wrap items-center gap-x-3">
+          <span className="min-w-0 flex-1 truncate sm:w-48 sm:flex-none">{r.name}</span>
+          <span aria-hidden="true" className="order-last h-3 basis-full rounded-control bg-surface-sunken sm:order-none sm:flex-1 sm:basis-0">
             <span className="block h-3 rounded-control bg-series-1" style={{ width: `${Math.max(1, (r.value / max) * 100)}%` }} />
           </span>
           <span className="tabular">{r.text}</span>
