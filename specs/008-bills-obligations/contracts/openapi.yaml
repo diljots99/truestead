@@ -230,6 +230,57 @@ paths:
       parameters: [ { in: path, name: proposalId, required: true, schema: { type: string, format: uuid } } ]
       responses:
         '204': { description: Rejected }
+  /bill-payments:
+    get:
+      tags: [Matching]
+      summary: Payments, newest first - each posted line with the bills it settled (specs/026)
+      parameters: [ { in: query, name: cursor, required: false, schema: { type: string } } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object } } } }
+    post:
+      tags: [Matching]
+      summary: Record one payment for one or more bills - posts an expense and matches it
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from_account_id, date, method, bills]
+              properties:
+                from_account_id: { type: string, format: uuid }
+                date: { type: string, format: date }
+                method: { type: string, enum: [UPI, Net banking, Card, Cash, Cheque, Auto-debit] }
+                reference: { type: string }
+                total: { type: object }
+                bills:
+                  type: array
+                  items:
+                    type: object
+                    required: [occurrence_id, amount]
+                    properties:
+                      occurrence_id: { type: string, format: uuid }
+                      amount: { type: object }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { type: object } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /bill-payments/{paymentId}:
+    get:
+      tags: [Matching]
+      summary: One payment
+      parameters: [ { in: path, name: paymentId, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object } } } }
+  /bill-payments/{paymentId}/reverse:
+    post:
+      tags: [Matching]
+      summary: Reverse a payment - posts a reversal if it was recorded here, otherwise only unlinks the bills
+      parameters:
+        - { in: path, name: paymentId, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object } } } }
   /payment-credits:
     get:
       tags: [Matching]

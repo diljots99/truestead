@@ -6,6 +6,7 @@ from __future__ import annotations
 from rest_framework import serializers
 
 from pfm.obligations.application.dto import KINDS, PAYMENT_METHODS
+from pfm.obligations.application.payments import METHODS
 from pfm.obligations.domain.schedule import KINDS as SCHEDULES
 
 
@@ -101,6 +102,20 @@ class MatchIn(serializers.Serializer):  # type: ignore[type-arg]
     entry_id = serializers.UUIDField()
     line_id = serializers.UUIDField()
     amount = MoneyIn()
+
+
+class BillPaymentLineIn(serializers.Serializer):  # type: ignore[type-arg]
+    occurrence_id = serializers.UUIDField()
+    amount = MoneyIn()
+
+
+class BillPaymentIn(serializers.Serializer):  # type: ignore[type-arg]
+    from_account_id = serializers.UUIDField()
+    date = serializers.DateField()
+    method = serializers.ChoiceField(choices=list(METHODS))
+    reference = serializers.CharField(required=False, allow_blank=True, max_length=100)
+    total = MoneyIn(required=False)
+    bills = BillPaymentLineIn(many=True, allow_empty=False, max_length=50)  # type: ignore[call-arg]
 
 
 class AssignIn(serializers.Serializer):  # type: ignore[type-arg]
