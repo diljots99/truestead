@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+
+import { PropertyNew } from "@/components/properties/PropertyScreens";
+import { isUxFlagOn, UX_FLAG_COOKIE } from "@/lib/nav/uxFlag";
 import Decimal from "decimal.js";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -110,8 +114,22 @@ async function View({ id }: { id: string }) {
   );
 }
 
-export default async function PropertyPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PropertyPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
+}) {
   const { id } = await params;
+  const { tab } = await searchParams;
+  if (isUxFlagOn((await cookies()).get(UX_FLAG_COOKIE)?.value)) {
+    return (
+      <Suspense fallback={<Skeleton label="Loading this property" rows={4} />}>
+        <PropertyNew id={id} tab={tab ?? "overview"} />
+      </Suspense>
+    );
+  }
   return (
     <Suspense fallback={<Skeleton label="Loading this property" rows={4} />}>
       <View id={id} />
