@@ -3,8 +3,7 @@
 Bank, cash, wallet and deposit accounts become `ValuedItem`s with shares as of each date, how
 current their statements are, and which statement months are missing. The same module answers the
 share resolver the dashboard uses to attribute income and expense to people (research R10).
-Cards and loans are other modules' items: they are not declared here, so they show as "not yet
-tracked" until their own contributors register.
+Cards, loans and the rest are reported by their own modules' contributors.
 """
 
 from __future__ import annotations
