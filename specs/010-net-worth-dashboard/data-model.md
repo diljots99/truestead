@@ -104,6 +104,11 @@ investment kinds; `fact_status = Unknown` ⇒ `value_inr` null.
 | liability | `card_billed`, `card_unbilled`, `card_emi_principal` | Cards | n/a |
 | liability | `private_loan_taken`, `other_payable` | Money I owe | n/a |
 
+Contributors registered: accounts, cards, loans, investments, assets (property, vehicles, appliances),
+insurance (savings policies at their stated value) and properties (tenant deposits held, as
+`other_payable`). A loan against property is reported as `home_loan` and an education loan as
+`personal_loan`. No contributor reports `receivable_company`.
+
 Adding a kind is a change to this closed list and to the domain table test; it is the one place the
 dashboard learns a new record type.
 
