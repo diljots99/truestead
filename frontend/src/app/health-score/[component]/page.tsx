@@ -2,18 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { ComponentScreen } from "@/components/home/ComponentScreen";
 import { GapLine } from "@/components/health/GapLine";
 import { BandCurve } from "@/components/health/BandCurve";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverGet } from "@/lib/bff";
 import { type ComponentDetail, dateWords, metricWords, unknownWords } from "@/lib/health";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 
 export const metadata: Metadata = { title: "How this part is worked out" };
 
 async function View({ params }: { params: Promise<{ component: string }> }) {
   const { component } = await params;
   const d = await serverGet<ComponentDetail>(`/health-score/components/${encodeURIComponent(component)}`);
+  if (await newDesignOn()) return <ComponentScreen detail={d} />;
   if (!d) {
     return (
       <Alert tone="danger" title="Couldn't load this part of the score">

@@ -282,6 +282,7 @@ export async function PropertyNew({ id, tab }: { id: string; tab: string }) {
     );
   } else {
     const costs = await serverGet<{ items: RunningCostRow[] }>(`/properties/${id}/running-costs`);
+    const running = costs?.items ?? [];
     const value = asset?.current_value?.value;
     const needs = [
       ...lets.filter((t) => new Decimal(owed(t)).gt(0)).map((t) => ({ id: `o${t.id}`, text: <>{t.tenant.name} owes {money(owed(t))}</>, action: "Open", href: `${base}/tenancies/${t.id}?tab=rent` })),
@@ -305,11 +306,11 @@ export async function PropertyNew({ id, tab }: { id: string; tab: string }) {
             <ActionList rows={needs} emptyText="All caught up" />
           </ProtoCard>
           <ProtoCard title="Running costs">
-            {(costs?.items ?? []).length === 0 ? (
+            {running.length === 0 ? (
               <p>No running costs recorded.</p>
             ) : (
               <ul className="divide-y divide-line-subtle">
-                {(costs?.items ?? []).map((c) => (
+                {running.map((c) => (
                   <li key={c.id} className="flex items-center justify-between gap-3 py-2">
                     <span>{costKindWords(c.kind)} <span className="text-fg-secondary">{c.provider}</span></span>
                     {money(c.monthly_amount)}

@@ -6,11 +6,14 @@ import { AdvanceDialog } from "@/components/obligations/AdvanceDialog";
 import { MandateForm } from "@/components/obligations/MandateForm";
 import { ProposalInbox } from "@/components/obligations/MatchPanel";
 import { OccurrenceActions } from "@/components/obligations/OccurrenceActions";
+import { RemoveBill } from "@/components/obligations/RemoveBill";
 import { RecordAmountForm } from "@/components/obligations/RecordAmountForm";
 import { StatusBadge } from "@/components/obligations/StatusBadge";
-import { KeyValue, NotAvailableYet, PageHeader, ProtoCard, ProtoTable, StatGrid, StatusChip } from "@/components/ui/Page";
+import { KeyValue, LinkButton, NotAvailableYet, PageHeader, ProtoCard, ProtoTable, StatGrid, StatusChip } from "@/components/ui/Page";
 import { displayDate } from "@/lib/dates";
 import type { OccurrenceDetailView } from "@/lib/obligations";
+
+const CLOSED = ["skipped", "waived", "cancelled"];
 
 const HOW: Record<string, string> = {
   auto: "Matched automatically",
@@ -40,7 +43,17 @@ export function OccurrenceDetail({
             ← Bills
           </Link>
         </p>
-        <PageHeader title={o.payee_label} description={`Due ${displayDate(o.due_date)}`} />
+        <PageHeader
+          title={o.payee_label}
+          description={`Due ${displayDate(o.due_date)}`}
+          actions={
+            left?.gt(0) && !CLOSED.includes(o.status) ? (
+              <LinkButton href={`/payments/new?bill=${o.id}`} primary>
+                Record a payment
+              </LinkButton>
+            ) : null
+          }
+        />
         <StatGrid
           items={[
             { title: "Bill amount", value: <Money value={o.amount} reason="no amount yet" />, note: `Due ${displayDate(o.due_date)}` },
@@ -64,7 +77,15 @@ export function OccurrenceDetail({
             <ProtoTable
               caption="Payments applied"
               columns={[{ h: "Payment" }, { h: "Applied to this bill", num: true }, { h: "State" }]}
-              rows={o.matches.map((m) => [HOW[m.how] ?? "Matched", <Money key="a" value={m.amount} />, <StatusChip key="s" tone={m.state === "voided" ? "neutral" : "success"}>{m.state === "voided" ? "Reversed" : "Active"}</StatusChip>])}
+              rows={o.matches.map((m) => [
+                m.line_id ? (
+                  <Link key="p" href={`/payments/${m.line_id}`} className="text-fg-link underline">
+                    {HOW[m.how] ?? "Matched"}
+                  </Link>
+                ) : (
+                  (HOW[m.how] ?? "Matched")
+                ),
+                <Money key="a" value={m.amount} />, <StatusChip key="s" tone={m.state === "voided" ? "neutral" : "success"}>{m.state === "voided" ? "Reversed" : "Active"}</StatusChip>])}
               empty="No payment matched yet."
             />
           </ProtoCard>
@@ -95,6 +116,7 @@ export function OccurrenceDetail({
         ) : null}
         <OccurrenceActions occurrenceId={o.id} status={o.status} />
         {accounts.length > 0 ? <MandateForm obligationId={o.obligation_id} accounts={accounts} /> : null}
+        <RemoveBill occurrenceId={o.id} closed={CLOSED.includes(o.status)} paid={paid.gt(0)} />
       </div>
     );
   }

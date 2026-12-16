@@ -41,7 +41,7 @@ export interface TransfersPanelProps {
 }
 
 /** One call at a time, with the same error handling everywhere: say what went wrong, then refresh. */
-function useCall() {
+export function useCall() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -409,7 +409,7 @@ function OutsideRow({
   );
 }
 
-function OutsideTab(props: Omit<TransfersPanelProps, "proposals" | "autoLinked" | "linked" | "entries">) {
+export function OutsideTab(props: Omit<TransfersPanelProps, "proposals" | "autoLinked" | "linked" | "entries">) {
   if (props.outside.length === 0) return <Empty>No money is waiting for you to say what it was.</Empty>;
   return (
     <div className="space-y-3">

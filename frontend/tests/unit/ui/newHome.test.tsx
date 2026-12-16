@@ -8,7 +8,7 @@ import { dashboard } from "../networth/fixtures";
 
 describe("NewHomeSummary", () => {
   it("shows the four figures, what needs you and the month so far", () => {
-    render(<NewHomeSummary data={dashboard()} waiting={{ uncategorised: 13, transfers: 2 }} />);
+    render(<NewHomeSummary data={dashboard()} waiting={{ uncategorised: 13, transfers: 2 }} attention={{ rentOverdue: null, appliances: null, vehicles: null }} />);
     for (const name of [
       "What you own (assets)",
       "What you owe (liabilities)",
@@ -24,7 +24,7 @@ describe("NewHomeSummary", () => {
   });
 
   it("says all caught up when nothing waits", () => {
-    render(<NewHomeSummary data={dashboard()} waiting={{ uncategorised: 0, transfers: 0 }} />);
+    render(<NewHomeSummary data={dashboard()} waiting={{ uncategorised: 0, transfers: 0 }} attention={{ rentOverdue: null, appliances: 0, vehicles: 0 }} />);
     expect(screen.queryByText(/need a category/)).toBeNull();
   });
 });

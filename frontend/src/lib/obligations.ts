@@ -51,6 +51,8 @@ export interface UpcomingItem {
   remainder: ApiMoney | null;
   paying_account_label: string | null;
   above_mandate_limit: boolean;
+  period_start?: string | null;
+  period_end?: string | null;
 }
 
 export interface UpcomingList {
@@ -87,6 +89,7 @@ export interface ObligationItem {
   state: string;
   owned_by_other_feature: boolean;
   property_label: string | null;
+  terms?: ObligationTermsView[];
 }
 
 export interface NotificationItem {
@@ -122,7 +125,7 @@ export interface CalendarMonth {
 
 export interface OccurrenceDetailView extends UpcomingItem {
   state?: string;
-  matches: { id: string; amount: ApiMoney; how: string; state: string }[];
+  matches: { id: string; line_id?: string; amount: ApiMoney; how: string; state: string }[];
   proposals: { id: string; proposed_amount: ApiMoney; reasons: string[] }[];
   coverage: { periods_covered: number; effective_per_period: ApiMoney } | null;
   reminders: { due_at: string; state: string }[];
@@ -155,4 +158,63 @@ export function shiftMonth(month: string, by: number): string {
   const index = y * 12 + (m - 1) + by;
   const year = Math.floor(index / 12);
   return `${year}-${String((index % 12) + 1).padStart(2, "0")}`;
+}
+
+export interface ObligationTermsView {
+  amount: ApiMoney | null;
+  amount_is_fixed: boolean;
+  schedule_kind: string;
+  interval_n: number | null;
+  payment_method: string;
+  responsible_person_id: string;
+}
+
+/** One payment: a bank line and the bills it settled (GET /bill-payments). */
+export interface BillPayment {
+  id: string;
+  entry_id: string;
+  date: string;
+  account_label: string;
+  method: string | null;
+  reference: string;
+  description: string;
+  total: ApiMoney;
+  applied: ApiMoney;
+  not_applied: ApiMoney;
+  state: "active" | "reversed";
+  recorded_here: boolean;
+  bills: {
+    match_id: string;
+    occurrence_id: string;
+    payee_label: string;
+    due_date: string;
+    period_start: string | null;
+    period_end: string | null;
+    bill_amount: ApiMoney | null;
+    applied: ApiMoney;
+    status: string;
+  }[];
+}
+
+export const KIND_WORDS: Record<string, string> = {
+  bill: "Bill",
+  emi: "Loan EMI",
+  premium: "Insurance premium",
+  tax: "Tax",
+  fee: "Fee",
+  maintenance: "Maintenance",
+  other: "Other",
+};
+
+export function scheduleWords(kind: string, everyN: number | null = null): string {
+  const words: Record<string, string> = {
+    one_off: "Just once",
+    weekly: "Every week",
+    monthly: "Monthly",
+    quarterly: "Every 3 months",
+    half_yearly: "Every 6 months",
+    yearly: "Every year",
+  };
+  if (kind === "every_n_months") return `Every ${everyN} months`;
+  return words[kind] ?? "Unknown";
 }

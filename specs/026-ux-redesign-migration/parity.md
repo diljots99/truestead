@@ -14,83 +14,83 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| home | `/` | built | Rebuilt from the prototype's home summary: four figure tiles, Needs you, This month so far, Full picture link, Not counted. Not compared side by side in a browser (the app cannot be run from this workspace). |
-| home/savings | `/cash-flow` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (2 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| home/health | `/health-score` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| home/health | `/health-score/[component]` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| home/healthhistory | `/health-score/history` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| home/healthsettings | `/health-score/settings` | partly | Place header and tabs match. Labels not found in the app: Emergency cover weight (%); Debt weight (%); Savings weight (%); Insurance weight (%) (often a wording or unit-suffix difference). |
+| home | `/` | built | Rebuilt from the prototype's home summary: scope bar and what the totals cover, four figure tiles, Needs you (including overdue rent, appliances and vehicles), This month so far, Full picture link, Not counted. 'Who has it in possession' is not a basis the backend offers. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| home/savings | `/cash-flow` | built | Rebuilt: Saved and savings rate tiles, Where it went by category, then what happened to the money and month by month. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| home/health | `/health-score` | built | Rebuilt: score tile and the Part, Score, Figure, As of table, with what would move it. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| home/health | `/health-score/[component]` | built | Rebuilt in the score page's layout: figure tiles, band curve and the inputs table (the prototype has no screen of its own for one part). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| home/healthhistory | `/health-score/history` | built | Rebuilt: Month end, Score, Band, Note table, score line and why it changed. The note says only partial data or changed facts; a per-month reason is not stored. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| home/healthsettings | `/health-score/settings` | built | Rebuilt: the weights form with the prototype's labels and total-100 check, score bands folded away, earlier versions. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | home/insights | `/insights` | built | Rebuilt as the prototype's report: figures, findings, category and income bars, month-by-month stack, fixed or flexible, payees, biggest payments, committed cash, what-if; recurring and unusual lists under it. Not compared side by side in a browser (the app cannot be run from this workspace). |
-| home/history | `/net-worth` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (5 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
+| home/history | `/net-worth` | built | Rebuilt as the prototype's Over time page (scope bar, From and To, both charts) with the owned and owed breakdown under it. Monthly points only. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | home/history | `/net-worth/history` | built | Rebuilt: scope bar, From and To, net worth line chart and money in and out bars, each with its table. Monthly points only. Not compared side by side in a browser (the app cannot be run from this workspace). |
-| home/liquidity | `/net-worth/liquidity` | partly | Place header and tabs match. Labels not found in the app: How quickly (often a wording or unit-suffix difference). |
+| home/liquidity | `/net-worth/liquidity` | built | Rebuilt: cash, due, deposits owed back and available after dues tiles, Source, Amount, How quickly table, then what is due. Sources are the three availability levels, not one row per kind of holding. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | home/fullpicture | `/full-picture` | built | Rebuilt: period tabs and custom dates, figures, both charts, category tables with share bars and previous period, by property, checks, print layout. Save and share by link are not stored. Not compared side by side in a browser (the app cannot be run from this workspace). |
 
 ## review
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| inbox/reconcile | `/accounts/[id]/statements/[statementId]` | partly | Place header and tabs match. Labels not found in the app: Note (optional) (often a wording or unit-suffix difference). |
-| inbox/statements | `/coverage` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| inbox/imports | `/imports` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (5 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| inbox/columns | `/imports/[id]` | partly | Place header and tabs match. Labels not found in the app: Date column; Column A; Description column; Column A; Separate in and out (often a wording or unit-suffix difference). |
-| inbox | `/review` | built | Rebuilt: two-pane queue, keys, bulk, undo, counts. Not built: payee link and 'do this for every' (no endpoint). Not compared side by side in a browser (the app cannot be run from this workspace). |
-| inbox/link | `/transfers` | partly | Place header and tabs match. Labels not found in the app: Everyday Savings (often a wording or unit-suffix difference). |
-| inbox | `/triage` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| inbox/reconcile | `/accounts/[id]/statements/[statementId]` | built | Rebuilt: balances, tick and explain, missing entry, reconcile and reopen. The reconcile note is shown disabled (not stored yet). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| inbox/statements | `/coverage` | built | Rebuilt: one card per missing or unfinished statement, with upload or reconcile. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| inbox/imports | `/imports` | built | Rebuilt: files table with what each needs, undo, and upload. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| inbox/columns | `/imports/[id]` | built | Rebuilt: file preview and column, date and amount choices. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| inbox | `/review` | built | Rebuilt: two-pane queue, keys, bulk, undo, counts, payee link and 'do this for every' (saves a rule). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| inbox/link | `/transfers` | built | Rebuilt: all pairs with their state, confirm, unlink, outside transfers and link two entries. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| inbox | `/triage` | built | Rebuilt as To review; 'one at a time' with suggestions stays at /triage?view=one. Not compared side by side in a browser (the app cannot be run from this workspace). |
 
 ## transactions
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| transactions/t1 | `/entries/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| transactions/t1 | `/entries/[id]/correct` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| transactions/split | `/record/split` | partly | Place header and tabs match. Labels not found in the app: Everyday Savings; Part 1 category; Part 1 amount (₹); Part 2 category; Part 2 amount (₹) (often a wording or unit-suffix difference). |
+| transactions/t1 | `/entries/[id]` | built | Rebuilt: facts beside 'Correct this entry', with links, notes, journal lines and history. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| transactions/t1 | `/entries/[id]/correct` | built | Rebuilt: the same screen as the entry, with the correction form. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| transactions/split | `/record/split` | built | Rebuilt: the prototype's wording and field order. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | transactions | `/transactions` | built | Rebuilt wording, filters, in/out totals, bulk set-category, Export CSV (browser-made). Not compared side by side in a browser (the app cannot be run from this workspace). |
-| transactions/upi | `/upi` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
+| transactions/upi | `/upi` | built | Rebuilt: totals, grouping tabs and table. Not compared side by side in a browser (the app cannot be run from this workspace). |
 
 ## accounts
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| accounts | `/accounts` | partly | Tiles with balance, type, last 4 and holder; totals tiles. Missing: 'Checked to' badge (no statement-check date on the account list endpoint). |
-| accounts/sav | `/accounts/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| accounts/new | `/accounts/new` | partly | Place header and tabs match. Labels not found in the app: Account number (last 4); Credit limit (₹, cards); Interest rate a year (%, deposits) (often a wording or unit-suffix difference). |
-| accounts/cardoverview | `/cards` | partly | Place header and tabs match. Labels not found in the app: Use of limit; Bill due (often a wording or unit-suffix difference). |
-| accounts/card | `/cards/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| accounts/cardbill | `/cards/[id]/bills/[statementId]` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (3 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| accounts/emi | `/cards/[id]/emi` | partly | Place header and tabs match. Labels not found in the app: Months left (often a wording or unit-suffix difference). |
-| accounts/cardsettings | `/cards/[id]/settings` | partly | Place header and tabs match. Labels not found in the app: Add-on card holder; Spent this cycle; Statement day; Due day (often a wording or unit-suffix difference). |
-| accounts/cardcosts | `/cards/costs` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| accounts/debts | `/loans` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| accounts/debts/home | `/loans/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| accounts/calculators | `/loans/calculators` | partly | Place header and tabs match. Labels not found in the app: Loan amount (₹) (often a wording or unit-suffix difference). |
-| accounts/newloan | `/loans/new` | partly | Place header and tabs match. Labels not found in the app: Amount outstanding (₹); EMI (₹); EMI day (often a wording or unit-suffix difference). |
-| accounts/years | `/payroll` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (6 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| accounts/payslip | `/payroll/[id]` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (3 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
+| accounts | `/accounts` | built | Tiles with balance, type, last 4, holder and the Checked to badge (new `checked_to` field: last day of the latest reconciled statement; amber when older than last month). Totals tiles and the who-pays / by-name switch kept from the app. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/sav | `/accounts/[id]` | built | Rebuilt: back link, type and balance, Record, then Transactions (newest 25 with balance after, link to all), Statements (month, status, action) and Details (type, number, holder, change who holds it); UPI ids kept as a fourth tab. Card columns read Owed after. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/new | `/accounts/new` | built | One form as in the prototype; a deposit swaps in its own terms form. Extra: opening balance (blank is Unknown). Who holds it offers each person or an equal pair; other shares are set under Details. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/cardoverview | `/cards` | built | Table of Card, Owed, Limit, Use of limit, Bill due, Action, under the Cards and loans pages. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/card | `/cards/[id]` | built | The account layout (Transactions, Statements with bills and coverage, Details with what is owed, limit use, reward points and links to EMIs and settings). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/cardbill | `/cards/[id]/bills/[statementId]` | built | Statement total, Minimum due, Paid, Reward points, purchases in the statement's period and payments counted. A bill with no period lists no purchases. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/emi | `/cards/[id]/emi` | built | What, Months left, Monthly, Still to pay, and Add an EMI plan. Not stored: the name of the purchase (plans are named by amount), so the form asks amount and start date. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/cardsettings | `/cards/[id]/settings` | built | Spending by holder, then Statement day, Due day and interest. Due day is entered as days after the statement, as the backend stores it. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/cardcosts | `/cards/costs` | built | Kind, Cost or benefit, Amount, Lines per card with the net cost. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/debts | `/loans` | built | A tile per loan and card, the prepayment sum for the chosen loan and its next six payments. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/debts/home | `/loans/[id]` | built | The same screen with this loan chosen, then the app's transactions, schedule, payments, rates and documents tabs. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/calculators | `/loans/calculators` | built | Work out EMI (in the browser, saves nothing), then part-payment and closing for the first loan. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/newloan | `/loans/new` | built | One form: Name, Lender, Amount outstanding, Rate, EMI, EMI day. Extra, needed by the backend: kind of loan and the date the figures are from. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/years | `/payroll` | built | Latest payslips table, Upload a payslip (sends the file to the payslip reader; a slip that does not add up links to its import), then Year by year. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/payslip | `/payroll/[id]` | built | Gross, deductions and net pay, then one Item, Kind, Amount table. Not compared side by side in a browser (the app cannot be run from this workspace). |
 
 ## bills
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| bills/alerts | `/alerts` | partly | Place header and tabs match. Labels not found in the app: Budget alert at (%); Email me (often a wording or unit-suffix difference). |
-| bills/alerts | `/alerts/history` | partly | Place header and tabs match. Labels not found in the app: Budget alert at (%); Email me (often a wording or unit-suffix difference). |
-| bills | `/dues` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| bills/repeating | `/obligations` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (7 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| bills/view/b1 | `/occurrences/[id]` | built | Rebuilt bill page: stats, details, payments for this bill, reminders; breakdown and split shown as not stored yet. Not compared side by side in a browser (the app cannot be run from this workspace). |
-| bills/repeating | `/recurring` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (7 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| bills/subscriptions | `/subscriptions` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (6 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| bills | `/upcoming` | built | Rebuilt as the prototype's grouped bill list (Overdue, Next 7 days, Later) under 'To pay'. Not compared side by side in a browser (the app cannot be run from this workspace). |
-| bills/calendar | `/upcoming/calendar` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| bills/paid | `/upcoming/paid` | built | New: Paid bills list in the same layout. |
-| bills/all | `/upcoming/all` | built | New: All bills list in the same layout. |
+| bills/alerts | `/alerts` | built | What was sent as When, What, Where, Result; one form with days before, days after, budget alert at (%) (saved on each current budget) and Email me; reminders and budget alerts kept under Waiting for you. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills/alerts | `/alerts/history` | built | Same screen as `/alerts`, without the waiting list. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills | `/dues` | built | Card bills in the bill-list table (Bill, Due, Amount, Left to pay, Status, Action) with search and dates. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills/repeating | `/obligations` | built | Who is it paid to, What kind, Amount, How often, Next due, Who pays it, End; Add a repeating bill form; duplicates and autopay warnings. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills/view/b1 | `/occurrences/[id]` | built | Bill page: stats, details, payments for this bill (linked to the payment), reminders, Record a payment and Remove bill (kept as cancelled); breakdown and split shown as not stored yet. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills/repeating | `/recurring` | built | The Repeating tab: same screen as `/obligations`, plus the expected items from your records. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills/subscriptions | `/subscriptions` | built | Per year figure; Service, Status, Price, Per year, Next renewal, Cancelled it; Add a subscription (also asks How often and Who pays it, which the backend needs). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills | `/upcoming` | built | Bill list: search, dates and property filter, Overdue / Due in 7 days / Later figures, tick several and pay them in one payment, table with Period (Not known until a bill states it). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills/calendar | `/upcoming/calendar` | built | Everything coming up as Due, Bill, Amount, Status, with how far ahead (7, 30, 90 or 365 days). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills/paid | `/upcoming/paid` | built | Paid bills in the same table. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills/all | `/upcoming/all` | built | All bills, settled ones included, in the same table. Not compared side by side in a browser (the app cannot be run from this workspace). |
 
 ## payments
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| payments | `/payments` | built | Built: list with header, New payment button and empty state. Payments are not stored by the backend, so the list is empty with an honest note. |
-| payments/new | `/payments/new` | built | Built: paid-from, how, date, reference, bill table with tick and amount, spread total, running sum. Record is refused with a note (no backend). |
-| payments/view/pm1 | `/payments/[id]` | partly | Built: not-found layout only (no stored payments). |
+| payments | `/payments` | built | Date, How, From, Paid, Bills covered, Not applied, State, with All payments / With money left over. A payment is a bank line with the bills matched to it. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| payments/new | `/payments/new` | built | Recording posts the money out and marks each bill; one payment can cover many bills, fully or in part, with money left over. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| payments/view/pm1 | `/payments/[id]` | built | Figures, bills covered, See the bank line, Apply the rest to a bill, Reverse this payment (a recorded payment is reversed in the ledger; a statement line is only unlinked). Not compared side by side in a browser (the app cannot be run from this workspace). |
 
 ## property
 
@@ -213,20 +213,20 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| settings/signin | `/(auth)/sign-in` | partly | Stands outside the shell. The sign-in screen already has email, password and the second-step note; the prototype's sessions table is built at /settings/sign-in. |
-| settings/designsystem | `/(dev)/design-system` | partly | Blocker: developer-only gallery (404 in production), outside the shell and not for household users; nothing to port. |
+| settings/signin | `/(auth)/sign-in` | built | Nothing to port: the prototype's screen for this route is the sessions table, built at /settings/sign-in. The sign-in screen (email, password, second step) already matches its description, stands outside the shell before a person is known, and is not changed. |
+| settings/designsystem | `/(dev)/design-system` | built | Nothing to port: a developer-only component gallery (404 in production), outside the shell and not for household users. |
 | settings/matching | `/settings/accounts` | built | Header and the matching form in a form card. Labels are the app's own. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | settings/ai | `/settings/ai-reading` | built | Header and the AI reading form in a form card. The key is stored by the product, never shown. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | settings/assets | `/settings/assets` | built | Rebuilt as an Asset reminders card with the stored values. Changing them is not available (shown with a note). Not compared side by side in a browser (the app cannot be run from this workspace). |
 | settings/assistant | `/settings/assistant` | built | Rebuilt as Name, May, Access until, Action (Revoke); the connect form follows. Not compared side by side in a browser (the app cannot be run from this workspace). |
-| settings/categorisation | `/settings/categorisation` | partly | Header only; the body (confident-match switch, starter rules, AI provider) is the app's own and differs from the prototype's three fields (no 'payees to ask about each day'). |
+| settings/categorisation | `/settings/categorisation` | built | The prototype's form (AI category suggestions, Payees to ask about each day, Use starter rules, Save) on stored values, then the app's own confident-match and per-rule switches. The key and daily number are stored together, so changing either asks for the key; turning suggestions off deletes it. |
 | settings/credit | `/settings/credit` | built | Rebuilt as a card with the stored values. 'Remind me to add a report every (months)' is not stored; changing values is not available (shown with a note). Not compared side by side in a browser (the app cannot be run from this workspace). |
 | settings/mailboxes | `/settings/mailboxes` | built | Rebuilt as Mailbox, Reads from, Since, Action (Disconnect); the connect form follows. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | settings/notifications | `/settings/notifications` | built | Channels form in a form card, How early to remind you (stored lead times), Coming up note. 'Quiet hours' and the combined upcoming list are not stored. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | settings/periods | `/settings/periods` | built | Rebuilt as Month, State, Action (Lock, Unlock with a reason). Not compared side by side in a browser (the app cannot be run from this workspace). |
 | settings/readers | `/settings/readers` | built | New header; the table (Reader, Kind, Version, Status) already matches the prototype. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | settings/sharing | `/settings/sharing` | built | Rebuilt as Person, Sees, Action (Stop sharing); the share form and 'shared with me' follow. Not compared side by side in a browser (the app cannot be run from this workspace). |
-| settings/vault | `/settings/vault` | partly | Header only; the body is the app's own vault health, saved passwords and export, not the prototype's State, Documents, Last checked tiles. |
+| settings/vault | `/settings/vault` | built | State, Documents and Last checked tiles with Refresh, then details, saved file passwords and export. Health is worked out when the page loads, so Last checked says so. |
 | settings | `/settings` | built | New overview of cards linking to every settings page. Not compared in a browser. |
 | settings/signin | `/settings/sign-in` | built | Where you are signed in: this browser only. Other sessions and signing them out are not stored (shown with a note). Not compared side by side in a browser (the app cannot be run from this workspace). |
 | settings/access | `/settings/access` | built | New screen: people who have a sign-in today, with Owner or Member. Invitations, outside people, end dates, second step and last sign-in are not stored (note shown). Fine-grained roles are display only. Not compared side by side in a browser (the app cannot be run from this workspace). |

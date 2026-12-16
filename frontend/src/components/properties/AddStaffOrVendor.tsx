@@ -22,8 +22,8 @@ export function AddStaffOrVendor() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const name = String(form.get("name") ?? "").trim();
-    const pay = String(form.get("pay") ?? "").trim();
+    const name = String(form.get("name")).trim();
+    const pay = String(form.get("pay")).trim();
     setBusy(true);
     const result =
       role === "Vendor"

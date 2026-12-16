@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-import { DuesTable } from "@/components/cards/DuesTable";
+import { CardDuesList } from "@/components/bills/CardDuesList";
 import { ListFilterBar, type ListFilterValue } from "@/components/ui/ListFilterBar";
 import type { CardBill } from "@/lib/cards";
 
@@ -20,7 +20,7 @@ export function FilteredDues({ bills, today }: { bills: CardBill[]; today: strin
   return (
     <div className="space-y-4">
       <ListFilterBar value={filter} onChange={setFilter} today={today} />
-      {shown.length === 0 ? <p className="text-fg-secondary">No bills match these filters.</p> : <DuesTable bills={shown} />}
+      {shown.length === 0 ? <p className="text-fg-secondary">No bills match these filters.</p> : <CardDuesList bills={shown} />}
     </div>
   );
 }

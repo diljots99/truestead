@@ -1,22 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { cookies } from "next/headers";
 import { Suspense, type ReactNode } from "react";
 
+import { AccountFacts, AccountHead, AccountLines, CoverageTable, HolderHistory } from "@/components/accounts/AccountScreens";
 import { AccountTransactions } from "@/components/accounts/AccountTransactions";
+import { HoldingsEditor } from "@/components/accounts/HoldingsEditor";
+import { CardBills, CardFigures } from "@/components/cards/CardScreens";
 import { BillStatusBadge } from "@/components/cards/BillStatusBadge";
 import { ManualBillForm } from "@/components/cards/ManualBillForm";
 import { PointsChain } from "@/components/cards/PointsChain";
 import { UtilisationBar } from "@/components/cards/UtilisationBar";
 import { Money } from "@/components/Money";
 import { Tabs } from "@/components/ui/Tabs";
-import { isUxFlagOn, UX_FLAG_COOKIE } from "@/lib/nav/uxFlag";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { CardBill, CardSummaryView, PointsRow } from "@/lib/cards";
 import { transactionsTableFor } from "@/lib/accountsApi";
 import { cardsGet } from "@/lib/cardsApi";
+import { serverApi } from "@/lib/bff";
 import { displayDate } from "@/lib/dates";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { requestToday } from "@/lib/today";
 
 export const metadata: Metadata = { title: "Credit card" };
 
@@ -39,69 +43,61 @@ async function CardView({ params }: { params: Promise<{ id: string }> }) {
       </Alert>
     );
   }
-  if (isUxFlagOn((await cookies()).get(UX_FLAG_COOKIE)?.value)) {
-    // New design (specs/026 US4): transactions first, the rest a tab away.
+  if (await newDesignOn()) {
+    // New design (specs/026): the prototype's account tabs, with the card's own figures under Details.
+    const api = await serverApi();
+    const today = await requestToday();
+    const [account, versions, people, coverage, lines] = await Promise.all([
+      api.GET("/financial-accounts/{accountId}", { params: { path: { accountId: id } } }),
+      api.GET("/financial-accounts/{accountId}/holdings", { params: { path: { accountId: id } } }),
+      api.GET("/people", { params: { query: { active: true } } }),
+      api.GET("/financial-accounts/{accountId}/coverage", { params: { path: { accountId: id } } }),
+      api.GET("/financial-accounts/{accountId}/transactions", {
+        params: { path: { accountId: id }, query: { order: "newest", page_size: 25 } },
+      }),
+    ]);
+    const a = account.data;
+    if (!a) {
+      return (
+        <Alert tone="warning" title="Card not found">
+          It may belong to someone else in the household.
+        </Alert>
+      );
+    }
     const panels: Record<string, ReactNode> = {
       transactions: (
-        <div className="space-y-6">
-      {table ? (
-            <section aria-labelledby="card-transactions" className="space-y-2">
-              <h2 id="card-transactions" className="text-lg font-semibold">
-                Transactions
-              </h2>
-              <AccountTransactions {...table} />
-            </section>
-          ) : null}
-        </div>
+        <AccountLines lines={lines.data?.results ?? []} more={Boolean(lines.data?.next)} ledgerAccountId={a.ledger_account_id} owing />
       ),
-      bills: (
-        <div className="space-y-8">
-      {trend && trend.points.length > 0 ? (
-            <section aria-labelledby="trend" className="space-y-2">
-              <h2 id="trend" className="text-lg font-semibold">
-                Use of the limit at each statement
-              </h2>
-              <table className="w-full text-sm">
-                <caption className="sr-only">Share of the limit in use on each statement date</caption>
-                <tbody>
-                  {trend.points.map((point) => (
-                    <tr key={point.date}>
-                      <th scope="row" className="text-left font-normal">
-                        {displayDate(point.date)}
-                      </th>
-                      <td className="tabular">{point.percent === null ? "Unknown" : `${point.percent}%`}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-          ) : null}
-          <section aria-labelledby="bills" className="space-y-2">
-            <h2 id="bills" className="text-lg font-semibold">
-              Bills
-            </h2>
-            {bills && bills.results.length > 0 ? (
-              <ul className="space-y-2">
-                {bills.results.map((b) => (
-                  <li key={b.statement_id} className="flex flex-wrap items-center gap-2">
-                    <Link href={`/cards/${id}/bills/${b.statement_id}`} className="underline">
-                      {b.due_date ? `Due ${displayDate(b.due_date)}` : "Due date Unknown"}
-                    </Link>
-                    <Money value={b.total_due} />
-                    <BillStatusBadge status={b.status} onTime={b.on_time} />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-fg-secondary">No bills yet.</p>
-            )}
-          </section>
+      statements: (
+        <div className="space-y-4">
+          <CardBills cardId={id} bills={bills?.results ?? []} />
+          <CoverageTable accountId={id} months={coverage.data?.months ?? []} expected={a.statements_expected} />
           <ManualBillForm accountId={id} />
         </div>
       ),
-      rewards: (
-        <div className="space-y-8">
-      <section aria-labelledby="points" className="space-y-2">
+      details: (
+        <div className="space-y-6">
+          <AccountFacts
+            account={a}
+            change={
+              <>
+                <HolderHistory history={versions.data ?? []} />
+                <HoldingsEditor
+                  accountId={id}
+                  people={(people.data?.results ?? []).map((p) => ({ id: p.id, display_name: p.display_name }))}
+                  today={today}
+                  initial={(a.current_holders?.shares ?? []).map((s) => ({
+                    personId: s.person_id,
+                    legal: s.legal_pct,
+                    responsibility: s.responsibility_pct,
+                    linked: s.legal_pct === s.responsibility_pct,
+                  }))}
+                />
+              </>
+            }
+          />
+          <CardFigures card={card} threshold={settings?.utilisation_threshold ?? "30"} trend={trend?.points ?? []} />
+          <section aria-labelledby="points" className="space-y-2">
             <h2 id="points" className="text-lg font-semibold">
               Reward points
             </h2>
@@ -109,69 +105,24 @@ async function CardView({ params }: { params: Promise<{ id: string }> }) {
           </section>
           <nav aria-label="More about this card" className="flex gap-4 text-sm">
             <Link href={`/cards/${id}/emi`} className="underline">
-              EMI plans
+              Card EMIs
             </Link>
             <Link href={`/cards/${id}/settings`} className="underline">
-              Billing cycle and add-on cards
+              Card settings
             </Link>
           </nav>
         </div>
       ),
     };
     return (
-      <div className="max-w-reading space-y-6">
-      <header className="space-y-1">
-          <h1 className="font-serif text-3xl font-semibold">{card.nickname}</h1>
-          <p className="text-fg-secondary">
-            {card.last4 ? `Ending ${card.last4}` : "Card number not recorded"}
-            {card.holders.length ? `, held by ${card.holders.map((h) => h.name).join(" and ")}` : ""}
-          </p>
-        </header>
-        <section aria-labelledby="owed" className="space-y-2">
-          <h2 id="owed" className="text-lg font-semibold">
-            What you owe
-          </h2>
-          <dl className="grid gap-2 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-fg-secondary">Billed and not yet paid</dt>
-              <dd>
-                <Money value={card.owed.billed} />
-              </dd>
-            </div>
-            <div>
-              <dt className="text-fg-secondary">Spent since the last bill</dt>
-              <dd>
-                <Money value={card.owed.unbilled} />
-              </dd>
-            </div>
-            <div>
-              <dt className="text-fg-secondary">
-                EMI principal not yet billed{card.owed.emi_derived ? " (worked out from the plan)" : ""}
-              </dt>
-              <dd>
-                <Money value={card.owed.emi_unbilled} />
-              </dd>
-            </div>
-            <div>
-              <dt className="text-fg-secondary">Total</dt>
-              <dd className="font-semibold">
-                <Money value={card.owed.total} />
-              </dd>
-            </div>
-          </dl>
-          <UtilisationBar
-            percent={card.utilisation.percent}
-            state={card.utilisation.state}
-            threshold={settings?.utilisation_threshold ?? "30"}
-            label={card.nickname}
-          />
-        </section>
+      <div className="space-y-4">
+        <AccountHead account={a} />
         <Tabs
-          label="Card"
+          label="Account sections"
           tabs={[
             { id: "transactions", label: "Transactions" },
-            { id: "bills", label: "Bills" },
-            { id: "rewards", label: "Rewards and more" },
+            { id: "statements", label: "Statements" },
+            { id: "details", label: "Details" },
           ]}
           panels={panels}
         />

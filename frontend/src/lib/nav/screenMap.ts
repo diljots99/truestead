@@ -10,6 +10,7 @@ const ROWS: ReadonlyArray<readonly [string, PlaceId]> = [
   ["/", "home"],
   ["/accounts", "accounts"],
   ["/accounts/[id]", "accounts"],
+  ["/accounts/[id]/statements/[statementId]", "review"],
   ["/accounts/new", "accounts"],
   ["/alerts", "bills"],
   ["/alerts/history", "bills"],

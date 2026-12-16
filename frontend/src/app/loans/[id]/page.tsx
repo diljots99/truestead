@@ -26,6 +26,8 @@ import {
   statusWords,
 } from "@/lib/loans";
 
+import { Debts } from "../debts";
+
 export const metadata: Metadata = { title: "Loan" };
 
 export default async function LoanPage({ params }: { params: Promise<{ id: string }> }) {
@@ -76,23 +78,25 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
         </div>
       ),
     };
+    const list = await cardsGet<{ results: LoanView[] }>("/loans");
     return (
       <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">{loan.nickname}</h1>
-        <p className="text-fg-secondary">{KIND_LABEL[loan.kind] ?? loan.kind}</p>
-        <p>
-          {loan.outstanding ? <Money value={loan.outstanding} /> : "Balance unknown"}{" "}
-          <span className="text-sm text-fg-secondary">{statusWords(loan.outstanding_status)}</span>
-        </p>
-        <Tabs
-          label="Loan"
-          tabs={[
-            { id: "transactions", label: "Transactions" },
-            { id: "plan", label: "Schedule and payments" },
-            { id: "terms", label: "Rates and documents" },
-          ]}
-          panels={panels}
-        />
+        <Debts loans={list?.results ?? [loan]} selectedId={id} />
+        <section aria-label={`More about ${loan.nickname}`} className="space-y-3">
+          <h2 className="text-lg font-semibold">More about {loan.nickname}</h2>
+          <p className="text-sm text-fg-secondary">
+            {KIND_LABEL[loan.kind] ?? loan.kind} · {statusWords(loan.outstanding_status)}
+          </p>
+          <Tabs
+            label="Loan"
+            tabs={[
+              { id: "transactions", label: "Transactions" },
+              { id: "plan", label: "Schedule and payments" },
+              { id: "terms", label: "Rates and documents" },
+            ]}
+            panels={panels}
+          />
+        </section>
       </div>
     );
   }
