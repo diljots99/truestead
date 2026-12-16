@@ -25,8 +25,8 @@ export function NewTenantBill({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const period = String(form.get("period") ?? "");
-    const id = tenancyId ?? String(form.get("tenancy") ?? "");
+    const period = String(form.get("period"));
+    const id = tenancyId ?? String(form.get("tenancy"));
     setBusy(true);
     setMessage(null);
     const result = await f05("POST", `/tenancies/${id}/bills`, { period }, "Couldn't make the draft. Nothing was changed.");

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 
+import { CardsScreen } from "@/components/cards/CardScreens";
 import { CardSummaryCard } from "@/components/cards/CardSummaryCard";
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
@@ -9,6 +10,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import type { CardSummaryView } from "@/lib/cards";
 import { cardsGet } from "@/lib/cardsApi";
 import type { ApiMoney } from "@/lib/format/money";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 
 export const metadata: Metadata = { title: "Credit cards" };
 
@@ -24,6 +26,7 @@ interface Utilisation {
 }
 
 async function CardsView() {
+  const newDesign = await newDesignOn();
   const [list, util] = await Promise.all([
     cardsGet<{ results: CardSummaryView[] }>("/cards"),
     cardsGet<Utilisation>("/card-utilisation"),
@@ -35,6 +38,7 @@ async function CardsView() {
       </Alert>
     );
   }
+  if (newDesign) return <CardsScreen cards={list.results} util={util} />;
   if (list.results.length === 0) {
     return (
       <p className="max-w-reading text-fg-secondary">
@@ -72,7 +76,16 @@ async function CardsView() {
   );
 }
 
-export default function CardsPage() {
+async function CardsBody() {
+  if (await newDesignOn()) return <CardsView />;
+  return (
+    <OldFrame>
+      <CardsView />
+    </OldFrame>
+  );
+}
+
+function OldFrame({ children }: { children: ReactNode }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
@@ -86,9 +99,21 @@ export default function CardsPage() {
           </Link>
         </nav>
       </div>
-      <Suspense fallback={<Skeleton label="Loading your cards" rows={4} />}>
-        <CardsView />
-      </Suspense>
+      {children}
     </div>
+  );
+}
+
+export default function CardsPage() {
+  return (
+    <Suspense
+      fallback={
+        <OldFrame>
+          <Skeleton label="Loading your cards" rows={4} />
+        </OldFrame>
+      }
+    >
+      <CardsBody />
+    </Suspense>
   );
 }

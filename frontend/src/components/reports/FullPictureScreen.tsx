@@ -44,7 +44,7 @@ function CategoryTable({ caption, heading, list }: { caption: string; heading: s
           l.name,
           <Money key="a" value={rupees(l.amount)} />,
           <ShareBar key="s" percent={share(l.amount, whole)} />,
-          ...(compared ? [<Money key="p" value={rupees(l.previous ?? new Decimal(0))} />, change(l.amount, l.previous ?? new Decimal(0))] : []),
+          ...(compared ? [<Money key="p" value={rupees(l.previous!)} />, change(l.amount, l.previous!)] : []),
         ]),
         ...(list.length > 0
           ? [

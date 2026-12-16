@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 
+import { CardCostsScreen } from "@/components/cards/CardScreens";
 import { CardCostTable } from "@/components/cards/CardCostTable";
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { CostReport } from "@/lib/cards";
 import { cardsGet } from "@/lib/cardsApi";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { requestToday } from "@/lib/today";
 import type { ApiMoney } from "@/lib/format/money";
 
@@ -31,6 +33,7 @@ async function CostsView({ searchParams }: { searchParams: Promise<{ year?: stri
       </Alert>
     );
   }
+  if (await newDesignOn()) return <CardCostsScreen cards={report.cards} netCost={report.net_cost} year={year} />;
   return (
     <div className="space-y-6">
       <p>
@@ -44,13 +47,34 @@ async function CostsView({ searchParams }: { searchParams: Promise<{ year?: stri
   );
 }
 
-export default function CostsPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
+function OldFrame({ children }: { children: ReactNode }) {
   return (
     <div className="max-w-reading space-y-6">
       <h1 className="font-serif text-3xl font-semibold">What cards cost</h1>
-      <Suspense fallback={<Skeleton label="Loading what cards cost" rows={4} />}>
-        <CostsView searchParams={searchParams} />
-      </Suspense>
+      {children}
     </div>
+  );
+}
+
+async function Body({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
+  if (await newDesignOn()) return <CostsView searchParams={searchParams} />;
+  return (
+    <OldFrame>
+      <CostsView searchParams={searchParams} />
+    </OldFrame>
+  );
+}
+
+export default function CostsPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
+  return (
+    <Suspense
+      fallback={
+        <OldFrame>
+          <Skeleton label="Loading what cards cost" rows={4} />
+        </OldFrame>
+      }
+    >
+      <Body searchParams={searchParams} />
+    </Suspense>
   );
 }

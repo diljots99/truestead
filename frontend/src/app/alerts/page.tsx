@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { RemindersPage } from "@/app/alerts/RemindersPage";
 import { AlertsList, type BudgetAlertView } from "@/components/alerts/AlertsList";
 import { ReminderRuleForm } from "@/components/obligations/ReminderRuleForm";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverGet } from "@/lib/bff";
 import { LoadFailed } from "@/lib/f05-server";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import type { NotificationItem } from "@/lib/obligations";
 import { obligationsGet } from "@/lib/obligationsApi";
 
@@ -43,7 +45,19 @@ async function BudgetAlerts() {
   return <AlertsList initial={list.results} />;
 }
 
-export default function AlertsPage() {
+export default async function AlertsPage() {
+  if (await newDesignOn()) {
+    return (
+      <RemindersPage>
+        <Suspense fallback={<Skeleton label="Loading your reminders" rows={3} />}>
+          <Reminders />
+        </Suspense>
+        <Suspense fallback={<Skeleton label="Loading your budget alerts" />}>
+          <BudgetAlerts />
+        </Suspense>
+      </RemindersPage>
+    );
+  }
   return (
     <div className="space-y-6">
       <h1 className="font-serif text-3xl font-semibold">Alerts</h1>

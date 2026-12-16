@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { AccountCard, AccountTile } from "@/components/accounts/AccountCard";
+import { AccountCard } from "@/components/accounts/AccountCard";
+import { AccountTileCard } from "@/components/accounts/AccountScreens";
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import { BUTTON_PRIMARY } from "@/components/ui/field";
@@ -10,6 +11,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { TYPE_LABEL, TYPE_ORDER } from "@/lib/accounts";
 import { serverApi } from "@/lib/bff";
 import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { requestToday } from "@/lib/today";
 import { StatTile } from "@/components/ui/Page";
 
 export const metadata: Metadata = { title: "Accounts" };
@@ -40,6 +42,7 @@ async function AccountsView({ searchParams }: { searchParams: Promise<{ basis?: 
   const totals = data.totals;
   if (await newDesignOn()) {
     const bank = rows.filter((a) => a.type !== "credit_card");
+    const today = await requestToday();
     return (
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -53,7 +56,7 @@ async function AccountsView({ searchParams }: { searchParams: Promise<{ basis?: 
         ) : null}
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {bank.map((a) => (
-            <AccountTile key={a.id} account={a} />
+            <AccountTileCard key={a.id} account={a} today={today} />
           ))}
         </div>
         <p className="text-sm text-fg-secondary">

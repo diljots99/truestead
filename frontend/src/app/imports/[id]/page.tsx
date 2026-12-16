@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { ColumnCheckForm } from "@/components/imports/ColumnCheckForm";
 import { ColumnMapper } from "@/components/imports/ColumnMapper";
 import { GateResultPanel } from "@/components/imports/GateResultPanel";
 import { ImportActions } from "@/components/imports/ImportActions";
@@ -9,13 +10,15 @@ import { ImportStatusBadge } from "@/components/imports/ImportStatusBadge";
 import { ReviewReasonCard } from "@/components/imports/ReviewReasonCard";
 import { ReviewSplitView } from "@/components/imports/ReviewSplitView";
 import { Money } from "@/components/Money";
+import { BackLink, PageHeader } from "@/components/ui/Page";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
 import { shortDate } from "@/lib/imports";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 
 export const metadata: Metadata = { title: "Statement" };
 
-async function Detail({ params }: { params: Promise<{ id: string }> }) {
+async function Detail({ params, newDesign = false }: { params: Promise<{ id: string }>; newDesign?: boolean }) {
   const { id } = await params;
   const api = await serverApi();
   const detail = await api.GET("/imports/{importId}", { params: { path: { importId: id } } });
@@ -30,6 +33,19 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const isSheet = Boolean(mapping?.data && (mapping.data.header_row ?? []).length > 0);
   return (
     <div className="space-y-6">
+      {newDesign && (
+        <>
+          <BackLink href="/imports">← Imports</BackLink>
+          {needsMapping ? (
+            <PageHeader
+              title="Read a new file"
+              description="Tell Truestead how to read an unfamiliar file: columns, dates, amounts and balances."
+            />
+          ) : (
+            <PageHeader title="Statement" description="What was read, whether it adds up and what is still needed." />
+          )}
+        </>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <ImportStatusBadge state={d.state} />
         <span className="text-fg-secondary">
@@ -60,8 +76,11 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           ))}
         </section>
       )}
-      {needsMapping && mapping?.data && isSheet && (
+      {needsMapping && mapping?.data && isSheet && !newDesign && (
         <ColumnMapper importId={id} header={mapping.data.header_row ?? []} rows={mapping.data.rows ?? []} />
+      )}
+      {needsMapping && mapping?.data && isSheet && newDesign && (
+        <ColumnCheckForm importId={id} header={mapping.data.header_row ?? []} rows={mapping.data.rows ?? []} />
       )}
       {lines?.data && (
         <ReviewSplitView
@@ -77,13 +96,26 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-export default function ImportPage({ params }: { params: Promise<{ id: string }> }) {
+async function Body({ params }: { params: Promise<{ id: string }> }) {
+  const newDesign = await newDesignOn();
+  const detail = (
+    <Suspense fallback={<Skeleton label="Loading the statement" rows={6} />}>
+      <Detail params={params} newDesign={newDesign} />
+    </Suspense>
+  );
+  if (newDesign) return detail;
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Statement</h1>
-      <Suspense fallback={<Skeleton label="Loading the statement" rows={6} />}>
-        <Detail params={params} />
-      </Suspense>
+      {detail}
     </div>
+  );
+}
+
+export default function ImportPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense fallback={<Skeleton label="Loading the statement" rows={6} />}>
+      <Body params={params} />
+    </Suspense>
   );
 }

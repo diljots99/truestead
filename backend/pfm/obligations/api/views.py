@@ -30,6 +30,7 @@ from pfm.obligations.application import (
     match_actions,
     obligations,
     parse,
+    payments,
     pending_changes,
     rules,
     subscriptions,
@@ -294,6 +295,52 @@ class ProposalRejectView(Base):
     def post(self, request: Request, proposal_id: uuid.UUID) -> Response:
         match_actions.reject_proposal(request_actor(request), proposal_id)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+def _new_payment(d: dict[str, Any]) -> payments.NewPayment:
+    def amount_of(value: dict[str, str], field: str) -> Decimal:
+        out = decimal_of(value["amount"], field)
+        assert out is not None
+        return out
+
+    return payments.NewPayment(
+        from_account_id=d["from_account_id"],
+        date=d["date"],
+        method=d["method"],
+        bills=tuple(
+            payments.BillAmount(b["occurrence_id"], amount_of(b["amount"], "amount"))
+            for b in d["bills"]
+        ),
+        reference=d.get("reference", ""),
+        total=amount_of(d["total"], "total") if "total" in d else None,
+    )
+
+
+class BillPaymentsView(Base):
+    def get(self, request: Request) -> Response:
+        rows, nxt = payments.list_payments(
+            request_actor(request), request.query_params.get("cursor")
+        )
+        return Response({"items": rows, "next_cursor": nxt})
+
+    @idempotent
+    def post(self, request: Request) -> Response:
+        data = _new_payment(_plain(_body(s.BillPaymentIn, request)))
+        made = payments.record_payment(request_actor(request), audit_actor(request), data)
+        return Response(made, status=status.HTTP_201_CREATED)
+
+
+class BillPaymentView(Base):
+    def get(self, request: Request, line_id: uuid.UUID) -> Response:
+        return Response(payments.get_payment(request_actor(request), line_id))
+
+
+class BillPaymentReverseView(Base):
+    @idempotent
+    def post(self, request: Request, line_id: uuid.UUID) -> Response:
+        return Response(
+            payments.reverse_payment(request_actor(request), audit_actor(request), line_id)
+        )
 
 
 class CreditsView(Base):

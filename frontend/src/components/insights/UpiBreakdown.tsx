@@ -23,7 +23,7 @@ export interface UpiRow {
   count: number;
 }
 
-const VIEWS = [
+export const UPI_VIEWS = [
   { id: "payee", label: "By payee" },
   { id: "vpa", label: "By UPI ID" },
   { id: "category", label: "By category" },
@@ -58,7 +58,7 @@ function UpiTable({ by, initial, from, to }: { by: string; initial: UpiRow[] | n
   if (list.length === 0) return <p className="text-fg-secondary">No UPI payments in this period.</p>;
   return (
     <table className="w-full text-left text-sm">
-      <caption className="sr-only">UPI spending {VIEWS.find((v) => v.id === by)?.label.toLowerCase()}</caption>
+      <caption className="sr-only">UPI spending {UPI_VIEWS.find((v) => v.id === by)?.label.toLowerCase()}</caption>
       <thead>
         <tr>
           <th scope="col">Name</th>
@@ -112,7 +112,7 @@ export function UpiBreakdown({ summary, initial, from, to }: { summary: UpiSumma
       </dl>
       <Tabs
         label="Group UPI spending"
-        tabs={VIEWS}
+        tabs={UPI_VIEWS}
         render={(id) => <UpiTable key={id} by={id} initial={id === "payee" ? initial : null} from={from} to={to} />}
       />
     </div>

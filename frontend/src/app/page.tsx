@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { DashboardHome } from "@/components/networth/DashboardHome";
 import { NewHomeSummary } from "@/components/networth/NewHomeSummary";
 import { serverGet } from "@/lib/bff";
+import { homeAttention } from "@/lib/homeAttention";
+import { requestToday } from "@/lib/today";
 import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -15,11 +17,13 @@ export const metadata: Metadata = { title: "Your household at a glance" };
 async function HomeView({ searchParams }: { searchParams: SearchParams }) {
   const chosen = await chosenFrom(searchParams);
   const newDesign = await newDesignOn();
-  const [data, controls, triage, proposals] = await Promise.all([
+  const today = newDesign ? await requestToday() : "";
+  const [data, controls, triage, proposals, attention] = await Promise.all([
     dashboardGet<Dashboard>("", chosen, "mark_viewed=true"),
-    Controls({ path: "/", chosen }),
+    Controls({ path: "/", chosen, note: newDesign ? { today } : undefined }),
     newDesign ? serverGet<{ count: number }>("/triage/summary") : null,
     newDesign ? serverGet<unknown>("/transfer-proposals") : null,
+    newDesign ? homeAttention(today) : null,
   ]);
   const proposalCount = Array.isArray(proposals)
     ? proposals.length
@@ -30,8 +34,12 @@ async function HomeView({ searchParams }: { searchParams: SearchParams }) {
     <div className="space-y-6">
       {controls}
       {data ? (
-        newDesign ? (
-          <NewHomeSummary data={data} waiting={{ uncategorised: triage?.count ?? null, transfers: proposalCount }} />
+        attention ? (
+          <NewHomeSummary
+            data={data}
+            waiting={{ uncategorised: triage?.count ?? null, transfers: proposalCount }}
+            attention={attention}
+          />
         ) : (
           <DashboardHome data={data} />
         )

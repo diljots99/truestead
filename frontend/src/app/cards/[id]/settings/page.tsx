@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 
+import { CycleForm } from "@/components/cards/CardForms";
+import { CardSettingsScreen } from "@/components/cards/CardScreens";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { cardsGet } from "@/lib/cardsApi";
 import { displayDate } from "@/lib/dates";
 import { Money } from "@/components/Money";
 import type { ApiMoney } from "@/lib/format/money";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { requestToday } from "@/lib/today";
 
 export const metadata: Metadata = { title: "Billing cycle and add-on cards" };
 
@@ -32,6 +36,26 @@ async function SettingsView({ params }: { params: Promise<{ id: string }> }) {
       <Alert tone="warning" title="Couldn't load this card's settings">
         It may belong to someone else in the household.
       </Alert>
+    );
+  }
+  if (await newDesignOn()) {
+    const known = cycle.current ?? cycle.proposal;
+    return (
+      <CardSettingsScreen
+        cardId={id}
+        addOns={addOns}
+        form={
+          <CycleForm
+            accountId={id}
+            today={await requestToday()}
+            initial={
+              known
+                ? { statementDay: known.statement_day, dueDays: known.due_days, monthlyRate: cycle.current?.monthly_rate ?? null }
+                : null
+            }
+          />
+        }
+      />
     );
   }
   return (
@@ -93,13 +117,34 @@ async function SettingsView({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-export default function SettingsPage({ params }: { params: Promise<{ id: string }> }) {
+function OldFrame({ children }: { children: ReactNode }) {
   return (
     <div className="max-w-reading space-y-6">
       <h1 className="font-serif text-3xl font-semibold">Billing cycle and add-on cards</h1>
-      <Suspense fallback={<Skeleton label="Loading the settings" rows={4} />}>
-        <SettingsView params={params} />
-      </Suspense>
+      {children}
     </div>
+  );
+}
+
+async function Body({ params }: { params: Promise<{ id: string }> }) {
+  if (await newDesignOn()) return <SettingsView params={params} />;
+  return (
+    <OldFrame>
+      <SettingsView params={params} />
+    </OldFrame>
+  );
+}
+
+export default function SettingsPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense
+      fallback={
+        <OldFrame>
+          <Skeleton label="Loading the settings" rows={4} />
+        </OldFrame>
+      }
+    >
+      <Body params={params} />
+    </Suspense>
   );
 }

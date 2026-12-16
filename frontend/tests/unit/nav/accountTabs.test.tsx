@@ -44,7 +44,7 @@ describe("account page, new design", () => {
     flag = "new";
     render(await view());
     expect(screen.getByRole("tab", { name: "Transactions", selected: true })).toBeTruthy();
-    expect(screen.getByText("transactions table")).toBeTruthy();
+    expect(screen.getByText(/Nothing recorded in this account yet/)).toBeTruthy();
     expect(screen.queryByText("holder editor")).toBeNull();
     await userEvent.setup().click(screen.getByRole("tab", { name: "Details" }));
     expect(screen.getByText("holder editor")).toBeTruthy();

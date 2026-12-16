@@ -613,3 +613,32 @@ def test_small_edge_cases(poster: Any, owner_client: APIClient) -> None:
     undo = f"/payees/merges/{merged.json()['merge_id']}/undo"
     assert call(owner_client, "post", undo).status_code == 204
     assert call(owner_client, "post", undo).status_code == 409
+
+
+def test_owner_says_who_an_entry_was_with(poster: Any, owner_client: APIClient) -> None:
+    entry = poster("UPI-SAMPLE SHOP")
+    url = f"/entries/{entry.id}/payee"
+    known = person("Sample Shop")
+
+    assert call(owner_client, "get", url).json() == {"payee_id": None, "payee_name": None}
+    linked = call(owner_client, "put", url, {"payee_id": str(known.id)})
+    assert linked.json() == {"payee_id": str(known.id), "payee_name": "Sample Shop"}
+    # The same name, typed again, reuses the payee; a new name adds one.
+    assert call(owner_client, "put", url, {"name": "  sample   shop "}).json()["payee_id"] == str(
+        known.id
+    )
+    added = call(owner_client, "put", url, {"name": "Another Sample"}).json()
+    assert added["payee_name"] == "Another Sample"
+    assert Payee.objects.filter(name="Another Sample").count() == 1
+    assert call(owner_client, "put", url, {}).json()["payee_id"] is None
+    # Every change is a new version, so the history is kept, and audited.
+    assert EntryPayee.objects.filter(entry_id=entry.id, source="owner").count() == 4
+    assert AuditRecord.objects.filter(object_id=str(entry.id), object_type="entry_payee").exists()
+
+
+def test_only_the_owner_links_a_payee(poster: Any, member: tuple[APIClient, Any]) -> None:
+    member_client, _ = member
+    entry = poster("UPI-SAMPLE SHOP")
+    url = f"/entries/{entry.id}/payee"
+    assert call(member_client, "put", url, {"name": "Nobody"}).status_code in (403, 404)
+    assert not Payee.objects.filter(name="Nobody").exists()

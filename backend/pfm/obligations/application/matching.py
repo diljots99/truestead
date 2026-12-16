@@ -11,6 +11,9 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from decimal import Decimal
 
 from django.db import DatabaseError, transaction
@@ -33,6 +36,18 @@ from pfm.obligations.infrastructure.models import (
 )
 
 log = logging.getLogger(__name__)
+
+_quiet: ContextVar[bool] = ContextVar("obligation_matching_quiet", default=False)
+
+
+@contextmanager
+def quiet() -> Iterator[None]:
+    """No automatic matching while the owner is saying which bills a new entry paid."""
+    token = _quiet.set(True)
+    try:
+        yield
+    finally:
+        _quiet.reset(token)
 
 
 class LineAlreadyAllocated(Conflict):
@@ -202,6 +217,8 @@ def on_entries_posted(event: object) -> None:
     from pfm.ledger.application.events import EntriesPosted
 
     assert isinstance(event, EntriesPosted)
+    if _quiet.get() and event.kind != "reversal":
+        return
     try:
         with transaction.atomic():
             if event.kind == "reversal":

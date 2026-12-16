@@ -52,7 +52,7 @@ export function UtilitiesPanel({ propertyId, meters }: { propertyId: string; met
     return result.data;
   }
 
-  const field = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
+  const field = (form: FormData, name: string) => String(form.get(name)).trim();
 
   async function addMeter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

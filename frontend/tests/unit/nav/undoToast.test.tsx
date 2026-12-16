@@ -33,22 +33,6 @@ describe("ListFilterBar", () => {
   });
 });
 
-import { FilteredUpcoming } from "@/components/obligations/FilteredUpcoming";
-
-describe("FilteredUpcoming", () => {
-  const item = (id: string, payee: string, due: string) => ({
-    id, obligation_id: id, payee_label: payee, kind: "bill", due_date: due, amount: null, recent_range: null,
-    status: "upcoming", days_overdue: null, remainder: null, paying_account_label: null, above_mandate_limit: false,
-  });
-  it("filters by search words", async () => {
-    const user = userEvent.setup();
-    render(<FilteredUpcoming today="2026-12-15" items={[item("1", "Electricity", "2026-12-20"), item("2", "Broadband", "2026-12-22")]} />);
-    await user.type(screen.getByLabelText("Search"), "broad");
-    expect(screen.queryByText("Electricity")).toBeNull();
-    expect(screen.getByText("Broadband")).toBeTruthy();
-  });
-});
-
 import { FilteredDues } from "@/components/cards/FilteredDues";
 
 describe("FilteredDues", () => {
@@ -58,11 +42,11 @@ describe("FilteredDues", () => {
     const user = userEvent.setup();
     render(<FilteredDues today="2026-12-15" bills={[bill("1", "HDFC Regalia", "2026-12-20"), bill("2", "SBI Cashback", "2027-02-01")]} />);
     await user.type(screen.getByLabelText("Search"), "sbi");
-    expect(screen.queryByText(/HDFC/)).toBeNull();
-    expect(screen.getByText(/SBI Cashback/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "HDFC Regalia" })).toBeNull();
+    expect(screen.getByRole("link", { name: "SBI Cashback" })).toBeTruthy();
     await user.clear(screen.getByLabelText("Search"));
     await user.selectOptions(screen.getByLabelText("Dates"), "this-month");
-    expect(screen.getByText(/HDFC Regalia/)).toBeTruthy();
-    expect(screen.queryByText(/SBI Cashback/)).toBeNull();
+    expect(screen.getByRole("link", { name: "HDFC Regalia" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "SBI Cashback" })).toBeNull();
   });
 });

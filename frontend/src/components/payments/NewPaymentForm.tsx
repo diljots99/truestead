@@ -2,10 +2,12 @@
 
 import Decimal from "decimal.js";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { NotAvailableYet } from "@/components/ui/Page";
+import { FormProblem } from "@/components/obligations/Problem";
 import { FIELD } from "@/components/ui/field";
+import { useSend } from "@/lib/useSend";
 import { formatMoney } from "@/lib/format/money";
 
 export interface OpenBill {
@@ -19,22 +21,59 @@ export interface OpenBill {
 const METHODS = ["UPI", "Net banking", "Card", "Cash", "Cheque", "Auto-debit"];
 const inr = (v: Decimal) => formatMoney({ amount: v.toFixed(2), currency: "INR" }).text;
 
-/** The prototype's New payment screen: one payment, any number of bills. Recording is not stored yet. */
+/** The prototype's New payment screen: one payment, any number of bills. Saving records the money out
+ * and marks what each bill received; it does not send money. */
 export function NewPaymentForm({
   accounts,
   bills,
   today,
+  initial = [],
 }: {
   accounts: { id: string; name: string }[];
   bills: OpenBill[];
   today: string;
+  /** Bill ids already ticked, from the Bills list or a bill page. */
+  initial?: string[];
 }) {
-  const [picked, setPicked] = useState<Record<string, string>>({});
+  const router = useRouter();
+  const { send, problem } = useSend();
+  const [saving, setSaving] = useState(false);
+  const [picked, setPicked] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      bills.filter((b) => initial.includes(b.id)).map((b) => [b.id, new Decimal(b.left).toFixed(2)]),
+    ),
+  );
   const [total, setTotal] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const applied = Object.values(picked).reduce((t, v) => t.plus(safe(v)), new Decimal(0));
   const count = Object.values(picked).filter((v) => safe(v).gt(0)).length;
   const paid = total.trim() ? safe(total) : null;
+
+  async function record(form: HTMLFormElement) {
+    const problemWith =
+      count === 0
+        ? "Tick at least one bill and enter an amount."
+        : paid && paid.lt(applied)
+          ? `The bills add up to ${inr(applied)}, which is more than the ${inr(paid)} you paid.`
+          : null;
+    setMessage(problemWith);
+    if (problemWith) return;
+    const data = new FormData(form);
+    const money = (v: Decimal) => ({ amount: v.toFixed(2), currency: "INR" });
+    setSaving(true);
+    const saved = await send("POST", "/bill-payments", {
+      from_account_id: data.get("from"),
+      date: data.get("date"),
+      method: data.get("method"),
+      reference: String(data.get("ref") ?? ""),
+      ...(paid ? { total: money(paid) } : {}),
+      bills: Object.entries(picked)
+        .filter(([, v]) => safe(v).gt(0))
+        .map(([id, v]) => ({ occurrence_id: id, amount: money(safe(v)) })),
+    });
+    setSaving(false);
+    if (saved) router.push("/payments");
+  }
 
   function toggle(b: OpenBill, on: boolean) {
     const next = { ...picked };
@@ -62,13 +101,7 @@ export function NewPaymentForm({
       className="space-y-4 rounded-card border border-line-subtle bg-surface p-4"
       onSubmit={(e) => {
         e.preventDefault();
-        setMessage(
-          count === 0
-            ? "Tick at least one bill and enter an amount."
-            : paid && paid.lt(applied)
-              ? `The bills add up to ${inr(applied)}, which is more than the ${inr(paid)} you paid.`
-              : "Not saved: payments covering many bills are not stored yet.",
-        );
+        void record(e.currentTarget);
       }}
     >
       <div className="flex flex-wrap items-end gap-3">
@@ -182,11 +215,9 @@ export function NewPaymentForm({
           {message}
         </p>
       ) : null}
-      <NotAvailableYet>
-        Recording is not available yet: the backend has no payment that covers many bills. This screen shows how it will work, and nothing is stored.
-      </NotAvailableYet>
+      <FormProblem text={problem} />
       <div className="flex gap-2">
-        <button type="submit" className="min-h-10 rounded-control bg-action-primary px-4 text-sm font-medium text-fg-on-primary hover:bg-action-primary-hover">
+        <button type="submit" disabled={saving} className="min-h-10 rounded-control bg-action-primary px-4 text-sm font-medium text-fg-on-primary hover:bg-action-primary-hover">
           Record payment
         </button>
         <Link href="/payments" className="inline-flex min-h-10 items-center rounded-control border border-line-input px-4 text-sm font-medium hover:bg-surface-sunken">

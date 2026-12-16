@@ -39,8 +39,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
     return [...pages.slice(0, 12), ...search];
   }, [query]);
 
-  function go(result: Result | undefined) {
-    if (!result) return;
+  function go(result: Result) {
     onOpenChange(false);
     setQuery("");
     setActive(0);
@@ -54,7 +53,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
         role="combobox"
         aria-expanded="true"
         aria-controls={listId}
-        aria-activedescendant={results[active] ? `${listId}-${active}` : undefined}
+        aria-activedescendant={`${listId}-${active}`}
         aria-label="Find anything"
         value={query}
         onChange={(event) => {
@@ -90,7 +89,6 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
             <span className="text-xs text-fg-muted">{result.group}</span>
           </li>
         ))}
-        {results.length === 0 ? <li className="px-2 text-sm text-fg-muted">Nothing matches.</li> : null}
       </ul>
     </Dialog>
   );
