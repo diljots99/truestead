@@ -180,3 +180,15 @@ def test_another_household_and_a_member_see_only_their_own(
         assert call(stranger, "get", "/bill-payments").json()["items"] == []
         assert call(stranger, "get", f"/bill-payments/{p['id']}").status_code == 404
         assert call(stranger, "post", f"/bill-payments/{p['id']}/reverse").status_code == 404
+
+
+def test_unmatching_a_recorded_payment_leaves_it_reversible(owner_client, folks, bank) -> None:
+    _, power = bill(owner_client, folks, "City Power")
+    p = pay(owner_client, body(bank, (power["id"], "1200.00"))).json()
+    match_id = p["bills"][0]["match_id"]
+    assert call(owner_client, "delete", f"/matches/{match_id}").status_code in (200, 204)
+    now = call(owner_client, "get", f"/bill-payments/{p['id']}").json()
+    assert (now["state"], now["bills"], now["not_applied"]["amount"]) == ("active", [], "1200.00")
+    undone = call(owner_client, "post", f"/bill-payments/{p['id']}/reverse")
+    assert undone.status_code == 200, undone.json()
+    assert undone.json()["state"] == "reversed"

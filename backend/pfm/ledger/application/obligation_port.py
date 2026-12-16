@@ -83,6 +83,10 @@ def get_lines(line_ids: list[uuid.UUID]) -> list[PaymentLine]:
     return [_dto(r) for r in rows]
 
 
+def is_reversed(entry_id: uuid.UUID) -> bool:
+    return JournalEntry.objects.filter(reverses_entry_id=entry_id).exists()
+
+
 def reversed_entry_id(entry_id: uuid.UUID) -> uuid.UUID | None:
     """For a reversal entry, the entry it reverses."""
     return (

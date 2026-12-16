@@ -64,11 +64,14 @@ def _money(amount: Decimal) -> dict[str, str] | None:
 
 def _payment_json(line: ledger.PaymentLine, matches: list[ObligationMatch]) -> dict[str, Any]:
     active = [m for m in matches if m.state == "active"]
-    shown = active or matches
+    recorded = line.source_ref.get("recorded_from") == RECORDED_HERE
+    # A payment recorded here is money posted to the ledger: it stays a payment until that entry is
+    # reversed, even if every bill was later unmatched. A statement line is one only while matched.
+    reversed_ = ledger.is_reversed(line.entry_id) if recorded else not active
+    shown = matches if reversed_ else active
     occurrences = [m.occurrence for m in shown]
     status = {r["id"]: r for r in read_model.summaries(occurrences, household_today())}
     applied = sum((m.amount for m in active), Decimal(0))
-    recorded = line.source_ref.get("recorded_from") == RECORDED_HERE
     return {
         "id": str(line.line_id),
         "entry_id": str(line.entry_id),
@@ -80,7 +83,7 @@ def _payment_json(line: ledger.PaymentLine, matches: list[ObligationMatch]) -> d
         "total": _money(line.amount),
         "applied": _money(applied),
         "not_applied": _money(line.amount - applied),
-        "state": "active" if active else "reversed",
+        "state": "reversed" if reversed_ else "active",
         "recorded_here": recorded,
         "bills": [
             {
@@ -198,6 +201,12 @@ def _post(
 def record_payment(actor: Actor, audit: AuditActor, data: NewPayment) -> dict[str, Any]:
     if len({w.occurrence_id for w in data.bills}) != len(data.bills):
         raise Problem("Each bill can appear only once.", code="duplicate_bill")
+    # Lock the bills first, so two payments at once cannot both take what is left.
+    list(
+        Occurrence.objects.select_for_update()
+        .filter(id__in=[w.occurrence_id for w in data.bills])
+        .order_by("id")
+    )
     bills = [_payable(actor, w) for w in data.bills]
     applied = sum((w.amount for w in data.bills), Decimal(0))
     total = applied if data.total is None else data.total
@@ -225,9 +234,10 @@ def record_payment(actor: Actor, audit: AuditActor, data: NewPayment) -> dict[st
 def reverse_payment(actor: Actor, audit: AuditActor, line_id: uuid.UUID) -> dict[str, Any]:
     line, matches = _find(actor, line_id)
     active = [m for m in matches if m.state == "active"]
-    if not active:
+    recorded = line.source_ref.get("recorded_from") == RECORDED_HERE
+    if ledger.is_reversed(line.entry_id) if recorded else not active:
         raise Conflict("This payment was already reversed.")
-    if line.source_ref.get("recorded_from") == RECORDED_HERE:
+    if recorded:
         corrections.correct(
             entries.get_entry(actor, line.entry_id),
             "Bill payment reversed",
