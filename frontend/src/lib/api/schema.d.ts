@@ -12166,6 +12166,11 @@ export interface components {
             has_full_number?: boolean;
             opening_balance_known: boolean;
             statements_expected: boolean;
+            /**
+             * Format: date
+             * @description Last day of the latest reconciled statement; null when never reconciled
+             */
+            checked_to?: string | null;
             credit_limit?: components["schemas"]["Money"] | null;
             current_holders?: components["schemas"]["HoldingVersion"];
             notes?: string | null;
