@@ -103,6 +103,8 @@ export const PLACES: readonly Place[] = [
     { id: "vault", label: "Document vault", href: "/settings/vault" },
     { id: "mailboxes", label: "Mailboxes", href: "/settings/mailboxes" },
     { id: "sharing", label: "Share your totals", href: "/settings/sharing" },
+    { id: "access", label: "Users and access", href: "/settings/access" },
+    { id: "signin", label: "Sign-in", href: "/settings/sign-in" },
     { id: "design", label: "New design", href: "/settings/design" },
   ] },
 ];

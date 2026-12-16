@@ -4,7 +4,7 @@ One row per prototype screen from the prototype's `MAP` (156 routes) plus the pr
 
 The new look is behind the Settings > New design switch; with it off nothing changes.
 
-**Counts (2026-12-16):** partly 128, built 30 (the property place and vehicles on this branch; other places are updated by their own branches).
+**Counts:** recount after all place branches are merged.
 
 Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments, Property, Plan, Wealth and cover, Records, People, Settings.
 
@@ -185,43 +185,50 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| records | `/documents` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| records/document | `/documents/[id]` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (6 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| records/bin | `/documents/bin` | partly | Place header and tabs match. Labels not found in the app: Binned (often a wording or unit-suffix difference). |
-| records/ledger | `/general-ledger` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (12 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| records/journal | `/journal` | partly | Place header and tabs match. Labels not found in the app: Debit account; Debit (₹); Credit account; Everyday Savings; Credit (₹) (often a wording or unit-suffix difference). |
-| records/builder | `/reports` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (6 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| records/reports | `/reports/categories` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| records/saved | `/reports/saved` | partly | Place header and tabs match. Labels not found in the app: Last run (often a wording or unit-suffix difference). |
-| records/shared | `/s/[token]` | partly | Stands outside the shell; check against prototype later. |
-| records/books | `/trial-balance` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| records | `/documents` | built | Rebuilt: upload, search, one table (Name, Kind, Added, Action Move to bin), links to Bin and Needs details. The type, tag and locked filters of the old page are not in the new layout. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| records/document | `/documents/[id]` | built | Rebuilt top: Type and Versions tiles, linked-records table; the app's own details, versions and unlock sections follow. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| records/bin | `/documents/bin` | built | Rebuilt as Name, Removed for good, Action (Restore, Delete for good). The API gives the purge date, not the date it was binned, so the 'Binned' column is 'Removed for good'. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| records/ledger | `/general-ledger` | built | New header; the body is the app's own ledger, whose filters (account, from, to, entry text or number) and columns (posting date, entry number, account, against account, debit, credit, balance) include the prototype's. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| records/journal | `/journal` | built | Rebuilt as the prototype's form: date, description, why, one debit and one credit that must be equal. Entries with more than two lines need the old design. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| records/builder | `/reports` | built | Report builder in a form card: report, from, to, show report, export. 'Whose share' is not offered (reports are household-wide). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| records/reports | `/reports/categories` | built | Rebuilt: month picker, category, amount and share bars, total. Spending only. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| records/saved | `/reports/saved` | built | Rebuilt as Name, Saved, Action (Run again). The API gives the save date, not the last run. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| records/shared | `/s/[token]` | built | Password then Open the report, with the prototype's wording; stands outside the shell. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| records/books | `/trial-balance` | built | Rebuilt as Account, Debit, Credit with a Total row per currency. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| record | `/record` | built | Header 'Record money' and the app's five-way form (money out, money in, between my accounts, card bill, loan payment), which already matches the prototype's fields. Not compared side by side in a browser (the app cannot be run from this workspace). |
 
 ## people
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| people | `/payees` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| people/household | `/people` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| people/rules | `/rules` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| people/merge | `/rules/payees` | partly | Place header and tabs match. Labels not found in the app: Name seen; Owed to you (often a wording or unit-suffix difference). |
-| people/proposals | `/rules/proposals` | partly | Place header and tabs match. Labels not found in the app: When text contains; Set category; Would match (often a wording or unit-suffix difference). |
+| people | `/payees` | built | Rebuilt as Name, They are, UPI ids, Action (Add UPI id, opens the person's page). 'Add a payee' is 'Add people from my payments' because payees are created from payments. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| people/household | `/people` | built | Rebuilt: members card with Owner and Member badges, Add a member form. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| people/rules | `/rules` | built | Rebuilt as Contains, Category, Used, Action (apply to earlier lines, delete) with a New rule form. 'Waiting matches' is shown as how often the rule was used (no per-rule waiting count). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| people/merge | `/rules/payees` | built | Rebuilt as Name seen, Payee, Payments, Owed to you, Action (Merge into, with undo). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| people/proposals | `/rules/proposals` | built | Rebuilt as When text contains, Set category, Why, Action (Accept, Not now). 'Would match' is not available (no count on the proposal). Not compared side by side in a browser (the app cannot be run from this workspace). |
 
 ## settings
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| settings/signin | `/(auth)/sign-in` | partly | Stands outside the shell; check against prototype later. |
-| settings/designsystem | `/(dev)/design-system` | partly | Stands outside the shell; check against prototype later. |
-| settings/matching | `/settings/accounts` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| settings/ai | `/settings/ai-reading` | partly | Place header and tabs match. Labels not found in the app: Read unfamiliar statements with AI (often a wording or unit-suffix difference). |
-| settings/assets | `/settings/assets` | partly | Place header and tabs match. Labels not found in the app: Warranty reminder (days before); Value review every (months) (often a wording or unit-suffix difference). |
-| settings/assistant | `/settings/assistant` | partly | Place header and tabs match. Labels not found in the app: Access until (often a wording or unit-suffix difference). |
-| settings/categorisation | `/settings/categorisation` | partly | Place header and tabs match. Labels not found in the app: Use starter rules (often a wording or unit-suffix difference). |
-| settings/credit | `/settings/credit` | partly | Place header and tabs match. Labels not found in the app: Remind me to add a report every (months) (often a wording or unit-suffix difference). |
-| settings/mailboxes | `/settings/mailboxes` | partly | Place header and tabs match. Labels not found in the app: Reads from (often a wording or unit-suffix difference). |
-| settings/notifications | `/settings/notifications` | partly | Place header and tabs match. Labels not found in the app: Quiet hours start (often a wording or unit-suffix difference). |
-| settings/periods | `/settings/periods` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (3 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| settings/readers | `/settings/readers` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| settings/sharing | `/settings/sharing` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (3 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| settings/vault | `/settings/vault` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (0 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
+| settings/signin | `/(auth)/sign-in` | partly | Stands outside the shell. The sign-in screen already has email, password and the second-step note; the prototype's sessions table is built at /settings/sign-in. |
+| settings/designsystem | `/(dev)/design-system` | partly | Blocker: developer-only gallery (404 in production), outside the shell and not for household users; nothing to port. |
+| settings/matching | `/settings/accounts` | built | Header and the matching form in a form card. Labels are the app's own. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| settings/ai | `/settings/ai-reading` | built | Header and the AI reading form in a form card. The key is stored by the product, never shown. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| settings/assets | `/settings/assets` | built | Rebuilt as an Asset reminders card with the stored values. Changing them is not available (shown with a note). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| settings/assistant | `/settings/assistant` | built | Rebuilt as Name, May, Access until, Action (Revoke); the connect form follows. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| settings/categorisation | `/settings/categorisation` | partly | Header only; the body (confident-match switch, starter rules, AI provider) is the app's own and differs from the prototype's three fields (no 'payees to ask about each day'). |
+| settings/credit | `/settings/credit` | built | Rebuilt as a card with the stored values. 'Remind me to add a report every (months)' is not stored; changing values is not available (shown with a note). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| settings/mailboxes | `/settings/mailboxes` | built | Rebuilt as Mailbox, Reads from, Since, Action (Disconnect); the connect form follows. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| settings/notifications | `/settings/notifications` | built | Channels form in a form card, How early to remind you (stored lead times), Coming up note. 'Quiet hours' and the combined upcoming list are not stored. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| settings/periods | `/settings/periods` | built | Rebuilt as Month, State, Action (Lock, Unlock with a reason). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| settings/readers | `/settings/readers` | built | New header; the table (Reader, Kind, Version, Status) already matches the prototype. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| settings/sharing | `/settings/sharing` | built | Rebuilt as Person, Sees, Action (Stop sharing); the share form and 'shared with me' follow. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| settings/vault | `/settings/vault` | partly | Header only; the body is the app's own vault health, saved passwords and export, not the prototype's State, Documents, Last checked tiles. |
 | settings | `/settings` | built | New overview of cards linking to every settings page. Not compared in a browser. |
+| settings/signin | `/settings/sign-in` | built | Where you are signed in: this browser only. Other sessions and signing them out are not stored (shown with a note). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| settings/access | `/settings/access` | built | New screen: people who have a sign-in today, with Owner or Member. Invitations, outside people, end dates, second step and last sign-in are not stored (note shown). Fine-grained roles are display only. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| settings/roles | `/settings/roles` | built | New screen: the built-in roles and the who-can-do-what table, display only with a 'not stored yet' note. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| settings/role | `/settings/role/[id]` | built | New screen: one built-in role's levels per part; display only. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| settings/user | `/settings/user/[id]` | built | New screen: one person's access card; facts that are not stored say so. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| settings/accesslog | `/settings/access-log` | built | New screen: the access log is not stored, so it says so and lists nothing. Not compared side by side in a browser (the app cannot be run from this workspace). |

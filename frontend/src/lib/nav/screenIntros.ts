@@ -75,6 +75,7 @@ export const SCREEN_INTROS: Readonly<Record<string, string>> = {
   "/reports/saved": "Saved reports. Run one again.",
   "/rules/payees": "Names seen on statements. Merge the ones that are the same payee, and track money lent and repaid.",
   "/rules/proposals": "Rules suggested from how you categorised before.",
+  "/settings/sign-in": "The sign-in screen: email, password and a second step if turned on.",
   "/settings/accounts": "How two sides of a transfer are matched.",
   "/settings/ai-reading": "AI reading of statements. When on, statement text leaves Truestead.",
   "/settings/assets": "Asset reminders and categories.",

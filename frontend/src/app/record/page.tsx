@@ -5,10 +5,12 @@ import { Suspense } from "react";
 
 import { RecordForm } from "@/components/ledger/RecordForm";
 import { Alert } from "@/components/ui/Alert";
+import { PageHeader } from "@/components/ui/Page";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
 import { categoryOptions } from "@/lib/categories";
 import { isUxFlagOn, UX_FLAG_COOKIE } from "@/lib/nav/uxFlag";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { requestToday } from "@/lib/today";
 
 export const metadata: Metadata = { title: "Record money in or out" };
@@ -45,7 +47,21 @@ async function RecordLoader() {
   );
 }
 
-export default function RecordPage() {
+export default async function RecordPage() {
+  if (await newDesignOn()) {
+    return (
+      <div className="space-y-4">
+        <PageHeader
+          title="Record money"
+          description="Pick what happened. Only the fields that apply are shown. Recorded entries are corrected, never edited, so nothing is lost."
+          actions={<Link href="/record/split" className="inline-flex min-h-10 items-center rounded-control border border-line-input px-4 text-sm font-medium hover:bg-surface-sunken">Split a payment</Link>}
+        />
+        <Suspense fallback={<Skeleton label="Loading your accounts" rows={5} />}>
+          <RecordLoader />
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className="space-y-6">
       <div>
