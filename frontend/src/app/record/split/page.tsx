@@ -3,14 +3,16 @@ import { Suspense } from "react";
 
 import { SplitEditor } from "@/components/SplitEditor";
 import { Alert } from "@/components/ui/Alert";
+import { PageHeader } from "@/components/ui/Page";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
 import { categoryOptions } from "@/lib/categories";
 import { requestToday } from "@/lib/today";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 
 export const metadata: Metadata = { title: "Split a payment" };
 
-async function SplitLoader() {
+async function SplitLoader({ proto = false }: { proto?: boolean }) {
   const api = await serverApi();
   const [accounts, categories, people] = await Promise.all([
     api.GET("/ledger-accounts"),
@@ -30,11 +32,25 @@ async function SplitLoader() {
       categories={categoryOptions(categories.data)}
       people={(people.data?.results ?? []).map((p) => ({ id: p.id ?? "", display_name: p.display_name ?? "" }))}
       today={await requestToday()}
+      proto={proto}
     />
   );
 }
 
-export default function SplitPage() {
+async function Body() {
+  if (await newDesignOn()) {
+    return (
+      <div className="space-y-4">
+        <PageHeader
+          title="Split a payment"
+          description="One payment split into several parts. The parts must add up to the total."
+        />
+        <Suspense fallback={<Skeleton label="Loading your accounts" rows={5} />}>
+          <SplitLoader proto />
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className="space-y-6">
       <div>
@@ -48,5 +64,13 @@ export default function SplitPage() {
         <SplitLoader />
       </Suspense>
     </div>
+  );
+}
+
+export default function SplitPage() {
+  return (
+    <Suspense fallback={<Skeleton label="Loading your accounts" rows={5} />}>
+      <Body />
+    </Suspense>
   );
 }
