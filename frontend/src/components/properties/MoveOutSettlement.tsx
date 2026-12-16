@@ -26,7 +26,7 @@ export function RecordDeposit({ tenancyId }: { tenancyId: string }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     setBusy(true);
-    const result = await f05("POST", `/tenancies/${tenancyId}/deposit`, { amount: String(form.get("amount") ?? "").trim(), on: String(form.get("on") ?? "") }, "Couldn't save that. Nothing was changed.");
+    const result = await f05("POST", `/tenancies/${tenancyId}/deposit`, { amount: String(form.get("amount")).trim(), on: String(form.get("on")) }, "Couldn't save that. Nothing was changed.");
     setBusy(false);
     setMessage(result.ok ? { ok: true, text: "Deposit recorded." } : { ok: false, text: result.message });
     if (result.ok) router.refresh();

@@ -56,7 +56,7 @@ export function RecordRepair({ properties }: { properties: { value: string; labe
     const result = await f05(
       "POST",
       `/properties/${String(form.get("property"))}/tickets`,
-      { issue: String(form.get("issue") ?? "").trim(), priority: String(form.get("priority")), cost_bearer: String(form.get("cost_bearer")) },
+      { issue: String(form.get("issue")).trim(), priority: String(form.get("priority")), cost_bearer: String(form.get("cost_bearer")) },
       "Couldn't save that. Nothing was changed.",
     );
     setBusy(false);
