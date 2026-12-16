@@ -24,6 +24,7 @@ import {
   sipStatusWords,
 } from "@/lib/investments";
 
+import { AllocationChart } from "@/components/investments/AllocationChart";
 import { WealthSubNav } from "./WealthSubNav";
 
 const KIND_WORDS: Record<string, string> = {
@@ -110,6 +111,11 @@ export function AllocationScreen({ allocation, editor }: { allocation: Allocatio
     <div className="space-y-4">
       <PageHeader title="Allocation" />
       <WealthSubNav tab="investments" current="/investments/allocation" />
+      {allocation.classes.length > 0 ? (
+        <div className="rounded-card border border-line-subtle bg-surface p-4">
+          <AllocationChart allocation={allocation} hideTable />
+        </div>
+      ) : null}
       <ProtoTable
         caption="Where your investments are, against your target"
         columns={[{ h: "Asset class" }, { h: "Now", num: true }, { h: "Value", num: true }, { h: "Target", num: true }, { h: "Difference", num: true }]}
