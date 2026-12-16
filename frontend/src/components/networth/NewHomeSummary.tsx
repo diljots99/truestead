@@ -4,7 +4,7 @@ import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import { type ActionRow, ActionList, SectionCard, StatTile } from "@/components/ui/Page";
 import type { HomeAttention } from "@/lib/homeAttention";
-import { type Dashboard, dateWords, type Line } from "@/lib/networth";
+import { type Dashboard, dateWords, type Line, trackedWords } from "@/lib/networth";
 
 export interface WaitingCounts {
   /** Lines with no category yet, or null when it could not be read. */
@@ -128,7 +128,9 @@ export function NewHomeSummary({
             value={<Money value={sheet.net_worth} />}
             note={
               sheet.complete
-                ? "Complete"
+                ? data.not_yet_tracked.length > 0
+                  ? `Not tracked yet: ${data.not_yet_tracked.map(trackedWords).join(", ")}`
+                  : "Complete"
                 : `Incomplete: ${plural(sheet.unknown_items.length, "value", "values")} unknown`
             }
             href="/net-worth/history"

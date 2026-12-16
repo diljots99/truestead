@@ -21,7 +21,8 @@ import { component, explanation, history, item, score, settings } from "../healt
 import * as nw from "../networth/fixtures";
 
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push }) }));
 vi.mock("@/lib/api/client", () => ({ csrfToken: () => "token" }));
 
 const fetchMock = vi.fn();
@@ -40,6 +41,7 @@ describe("NewHomeSummary extras", () => {
       <NewHomeSummary
         data={nw.dashboard({
           is_past: true,
+          not_yet_tracked: ["card"],
           balance_sheet: nw.sheet({ asset_lines: [], liability_lines: [nw.line({ label: "Loans" })] }),
         })}
         waiting={{ uncategorised: null, transfers: null }}
@@ -50,9 +52,59 @@ describe("NewHomeSummary extras", () => {
     expect(screen.getByText("1 appliance needs a service or cover renewal")).toBeInTheDocument();
     expect(screen.getByText("2 vehicles need insurance, a certificate or a service")).toBeInTheDocument();
     expect(screen.getByText(/How things stood on/)).toBeInTheDocument();
+    expect(region("Net worth (equity)")).toHaveTextContent("Not tracked yet: Credit cards");
     expect(within(region("What you own (assets)")).getByText("Nothing recorded yet")).toBeInTheDocument();
     expect(within(region("What you owe (liabilities)")).getByText("Loans")).toBeInTheDocument();
     expect(within(region("What you owe (liabilities)")).getByRole("link")).toHaveAttribute("href", "/loans");
+  });
+});
+
+describe("NewHomeSummary rows", () => {
+  it("lists bills due and values that are missing", () => {
+    const due = { id: "a", label: "Water", due_date: "2026-12-20", amount: nw.inr("10.00"), billed_card: false, link: null };
+    render(
+      <NewHomeSummary
+        data={nw.dashboard({
+          liquidity: nw.liquidity({ dues: [due], dues_total: nw.inr("10.00") }),
+          balance_sheet: nw.sheet({
+            complete: false,
+            unknown_items: [{ item_id: "u", source: "accounts", label: "Gold", side: "asset", reason: { code: "no_valuation", message: "", fix_link: null } }],
+          }),
+        })}
+        waiting={{ uncategorised: null, transfers: null }}
+        attention={{ rentOverdue: null, appliances: null, vehicles: null }}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Open bills" })).toHaveAttribute("href", "/upcoming");
+    expect(screen.getByRole("link", { name: "Add values" })).toHaveAttribute("href", "/net-worth");
+    expect(screen.getByText("Gold.")).toBeInTheDocument();
+    expect(region("Net worth (equity)")).toHaveTextContent("Incomplete: 1 value unknown");
+  });
+});
+
+describe("NewHomeSummary with nothing recorded", () => {
+  it("says so, and passes on a missing payroll notice", () => {
+    render(
+      <NewHomeSummary
+        data={nw.dashboard({
+          balance_sheet: nw.sheet({ nothing_recorded: true }),
+          cash_flow: nw.flow({ unknown_contribution_notice: "Payslips missing" }),
+        })}
+        waiting={{ uncategorised: null, transfers: null }}
+        attention={{ rentOverdue: null, appliances: null, vehicles: null }}
+      />,
+    );
+    expect(screen.getByText(/Nothing is recorded yet/)).toBeInTheDocument();
+    expect(screen.getByText("Payslips missing")).toBeInTheDocument();
+  });
+
+  it("goes back to the plain address when nothing is chosen", () => {
+    render(<DashboardControls path="/" scope="household" basis="legal" asOf="" people={[{ id: "p1", name: "Asha" }]} canChooseScope />);
+    fireEvent.change(screen.getByLabelText("Whose money"), { target: { value: "p1" } });
+    expect(push).toHaveBeenLastCalledWith("/?scope=p1&basis=legal");
+    fireEvent.change(screen.getByLabelText("Counted by"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Whose money"), { target: { value: "household" } });
+    expect(push).toHaveBeenLastCalledWith("/");
   });
 });
 
