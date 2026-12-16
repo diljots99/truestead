@@ -9,8 +9,10 @@ import pytest
 from rest_framework.test import APIClient
 
 from pfm.accounts.infrastructure.models import FinancialAccount
+from pfm.cards.application import owed
 from pfm.cards.application.networth_adapter import CardsContributor
-from pfm.common.networth_contract import Kind, Side, UnknownReason
+from pfm.cards.infrastructure.models import CardProfile
+from pfm.common.networth_contract import FactStatus, Kind, Side, UnknownReason
 from pfm.identity.application.membership import actor_for
 from tests.integration.cards.conftest import D, make_card, tx
 
@@ -77,3 +79,28 @@ def test_owner_reads_all_and_a_stranger_reads_none(
     assert actor_for(household["owner"].pk).person_id == folks["owner"]
     assert items(who=folks["spouse"]) == []
     assert Kind.CARD_EMI_PRINCIPAL in CardsContributor().coverage().kinds
+
+
+def test_billed_and_emi_principal_come_from_the_card_reading(
+    owner_client: APIClient, folks: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opened_card(owner_client, folks)
+    reading = owed.Owed(Decimal("300"), Decimal("0"), Decimal("900"), Decimal("1200"), True)
+    monkeypatch.setattr(owed, "owed_series", lambda p, c, days: {d: reading for d in days})
+    found = {i.kind: i for i in items()}
+    assert set(found) == {Kind.CARD_BILLED, Kind.CARD_EMI_PRINCIPAL}
+    assert found[Kind.CARD_EMI_PRINCIPAL].fact_status is FactStatus.INFERRED
+
+
+def test_no_profile_falls_back_to_the_ledger_and_foreign_is_unknown(
+    owner_client: APIClient, folks: dict[str, Any], bank: dict[str, Any]
+) -> None:
+    card = opened_card(owner_client, folks)
+    tx(owner_client, "expense", "2026-11-10", "70.00", from_account_id=card["ledger_account_id"])
+    CardProfile.objects.filter(account_id=card["id"]).update(account_id=bank["id"])
+    (item,) = items()
+    assert (item.kind, item.value_inr) == (Kind.CARD_UNBILLED, Decimal("70.00"))
+    assert items(D(2000, 1, 1)) == []  # before the card was opened
+    FinancialAccount.objects.filter(id=card["id"]).update(currency="USD")
+    (item,) = items()
+    assert item.unknown_reason is UnknownReason.NO_EXCHANGE_RATE

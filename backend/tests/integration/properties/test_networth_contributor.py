@@ -46,3 +46,17 @@ def test_only_holders_see_it(actor: Any, tenancy: m.Tenancy, fakes: Any) -> None
     assert len(items(who=tenancy.collecting_person_id)) == 1  # holds half of the flat
     assert items(who=tenancy.id) == []
     assert PropertiesContributor().coverage().kinds == {Kind.OTHER_PAYABLE}
+
+
+def test_a_shortfall_still_owed_by_the_tenant_is_not_part_of_the_deposit(
+    actor: Any, tenancy: m.Tenancy, fakes: Any
+) -> None:
+    deposits.receive_deposit(actor, tenancy, Decimal("1000"), dt.date(2026, 11, 1))
+    m.DepositEvent.objects.create(
+        tenancy=tenancy,
+        kind="shortfall_receivable",
+        amount=Decimal("250"),
+        occurred_on=dt.date(2026, 11, 2),
+    )
+    (item,) = items()
+    assert item.value_inr == Decimal("1000.00")

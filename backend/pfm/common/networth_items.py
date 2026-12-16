@@ -54,14 +54,12 @@ def valued_item(
     shares: Sequence[Share] = (),
     viewer: uuid.UUID | None = None,
     unknown_reason: UnknownReason | None = None,
-    item_id: uuid.UUID | None = None,
     part: str = "",
     **extra: Any,
 ) -> ValuedItem:
     """`part` tells apart several items made from one record (a card's billed and unbilled)."""
     amount = None if value is None else inr(value)
-    if item_id is None:
-        item_id = uuid.uuid5(record_id, part) if part else record_id
+    item_id = uuid.uuid5(record_id, part) if part else record_id
     extra.setdefault("valuation_date", day)
     if amount is None:
         extra["fact_status"] = FactStatus.UNKNOWN
