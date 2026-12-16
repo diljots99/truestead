@@ -11,3 +11,9 @@ class Config(AppConfig):
         from pfm.cards.application import wiring
 
         wiring.connect()
+
+        # what this module holds or owes, for the net-worth dashboard (F07 research R2)
+        from pfm.cards.application.networth_adapter import CardsContributor
+        from pfm.common import registry
+
+        registry.register_contributor(CardsContributor())
