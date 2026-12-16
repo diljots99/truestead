@@ -186,7 +186,7 @@ export function ReviewPane({
                 className={BUTTON_PRIMARY}
                 disabled={busy || !bulkKind || !bulkCategory}
                 onClick={() =>
-                  void categorise(chosen, bulkCategory, categories.find((c) => c.id === bulkCategory)?.name ?? "the category")
+                  void categorise(chosen, bulkCategory, categories.find((c) => c.id === bulkCategory)!.name)
                 }
               >
                 Categorise {chosen.length}

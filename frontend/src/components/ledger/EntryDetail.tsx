@@ -43,6 +43,7 @@ export async function EntryDetail({ id }: { id: string }) {
   const categoryName = (cid: string) => allCategories.find((c) => c.id === cid)?.name;
   const real = single?.category && single.category.tag_version ? single.category : null;
   const history = audit?.results ?? [];
+  const statuses = entry.status_history ?? [];
   const options = categoryOptions(allCategories);
   const extras: ReactNode = (
     <>
@@ -102,9 +103,9 @@ export async function EntryDetail({ id }: { id: string }) {
             ))}
           </ol>
         )}
-        {(entry.status_history ?? []).length > 1 ? (
+        {statuses.length > 1 ? (
           <ol aria-label="How sure we are" className="space-y-1 text-sm">
-            {(entry.status_history ?? []).map((row) => (
+            {statuses.map((row) => (
               <li key={`${row.status}-${row.recorded_at}`} className="flex flex-wrap items-center gap-2">
                 <FactStatusBadge status={row.status} />
                 <span className="text-fg-secondary">{row.reason}</span>

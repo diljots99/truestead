@@ -9,7 +9,7 @@ import { newDesignOn } from "@/lib/nav/uxFlagServer";
 export const metadata: Metadata = { title: "Review" };
 
 async function Body() {
-  if (await newDesignOn()) return <ReviewQueue oneAtATime />;
+  if (await newDesignOn()) return ReviewQueue({ oneAtATime: true });
   return (
     <>
       <h1 className="font-serif text-3xl font-semibold">To categorise</h1>
