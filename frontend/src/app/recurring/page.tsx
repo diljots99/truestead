@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { RepeatingScreen } from "@/app/recurring/RepeatingScreen";
+
 import { ExpectedList } from "@/components/ledger/ExpectedList";
 import { RecurringForm } from "@/components/ledger/RecurringForm";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { requestToday } from "@/lib/today";
 
 export const metadata: Metadata = { title: "Recurring" };
@@ -40,7 +43,18 @@ async function RecurringLoader() {
   );
 }
 
-export default function RecurringPage() {
+export default async function RecurringPage() {
+  if (await newDesignOn()) {
+    return (
+      <RepeatingScreen
+        expected={
+          <Suspense fallback={<Skeleton label="Loading recurring items" rows={3} />}>
+            <RecurringLoader />
+          </Suspense>
+        }
+      />
+    );
+  }
   return (
     <div className="space-y-6">
       <h1 className="font-serif text-3xl font-semibold">Recurring</h1>

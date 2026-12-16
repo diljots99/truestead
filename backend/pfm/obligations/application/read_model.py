@@ -107,6 +107,8 @@ def summaries(occurrences: Iterable[Occurrence], today: dt.date) -> list[dict[st
                 "kind": ob.kind,
                 "source": ob.source,
                 "due_date": occ.due_date.isoformat(),
+                "period_start": iso(occ.period_start),
+                "period_end": iso(occ.period_end),
                 "amount": money_json(occ.amount, terms.currency),
                 "amount_basis": occ.amount_basis,
                 "recent_range": recent_range(ob.id, occ.due_date) if occ.amount is None else None,

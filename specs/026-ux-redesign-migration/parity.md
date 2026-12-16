@@ -72,25 +72,25 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| bills/alerts | `/alerts` | partly | Place header and tabs match. Labels not found in the app: Budget alert at (%); Email me (often a wording or unit-suffix difference). |
-| bills/alerts | `/alerts/history` | partly | Place header and tabs match. Labels not found in the app: Budget alert at (%); Email me (often a wording or unit-suffix difference). |
-| bills | `/dues` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| bills/repeating | `/obligations` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (7 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| bills/view/b1 | `/occurrences/[id]` | built | Rebuilt bill page: stats, details, payments for this bill, reminders; breakdown and split shown as not stored yet. Not compared side by side in a browser (the app cannot be run from this workspace). |
-| bills/repeating | `/recurring` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (7 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| bills/subscriptions | `/subscriptions` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (6 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| bills | `/upcoming` | built | Rebuilt as the prototype's grouped bill list (Overdue, Next 7 days, Later) under 'To pay'. Not compared side by side in a browser (the app cannot be run from this workspace). |
-| bills/calendar | `/upcoming/calendar` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| bills/paid | `/upcoming/paid` | built | New: Paid bills list in the same layout. |
-| bills/all | `/upcoming/all` | built | New: All bills list in the same layout. |
+| bills/alerts | `/alerts` | built | What was sent as When, What, Where, Result; one form with days before, days after, budget alert at (%) (saved on each current budget) and Email me; reminders and budget alerts kept under Waiting for you. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills/alerts | `/alerts/history` | built | Same screen as `/alerts`, without the waiting list. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills | `/dues` | built | Card bills in the bill-list table (Bill, Due, Amount, Left to pay, Status, Action) with search and dates. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills/repeating | `/obligations` | built | Who is it paid to, What kind, Amount, How often, Next due, Who pays it, End; Add a repeating bill form; duplicates and autopay warnings. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills/view/b1 | `/occurrences/[id]` | built | Bill page: stats, details, payments for this bill (linked to the payment), reminders, Record a payment and Remove bill (kept as cancelled); breakdown and split shown as not stored yet. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills/repeating | `/recurring` | built | The Repeating tab: same screen as `/obligations`, plus the expected items from your records. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills/subscriptions | `/subscriptions` | built | Per year figure; Service, Status, Price, Per year, Next renewal, Cancelled it; Add a subscription (also asks How often and Who pays it, which the backend needs). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills | `/upcoming` | built | Bill list: search, dates and property filter, Overdue / Due in 7 days / Later figures, tick several and pay them in one payment, table with Period (Not known until a bill states it). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills/calendar | `/upcoming/calendar` | built | Everything coming up as Due, Bill, Amount, Status, with how far ahead (7, 30, 90 or 365 days). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills/paid | `/upcoming/paid` | built | Paid bills in the same table. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| bills/all | `/upcoming/all` | built | All bills, settled ones included, in the same table. Not compared side by side in a browser (the app cannot be run from this workspace). |
 
 ## payments
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| payments | `/payments` | built | Built: list with header, New payment button and empty state. Payments are not stored by the backend, so the list is empty with an honest note. |
-| payments/new | `/payments/new` | built | Built: paid-from, how, date, reference, bill table with tick and amount, spread total, running sum. Record is refused with a note (no backend). |
-| payments/view/pm1 | `/payments/[id]` | partly | Built: not-found layout only (no stored payments). |
+| payments | `/payments` | built | Date, How, From, Paid, Bills covered, Not applied, State, with All payments / With money left over. A payment is a bank line with the bills matched to it. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| payments/new | `/payments/new` | built | Recording posts the money out and marks each bill; one payment can cover many bills, fully or in part, with money left over. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| payments/view/pm1 | `/payments/[id]` | built | Figures, bills covered, See the bank line, Apply the rest to a bill, Reverse this payment (a recorded payment is reversed in the ledger; a statement line is only unlinked). Not compared side by side in a browser (the app cannot be run from this workspace). |
 
 ## property
 

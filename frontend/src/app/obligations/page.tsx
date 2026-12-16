@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { RepeatingScreen } from "@/app/recurring/RepeatingScreen";
+
 import { AutopayWarnings, type AutopayCheck } from "@/components/obligations/MandateForm";
 import { ObligationForm } from "@/components/obligations/ObligationForm";
 import { PendingChanges, type PendingChange } from "@/components/obligations/DuplicateList";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import type { ObligationItem } from "@/lib/obligations";
 import { obligationsGet } from "@/lib/obligationsApi";
 
@@ -49,7 +52,8 @@ async function ObligationsView() {
   );
 }
 
-export default function ObligationsPage() {
+export default async function ObligationsPage() {
+  if (await newDesignOn()) return <RepeatingScreen />;
   return (
     <div className="space-y-6">
       <h1 className="font-serif text-3xl font-semibold">Bills and payments</h1>
