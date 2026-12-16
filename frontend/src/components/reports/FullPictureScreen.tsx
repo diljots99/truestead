@@ -130,11 +130,11 @@ export function FullPictureScreen({
           { title: "Owed (total liabilities)", value: <Money value={sheet.liabilities_total} />, note: "Loans, cards, tenant deposits", href: "/loans" },
           {
             title: `Left over (net income), ${period.label.toLowerCase()}`,
-            value: categories ? <Money value={rupees(earned.minus(spent))} flow="in" /> : "Unknown",
+            value: categories ? <Money value={rupees(earned.minus(spent))} flow={earned.gt(spent) ? "in" : "none"} /> : "Unknown",
             note: categories ? "Income less expenses" : "Category totals could not be read",
           },
           ...(explanation
-            ? [{ title: "Net worth change", value: <Money value={explanation.change} flow="in" />, note: <>From <Money value={explanation.opening_net_worth} /> on {dateWords(explanation.period_start)}</> }]
+            ? [{ title: "Net worth change", value: <Money value={explanation.change} flow={explanation.change.amount.startsWith("-") ? "none" : "in"} />, note: <>From <Money value={explanation.opening_net_worth} /> on {dateWords(explanation.period_start)}</> }]
             : []),
         ]}
       />

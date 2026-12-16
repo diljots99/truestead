@@ -86,7 +86,7 @@ export function InsightsReport({
         items={[
           { title: "Spent (expenses)", value: <Money value={rupees(spent)} />, note: before ? `${percentChange(spent, before)} vs previous period` : undefined },
           { title: "Came in (income)", value: <Money value={rupees(earned)} /> },
-          { title: "Left over (net income)", value: <Money value={rupees(left)} flow="in" />, note: earned.gt(0) ? `${share(left, earned)}% of income kept` : undefined },
+          { title: "Left over (net income)", value: <Money value={rupees(left)} flow={left.gt(0) ? "in" : "none"} />, note: earned.gt(0) ? `${share(left, earned)}% of income kept` : undefined },
           { title: "Average spend a month", value: <Money value={rupees(average)} />, note: `Over ${active} ${active === 1 ? "month" : "months"} of records` },
           { title: "Cash covers", value: cash && average.gt(0) ? `${cash.div(average).toFixed(1)} months` : "Unknown", note: "At the current pace" },
         ]}
