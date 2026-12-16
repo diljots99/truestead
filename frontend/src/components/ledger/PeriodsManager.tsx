@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD } from "@/components/ui/field";
+import { ProtoTable } from "@/components/ui/Page";
 import { api, csrfToken, newIdempotencyKey } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 import { problemText } from "@/lib/categories";
@@ -20,7 +21,7 @@ export function monthName(month: string): string {
 }
 
 /** Optional month locking (F01 US9): off by default; unlocking asks you to confirm it's you. */
-export function PeriodsManager({ enabled, periods }: { enabled: boolean; periods: Period[] }) {
+export function PeriodsManager({ enabled, periods, proto = false }: { enabled: boolean; periods: Period[]; proto?: boolean }) {
   const router = useRouter();
   const [problem, setProblem] = useState<string | null>(null);
   const [needsReauth, setNeedsReauth] = useState(false);
@@ -114,6 +115,48 @@ export function PeriodsManager({ enabled, periods }: { enabled: boolean; periods
         </h2>
         {periods.length === 0 ? (
           <p className="text-fg-secondary">No months to show yet. Record something first.</p>
+        ) : proto ? (
+          <>
+            <ProtoTable
+              caption="Month locking"
+              columns={[{ h: "Month" }, { h: "State" }, { h: "Action" }]}
+              rows={periods.map((p) => {
+                const month = p.month ?? "";
+                const locked = p.state === "locked";
+                return [
+                  monthName(month),
+                  locked ? "Locked" : "Open",
+                  locked ? (
+                    <button key="a" type="button" className={BUTTON_SECONDARY} onClick={() => setUnlocking(month)}>
+                      Unlock<span className="sr-only"> {monthName(month)}</span>
+                    </button>
+                  ) : enabled ? (
+                    <button key="a" type="button" disabled={busy} className={BUTTON_SECONDARY} onClick={() => void lock(month)}>
+                      Lock<span className="sr-only"> {monthName(month)}</span>
+                    </button>
+                  ) : (
+                    "Turn locking on to lock it"
+                  ),
+                ];
+              })}
+            />
+            {unlocking ? (
+              <div className="flex flex-wrap items-end gap-2">
+                <div className="min-w-64 flex-1 space-y-1">
+                  <label htmlFor="unlock-reason" className="block text-sm font-medium">
+                    Why are you unlocking {monthName(unlocking)}?
+                  </label>
+                  <input id="unlock-reason" value={reason} onChange={(e) => setReason(e.target.value)} className={FIELD} />
+                </div>
+                <button type="button" disabled={busy} className={BUTTON_PRIMARY} onClick={() => void unlock(unlocking)}>
+                  Unlock month
+                </button>
+                <button type="button" className={BUTTON_SECONDARY} onClick={() => setUnlocking(null)}>
+                  Cancel
+                </button>
+              </div>
+            ) : null}
+          </>
         ) : (
           <ul className="divide-y divide-line-subtle">
             {periods.map((p) => {

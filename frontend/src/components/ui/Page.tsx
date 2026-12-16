@@ -232,3 +232,43 @@ export function ProtoTable({
     </div>
   );
 }
+
+/** Sections of one object as links (the prototype's `tabs` inside a page); the current one is marked for assistive tech. */
+export function SubTabs({
+  label,
+  tabs,
+  current,
+}: {
+  label: string;
+  tabs: { id: string; label: string; href: string }[];
+  current: string;
+}) {
+  return (
+    <nav aria-label={label} className="flex flex-wrap gap-x-4 gap-y-1 border-b border-line-subtle">
+      {tabs.map((t) => (
+        <Link
+          key={t.id}
+          href={t.href}
+          aria-current={t.id === current ? "page" : undefined}
+          className={cn(
+            "-mb-px inline-flex min-h-10 items-center border-b-2 px-1 text-sm",
+            t.id === current ? "border-action-primary font-semibold" : "border-transparent text-fg-secondary hover:text-fg-link-hover",
+          )}
+        >
+          {t.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** A "← Back" style link above a page header. */
+export function BackLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <p>
+      <Link href={href} className="text-fg-link underline">
+        {children}
+      </Link>
+    </p>
+  );
+}

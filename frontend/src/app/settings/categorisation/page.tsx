@@ -8,6 +8,9 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { serverGet } from "@/lib/bff";
 import { LoadFailed } from "@/lib/f05-server";
 
+import { PageHeader } from "@/components/ui/Page";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+
 export const metadata: Metadata = { title: "Categorisation settings" };
 
 async function Settings() {
@@ -29,7 +32,17 @@ async function Settings() {
   );
 }
 
-export default function CategorisationSettingsPage() {
+export default async function CategorisationSettingsPage() {
+  if (await newDesignOn()) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Categorisation" />
+        <Suspense fallback={<Skeleton label="Loading your settings" />}>
+          <Settings />
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Categorisation</h1>

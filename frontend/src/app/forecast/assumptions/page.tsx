@@ -5,6 +5,8 @@ import { AssumptionsList } from "@/components/forecast/AssumptionsList";
 import { NoForecast } from "@/components/forecast/NoForecast";
 import { ProjectionLabel } from "@/components/forecast/ProjectionLabel";
 import { SpendingEstimatesView } from "@/components/forecast/SpendingEstimatesView";
+import { AssumptionsBody } from "@/components/plan/ForecastBodies";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { Assumption, SpendingEstimates } from "@/lib/forecast";
 import { forecastGet } from "@/lib/forecastApi";
@@ -17,6 +19,13 @@ async function AssumptionsView() {
     forecastGet<SpendingEstimates>("/spending-estimates"),
   ]);
   if (body === null) return <NoForecast />;
+  if (await newDesignOn()) {
+    return (
+      <AssumptionsBody assumptions={body.assumptions}>
+        {spending ? <SpendingEstimatesView spending={spending} /> : null}
+      </AssumptionsBody>
+    );
+  }
   return (
     <div className="space-y-4">
       <ProjectionLabel />
