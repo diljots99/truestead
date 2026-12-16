@@ -7,16 +7,20 @@ interface Props {
   titles: Record<string, string>;
   weights: Record<string, string>;
   bands: Record<string, BandPoint[]>;
-  onWeight: (key: string, value: string) => void;
+  onWeight?: (key: string, value: string) => void;
   onBand: (key: string, index: number, field: "threshold" | "score", value: string) => void;
+  /** Off when the page asks for the weights in its own form. */
+  showWeights?: boolean;
 }
 
 /** Weights and band points as a table of labelled inputs, with the running weight total. */
-export function BandEditor({ titles, weights, bands, onWeight, onBand }: Props) {
+export function BandEditor({ titles, weights, bands, onWeight, onBand, showWeights = true }: Props) {
   const total = weightTotal(weights);
   const ok = weightsOk(weights);
   return (
     <div className="space-y-4">
+      {showWeights ? (
+        <>
       <table className="w-full text-sm">
         <caption className="sr-only">Weight for each part of the score</caption>
         <thead>
@@ -42,7 +46,7 @@ export function BandEditor({ titles, weights, bands, onWeight, onBand }: Props) 
                     className="w-24 rounded-control border border-line-input bg-surface p-1"
                     inputMode="decimal"
                     value={weights[key]}
-                    onChange={(e) => onWeight(key, e.target.value)}
+                    onChange={(e) => onWeight?.(key, e.target.value)}
                   />
                 </label>
               </td>
@@ -58,6 +62,8 @@ export function BandEditor({ titles, weights, bands, onWeight, onBand }: Props) 
           Change the weights until they add up to 100 before saving. Now they total {total.toString()}.
         </Alert>
       )}
+        </>
+      ) : null}
       {Object.keys(bands).map((key) => (
         <table key={key} className="w-full text-sm">
           <caption className="py-1 text-left font-medium">{titles[key]}: score by measure</caption>
