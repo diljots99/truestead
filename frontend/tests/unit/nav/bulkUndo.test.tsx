@@ -45,4 +45,18 @@ describe("bulk categorise undo", () => {
     await user.click(screen.getByRole("button", { name: "Categorise 2" }));
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
+  it("says when the Undo could not be saved", async () => {
+    const user = userEvent.setup();
+    render(
+      <ToastProvider>
+        <BulkCategorise rows={rows} categories={categories} uncategorised={{ expense: "u-e", income: "u-i" }} />
+      </ToastProvider>,
+    );
+    await user.click(screen.getByLabelText("Select all"));
+    await user.selectOptions(screen.getByLabelText("Category"), "c1");
+    await user.click(screen.getByRole("button", { name: "Categorise 2" }));
+    POST.mockResolvedValueOnce({ error: {} });
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(await screen.findByText(/Couldn't undo/)).toBeInTheDocument();
+  });
 });

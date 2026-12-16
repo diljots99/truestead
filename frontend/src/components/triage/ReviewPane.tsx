@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Money } from "@/components/Money";
 import { type ReviewRow } from "@/components/ledger/BulkCategorise";
+import { type PayeeChoice, PayeeLink } from "@/components/triage/PayeeLink";
 import { Alert } from "@/components/ui/Alert";
 import { useOptionalToast } from "@/components/ui/Toast";
 import { BUTTON_PRIMARY, FIELD } from "@/components/ui/field";
@@ -13,6 +14,7 @@ import { api, csrfToken, newIdempotencyKey } from "@/lib/api/client";
 import type { CategoryOption } from "@/lib/categories";
 import { problemText } from "@/lib/categories";
 import { displayDate } from "@/lib/dates";
+import { f05 } from "@/lib/f05";
 
 const rowKey = (r: ReviewRow) => `${r.entryId}:${r.lineNo}`;
 
@@ -24,10 +26,13 @@ export function ReviewPane({
   rows,
   categories,
   uncategorised,
+  payees,
 }: {
   rows: ReviewRow[];
   categories: CategoryOption[];
   uncategorised: { expense: string; income: string };
+  /** People and businesses to link to; without it the payee field is not shown. */
+  payees?: PayeeChoice[];
 }) {
   const router = useRouter();
   const toaster = useOptionalToast();
@@ -36,7 +41,12 @@ export function ReviewPane({
   const [bulkCategory, setBulkCategory] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const last = useRef<{ items: { entry_id: string; line_no: number; category_id: string }[]; label: string } | null>(null);
+  /** The line whose "do this for every…" box is ticked, so it never carries over to the next line. */
+  const [rememberKey, setRememberKey] = useState<string | null>(null);
+  const last = useRef<{
+    items: { entry_id: string; line_no: number; category_id: string }[];
+    ruleId: string | null;
+  } | null>(null);
 
   const current = rows[Math.min(cursor, rows.length - 1)];
   const optionsFor = (kind: "expense" | "income") => categories.filter((c) => c.kind === kind && c.active);
@@ -48,6 +58,10 @@ export function ReviewPane({
   const chosen = rows.filter((r) => selected.has(rowKey(r)));
   const kinds = new Set(chosen.map((r) => r.kind));
   const bulkKind = kinds.size === 1 ? [...kinds][0] : null;
+  const same = current?.description
+    ? rows.filter((r) => r.description === current.description && r.kind === current.kind)
+    : [];
+  const remember = current !== undefined && rememberKey === rowKey(current);
 
   async function send(items: { entry_id: string; line_no: number; category_id: string }[]) {
     return api.POST("/category-tags", {
@@ -57,31 +71,54 @@ export function ReviewPane({
     });
   }
 
-  async function categorise(targets: ReviewRow[], categoryId: string, name: string) {
+  async function categorise(targets: ReviewRow[], categoryId: string, name: string, everyOne = false) {
     if (targets.length === 0 || busy) return;
+    const lines = everyOne ? same : targets;
     setBusy(true);
     setProblem(null);
-    const { error } = await send(targets.map((r) => ({ entry_id: r.entryId, line_no: r.lineNo, category_id: categoryId })));
-    setBusy(false);
+    const { error } = await send(lines.map((r) => ({ entry_id: r.entryId, line_no: r.lineNo, category_id: categoryId })));
     if (error) {
+      setBusy(false);
       setProblem(problemText(error, "Couldn't categorise this. Nothing was changed; try again."));
       return;
     }
-    const back = targets.map((r) => ({ entry_id: r.entryId, line_no: r.lineNo, category_id: uncategorised[r.kind] }));
-    const label = `Categorised ${targets.length} as ${name}.`;
-    last.current = { items: back, label };
+    let ruleId: string | null = null;
+    let label = `Categorised ${lines.length} as ${name}.`;
+    if (everyOne) {
+      const rule = await f05<{ id: string }>("POST", "/categorisation/rules", {
+        conditions: [
+          { kind: "narration_contains", value: lines[0].description },
+          { kind: "direction_is", value: lines[0].kind === "income" ? "credit" : "debit" },
+        ],
+        category_id: categoryId,
+      });
+      if (rule.ok) {
+        ruleId = rule.data.id;
+        label = `${lines.length} set to ${name} and a rule saved.`;
+      } else label = `${lines.length} set to ${name}. The rule was not saved: ${rule.message}`;
+    }
+    setBusy(false);
+    const back = lines.map((r) => ({ entry_id: r.entryId, line_no: r.lineNo, category_id: uncategorised[r.kind] }));
+    last.current = { items: back, ruleId };
     toaster?.toast(label, { undo: () => undo() });
     setSelected(new Set());
     setBulkCategory("");
+    setRememberKey(null);
     router.refresh();
   }
+
+  /** A choice made on the selected line: it covers every matching line when the box is ticked. */
+  const pick = (categoryId: string, name: string) => void categorise([current!], categoryId, name, remember);
 
   async function undo() {
     const prev = last.current;
     if (!prev) return;
     const result = await send(prev.items);
     if (result.error) setProblem("Couldn't undo. Nothing was changed.");
-    else last.current = null;
+    else {
+      if (prev.ruleId) await f05("DELETE", `/categorisation/rules/${prev.ruleId}`);
+      last.current = null;
+    }
     router.refresh();
   }
 
@@ -96,7 +133,7 @@ export function ReviewPane({
       else if (k === "z") void undo();
       else if (/^[1-6]$/.test(k) && current) {
         const choice = quick[Number(k) - 1];
-        if (choice) void categorise([current], choice.id, choice.name);
+        if (choice) pick(choice.id, choice.name);
       }
     }
     window.addEventListener("keydown", onKey);
@@ -149,7 +186,7 @@ export function ReviewPane({
                 className={BUTTON_PRIMARY}
                 disabled={busy || !bulkKind || !bulkCategory}
                 onClick={() =>
-                  void categorise(chosen, bulkCategory, categories.find((c) => c.id === bulkCategory)?.name ?? "the category")
+                  void categorise(chosen, bulkCategory, categories.find((c) => c.id === bulkCategory)!.name)
                 }
               >
                 Categorise {chosen.length}
@@ -201,7 +238,7 @@ export function ReviewPane({
                 key={c.id}
                 type="button"
                 disabled={busy}
-                onClick={() => void categorise([current], c.id, c.name)}
+                onClick={() => pick(c.id, c.name)}
                 className="inline-flex min-h-9 items-center gap-1 rounded-control border border-line-input px-3 text-sm hover:bg-surface-sunken"
               >
                 <kbd>{i + 1}</kbd> {c.name}
@@ -219,7 +256,7 @@ export function ReviewPane({
               disabled={busy}
               onChange={(e) => {
                 const c = categories.find((x) => x.id === e.target.value);
-                if (c) void categorise([current], c.id, c.name);
+                if (c) pick(c.id, c.name);
               }}
             >
               <option value="">Choose…</option>
@@ -230,6 +267,20 @@ export function ReviewPane({
               ))}
             </select>
           </div>
+          {payees ? <PayeeLink key={current.entryId} entryId={current.entryId} payees={payees} /> : null}
+          {current.description ? (
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 shrink-0"
+                checked={remember}
+                onChange={(e) => setRememberKey(e.target.checked ? rowKey(current) : null)}
+              />
+              <span>
+                Do this for every “{current.description}” ({same.length} waiting) and new ones
+              </span>
+            </label>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"

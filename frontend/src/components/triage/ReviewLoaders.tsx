@@ -2,6 +2,9 @@ import Link from "next/link";
 
 import { CoverageState } from "@/components/accounts/CoverageMap";
 import { TransfersPanel } from "@/components/accounts/TransfersPanel";
+import { MissingStatements } from "@/components/triage/MissingStatements";
+import { TransferCards } from "@/components/triage/TransferCards";
+import { TransfersScreen } from "@/components/triage/TransfersScreen";
 import { ReviewPane } from "@/components/triage/ReviewPane";
 import { BulkCategorise, type ReviewRow } from "@/components/ledger/BulkCategorise";
 import { TriageQueue } from "@/components/triage/TriageQueue";
@@ -36,6 +39,7 @@ export async function UncategorisedList({ withUndo = false }: { withUndo?: boole
         lineNo: line.line_no ?? 0,
         // UX-009 (new design): the narration, because the amount already has its own column
         summary: (withUndo ? entry.description : undefined) || (entry.plain_summary ?? ""),
+        ...(withUndo && entry.description ? { description: entry.description } : {}),
         date: entry.date ?? "",
         kind: entry.kind === "income" ? ("income" as const) : ("expense" as const),
         amount: line.amount,
@@ -51,8 +55,10 @@ export async function UncategorisedList({ withUndo = false }: { withUndo?: boole
   }
   const back = withUndo ? uncategorisedIds(cats.data) : undefined;
   if (back) {
+    const payees = await serverGet<{ results: { id: string; name: string }[] }>("/payees");
     return (
       <ReviewPane
+        payees={payees?.results.map((p) => ({ id: p.id, name: p.name }))}
         rows={rows}
         categories={categoryOptions(cats.data)}
         uncategorised={back}
@@ -78,7 +84,8 @@ export async function TriageLoader() {
   return <TriageQueue items={items.results} total={summary.total} categories={choices} />;
 }
 
-export async function TransfersLoader() {
+/** `cards` is the new design's "To confirm" layout; without it the full transfers panel shows. */
+export async function TransfersLoader({ cards = false, table = false }: { cards?: boolean; table?: boolean } = {}) {
   const api = await serverApi();
   const [proposals, auto, linked, outside, entries, cats, people, me] = await Promise.all([
     api.GET("/transfer-proposals"),
@@ -97,8 +104,29 @@ export async function TransfersLoader() {
       </Alert>
     );
   }
+  if (cards) {
+    return <TransferCards proposals={proposals.data.results ?? []} canEdit={Boolean(people.data) && Boolean(me.data)} />;
+  }
   const options = categoryOptions(cats.data).filter((c) => c.active);
   const pick = (kind: string) => options.filter((c) => c.kind === kind).map((c) => ({ id: c.id, name: c.name }));
+  if (table) {
+    return (
+      <TransfersScreen
+        proposals={proposals.data.results ?? []}
+        autoLinked={auto.data.results ?? []}
+        linked={linked.data.results ?? []}
+        outside={outside.data.results ?? []}
+        entries={(entries.data?.results ?? []).map((e) => ({
+          id: e.id ?? "",
+          label: `${e.date ? displayDate(e.date) : ""} · ${e.plain_summary ?? e.description ?? "Entry"}`,
+        }))}
+        expenseCategories={pick("expense")}
+        incomeCategories={pick("income")}
+        people={(people.data?.results ?? []).map((p) => ({ id: p.id, name: p.display_name }))}
+        canEdit={Boolean(people.data) && Boolean(me.data)}
+      />
+    );
+  }
   return (
     <TransfersPanel
       proposals={proposals.data.results ?? []}
@@ -117,7 +145,13 @@ export async function TransfersLoader() {
   );
 }
 
-export async function GapList({ searchParams }: { searchParams: Promise<{ cursor?: string }> }) {
+export async function GapList({
+  searchParams,
+  cards = false,
+}: {
+  searchParams: Promise<{ cursor?: string }>;
+  cards?: boolean;
+}) {
   const { cursor } = await searchParams;
   const api = await serverApi();
   const { data } = await api.GET("/coverage", { params: { query: cursor ? { cursor } : {} } });
@@ -129,6 +163,7 @@ export async function GapList({ searchParams }: { searchParams: Promise<{ cursor
     );
   }
   const rows = data.results ?? [];
+  if (cards) return <MissingStatements gaps={rows} next={data.next_cursor} />;
   if (rows.length === 0) {
     return (
       <div className="rounded-card border border-line-subtle bg-surface p-6">

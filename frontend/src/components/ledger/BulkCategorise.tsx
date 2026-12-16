@@ -18,6 +18,8 @@ export interface ReviewRow {
   entryId: string;
   lineNo: number;
   summary: string;
+  /** The statement's own words, for "do this for every…"; absent when there are none. */
+  description?: string;
   date: string;
   kind: "expense" | "income";
   amount: ApiMoney | undefined;
