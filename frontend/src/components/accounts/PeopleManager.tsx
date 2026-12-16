@@ -110,7 +110,7 @@ export function PeopleManager({ people, canEdit, proto = false }: { people: Pers
         </section>
       ) : people.length === 0 ? (
         <p className="text-fg-secondary">No people yet. Add the people who hold or pay for your accounts.</p>
-      ) : proto ? null : (
+      ) : (
         <ul className="divide-y divide-line-subtle">
           {people.map((person) => (
             <li key={person.id} className="flex flex-wrap items-center gap-3 py-3">

@@ -31,7 +31,7 @@ export function JournalScreen({ accounts, today }: { accounts: AccountOption[]; 
 
   async function submit(form: HTMLFormElement) {
     const d = new FormData(form);
-    const get = (n: string) => String(d.get(n) ?? "").trim();
+    const get = (n: string) => String(d.get(n)).trim();
     const debit = parseAmountInput(get("debit"));
     const credit = parseAmountInput(get("credit"));
     if (!get("description")) return setProblem("Add a description so you can find this entry later.");

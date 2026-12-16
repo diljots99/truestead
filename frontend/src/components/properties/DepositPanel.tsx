@@ -38,7 +38,7 @@ export function DepositPanel({ tenancyId, held }: { tenancyId: string; held: str
     return result.data;
   }
 
-  const value = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
+  const value = (form: FormData, name: string) => String(form.get(name)).trim();
 
   async function receive(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

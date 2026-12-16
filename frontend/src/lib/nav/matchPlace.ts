@@ -31,11 +31,8 @@ export function matchPlace(pathname: string): PlaceMatch | null {
   const placeId = hit?.entry.place === "record" ? "transactions" : hit?.entry.place;
   const place = placeId ? placeById(placeId) : undefined;
   if (!place) return null;
-  let tab: Tab | null = null;
-  for (const t of place.tabs) {
-    const isMatch = t.href === "/" ? path === "/" : path === t.href || path.startsWith(`${t.href}/`);
-    if (isMatch && (!tab || t.href.length > tab.href.length)) tab = t;
-  }
+  const fits = place.tabs.filter((t) => (t.href === "/" ? path === "/" : path === t.href || path.startsWith(`${t.href}/`)));
+  const tab: Tab | null = fits.sort((a, b) => b.href.length - a.href.length)[0] ?? null;
   return { place, tab };
 }
 
