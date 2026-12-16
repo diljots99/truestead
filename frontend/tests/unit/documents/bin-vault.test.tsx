@@ -147,3 +147,29 @@ describe("VaultSettings without times", () => {
     expect(screen.getByText("running, Never")).toBeInTheDocument();
   });
 });
+
+describe("VaultSettings in the new design", () => {
+  it("shows the three tiles, details, saved passwords and export, and refreshes", async () => {
+    render(<VaultSettings newDesign health={HEALTH} saved={SAVED} />);
+    expect(screen.getByRole("region", { name: "State" })).toHaveTextContent("Everything looks fine");
+    expect(screen.getByRole("region", { name: "Documents" })).toHaveTextContent("12");
+    expect(screen.getByRole("region", { name: "Last checked" })).toHaveTextContent("Just now");
+    expect(screen.getByRole("region", { name: "Details" })).toHaveTextContent(/succeeded, /);
+    expect(screen.getByRole("region", { name: "Saved file passwords" })).toHaveTextContent("Mine · chai bank");
+    expect(screen.getByRole("button", { name: "Prepare the export" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("says when something needs attention", () => {
+    render(<VaultSettings newDesign health={{ ...HEALTH, integrity: {}, alerts: [{ code: "backup_failed", message: "The latest backup failed." }] } as never} saved={[]} />);
+    expect(screen.getByRole("region", { name: "State" })).toHaveTextContent("Needs attention");
+    expect(screen.getByText("The latest backup failed.")).toBeInTheDocument();
+  });
+
+  it("says Unknown when health could not be loaded", () => {
+    render(<VaultSettings newDesign health={null} saved={[]} />);
+    expect(screen.getByRole("region", { name: "State" })).toHaveTextContent("Unknown");
+    expect(screen.queryByRole("region", { name: "Details" })).toBeNull();
+  });
+});
