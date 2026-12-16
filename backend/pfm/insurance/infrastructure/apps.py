@@ -12,3 +12,9 @@ class Config(AppConfig):
 
         link_targets.register_all()
         seed.connect()
+
+        # what this module holds or owes, for the net-worth dashboard (F07 research R2)
+        from pfm.common import registry
+        from pfm.insurance.application.networth_adapter import InsuranceContributor
+
+        registry.register_contributor(InsuranceContributor())
