@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { RankingSettings, TaxInputForm } from "@/components/optimizer/SettingsForms";
+import { PrepaySettingsBody } from "@/components/plan/OptimizerBodies";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { type Objective, assessmentYear } from "@/lib/optimizer";
 import { optimizerGet } from "@/lib/optimizerApi";
@@ -10,6 +12,9 @@ export const metadata: Metadata = { title: "Prepayment settings" };
 
 async function SettingsView() {
   const settings = await optimizerGet<{ objective_ranking: Objective[]; person_id: string }>("/settings");
+  if (settings && (await newDesignOn())) {
+    return <PrepaySettingsBody ranking={settings.objective_ranking} personId={settings.person_id} assessmentYear={assessmentYear(new Date())} />;
+  }
   return (
     <div className="space-y-8">
       {settings ? (

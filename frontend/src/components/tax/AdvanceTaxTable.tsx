@@ -2,6 +2,7 @@
 
 import { Money } from "@/components/Money";
 import { BUTTON_SECONDARY } from "@/components/ui/field";
+import { ProtoTable } from "@/components/ui/Page";
 import { dateWords } from "@/lib/networth";
 import type { AdvanceSchedule } from "@/lib/tax";
 import { useSend } from "@/lib/useSend";
@@ -11,10 +12,12 @@ export function AdvanceTaxTable({
   schedule,
   person,
   year,
+  newDesign = false,
 }: {
   schedule: AdvanceSchedule;
   person: string;
   year: number;
+  newDesign?: boolean;
 }) {
   const { send, problem } = useSend();
   if (!schedule.applies) {
@@ -23,6 +26,20 @@ export function AdvanceTaxTable({
   const unlinked = schedule.instalments.some((i) => !i.obligation_ref);
   return (
     <div className="space-y-3">
+      {newDesign ? (
+        <ProtoTable
+          caption="Advance tax instalments and interest if late. Estimate."
+          columns={[{ h: "Due" }, { h: "Cumulative share" }, { h: "Due by then", num: true }, { h: "Paid", num: true }, { h: "Shortfall", num: true }, { h: "Interest if late", num: true }]}
+          rows={schedule.instalments.map((i) => [
+            `${dateWords(i.due_date)}${i.past_due ? " (date has passed)" : ""}`,
+            `${i.cumulative_percent}%`,
+            <Money key="d" value={i.cumulative_due} />,
+            <Money key="p" value={i.paid} />,
+            <Money key="s" value={i.shortfall} />,
+            <Money key="i" value={i.interest_estimate} />,
+          ])}
+        />
+      ) : (
       <table className="w-full text-sm">
         <caption className="sr-only">Advance tax instalments</caption>
         <thead>
@@ -59,6 +76,7 @@ export function AdvanceTaxTable({
           ))}
         </tbody>
       </table>
+      )}
       {unlinked ? (
         <button
           type="button"

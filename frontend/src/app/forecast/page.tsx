@@ -10,6 +10,8 @@ import { ProjectionLabel } from "@/components/forecast/ProjectionLabel";
 import { RefreshButton } from "@/components/forecast/RefreshButton";
 import { StaleRunAlert } from "@/components/forecast/StaleRunAlert";
 import { YearEndSavingsCard } from "@/components/forecast/YearEndSavingsCard";
+import { ForecastOverviewBody } from "@/components/plan/ForecastBodies";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { BalancePoint, Overview, Position, YearEnd } from "@/lib/forecast";
@@ -26,6 +28,7 @@ async function OverviewView() {
   ]);
   if (overview === null) return <NoForecast />;
   const total = (series?.points ?? []).filter((p) => p.series === "total_responsibility");
+  if (await newDesignOn()) return <ForecastOverviewBody overview={overview} points={total} position={position} year={year} />;
   return (
     <div className="space-y-6">
       <ProjectionLabel assumptionsUrl="/forecast/assumptions" />

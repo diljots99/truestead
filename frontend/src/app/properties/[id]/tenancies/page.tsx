@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+
+import { PropertyNew } from "@/components/properties/PropertyScreens";
+import { isUxFlagOn, UX_FLAG_COOKIE } from "@/lib/nav/uxFlag";
 import Link from "next/link";
 
 import { Alert } from "@/components/ui/Alert";
@@ -10,6 +14,7 @@ export const metadata: Metadata = { title: "Tenancies" };
 
 export default async function TenanciesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (isUxFlagOn((await cookies()).get(UX_FLAG_COOKIE)?.value)) return <PropertyNew id={id} tab="units" />;
   const page = await serverGet<{ items: TenancyRow[] }>(`/properties/${id}/tenancies`);
   if (!page) {
     return (

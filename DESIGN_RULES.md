@@ -30,7 +30,7 @@ purpose. The details are in:
 - **Controls:** Button, IconButton, Input, Textarea, Select, Combobox, Checkbox, Radio, Switch.
 - **Display:** Badge, Avatar, Card.
 - **Overlays:** Dialog, Drawer, Toast, Tooltip, Popover.
-- **Structure:** Tabs, Table, Sidebar + Topbar, Breadcrumbs, Form layout, ListFilterBar, DatePresetSelect, PageHeader, SectionCard, StatTile, StatusChip, ActionList, StatGrid, KeyValue, ProtoCard, ProtoTable, NotAvailableYet, LinkButton.
+- **Structure:** Tabs, Table, Sidebar + Topbar, Breadcrumbs, Form layout, ListFilterBar, DatePresetSelect, PageHeader, SectionCard, StatTile, StatusChip, ActionList, StatGrid, KeyValue, ProtoCard, ProtoTable, NotAvailableYet, LinkButton, SubTabs, BackLink.
 - **Feedback:** Alert, Skeleton, Empty State.
 - **Truestead-specific:** Money, FactStatusBadge, Freshness line.
 - **Assistant patterns:** conversation, interpretation line, inline citation, "not in the data",
