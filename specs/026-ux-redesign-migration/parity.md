@@ -4,7 +4,7 @@ One row per prototype screen from the prototype's `MAP` (156 routes) plus the pr
 
 The new look is behind the Settings > New design switch; with it off nothing changes.
 
-**Counts:** recount after all place branches are merged.
+**Counts (2026-12-16, all place branches merged):** built 121, partly 44, of 165 rows. None has been compared in a browser.
 
 Charts and reports are listed one by one in [`charts-and-reports.md`](charts-and-reports.md).
 
