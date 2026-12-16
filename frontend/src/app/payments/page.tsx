@@ -1,11 +1,31 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { EmptyState } from "@/components/ui/EmptyState";
-import { LinkButton, NotAvailableYet, PageHeader } from "@/components/ui/Page";
+import { PaymentsList } from "@/components/payments/PaymentsList";
+import { Alert } from "@/components/ui/Alert";
+import { LinkButton, PageHeader } from "@/components/ui/Page";
+import { Skeleton } from "@/components/ui/Skeleton";
+import type { BillPayment } from "@/lib/obligations";
+import { obligationsGetAll } from "@/lib/obligationsApi";
 
 export const metadata: Metadata = { title: "Payments" };
 
-export default function PaymentsPage() {
+type Search = Promise<{ show?: string }>;
+
+async function Loader({ searchParams }: { searchParams: Search }) {
+  const { show } = await searchParams;
+  const payments = await obligationsGetAll<BillPayment>("/bill-payments");
+  if (!payments) {
+    return (
+      <Alert tone="danger" title="Couldn't load your payments">
+        Try again in a moment.
+      </Alert>
+    );
+  }
+  return <PaymentsList payments={payments} show={show === "unapplied" ? "unapplied" : "all"} />;
+}
+
+export default function PaymentsPage({ searchParams }: { searchParams: Search }) {
   return (
     <div className="space-y-4">
       <PageHeader
@@ -13,14 +33,9 @@ export default function PaymentsPage() {
         description="Money that left to settle bills. Open one to see which bills it covered."
         actions={<LinkButton href="/payments/new" primary>New payment</LinkButton>}
       />
-      <NotAvailableYet>
-        Payments that cover many bills are not stored yet. Until they are, mark a bill paid by matching a bank payment on the bill itself.
-      </NotAvailableYet>
-      <EmptyState
-        title="No payments here"
-        body="When you record a payment, it shows here with the bills it covered, newest first."
-        action={<LinkButton href="/upcoming">See what is coming up</LinkButton>}
-      />
+      <Suspense fallback={<Skeleton label="Loading your payments" rows={4} />}>
+        <Loader searchParams={searchParams} />
+      </Suspense>
     </div>
   );
 }
