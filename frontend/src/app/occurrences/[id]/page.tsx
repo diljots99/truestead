@@ -5,6 +5,7 @@ import { OccurrenceDetail } from "@/components/obligations/OccurrenceDetail";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { OccurrenceDetailView } from "@/lib/obligations";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { obligationsGet } from "@/lib/obligationsApi";
 
 export const metadata: Metadata = { title: "Bill" };
@@ -23,6 +24,7 @@ async function Loader({ params }: { params: Promise<{ id: string }> }) {
   return (
     <OccurrenceDetail
       occurrence={occurrence}
+      newDesign={await newDesignOn()}
       accounts={(accounts?.items ?? []).map((a) => ({ id: a.id, name: a.nickname }))}
     />
   );

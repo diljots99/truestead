@@ -11,6 +11,9 @@ import { type TransactionRow, TransactionList } from "@/components/investments/T
 import { Alert } from "@/components/ui/Alert";
 import type { HoldingView, LotRow } from "@/lib/investments";
 import { investmentsGet } from "@/lib/investmentsApi";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { HoldingScreen } from "@/components/wealth/InvestmentsScreens";
+import { SectionCard } from "@/components/ui/Page";
 
 export const metadata: Metadata = { title: "Holding" };
 
@@ -27,6 +30,31 @@ export default async function HoldingPage({ params }: { params: Promise<{ id: st
           It may have been removed, or you may not have access to it.
         </Alert>
       </main>
+    );
+  }
+  if (await newDesignOn()) {
+    return (
+      <HoldingScreen
+        holding={holding}
+        lots={lots?.results ?? []}
+        transactions={
+          <div className="space-y-4">
+            <ReallocationPanel holdingId={id} changes={proposal?.changes ?? []} />
+            <TransactionList rows={txns?.results ?? []} currency={holding.currency} />
+          </div>
+        }
+        forms={
+          <>
+            <SectionCard title="Record a purchase or corporate action">
+              <TransactionForm holdingId={id} />
+              {holding.instrument_id ? <CorporateActionForm instrumentId={holding.instrument_id} /> : null}
+            </SectionCard>
+            <SectionCard title="Record a value">
+              <StatedValueForm holdingId={id} />
+            </SectionCard>
+          </>
+        }
+      />
     );
   }
   const tabs = [

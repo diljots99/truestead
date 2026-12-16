@@ -9,7 +9,7 @@ import { LiveAlertsBadge } from "@/components/alerts/LiveAlertsBadge";
 import { DensityToggle } from "@/components/layout/DensityToggle";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { ToastProvider } from "@/components/ui/Toast";
-import { matchPlace, PLACES } from "@/lib/nav";
+import { matchPattern, matchPlace, PLACES, SCREEN_INTROS } from "@/lib/nav";
 
 import { BottomBar } from "./BottomBar";
 import { CommandPalette } from "./CommandPalette";
@@ -23,6 +23,8 @@ const LINK =
 export function NavShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const current = matchPlace(pathname);
+  const pattern = matchPattern(pathname);
+  const intro = pattern ? SCREEN_INTROS[pattern] : undefined;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const reviewCount = useReviewCount();
 
@@ -47,7 +49,7 @@ export function NavShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <aside
-        className="hidden border-r border-line-subtle bg-surface p-4 lg:sticky lg:top-0 lg:block lg:h-screen lg:overflow-y-auto"
+        className="hidden border-r border-line-subtle bg-surface p-4 lg:sticky lg:top-0 lg:block lg:h-screen lg:overflow-y-auto print:hidden"
         aria-label="Sidebar"
       >
         <Link href="/" className="mb-4 flex items-center gap-2 px-2 py-2 font-serif text-xl font-semibold">
@@ -75,7 +77,7 @@ export function NavShell({ children }: { children: ReactNode }) {
         </nav>
       </aside>
       <div className="flex min-w-0 flex-col pb-16 lg:pb-0">
-        <header className="sticky top-0 z-10 flex min-h-topbar items-center gap-3 border-b border-line-subtle bg-surface px-4 lg:px-8">
+        <header className="print:hidden sticky top-0 z-10 flex min-h-topbar items-center gap-3 border-b border-line-subtle bg-surface px-4 lg:px-8">
           <span className="font-serif text-lg font-semibold lg:hidden">Truestead</span>
           <span className="flex-1" />
           <button
@@ -102,6 +104,7 @@ export function NavShell({ children }: { children: ReactNode }) {
           <SectionTabs place={current.place} activeId={current.tab?.id} />
         ) : null}
         <main id="content" tabIndex={-1} className="mx-auto w-full max-w-content flex-1 px-4 py-6 lg:px-8">
+          {intro ? <p className="mb-3 text-sm text-fg-secondary">{intro}</p> : null}
           {children}
         </main>
       </div>

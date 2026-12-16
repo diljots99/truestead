@@ -4,15 +4,25 @@ import { Suspense } from "react";
 import { FlagCard } from "@/components/forecast/FlagCard";
 import { NoForecast } from "@/components/forecast/NoForecast";
 import { ProjectionLabel } from "@/components/forecast/ProjectionLabel";
+import { FlagsBody } from "@/components/plan/ForecastBodies";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { serverGet } from "@/lib/bff";
 import type { Flag } from "@/lib/forecast";
 import { forecastGet } from "@/lib/forecastApi";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 
 export const metadata: Metadata = { title: "Projected shortfalls" };
 
 async function FlagsView() {
-  const page = await forecastGet<{ results: Flag[] }>("/flags");
+  const [page, accounts] = await Promise.all([
+    forecastGet<{ results: Flag[] }>("/flags"),
+    serverGet<{ results: { id: string; nickname: string }[] }>("/financial-accounts"),
+  ]);
   if (page === null) return <NoForecast />;
+  if (await newDesignOn()) {
+    const list = (accounts?.results ?? []).map((a) => ({ id: a.id, name: a.nickname }));
+    return <FlagsBody flags={page.results} accounts={list} names={new Map(list.map((a) => [a.id, a.name]))} />;
+  }
   return (
     <div className="space-y-4">
       <ProjectionLabel />

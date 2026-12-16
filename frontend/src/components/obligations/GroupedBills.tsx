@@ -17,16 +17,33 @@ function plusDays(iso: string, days: number): string {
 }
 
 /** The prototype's bill list: Overdue, Next 7 days and Later, each with its known total. */
-export function GroupedBills({ items, today }: { items: UpcomingItem[]; today: string }) {
+export function GroupedBills({
+  items,
+  today,
+  show = "due",
+}: {
+  items: UpcomingItem[];
+  today: string;
+  show?: "due" | "paid" | "all";
+}) {
   const open = items.filter((i) => !PAID.has(i.status)).sort((a, b) => a.due_date.localeCompare(b.due_date));
   const week = plusDays(today, 7);
-  const groups: [string, UpcomingItem[]][] = [
-    ["Overdue", open.filter((i) => i.due_date < today)],
-    ["Next 7 days", open.filter((i) => i.due_date >= today && i.due_date <= week)],
-    ["Later", open.filter((i) => i.due_date > week)],
-  ];
-  if (open.length === 0) {
-    return <EmptyState title="No bills waiting" body="Bills you add or that repeat will show up here." />;
+  const paid = items.filter((i) => PAID.has(i.status)).sort((a, b) => b.due_date.localeCompare(a.due_date));
+  const groups: [string, UpcomingItem[]][] =
+    show === "paid"
+      ? [["Paid", paid]]
+      : [
+          ["Overdue", open.filter((i) => i.due_date < today)],
+          ["Next 7 days", open.filter((i) => i.due_date >= today && i.due_date <= week)],
+          ["Later", open.filter((i) => i.due_date > week)],
+          ...(show === "all" ? ([["Paid", paid]] as [string, UpcomingItem[]][]) : []),
+        ];
+  if (groups.every(([, l]) => l.length === 0)) {
+    return show === "paid" ? (
+      <EmptyState title="Nothing marked paid yet" body="Bills show here once a payment is matched to them." />
+    ) : (
+      <EmptyState title="No bills waiting" body="Bills you add or that repeat will show up here." />
+    );
   }
   return (
     <div className="space-y-3">

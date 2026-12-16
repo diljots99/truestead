@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { ScenarioCreate } from "@/components/forecast/ForecastForms";
+import { ScenariosBody } from "@/components/plan/ForecastBodies";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { forecastGet } from "@/lib/forecastApi";
 
@@ -13,6 +15,7 @@ async function ScenarioList() {
     "/scenarios",
   );
   const rows = page?.results ?? [];
+  if (await newDesignOn()) return <ScenariosBody scenarios={rows} />;
   return rows.length === 0 ? (
     <p className="text-sm text-fg-secondary">No scenarios yet.</p>
   ) : (
@@ -32,7 +35,17 @@ async function ScenarioList() {
   );
 }
 
-export default function ScenariosPage() {
+export default async function ScenariosPage() {
+  if (await newDesignOn()) {
+    return (
+      <div className="space-y-4">
+        <h1 className="font-serif text-3xl font-semibold">What-if scenarios</h1>
+        <Suspense fallback={<Skeleton label="Loading scenarios" rows={3} />}>
+          <ScenarioList />
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">What-if scenarios</h1>

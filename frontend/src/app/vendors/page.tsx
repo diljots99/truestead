@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 
+import { cookies } from "next/headers";
+
+import { StaffScreen } from "@/components/properties/StaffScreen";
 import { Alert } from "@/components/ui/Alert";
+import { isUxFlagOn, UX_FLAG_COOKIE } from "@/lib/nav/uxFlag";
 import { serverGet } from "@/lib/bff";
 
 export const metadata: Metadata = { title: "Vendors" };
@@ -15,6 +19,7 @@ interface Person {
 }
 
 export default async function VendorsPage() {
+  if (isUxFlagOn((await cookies()).get(UX_FLAG_COOKIE)?.value)) return <StaffScreen />;
   const page = await serverGet<{ items: Person[] }>("/vendors");
   if (!page) {
     return (

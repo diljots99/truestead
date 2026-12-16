@@ -21,7 +21,7 @@ describe("design switch", () => {
     expect(screen.getByText("Overview")).toBeTruthy();
     unmount();
     render(<ShellGate newDesign>x</ShellGate>);
-    expect(screen.queryByText("Overview")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Overview" })).toBeNull();
     expect(screen.getAllByText("Accounts and debts").length).toBeGreaterThan(0);
   });
 });

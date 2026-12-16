@@ -6,6 +6,8 @@ import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { displayDate } from "@/lib/dates";
 import { insuranceGet } from "@/lib/insuranceApi";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { RenewalsScreen } from "@/components/wealth/InsuranceScreens";
 
 export const metadata: Metadata = { title: "Renewals" };
 
@@ -25,6 +27,7 @@ async function List() {
       </Alert>
     );
   }
+  if (await newDesignOn()) return <RenewalsScreen rows={rows} />;
   if (rows.length === 0)
     return <p className="text-fg-secondary">Nothing is due for renewal in the next four months.</p>;
   return (
@@ -41,7 +44,14 @@ async function List() {
   );
 }
 
-export default function Page() {
+export default async function Page() {
+  if (await newDesignOn()) {
+    return (
+      <Suspense fallback={<Skeleton label="Loading renewals" rows={3} />}>
+        <List />
+      </Suspense>
+    );
+  }
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Renewals</h1>

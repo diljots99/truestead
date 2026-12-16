@@ -9,7 +9,7 @@ import type { Goal } from "@/lib/goals";
 import { useSend } from "@/lib/useSend";
 
 /** Goals in priority order. Move up and Move down are real buttons, so reordering needs no mouse. */
-export function ReorderList({ goals, canReorder }: { goals: Goal[]; canReorder: boolean }) {
+export function ReorderList({ goals, canReorder, bare = false }: { goals: Goal[]; canReorder: boolean; bare?: boolean }) {
   const { send, problem } = useSend();
   const [announce, setAnnounce] = useState("");
 
@@ -28,7 +28,7 @@ export function ReorderList({ goals, canReorder }: { goals: Goal[]; canReorder: 
       <ol className="space-y-3">
         {goals.map((goal, i) => (
           <li key={goal.id} className="space-y-2">
-            <GoalProgress goal={goal} />
+            {bare ? <span className="font-medium">{goal.name}</span> : <GoalProgress goal={goal} />}
             {canReorder ? (
               <div className="flex gap-2">
                 <button type="button" className={BUTTON_SECONDARY} disabled={i === 0} onClick={() => move(i, -1)}>

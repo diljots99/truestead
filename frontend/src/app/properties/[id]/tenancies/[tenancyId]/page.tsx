@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 
 import { ArrearsAgeing } from "@/components/properties/ArrearsAgeing";
-import { DepositPanel } from "@/components/properties/DepositPanel";
 import { LateFeeForm } from "@/components/properties/LateFeeForm";
 import { ReceiptForm } from "@/components/properties/ReceiptForm";
+import { TenancyNew } from "@/components/properties/TenancyScreens";
 import { Alert } from "@/components/ui/Alert";
 import { serverGet } from "@/lib/bff";
 import { formatMoney } from "@/lib/format/money";
@@ -20,13 +20,20 @@ interface RentResponse {
   advance_held: string;
 }
 
-export default async function TenancyPage({ params }: { params: Promise<{ tenancyId: string }> }) {
-  const { tenancyId } = await params;
+export default async function TenancyPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string; tenancyId: string }>;
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const { id, tenancyId } = await params;
+  const { tab } = await searchParams;
   const newDesign = isUxFlagOn((await cookies()).get(UX_FLAG_COOKIE)?.value);
-  const [tenancy, rent, deposit] = await Promise.all([
+  if (newDesign) return <TenancyNew propertyId={id} tenancyId={tenancyId} tab={tab ?? "summary"} />;
+  const [tenancy, rent] = await Promise.all([
     serverGet<TenancyRow>(`/tenancies/${tenancyId}`),
     serverGet<RentResponse>(`/tenancies/${tenancyId}/rent`),
-    newDesign ? serverGet<{ held: string }>(`/tenancies/${tenancyId}/deposit`) : Promise.resolve(null),
   ]);
   if (!tenancy || !rent) {
     return (
@@ -83,12 +90,6 @@ export default async function TenancyPage({ params }: { params: Promise<{ tenanc
         <h2 id="fee-h" className="text-xl font-semibold">Late fees</h2>
         <LateFeeForm tenancyId={tenancyId} />
       </section>
-      {newDesign && deposit ? (
-        <section aria-labelledby="deposit-h" className="space-y-2">
-          <h2 id="deposit-h" className="text-xl font-semibold">Deposit and moving out</h2>
-          <DepositPanel tenancyId={tenancyId} held={deposit.held} />
-        </section>
-      ) : null}
     </div>
   );
 }

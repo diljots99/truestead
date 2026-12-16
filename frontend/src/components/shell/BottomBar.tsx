@@ -26,7 +26,7 @@ export function BottomBar({ currentId, reviewCount }: { currentId?: PlaceId; rev
     <>
       <nav
         aria-label="Quick links"
-        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line-subtle bg-surface lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line-subtle bg-surface lg:hidden print:hidden"
       >
         {ITEMS.map(({ id, label, href, icon: Icon }) => (
           <Link key={id} href={href} className={ITEM} aria-current={currentId === id ? "page" : undefined}>

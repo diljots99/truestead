@@ -26,7 +26,7 @@ const ASSET_WORDS: Record<string, string> = {
 };
 
 /** Household growth-rate assumptions and goal settings. These are planning assumptions, not forecasts. */
-export function RatesForm({ settings, canEdit }: { settings: RateSettings; canEdit: boolean }) {
+export function RatesForm({ settings, canEdit, newDesign = false }: { settings: RateSettings; canEdit: boolean; newDesign?: boolean }) {
   const { send, problem } = useSend();
   const [rates, setRates] = useState(
     Object.fromEntries(settings.rates.map((r) => [r.asset_type, percentFromRate(r.annual_rate).replace("%", "")])),
@@ -59,7 +59,9 @@ export function RatesForm({ settings, canEdit }: { settings: RateSettings; canEd
       <p className="text-sm text-fg-secondary">{settings.note}</p>
       {settings.rates.map((r) => (
         <label key={r.asset_type} className="block text-sm">
-          {ASSET_WORDS[r.asset_type] ?? r.asset_type}: yearly growth, in percent
+          {newDesign
+            ? `Expected yearly return (%): ${ASSET_WORDS[r.asset_type] ?? r.asset_type}`
+            : `${ASSET_WORDS[r.asset_type] ?? r.asset_type}: yearly growth, in percent`}
           <input
             className={FIELD}
             inputMode="decimal"
@@ -70,9 +72,14 @@ export function RatesForm({ settings, canEdit }: { settings: RateSettings; canEd
         </label>
       ))}
       <label className="block text-sm">
-        Default months of cover for a new emergency fund
+        {newDesign ? "Months of cover for an emergency fund" : "Default months of cover for a new emergency fund"}
         <input className={FIELD} inputMode="numeric" disabled={!canEdit} value={months} onChange={(e) => setMonths(e.target.value)} />
       </label>
+      {newDesign ? (
+        <p role="note" className="text-sm text-fg-secondary">
+          Yearly price rise (%) is set on each goal, not here, so a goal can allow for its own cost rising.
+        </p>
+      ) : null}
       {local ? <Alert tone="danger" title="Check the rates" live>{local}</Alert> : null}
       {problem ? <Alert tone="danger" title="Couldn't save the assumptions" live>{problem}</Alert> : null}
       {canEdit ? (

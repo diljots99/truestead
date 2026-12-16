@@ -7,7 +7,9 @@ import { ReorderList } from "@/components/goals/ReorderList";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverGet } from "@/lib/bff";
+import { GoalsBody } from "@/components/plan/GoalsBody";
 import type { Goal } from "@/lib/goals";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 
 export const metadata: Metadata = { title: "Goals" };
 
@@ -23,6 +25,7 @@ async function View() {
       </Alert>
     );
   }
+  if (await newDesignOn()) return <GoalsBody goals={page.items} overview={overview} />;
   return (
     <div className="space-y-6">
       {overview ? <OverviewHeader overview={overview} /> : null}
@@ -37,15 +40,18 @@ async function View() {
   );
 }
 
-export default function GoalsPage() {
+export default async function GoalsPage() {
+  const newDesign = await newDesignOn();
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h1 className="font-serif text-3xl font-semibold">Goals</h1>
-        <div className="flex gap-4 text-sm">
-          <Link className="text-fg-link underline" href="/goals/new">New goal</Link>
-          <Link className="text-fg-link underline" href="/goals/settings">Growth assumptions</Link>
-        </div>
+        {newDesign ? null : (
+          <div className="flex gap-4 text-sm">
+            <Link className="text-fg-link underline" href="/goals/new">New goal</Link>
+            <Link className="text-fg-link underline" href="/goals/settings">Growth assumptions</Link>
+          </div>
+        )}
       </div>
       <Suspense fallback={<Skeleton label="Loading your goals" rows={3} />}>
         <View />

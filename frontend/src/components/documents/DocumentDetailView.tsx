@@ -25,10 +25,13 @@ export function DocumentDetailView({
   doc,
   types,
   isOwner = true,
+  hideHeading = false,
 }: {
   doc: Detail;
   types: DocType[];
   isOwner?: boolean;
+  /** The new design shows its own page header and figures above this view. */
+  hideHeading?: boolean;
 }) {
   const router = useRouter();
   const documentId = doc.id;
@@ -112,7 +115,7 @@ export function DocumentDetailView({
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
+      <header className={hideHeading ? "hidden" : "space-y-1"}>
         <h1 dir="auto" className="font-serif text-3xl font-semibold">
           {doc.original_filename || "Document"}
         </h1>
