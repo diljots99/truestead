@@ -116,32 +116,32 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| plan/budgets | `/budgets` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| plan/budgets | `/budgets/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| plan/forecast | `/forecast` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| plan/accuracy | `/forecast/accuracy` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (5 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| plan/assumptions | `/forecast/assumptions` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (3 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| plan/disposable | `/forecast/disposable-income` | partly | Place header and tabs match. Labels not found in the app: In the month paid (often a wording or unit-suffix difference). |
-| plan/flags | `/forecast/flags` | partly | Place header and tabs match. Labels not found in the app: Expected balance; Lowest balance to keep (₹) (often a wording or unit-suffix difference). |
-| plan/items | `/forecast/items` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| plan/scenarios | `/forecast/scenarios` | partly | Place header and tabs match. Labels not found in the app: Balance in a year (often a wording or unit-suffix difference). |
-| plan/scenarios | `/forecast/scenarios/[id]` | partly | Place header and tabs match. Labels not found in the app: Balance in a year (often a wording or unit-suffix difference). |
-| plan/flags | `/forecast/settings` | partly | Place header and tabs match. Labels not found in the app: Expected balance; Lowest balance to keep (₹) (often a wording or unit-suffix difference). |
-| plan/goals | `/goals` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| plan/goals | `/goals/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| plan/goals | `/goals/new` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| plan/goalsettings | `/goals/settings` | partly | Place header and tabs match. Labels not found in the app: Expected yearly return (%); Yearly price rise (%); Months of cover for an emergency fund (often a wording or unit-suffix difference). |
-| plan/optimizer | `/optimizer` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (7 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| plan/analyses | `/optimizer/analyses` | partly | Place header and tabs match. Labels not found in the app: Interest saved then (often a wording or unit-suffix difference). |
-| plan/optimizer | `/optimizer/plans/[id]` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (7 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| plan/prepaysettings | `/optimizer/settings` | partly | Place header and tabs match. Labels not found in the app: Least interest; Tax slab (%) (often a wording or unit-suffix difference). |
-| plan/tax | `/tax` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| plan/advance | `/tax/advance` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (5 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| plan/ais | `/tax/ais` | partly | Place header and tabs match. Labels not found in the app: AIS says (often a wording or unit-suffix difference). |
-| plan/deductions | `/tax/deductions` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (5 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| plan/pack | `/tax/pack` | partly | Place header and tabs match. Labels not found in the app: Contents; 2025-26 (often a wording or unit-suffix difference). |
-| plan/rules | `/tax/rules` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| plan/whatif | `/tax/what-if` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (3 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
+| plan/budgets | `/budgets` | built | Month label, New budget, a card per budget (left or over, bar, spent of limit, Change limit, See transactions), unbudgeted spending, set-a-budget form. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/budgets | `/budgets/[id]` | built | Back link, the budget card, this-month figures, transactions table. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/forecast | `/forecast` | built | Chart card with Estimate chip, the same figures as a table, shortfalls, position, year end. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/accuracy | `/forecast/accuracy` | built | Three figures or the thin-history note, then Made on, For, Expected, Actual, Result. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/assumptions | `/forecast/assumptions` | built | Assumption and Basis table. Switching an assumption off is not stored (honest note). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/disposable | `/forecast/disposable-income` | built | Show yearly payments choice, Month, In, Committed, Left table. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/flags | `/forecast/flags` | built | Date, Account, Expected balance, Why table; lowest balance to keep per account. The prototype's Noted action is not stored. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/items | `/forecast/items` | built | Date, What, Amount, Source table and the add-something form. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/scenarios | `/forecast/scenarios` | built | Scenario, Change, Compare table and start-a-scenario form. Balance in a year and Delete are not on the list endpoint, so they are not shown. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/scenarios | `/forecast/scenarios/[id]` | built | Back link, horizons table (current, with this change, difference), new shortfalls, change form. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/flags | `/forecast/settings` | built | Same as shortfalls plus planned items and noticed income. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/goals | `/goals` | built | New goal and Growth assumptions actions, all-goals estimate, a card per goal, order of goals. Add money opens the goal (money is linked there). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/goals | `/goals/[id]` | built | Back link, saved, target and standing tiles above the app's goal tabs. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/goals | `/goals/new` | built | Back link and the form in a card; the app asks for more than the prototype (type, scope). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/goalsettings | `/goals/settings` | built | Labels from the prototype; yearly price rise is set per goal, said in a note. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/optimizer | `/optimizer` | built | Safe to prepay tile, Loan, Rate, After tax, Order table, compare form, lender note; the detailed tables are under How this was worked out. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/analyses | `/optimizer/analyses` | built | Saved on, Comparison, How, Action table; Compare with today shows then and now. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/optimizer | `/optimizer/plans/[id]` | built | Back link above the plan. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/prepaysettings | `/optimizer/settings` | built | Cards for your usual order and tax details. Labels still the app's own. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/tax | `/tax` | built | Four figure tiles, regime comparison with Estimate chip, About this estimate, flags for the CA. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/advance | `/tax/advance` | built | Due, Cumulative share, Due by then, Paid, Shortfall, Interest if late table. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/ais | `/tax/ais` | built | Item, AIS says, Your records, Match table, lines to explain, Add the AIS file. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/deductions | `/tax/deductions` | built | Section, From, Amount, State table and room left per section. Confirm is not offered here (no endpoint). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/pack | `/tax/pack` | built | Part, Contents, State table from the estimate and the Make the pack card. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/rules | `/tax/rules` | built | Rule set, Year, State table, then the approval review. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| plan/whatif | `/tax/what-if` | built | The what-if panel in a Work it out card. Not compared side by side in a browser (the app cannot be run from this workspace). |
 
 ## wealth
 
