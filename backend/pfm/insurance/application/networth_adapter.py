@@ -41,7 +41,12 @@ class InsuranceContributor:
     ) -> dict[dt.date, list[ValuedItem]]:
         result: dict[dt.date, list[ValuedItem]] = {d: [] for d in as_of_dates}
         actor = reader_for(acting_person)
-        policies = [p for p in access.visible_policies(actor) if p.treatment == "savings"]
+        shown = access.visibility_map(actor)  # a value is a detail: a narrower grant hides it
+        policies = [
+            p
+            for p in access.visible_policies(actor)
+            if p.treatment == "savings" and shown[p.id].can("details")
+        ]
         if not policies or not as_of_dates:
             return result
         ended: dict[uuid.UUID, dt.date] = dict(
