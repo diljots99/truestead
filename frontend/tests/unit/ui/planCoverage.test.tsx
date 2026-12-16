@@ -86,7 +86,7 @@ describe("Budgets", () => {
   });
 
   it("lists what counts toward a budget", () => {
-    render(<BudgetDetailBody label="Food" row={{ ...budget, plan: "10.00", over: true }} transactions={[{ entry_id: "e1", date: "2026-04-02", description: "Tea", amount: "5.00" }]} />);
+    render(<BudgetDetailBody label="Food" row={{ ...budget, plan: "10.00", over: true }} transactions={[{ entry_id: "e1", date: "2026-04-02", description: "Tea", amount: "5.00" }] as never} />);
     expect(screen.getByRole("link", { name: "Tea" })).toHaveAttribute("href", "/entries/e1");
   });
 
