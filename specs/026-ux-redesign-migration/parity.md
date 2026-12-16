@@ -30,23 +30,23 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| inbox/reconcile | `/accounts/[id]/statements/[statementId]` | partly | Place header and tabs match. Labels not found in the app: Note (optional) (often a wording or unit-suffix difference). |
-| inbox/statements | `/coverage` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| inbox/imports | `/imports` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (5 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| inbox/columns | `/imports/[id]` | partly | Place header and tabs match. Labels not found in the app: Date column; Column A; Description column; Column A; Separate in and out (often a wording or unit-suffix difference). |
-| inbox | `/review` | built | Rebuilt: two-pane queue, keys, bulk, undo, counts. Not built: payee link and 'do this for every' (no endpoint). Not compared side by side in a browser (the app cannot be run from this workspace). |
-| inbox/link | `/transfers` | partly | Place header and tabs match. Labels not found in the app: Everyday Savings (often a wording or unit-suffix difference). |
-| inbox | `/triage` | partly | Place header and tabs match the prototype; page body still the old layout. |
+| inbox/reconcile | `/accounts/[id]/statements/[statementId]` | built | Rebuilt: balances, tick and explain, missing entry, reconcile and reopen. The reconcile note is shown disabled (not stored yet). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| inbox/statements | `/coverage` | built | Rebuilt: one card per missing or unfinished statement, with upload or reconcile. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| inbox/imports | `/imports` | built | Rebuilt: files table with what each needs, undo, and upload. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| inbox/columns | `/imports/[id]` | built | Rebuilt: file preview and column, date and amount choices. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| inbox | `/review` | built | Rebuilt: two-pane queue, keys, bulk, undo, counts, payee link and 'do this for every' (saves a rule). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| inbox/link | `/transfers` | built | Rebuilt: all pairs with their state, confirm, unlink, outside transfers and link two entries. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| inbox | `/triage` | built | Rebuilt as To review; 'one at a time' with suggestions stays at /triage?view=one. Not compared side by side in a browser (the app cannot be run from this workspace). |
 
 ## transactions
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| transactions/t1 | `/entries/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| transactions/t1 | `/entries/[id]/correct` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| transactions/split | `/record/split` | partly | Place header and tabs match. Labels not found in the app: Everyday Savings; Part 1 category; Part 1 amount (₹); Part 2 category; Part 2 amount (₹) (often a wording or unit-suffix difference). |
+| transactions/t1 | `/entries/[id]` | built | Rebuilt: facts beside 'Correct this entry', with links, notes, journal lines and history. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| transactions/t1 | `/entries/[id]/correct` | built | Rebuilt: the same screen as the entry, with the correction form. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| transactions/split | `/record/split` | built | Rebuilt: the prototype's wording and field order. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | transactions | `/transactions` | built | Rebuilt wording, filters, in/out totals, bulk set-category, Export CSV (browser-made). Not compared side by side in a browser (the app cannot be run from this workspace). |
-| transactions/upi | `/upi` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
+| transactions/upi | `/upi` | built | Rebuilt: totals, grouping tabs and table. Not compared side by side in a browser (the app cannot be run from this workspace). |
 
 ## accounts
 
