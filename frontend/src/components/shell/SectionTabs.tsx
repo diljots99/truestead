@@ -5,7 +5,7 @@ import type { Place } from "@/lib/nav";
 /** Links between the screens of one place; the current one is marked for sighted and screen-reader users. */
 export function SectionTabs({ place, activeId }: { place: Place; activeId?: string }) {
   return (
-    <nav aria-label={`${place.label} sections`} className="border-b border-line-subtle bg-surface px-4 lg:px-8">
+    <nav aria-label={`${place.label} sections`} className="border-b border-line-subtle bg-surface px-4 lg:px-8 print:hidden">
       {place.intro ? (
         <div className="pt-4">
           <p className="font-serif text-xl font-semibold">{place.label}</p>

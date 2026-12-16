@@ -34,7 +34,7 @@ interface PeoplePage {
 }
 
 /** The controls bar, with the household's people to choose from. */
-export async function Controls({ path, chosen }: { path: string; chosen: Chosen }) {
+export async function Controls({ path, chosen, keep }: { path: string; chosen: Chosen; keep?: Record<string, string> }) {
   const page = await serverGet<PeoplePage>("/people");
   const people: PersonOption[] = (page?.results ?? [])
     .filter((p) => p.in_household && p.active)
@@ -47,6 +47,7 @@ export async function Controls({ path, chosen }: { path: string; chosen: Chosen 
       asOf={chosen.as_of}
       people={people}
       canChooseScope={people.length > 0}
+      keep={keep}
     />
   );
 }

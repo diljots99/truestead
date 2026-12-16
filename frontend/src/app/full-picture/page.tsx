@@ -3,16 +3,78 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { Money } from "@/components/Money";
+import type { CategoryTotalRow } from "@/components/reports/CategoryTotals";
+import { FullPictureScreen, type PropertyResult } from "@/components/reports/FullPictureScreen";
 import { Alert } from "@/components/ui/Alert";
 import { ActionList, type ActionRow, LinkButton, NotAvailableYet, PageHeader, ProtoCard, ProtoTable, StatGrid } from "@/components/ui/Page";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { type Dashboard, dateWords, type Line } from "@/lib/networth";
-import { chosenFrom, dashboardGet, type SearchParams } from "@/lib/networthApi";
+import { serverGet } from "@/lib/bff";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { type CashFlowSeries, type Dashboard, dateWords, type Explanation, type History, type Line } from "@/lib/networth";
+import { chosenFrom, Controls, dashboardGet, type SearchParams } from "@/lib/networthApi";
+import type { ManagedProperty, PnlResponse } from "@/lib/properties";
+import { addDays, chartFrom, periodFor } from "@/lib/reportPeriods";
+import { requestToday } from "@/lib/today";
 
 export const metadata: Metadata = { title: "Full picture" };
 
 const rows = (lines: Line[]) =>
   lines.map((l) => [l.label, l.item_count === 1 ? "1 item" : `${l.item_count} items`, <Money key={l.key} value={l.amount} />]);
+
+const totals = (from: string, to: string) => serverGet<CategoryTotalRow[]>(`/reports/category-totals?from=${from}&to=${to}`);
+
+async function propertyResults(from: string, to: string): Promise<PropertyResult[] | null> {
+  const page = await serverGet<{ items: ManagedProperty[] }>("/properties");
+  if (!page) return null;
+  return Promise.all(
+    page.items.map(async (p) => ({ id: p.id, name: p.name, pnl: await serverGet<PnlResponse>(`/properties/${p.id}/pnl?from=${from}&to=${to}`) })),
+  );
+}
+
+/** New design: the prototype's one-page report. */
+async function ReportView({ searchParams }: { searchParams: SearchParams }) {
+  const q = await searchParams;
+  const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+  const today = await requestToday();
+  const period = periodFor(today, one(q.period), one(q.from), one(q.to));
+  const chosen = await chosenFrom(searchParams);
+  const keep: Record<string, string> = { period: period.key };
+  if (period.key === "custom") Object.assign(keep, { from: period.from, to: period.to });
+  const start = chartFrom(period);
+  const data = await dashboardGet<Dashboard>("", chosen);
+  if (!data) {
+    return (
+      <Alert tone="danger" title="Couldn't load the full picture">
+        Try again in a moment. Nothing was changed.
+      </Alert>
+    );
+  }
+  const [history, flow, explanation, categories, previous, properties, controls] = await Promise.all([
+    dashboardGet<History>("/history", chosen, `granularity=month&from=${start}&to=${period.to}`),
+    dashboardGet<CashFlowSeries>("/cash-flow", chosen, `from=${start.slice(0, 7)}&to=${period.to.slice(0, 7)}`),
+    period.key === "all"
+      ? null
+      : dashboardGet<Explanation>("/history/explanation", chosen, `period_start=${addDays(period.from, -1)}&period_end=${period.to}`),
+    totals(period.from, period.to),
+    period.previous ? totals(period.previous.from, period.previous.to) : null,
+    propertyResults(period.from, period.to),
+    Controls({ path: "/full-picture", chosen, keep }),
+  ]);
+  return (
+    <FullPictureScreen
+      data={data}
+      period={period}
+      today={today}
+      controls={controls}
+      history={history}
+      flow={flow}
+      explanation={explanation}
+      categories={categories}
+      previous={previous}
+      properties={properties}
+    />
+  );
+}
 
 async function View({ searchParams }: { searchParams: SearchParams }) {
   const chosen = await chosenFrom(searchParams);
@@ -78,10 +140,11 @@ async function View({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
-export default function FullPicturePage({ searchParams }: { searchParams: SearchParams }) {
+export default async function FullPicturePage({ searchParams }: { searchParams: SearchParams }) {
+  const Screen = (await newDesignOn()) ? ReportView : View;
   return (
     <Suspense fallback={<Skeleton label="Loading the full picture" rows={6} />}>
-      <View searchParams={searchParams} />
+      <Screen searchParams={searchParams} />
     </Suspense>
   );
 }
