@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import { type ActionRow, ActionList, SectionCard, StatTile } from "@/components/ui/Page";
-import { type Dashboard, dateWords } from "@/lib/networth";
+import type { HomeAttention } from "@/lib/homeAttention";
+import { type Dashboard, dateWords, type Line, trackedWords } from "@/lib/networth";
 
 export interface WaitingCounts {
   /** Lines with no category yet, or null when it could not be read. */
@@ -16,8 +17,21 @@ function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
+/** The kinds behind a total, for the line under it: "Bank accounts, Mutual funds". */
+function kinds(lines: Line[]): string {
+  return lines.length > 0 ? lines.map((l) => l.label).join(", ") : "Nothing recorded yet";
+}
+
 /** Everything on Home in the new design, in the prototype's order: four figures, what needs you, the month so far. */
-export function NewHomeSummary({ data, waiting }: { data: Dashboard; waiting: WaitingCounts }) {
+export function NewHomeSummary({
+  data,
+  waiting,
+  attention,
+}: {
+  data: Dashboard;
+  waiting: WaitingCounts;
+  attention: HomeAttention;
+}) {
   const sheet = data.balance_sheet;
   const flow = data.cash_flow;
   const rows: ActionRow[] = [];
@@ -47,7 +61,19 @@ export function NewHomeSummary({ data, waiting }: { data: Dashboard; waiting: Wa
         </>
       ),
       action: "Open bills",
-      href: "/dues",
+      href: "/upcoming",
+    });
+  }
+  if (attention.rentOverdue) {
+    rows.push({
+      id: "rent",
+      text: (
+        <>
+          <Money value={{ amount: attention.rentOverdue, currency: "INR" }} /> rent is overdue
+        </>
+      ),
+      action: "See rent",
+      href: "/property/rent",
     });
   }
   if (sheet.unknown_items.length > 0) {
@@ -58,12 +84,27 @@ export function NewHomeSummary({ data, waiting }: { data: Dashboard; waiting: Wa
       href: "/net-worth",
     });
   }
+  if (attention.appliances) {
+    rows.push({
+      id: "appliances",
+      text: `${plural(attention.appliances, "appliance needs", "appliances need")} a service or cover renewal`,
+      action: "See appliances",
+      href: "/property/appliances?f=attention",
+    });
+  }
+  if (attention.vehicles) {
+    rows.push({
+      id: "vehicles",
+      text: `${plural(attention.vehicles, "vehicle needs", "vehicles need")} insurance, a certificate or a service`,
+      action: "See vehicles",
+      href: "/assets/vehicles",
+    });
+  }
   return (
     <div className="space-y-4">
-      <p className="text-sm text-fg-secondary">
-        {data.is_past ? "How things stood on " : "Everything the household has, as of "}
-        {dateWords(data.as_of)}.
-      </p>
+      {data.is_past ? (
+        <p className="text-sm text-fg-secondary">How things stood on {dateWords(data.as_of)}.</p>
+      ) : null}
       {sheet.nothing_recorded ? (
         <p className="max-w-reading text-fg-secondary">
           Nothing is recorded yet. Add an account to see what you own and what you owe.
@@ -73,32 +114,32 @@ export function NewHomeSummary({ data, waiting }: { data: Dashboard; waiting: Wa
           <StatTile
             title="What you own (assets)"
             value={<Money value={sheet.assets_total} />}
-            note="Cash, investments, property, vehicles, appliances"
+            note={kinds(sheet.asset_lines)}
             href="/net-worth"
           />
           <StatTile
             title="What you owe (liabilities)"
             value={<Money value={sheet.liabilities_total} />}
-            note="Loans, cards and tenant deposits"
-            href="/net-worth"
+            note={kinds(sheet.liability_lines)}
+            href="/loans"
           />
           <StatTile
             title="Net worth (equity)"
             value={<Money value={sheet.net_worth} />}
             note={
               sheet.complete
-                ? "Complete. Excludes loans, cards and investments held outside the household."
+                ? data.not_yet_tracked.length > 0
+                  ? `Not tracked yet: ${data.not_yet_tracked.map(trackedWords).join(", ")}`
+                  : "Complete"
                 : `Incomplete: ${plural(sheet.unknown_items.length, "value", "values")} unknown`
             }
             href="/net-worth/history"
-            linkLabel="See how it changed"
           />
           <StatTile
             title="Cash you can use"
             value={<Money value={data.liquidity.immediately_available} />}
             note="Bank accounts and cash"
             href="/net-worth/liquidity"
-            linkLabel="See what is available"
           />
         </div>
       )}
@@ -110,7 +151,7 @@ export function NewHomeSummary({ data, waiting }: { data: Dashboard; waiting: Wa
           <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
             <dt className="text-fg-secondary">Money in (income)</dt>
             <dd className="text-right">
-              <Money value={flow.income_take_home} />
+              <Money value={flow.income} />
             </dd>
             <dt className="text-fg-secondary">Money out (expenses)</dt>
             <dd className="text-right">

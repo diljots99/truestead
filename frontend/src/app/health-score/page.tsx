@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { HealthScreen } from "@/components/home/HealthScreen";
 import { ComponentCard } from "@/components/health/ComponentCard";
 import { ScoreGauge } from "@/components/health/ScoreGauge";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverGet } from "@/lib/bff";
 import type { Score } from "@/lib/health";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 
 export const metadata: Metadata = { title: "Financial health score" };
 
@@ -44,7 +46,18 @@ async function View() {
   );
 }
 
-export default function HealthScorePage() {
+async function NewView() {
+  return <HealthScreen score={await serverGet<Score>("/health-score")} />;
+}
+
+export default async function HealthScorePage() {
+  if (await newDesignOn()) {
+    return (
+      <Suspense fallback={<Skeleton label="Loading your score" rows={4} />}>
+        <NewView />
+      </Suspense>
+    );
+  }
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Financial health score</h1>

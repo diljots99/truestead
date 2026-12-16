@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { NetWorthTabs } from "@/components/home/HomeSubTabs";
 import { MoneyInOutChart, NetWorthChart } from "@/components/charts/NetWorthCharts";
 import { ChangeExplanation } from "@/components/networth/ChangeExplanation";
 import { BUTTON_SECONDARY, FIELD } from "@/components/ui/field";
@@ -16,6 +17,8 @@ export function HistoryScreen({
   today,
   chosen,
   explanation,
+  path = "/net-worth/history",
+  children,
 }: {
   controls: ReactNode;
   history: History | null;
@@ -25,15 +28,20 @@ export function HistoryScreen({
   today: string;
   chosen: { scope: string; basis: string; as_of: string };
   explanation: Explanation | null;
+  /** The page this is on, so the date range reloads it. */
+  path?: string;
+  children?: ReactNode;
 }) {
   return (
     <div className="space-y-4">
       <PageHeader title="Net worth over time" />
+      <NetWorthTabs current="history" />
       {controls}
-      <DateRangeForm path="/net-worth/history" from={from} to={to} today={today} hidden={{ scope: chosen.scope, basis: chosen.basis, as_of: chosen.as_of }} />
+      <DateRangeForm path={path} from={from} to={to} today={today} hidden={{ scope: chosen.scope, basis: chosen.basis, as_of: chosen.as_of }} />
       <NetWorthChart history={history} note={`From ${dateWords(from)} to ${dateWords(to)}, one point for each month.`} />
       <MoneyInOutChart flow={flow} />
       {explanation ? <ChangeExplanation explanation={explanation} /> : null}
+      {children}
     </div>
   );
 }
