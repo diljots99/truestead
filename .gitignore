@@ -8,6 +8,8 @@
 *.kmy.*
 *.zip
 **/statements/
+# The app's own statement pages are code, not statements
+!frontend/src/app/**/statements/
 **/private-data/
 # Allow anonymised parser fixtures only from this explicit path
 !**/tests/fixtures/anonymised/**
