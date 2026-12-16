@@ -6,6 +6,8 @@ The new look is behind the Settings > New design switch; with it off nothing cha
 
 **Counts:** recount after all place branches are merged.
 
+Charts and reports are listed one by one in [`charts-and-reports.md`](charts-and-reports.md).
+
 Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments, Property, Plan, Wealth and cover, Records, People, Settings.
 
 ## home
@@ -18,11 +20,11 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 | home/health | `/health-score/[component]` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
 | home/healthhistory | `/health-score/history` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
 | home/healthsettings | `/health-score/settings` | partly | Place header and tabs match. Labels not found in the app: Emergency cover weight (%); Debt weight (%); Savings weight (%); Insurance weight (%) (often a wording or unit-suffix difference). |
-| home/insights | `/insights` | partly | Real page (recurring and unusual spending) under the Insights tab; body is the app's own layout. |
+| home/insights | `/insights` | built | Rebuilt as the prototype's report: figures, findings, category and income bars, month-by-month stack, fixed or flexible, payees, biggest payments, committed cash, what-if; recurring and unusual lists under it. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | home/history | `/net-worth` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (5 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| home/history | `/net-worth/history` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (5 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
+| home/history | `/net-worth/history` | built | Rebuilt: scope bar, From and To, net worth line chart and money in and out bars, each with its table. Monthly points only. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | home/liquidity | `/net-worth/liquidity` | partly | Place header and tabs match. Labels not found in the app: How quickly (often a wording or unit-suffix difference). |
-| home/fullpicture | `/full-picture` | built | Built from real data: stat tiles, assets, liabilities, income, expenses, checks. Save/export/share not available. |
+| home/fullpicture | `/full-picture` | built | Rebuilt: period tabs and custom dates, figures, both charts, category tables with share bars and previous period, by property, checks, print layout. Save and share by link are not stored. Not compared side by side in a browser (the app cannot be run from this workspace). |
 
 ## review
 
@@ -154,7 +156,7 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 | wealth/credit | `/credit` | built | Rebuilt: latest score tiles, accounts to check with match state, open flags. |
 | wealth/disputes | `/credit/disputes` | built | Rebuilt as table. Raising a dispute and marking one resolved are not available (inline note). |
 | wealth/enquiries | `/credit/enquiries` | built | Rebuilt as table. |
-| wealth/credithistory | `/credit/history` | built | Rebuilt as a dated table of scores per bureau. |
+| wealth/credithistory | `/credit/history` | built | Rebuilt as a score line per bureau and a dated table of scores. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | wealth/creditreports | `/credit/reports` | built | Rebuilt as table with Open link. Adding a report is done from Documents (link given). |
 | wealth/creditreports | `/credit/reports/[id]` | built | Rebuilt: score tile, what to look at, accounts on the report. |
 | wealth/creditsuggestions | `/credit/suggestions` | built | Rebuilt as table with the reason behind each and Done and Dismiss. |
@@ -166,7 +168,7 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 | wealth/newpolicy | `/insurance/new` | built | Real policy form under the Insurance sub-navigation. |
 | wealth/renewals | `/insurance/renewals` | built | Rebuilt as table. Premium and a Renewed action are not available. |
 | wealth | `/investments` | built | Rebuilt: Put in, Worth, Gain tiles and holdings table with Add value link. |
-| wealth/allocation | `/investments/allocation` | built | Rebuilt as the Now, Value, Target, Difference table with the target editor. |
+| wealth/allocation | `/investments/allocation` | built | Rebuilt as the Now, Value, Target, Difference table with the target editor, with the share-of-class bars above it. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | wealth/unmatched | `/investments/cash-legs` | built | Rebuilt as table with Link buttons. Amount column not available from the API. |
 | wealth/differences | `/investments/discrepancies` | built | Rebuilt as table with Accept and keep buttons. |
 | wealth/gold | `/investments/gold` | built | Rebuilt as table with loan actions. Who holds it is not on the holding (shows a note). |
@@ -191,7 +193,7 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 | records/ledger | `/general-ledger` | built | New header; the body is the app's own ledger, whose filters (account, from, to, entry text or number) and columns (posting date, entry number, account, against account, debit, credit, balance) include the prototype's. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | records/journal | `/journal` | built | Rebuilt as the prototype's form: date, description, why, one debit and one credit that must be equal. Entries with more than two lines need the old design. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | records/builder | `/reports` | built | Report builder in a form card: report, from, to, show report, export. 'Whose share' is not offered (reports are household-wide). Not compared side by side in a browser (the app cannot be run from this workspace). |
-| records/reports | `/reports/categories` | built | Rebuilt: month picker, category, amount and share bars, total. Spending only. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| records/reports | `/reports/categories` | built | Rebuilt: month picker, category (opens its transactions), amount and share bars, total. Spending only. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | records/saved | `/reports/saved` | built | Rebuilt as Name, Saved, Action (Run again). The API gives the save date, not the last run. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | records/shared | `/s/[token]` | built | Password then Open the report, with the prototype's wording; stands outside the shell. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | records/books | `/trial-balance` | built | Rebuilt as Account, Debit, Credit with a Total row per currency. Not compared side by side in a browser (the app cannot be run from this workspace). |
