@@ -21,9 +21,9 @@ export const PLACES: readonly Place[] = [
     { id: "glance", label: "Overview", href: "/" },
     { id: "full-picture", label: "Full picture", href: "/full-picture" },
     { id: "net-worth", label: "Net worth", href: "/net-worth" },
+    { id: "insights", label: "Insights", href: "/insights" },
     { id: "health", label: "Health score", href: "/health-score" },
     { id: "saved", label: "What you saved", href: "/cash-flow" },
-    { id: "insights", label: "Insights", href: "/insights" },
   ] },
   { id: "review", label: "To review", href: "/review", icon: ListChecks, intro: "One place for everything that needs your decision.", tabs: [
     { id: "review", label: "Review", href: "/review" },

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { FIELD } from "@/components/ui/field";
-import { dashboardQuery } from "@/lib/networth";
+import { dashboardQuery, dateWords } from "@/lib/networth";
 
 export interface PersonOption {
   id: string;
@@ -21,10 +21,12 @@ interface Props {
   canChooseScope: boolean;
   /** Other parts of the address (a report's period, a date range) that must survive a change. */
   keep?: Record<string, string>;
+  /** The new design: the prototype's wording, and a line saying what the totals cover. */
+  note?: { today: string };
 }
 
 /** Scope, basis and as-of date. Changing one reloads the page with it in the address. */
-export function DashboardControls({ path, scope, basis, asOf, people, canChooseScope, keep }: Props) {
+export function DashboardControls({ path, scope, basis, asOf, people, canChooseScope, keep, note }: Props) {
   const router = useRouter();
   const [value, setValue] = useState({ scope, basis, as_of: asOf });
 
@@ -37,7 +39,9 @@ export function DashboardControls({ path, scope, basis, asOf, people, canChooseS
     router.push(text ? `${path}?${text}` : path);
   }
 
-  return (
+  const person = people.find((p) => p.id === value.scope)?.name;
+  const counted = value.basis === "responsibility" ? "who is responsible for it" : "legal ownership";
+  const form = (
     <form
       className="flex flex-wrap items-end gap-3"
       aria-label="Choose what to show"
@@ -45,9 +49,9 @@ export function DashboardControls({ path, scope, basis, asOf, people, canChooseS
     >
       {canChooseScope ? (
         <label className="space-y-1 text-sm">
-          <span className="block text-fg-secondary">Whose money</span>
+          <span className="block text-fg-secondary">{note ? "Whose" : "Whose money"}</span>
           <select className={FIELD} value={value.scope} onChange={(e) => change({ scope: e.target.value })}>
-            <option value="household">Household</option>
+            <option value="household">{note ? "The household" : "Household"}</option>
             {people.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -59,7 +63,7 @@ export function DashboardControls({ path, scope, basis, asOf, people, canChooseS
       <label className="space-y-1 text-sm">
         <span className="block text-fg-secondary">Counted by</span>
         <select className={FIELD} value={value.basis} onChange={(e) => change({ basis: e.target.value })}>
-          <option value="legal">Who owns it</option>
+          <option value="legal">{note ? "Legal ownership" : "Who owns it"}</option>
           <option value="responsibility">Who is responsible for it</option>
         </select>
       </label>
@@ -73,5 +77,15 @@ export function DashboardControls({ path, scope, basis, asOf, people, canChooseS
         />
       </label>
     </form>
+  );
+  if (!note) return form;
+  return (
+    <div className="space-y-2">
+      <div className="rounded-card border border-line-subtle bg-surface p-4">{form}</div>
+      <p className="text-sm text-fg-secondary">
+        {person ? `${person}'s part, counted by ${counted}` : "Everything the household has"}, as of{" "}
+        {dateWords(value.as_of || note.today)}.
+      </p>
+    </div>
   );
 }
