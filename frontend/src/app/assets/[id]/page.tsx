@@ -9,6 +9,8 @@ import { Alert } from "@/components/ui/Alert";
 import { Tabs } from "@/components/ui/Tabs";
 import { type AssetView, CATEGORY_LABEL } from "@/lib/assets";
 import { assetsGet } from "@/lib/assetsApi";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { AssetScreen } from "@/components/wealth/AssetsScreens";
 
 export const metadata: Metadata = { title: "Asset" };
 
@@ -20,6 +22,15 @@ export default async function AssetPage({ params }: { params: Promise<{ id: stri
       <Alert tone="danger" title="Couldn't load this asset">
         It may have been removed, or you may not have access.
       </Alert>
+    );
+  }
+  if (await newDesignOn()) {
+    return (
+      <AssetScreen
+        asset={asset}
+        valuation={<ValuationForm assetId={asset.id} />}
+        disposal={asset.state === "active" ? <DisposalForm assetId={asset.id} /> : null}
+      />
     );
   }
   return (

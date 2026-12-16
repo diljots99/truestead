@@ -3,6 +3,8 @@ import { Suspense } from "react";
 
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { CreditDisputesScreen } from "@/components/wealth/CreditScreens";
 import { bureauLabel } from "@/lib/credit";
 import { creditGet } from "@/lib/creditApi";
 import { displayDate } from "@/lib/dates";
@@ -27,6 +29,7 @@ async function View() {
       </Alert>
     );
   }
+  if (await newDesignOn()) return <CreditDisputesScreen items={data.items} />;
   if (data.items.length === 0) {
     return <p className="text-fg-secondary">No disputes recorded.</p>;
   }
@@ -50,7 +53,14 @@ async function View() {
   );
 }
 
-export default function Page() {
+export default async function Page() {
+  if (await newDesignOn()) {
+    return (
+      <Suspense fallback={<Skeleton label="Loading disputes" rows={3} />}>
+        <View />
+      </Suspense>
+    );
+  }
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Disputes</h1>

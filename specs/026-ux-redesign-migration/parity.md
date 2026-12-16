@@ -147,37 +147,37 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| wealth/assets | `/assets` | partly | Place header and tabs match. Labels not found in the app: Value now; Cover until (often a wording or unit-suffix difference). |
-| wealth/asset | `/assets/[id]` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (3 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/assets | `/assets/new` | partly | Place header and tabs match. Labels not found in the app: Value now; Cover until (often a wording or unit-suffix difference). |
-| wealth/suggestions | `/assets/suggestions` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (3 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/credit | `/credit` | partly | Place header and tabs match. Labels not found in the app: Account on report (often a wording or unit-suffix difference). |
-| wealth/disputes | `/credit/disputes` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/enquiries | `/credit/enquiries` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (3 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/credithistory | `/credit/history` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (3 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/creditreports | `/credit/reports` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/creditreports | `/credit/reports/[id]` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/creditsuggestions | `/credit/suggestions` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (3 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/insurance | `/insurance` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| wealth/policy | `/insurance/[id]` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (2 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/access | `/insurance/access` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (3 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/claims | `/insurance/claims` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (6 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/cover | `/insurance/coverage` | partly | Place header and tabs match. Labels not found in the app: Person or thing; Life cover target (₹); Health cover target (₹) (often a wording or unit-suffix difference). |
-| wealth/newpolicy | `/insurance/new` | partly | Place header and tabs match. Labels not found in the app: Policy number (last 4); Sum insured (₹); Yearly premium (₹) (often a wording or unit-suffix difference). |
-| wealth/renewals | `/insurance/renewals` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth | `/investments` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| wealth/allocation | `/investments/allocation` | partly | Place header and tabs match. Labels not found in the app: Equity (%); Debt (%); Gold (%) (often a wording or unit-suffix difference). |
-| wealth/unmatched | `/investments/cash-legs` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/differences | `/investments/discrepancies` | partly | Place header and tabs match. Labels not found in the app: Your units; Statement units (often a wording or unit-suffix difference). |
-| wealth/gold | `/investments/gold` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (5 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/gold | `/investments/gold/new` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (5 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/holding | `/investments/holdings/[id]` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth | `/investments/holdings/new` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| wealth/import | `/investments/import` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (2 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/retirement | `/investments/retirement` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/returns | `/investments/returns` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (3 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/sips | `/investments/sips` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (5 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| wealth/warranties | `/warranties` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
+| wealth/assets | `/assets` | built | Rebuilt: Cost and Value now tiles, table with Kind, Cost, Value now, Cover until, Dispose link. Not compared side by side in a browser. |
+| wealth/asset | `/assets/[id]` | built | Rebuilt: value, cost and cover tiles, history table (purchase and valuation only), valuation form, disposal. Service visits, who funded it and claims are not stored on an asset (inline note). |
+| wealth/assets | `/assets/new` | built | Real register form under the Assets sub-navigation. |
+| wealth/suggestions | `/assets/suggestions` | built | Rebuilt as the prototype table with Add as asset and Dismiss. |
+| wealth/credit | `/credit` | built | Rebuilt: latest score tiles, accounts to check with match state, open flags. |
+| wealth/disputes | `/credit/disputes` | built | Rebuilt as table. Raising a dispute and marking one resolved are not available (inline note). |
+| wealth/enquiries | `/credit/enquiries` | built | Rebuilt as table. |
+| wealth/credithistory | `/credit/history` | built | Rebuilt as a dated table of scores per bureau. |
+| wealth/creditreports | `/credit/reports` | built | Rebuilt as table with Open link. Adding a report is done from Documents (link given). |
+| wealth/creditreports | `/credit/reports/[id]` | built | Rebuilt: score tile, what to look at, accounts on the report. |
+| wealth/creditsuggestions | `/credit/suggestions` | built | Rebuilt as table with the reason behind each and Done and Dismiss. |
+| wealth/insurance | `/insurance` | built | Rebuilt as the policies table. Premium a year is not on the list; each row links to the policy page for premiums. |
+| wealth/policy | `/insurance/[id]` | built | Rebuilt: cover and term tiles, waiting periods table, premiums. Adding a policy year is not stored (not shown). |
+| wealth/access | `/insurance/access` | built | Rebuilt as table with Remove. Sharing with a new person is not available (inline note). |
+| wealth/claims | `/insurance/claims` | built | Rebuilt as table. Starting a claim and marking one settled are not available (inline note). |
+| wealth/cover | `/insurance/coverage` | built | Rebuilt: people against Life, Health, Personal accident, Critical illness, assets, targets. Saving targets is not available (inline note). |
+| wealth/newpolicy | `/insurance/new` | built | Real policy form under the Insurance sub-navigation. |
+| wealth/renewals | `/insurance/renewals` | built | Rebuilt as table. Premium and a Renewed action are not available. |
+| wealth | `/investments` | built | Rebuilt: Put in, Worth, Gain tiles and holdings table with Add value link. |
+| wealth/allocation | `/investments/allocation` | built | Rebuilt as the Now, Value, Target, Difference table with the target editor. |
+| wealth/unmatched | `/investments/cash-legs` | built | Rebuilt as table with Link buttons. Amount column not available from the API. |
+| wealth/differences | `/investments/discrepancies` | built | Rebuilt as table with Accept and keep buttons. |
+| wealth/gold | `/investments/gold` | built | Rebuilt as table with loan actions. Who holds it is not on the holding (shows a note). |
+| wealth/gold | `/investments/gold/new` | built | Real gold form under the Investments sub-navigation. |
+| wealth/holding | `/investments/holdings/[id]` | built | Rebuilt: value and cost tiles, lots table, transactions, purchase and corporate action forms, value form. |
+| wealth | `/investments/holdings/new` | built | Real holding form under the Investments sub-navigation. |
+| wealth/import | `/investments/import` | built | Real uploader under the Investments sub-navigation. A list of past imports is not available (inline note). |
+| wealth/retirement | `/investments/retirement` | built | Rebuilt as table. |
+| wealth/returns | `/investments/returns` | built | Rebuilt as the two-column table for the whole portfolio. A return per holding is not stored (inline note). |
+| wealth/sips | `/investments/sips` | built | Rebuilt as table with This month state. Adding and stopping a SIP is not stored (inline note). |
+| wealth/warranties | `/warranties` | built | Rebuilt as table with Ends and Renew link. |
 | wealth/vehicles | `/assets/vehicles` | built | Figures, table (value now, insurance and pollution certificate from asset expiries), Needs you. Not stored: odometer, fuel, service and running costs. Not compared side by side in a browser (the app cannot be run from this workspace). |
 | wealth/vehicle/v1 | `/assets/vehicles/[id]` | built | New route: summary, fuel, service and repairs (layout and empty states, not stored), value history (real), insurance and papers (real expiries), cost of ownership (lost value only). Not compared side by side in a browser (the app cannot be run from this workspace). |
 

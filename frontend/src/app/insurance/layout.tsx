@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+
 import { InsuranceNav } from "@/components/insurance/InsuranceNav";
 
-export default function InsuranceLayout({ children }: { children: ReactNode }) {
+export default async function InsuranceLayout({ children }: { children: ReactNode }) {
   return (
     <div className="space-y-4">
-      <InsuranceNav />
+      {(await newDesignOn()) ? null : <InsuranceNav />}
       {children}
     </div>
   );

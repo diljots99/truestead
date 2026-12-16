@@ -8,6 +8,8 @@ import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import type { PortfolioSummary } from "@/lib/investments";
 import { investmentsGet } from "@/lib/investmentsApi";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { GoldScreen } from "@/components/wealth/InvestmentsScreens";
 
 export const metadata: Metadata = { title: "Gold and silver" };
 const METAL_KINDS = new Set(["physical_metal", "sgb", "digital_metal"]);
@@ -16,6 +18,10 @@ export default async function GoldPage() {
   const summary = await investmentsGet<PortfolioSummary>("/investments/portfolio");
   const today = await requestToday();
   const items = summary?.holdings.filter((h) => METAL_KINDS.has(h.kind)) ?? [];
+  if (await newDesignOn()) {
+    if (!summary) return <Alert tone="danger" title="Couldn't load your gold and silver">Try again in a moment.</Alert>;
+    return <GoldScreen items={items} today={today} />;
+  }
   return (
     <main className="space-y-4 p-6">
       <h1 className="text-2xl">Gold and silver</h1>

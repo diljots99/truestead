@@ -7,6 +7,8 @@ import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { PolicyCard as Card } from "@/lib/insurance";
 import { insuranceGet } from "@/lib/insuranceApi";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { PoliciesScreen } from "@/components/wealth/InsuranceScreens";
 
 export const metadata: Metadata = { title: "Insurance" };
 
@@ -19,6 +21,7 @@ async function List() {
       </Alert>
     );
   }
+  if (await newDesignOn()) return <PoliciesScreen items={data.items} />;
   if (data.items.length === 0) {
     return (
       <p className="text-fg-secondary">
@@ -39,7 +42,14 @@ async function List() {
   );
 }
 
-export default function Page() {
+export default async function Page() {
+  if (await newDesignOn()) {
+    return (
+      <Suspense fallback={<Skeleton label="Loading policies" rows={4} />}>
+        <List />
+      </Suspense>
+    );
+  }
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
