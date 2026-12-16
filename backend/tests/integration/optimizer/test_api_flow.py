@@ -54,7 +54,7 @@ def test_capacity_and_loan_costs(owner_client: APIClient, two_loans: Any) -> Non
     costs = owner_client.get(f"{BASE}/loan-costs", {"include_legal_view": "true"}).json()
     assert len(costs["loan_costs"]) == 2
     assert costs["disclaimer"]
-    assert {c["label"] for c in costs["loan_costs"]} == {"InCred Personal", "Car loan"}
+    assert {c["label"] for c in costs["loan_costs"]} == {"Sample personal loan", "Car loan"}
     assert all(
         c["tax_effect"] in ("applied", "not_applicable", "unknown") for c in costs["loan_costs"]
     )

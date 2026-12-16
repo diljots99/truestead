@@ -25,7 +25,7 @@ def new_loan(
 ) -> dict[str, Any]:
     body = {
         "kind": "personal",
-        "nickname": "InCred Personal",
+        "nickname": "Sample personal loan",
         "open_date": "2026-04-01",
         "start_date": "2026-04-01",
         "holders": [{"person_id": str(folks["owner"]), "legal_pct": "100"}],

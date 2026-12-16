@@ -93,10 +93,10 @@ def test_running_costs(owner_client: APIClient, prop: m.ManagedProperty, unit: m
         owner_client,
         "post",
         url,
-        {"kind": "society", "provider": "Test Residents Association", "monthly_amount": "1500",
+        {"kind": "society", "provider": "Test Residents Association", "monthly_amount": "1200",
          "payer": "owner", "unit_id": str(unit.id)},
     )  # fmt: skip
-    assert society.status_code == 201 and society.json()["monthly_amount"] == "1500.0000"
+    assert society.status_code == 201 and society.json()["monthly_amount"] == "1200.0000"
     internet = send(
         owner_client,
         "post",
@@ -111,11 +111,11 @@ def test_running_costs(owner_client: APIClient, prop: m.ManagedProperty, unit: m
         owner_client,
         "patch",
         f"/running-costs/{internet['id']}",
-        {"monthly_amount": "588.82", "payer": "tenant", "reference": "", "note": "n",
+        {"monthly_amount": "425.50", "payer": "tenant", "reference": "", "note": "n",
          "active": False, "kind": "other", "provider": " P "},
     )  # fmt: skip
     out = r.json()
-    assert out["monthly_amount"] == "588.8200" and out["reference"] is None
+    assert out["monthly_amount"] == "425.5000" and out["reference"] is None
     assert out["payer"] == "tenant" and out["active"] is False and out["provider"] == "P"
     cleared = send(
         owner_client, "patch", f"/running-costs/{internet['id']}", {"monthly_amount": ""}
