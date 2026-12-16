@@ -7,7 +7,7 @@ import uuid
 from collections.abc import Iterable
 from decimal import Decimal
 
-from django.db.models import Q, QuerySet
+from django.db.models import Max, Q, QuerySet
 
 from pfm.accounts.infrastructure.models import (
     CreditCardDetails,
@@ -16,6 +16,7 @@ from pfm.accounts.infrastructure.models import (
     HoldingShare,
     HoldingVersion,
     Institution,
+    Statement,
 )
 
 
@@ -93,6 +94,16 @@ def versions(account_id: uuid.UUID) -> list[HoldingVersion]:
         .prefetch_related("shares")
         .order_by("-effective_from")
     )
+
+
+def checked_to(account_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, dt.date]:
+    """The last day each account has been reconciled to (accounts never reconciled are absent)."""
+    rows = (
+        Statement.objects.filter(account_id__in=list(account_ids), state="reconciled")
+        .values("account_id")
+        .annotate(last=Max("period_end"))
+    )
+    return {row["account_id"]: row["last"] for row in rows}
 
 
 def versions_for_accounts(

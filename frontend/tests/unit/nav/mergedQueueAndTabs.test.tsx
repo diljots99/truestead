@@ -19,6 +19,7 @@ vi.mock("@/lib/cardsApi", () => ({
   cardsGet: async (path: string) =>
     path.endsWith("/schedule") ? { rows: [] } : path.endsWith("repayments") || path.endsWith("terms") ? { results: [] } : path.includes("tax-summary") ? null : { nickname: "Home loan", kind: "home", outstanding: null, outstanding_status: "Unknown", financial_account_id: "a1" },
 }));
+vi.mock("@/app/loans/debts", () => ({ Debts: () => <p>debts overview</p> }));
 vi.mock("@/lib/accountsApi", () => ({ transactionsTableFor: async () => ({}) }));
 vi.mock("@/components/accounts/AccountTransactions", () => ({ AccountTransactions: () => <p>transactions table</p> }));
 vi.mock("@/components/loans/ScheduleTable", () => ({ ScheduleTable: () => <p>schedule</p> }));

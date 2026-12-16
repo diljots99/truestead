@@ -5,6 +5,9 @@ import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import { cardsGet } from "@/lib/cardsApi";
 import type { LoanTotals, LoanView } from "@/lib/loans";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+
+import { Debts } from "./debts";
 
 export const metadata: Metadata = { title: "Loans" };
 
@@ -20,6 +23,7 @@ export default async function LoansPage() {
       </Alert>
     );
   }
+  if (await newDesignOn()) return <Debts loans={list.results} />;
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Loans</h1>

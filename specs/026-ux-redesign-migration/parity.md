@@ -52,21 +52,21 @@ Review order: Home, To review, Transactions, Accounts and debts, Bills, Payments
 
 | Prototype screen | App route | Status | Notes |
 |---|---|---|---|
-| accounts | `/accounts` | partly | Tiles with balance, type, last 4 and holder; totals tiles. Missing: 'Checked to' badge (no statement-check date on the account list endpoint). |
-| accounts/sav | `/accounts/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| accounts/new | `/accounts/new` | partly | Place header and tabs match. Labels not found in the app: Account number (last 4); Credit limit (₹, cards); Interest rate a year (%, deposits) (often a wording or unit-suffix difference). |
-| accounts/cardoverview | `/cards` | partly | Place header and tabs match. Labels not found in the app: Use of limit; Bill due (often a wording or unit-suffix difference). |
-| accounts/card | `/cards/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| accounts/cardbill | `/cards/[id]/bills/[statementId]` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (3 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| accounts/emi | `/cards/[id]/emi` | partly | Place header and tabs match. Labels not found in the app: Months left (often a wording or unit-suffix difference). |
-| accounts/cardsettings | `/cards/[id]/settings` | partly | Place header and tabs match. Labels not found in the app: Add-on card holder; Spent this cycle; Statement day; Due day (often a wording or unit-suffix difference). |
-| accounts/cardcosts | `/cards/costs` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (4 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| accounts/debts | `/loans` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| accounts/debts/home | `/loans/[id]` | partly | Place header and tabs match the prototype; page body still the old layout. |
-| accounts/calculators | `/loans/calculators` | partly | Place header and tabs match. Labels not found in the app: Loan amount (₹) (often a wording or unit-suffix difference). |
-| accounts/newloan | `/loans/new` | partly | Place header and tabs match. Labels not found in the app: Amount outstanding (₹); EMI (₹); EMI day (often a wording or unit-suffix difference). |
-| accounts/years | `/payroll` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (6 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
-| accounts/payslip | `/payroll/[id]` | partly | Place header and tabs from the prototype; the page body is the app's own layout. Labels present (3 checked), which is not a layout match. Not rebuilt to the prototype markup yet. |
+| accounts | `/accounts` | built | Tiles with balance, type, last 4, holder and the Checked to badge (new `checked_to` field: last day of the latest reconciled statement; amber when older than last month). Totals tiles and the who-pays / by-name switch kept from the app. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/sav | `/accounts/[id]` | built | Rebuilt: back link, type and balance, Record, then Transactions (newest 25 with balance after, link to all), Statements (month, status, action) and Details (type, number, holder, change who holds it); UPI ids kept as a fourth tab. Card columns read Owed after. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/new | `/accounts/new` | built | One form as in the prototype; a deposit swaps in its own terms form. Extra: opening balance (blank is Unknown). Who holds it offers each person or an equal pair; other shares are set under Details. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/cardoverview | `/cards` | built | Table of Card, Owed, Limit, Use of limit, Bill due, Action, under the Cards and loans pages. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/card | `/cards/[id]` | built | The account layout (Transactions, Statements with bills and coverage, Details with what is owed, limit use, reward points and links to EMIs and settings). Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/cardbill | `/cards/[id]/bills/[statementId]` | built | Statement total, Minimum due, Paid, Reward points, purchases in the statement's period and payments counted. A bill with no period lists no purchases. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/emi | `/cards/[id]/emi` | built | What, Months left, Monthly, Still to pay, and Add an EMI plan. Not stored: the name of the purchase (plans are named by amount), so the form asks amount and start date. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/cardsettings | `/cards/[id]/settings` | built | Spending by holder, then Statement day, Due day and interest. Due day is entered as days after the statement, as the backend stores it. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/cardcosts | `/cards/costs` | built | Kind, Cost or benefit, Amount, Lines per card with the net cost. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/debts | `/loans` | built | A tile per loan and card, the prepayment sum for the chosen loan and its next six payments. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/debts/home | `/loans/[id]` | built | The same screen with this loan chosen, then the app's transactions, schedule, payments, rates and documents tabs. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/calculators | `/loans/calculators` | built | Work out EMI (in the browser, saves nothing), then part-payment and closing for the first loan. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/newloan | `/loans/new` | built | One form: Name, Lender, Amount outstanding, Rate, EMI, EMI day. Extra, needed by the backend: kind of loan and the date the figures are from. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/years | `/payroll` | built | Latest payslips table, Upload a payslip (sends the file to the payslip reader; a slip that does not add up links to its import), then Year by year. Not compared side by side in a browser (the app cannot be run from this workspace). |
+| accounts/payslip | `/payroll/[id]` | built | Gross, deductions and net pay, then one Item, Kind, Amount table. Not compared side by side in a browser (the app cannot be run from this workspace). |
 
 ## bills
 
