@@ -1,5 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
@@ -96,6 +98,20 @@ describe("NewDesignSwitch", () => {
     render(<NewDesignSwitch compact />);
     expect(screen.getByRole("button", { name: "Go back to the old design" })).toBeInTheDocument();
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+  });
+
+  it("hydrates the server's markup without a mismatch when on", async () => {
+    // The server renders without the cookie, so make its markup before setting it.
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(<NewDesignSwitch />);
+    document.body.append(container);
+    document.cookie = `${UX_FLAG_COOKIE}=${UX_FLAG_ON}`;
+    const onRecoverableError = vi.fn();
+    const root = await act(async () => hydrateRoot(container, <NewDesignSwitch />, { onRecoverableError }));
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(within(container).getByRole("button", { name: "Go back to the old design" })).toBeInTheDocument();
+    act(() => root.unmount());
+    container.remove();
   });
 });
 
