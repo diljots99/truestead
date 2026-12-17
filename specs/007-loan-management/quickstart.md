@@ -89,7 +89,7 @@ cd frontend; pnpm test; pnpm playwright test loans
 | 16 | Lend ₹50,000.00 to a friend; repay twice; borrow ₹1,00,000.00 from a relative with no terms | Receivable (asset) and liability; neither is income or expense; "No fixed schedule" shown | US7 s5, s6 |
 | 17 | Lend ₹1,20,000.00 "within 2 years" | Guidance of about ₹5,000.00 a month, labelled Guidance; progress shown; reminder queued; no payment created | US7 s7 |
 | 18 | Borrow ₹2,00,000.00 at 9% with no date | Interest accrues monthly as an obligation; a repayment reduces interest first, then principal | US7 s8 |
-| 19 | Refinance an InCred loan (₹1,20,000.00 outstanding) into a ₹2,00,000.00 loan with ₹80,000.00 to savings | Old loan closes at ₹0.00, new starts at ₹2,00,000.00, linked, savings +₹80,000.00, no income or spending except fees | US8, SC-008 |
+| 19 | Refinance a personal loan (₹1,20,000.00 outstanding) into a ₹2,00,000.00 loan with ₹80,000.00 to savings | Old loan closes at ₹0.00, new starts at ₹2,00,000.00, linked, savings +₹80,000.00, no income or spending except fees | US8, SC-008 |
 | 20 | Try to close a loan with ₹10.00 outstanding | Refused with the remaining amount | FR-026 |
 | 21 | Post a back-dated entry into a reconciled SOA period | SOA becomes Broken in the same transaction; flagged | research R11 |
 | 22 | Tax summary for a financial year with a certificate that differs by ₹500.00 | Interest paid and principal repaid shown; difference flagged for F14 | FR-027 |

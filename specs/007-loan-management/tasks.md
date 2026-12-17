@@ -289,7 +289,7 @@ The F01/F02 web-application layout from plan.md:
 
 **Goal**: link a new loan to the one it replaced atomically, and keep full history.
 
-**Independent Test**: refinance an InCred loan (₹1,20,000.00) into a ₹2,00,000.00 loan with ₹80,000.00 to savings; the old loan closes at zero, the new starts at ₹2,00,000.00, they are linked, and nothing counts as income or spending except fees. A direct-to-seller disbursal is not money received.
+**Independent Test**: refinance a personal loan (₹1,20,000.00) into a ₹2,00,000.00 loan with ₹80,000.00 to savings; the old loan closes at zero, the new starts at ₹2,00,000.00, they are linked, and nothing counts as income or spending except fees. A direct-to-seller disbursal is not money received.
 
 ### Tests for User Story 8
 

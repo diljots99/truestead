@@ -51,7 +51,7 @@ def make_loan(actor: Actor, audit: AuditActor, folks: dict[str, Any], bank: dict
     def go(**overrides: Any) -> Any:
         data: dict[str, Any] = {
             "kind": "personal",
-            "nickname": "InCred Personal",
+            "nickname": "Sample personal loan",
             "currency": "INR",
             "open_date": DAY(2026, 4, 1),
             "holders": holders(folks),
