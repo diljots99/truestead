@@ -5,8 +5,8 @@ export const SIGN_IN_PATH = "/sign-in";
 /** Paths a signed-out visitor may open: the sign-in page and Django's own sign-in steps. */
 // "/s/" is the password-protected share page: the password, not a sign-in, is its gate (F11).
 // "/admin/" is Django's own admin (development only), which has its own sign-in; "/static/" is
-// its public stylesheets and scripts.
-const OPEN_PREFIXES = [SIGN_IN_PATH, "/api/", "/_next/", "/s/", "/admin/", "/static/"];
+// its public stylesheets and scripts. "/fonts/" lets the sign-in page use the app's own fonts.
+const OPEN_PREFIXES = [SIGN_IN_PATH, "/api/", "/_next/", "/s/", "/admin/", "/static/", "/fonts/"];
 
 export function needsSignIn(pathname: string, hasSession: boolean): boolean {
   if (hasSession) return false;
