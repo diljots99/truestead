@@ -23,7 +23,7 @@ import { categoryOptions, problemText, uncategorisedIds } from "@/lib/categories
 import { payees, unusual, type Payment } from "@/lib/insights";
 import { matchPattern, matchPlace } from "@/lib/nav/matchPlace";
 import { newDesignOn } from "@/lib/nav/uxFlagServer";
-import { UX_FLAG_ON } from "@/lib/nav/uxFlag";
+import { UX_FLAG_OFF, UX_FLAG_ON } from "@/lib/nav/uxFlag";
 import { loadPortfolio, loadScope, owed, sumStr, type TenancyView } from "@/lib/propertyPortfolio";
 import Decimal from "decimal.js";
 
@@ -156,6 +156,8 @@ describe("nav matching", () => {
     cookieValue.mockReturnValueOnce({ value: UX_FLAG_ON });
     expect(await newDesignOn()).toBe(true);
     cookieValue.mockReturnValueOnce(undefined);
+    expect(await newDesignOn()).toBe(true);
+    cookieValue.mockReturnValueOnce({ value: UX_FLAG_OFF });
     expect(await newDesignOn()).toBe(false);
   });
 });

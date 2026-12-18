@@ -30,7 +30,7 @@ import { useReviewCount } from "@/components/shell/useReviewCount";
 import { DatePresetSelect } from "@/components/ui/DatePresetSelect";
 import { ListFilterBar, type ListFilterValue } from "@/components/ui/ListFilterBar";
 import { NotAvailableYet } from "@/components/ui/Page";
-import { UX_FLAG_COOKIE, UX_FLAG_ON } from "@/lib/nav";
+import { UX_FLAG_COOKIE, UX_FLAG_OFF, UX_FLAG_ON } from "@/lib/nav";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -42,6 +42,13 @@ describe("ShellSwitch", () => {
     flag.mockReturnValueOnce({ value: UX_FLAG_ON });
     const { container } = render(await ShellSwitch({ children: "x" }));
     expect(container.firstChild).toHaveAttribute("data-new", "true");
+  });
+
+  it("is new without a cookie and old when the cookie says so", async () => {
+    flag.mockReturnValueOnce(undefined);
+    expect(render(await ShellSwitch({ children: "x" })).container.firstChild).toHaveAttribute("data-new", "true");
+    flag.mockReturnValueOnce({ value: UX_FLAG_OFF });
+    expect(render(await ShellSwitch({ children: "x" })).container.firstChild).toHaveAttribute("data-new", "false");
   });
 });
 
@@ -82,6 +89,7 @@ describe("NewDesignSwitch", () => {
     vi.stubGlobal("location", { ...window.location, reload });
     const fetchMock = vi.fn().mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce({ ok: true });
     vi.stubGlobal("fetch", fetchMock);
+    document.cookie = `${UX_FLAG_COOKIE}=${UX_FLAG_OFF}`;
     render(<NewDesignSwitch />);
     expect(screen.getByRole("heading", { name: "New design" })).toBeInTheDocument();
     const button = screen.getByRole("button", { name: "Try the new design" });
@@ -93,23 +101,22 @@ describe("NewDesignSwitch", () => {
     expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ on: true });
   });
 
-  it("offers the way back when on", () => {
-    document.cookie = `${UX_FLAG_COOKIE}=${UX_FLAG_ON}`;
+  it("offers the way back when on, which is the default", () => {
     render(<NewDesignSwitch compact />);
     expect(screen.getByRole("button", { name: "Go back to the old design" })).toBeInTheDocument();
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
   });
 
-  it("hydrates the server's markup without a mismatch when on", async () => {
+  it("hydrates the server's markup without a mismatch when switched back to the old design", async () => {
     // The server renders without the cookie, so make its markup before setting it.
     const container = document.createElement("div");
     container.innerHTML = renderToString(<NewDesignSwitch />);
     document.body.append(container);
-    document.cookie = `${UX_FLAG_COOKIE}=${UX_FLAG_ON}`;
+    document.cookie = `${UX_FLAG_COOKIE}=${UX_FLAG_OFF}`;
     const onRecoverableError = vi.fn();
     const root = await act(async () => hydrateRoot(container, <NewDesignSwitch />, { onRecoverableError }));
     expect(onRecoverableError).not.toHaveBeenCalled();
-    expect(within(container).getByRole("button", { name: "Go back to the old design" })).toBeInTheDocument();
+    expect(within(container).getByRole("button", { name: "Try the new design" })).toBeInTheDocument();
     act(() => root.unmount());
     container.remove();
   });

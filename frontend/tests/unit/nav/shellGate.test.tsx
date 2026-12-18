@@ -11,10 +11,10 @@ import { ShellGate } from "@/components/layout/ShellGate";
 import { isUxFlagOn } from "@/lib/nav";
 
 describe("design switch", () => {
-  it("is off without the cookie", () => {
-    expect(isUxFlagOn(undefined)).toBe(false);
-    expect(isUxFlagOn("old")).toBe(false);
+  it("is on without the cookie and off only when it says old", () => {
+    expect(isUxFlagOn(undefined)).toBe(true);
     expect(isUxFlagOn("new")).toBe(true);
+    expect(isUxFlagOn("old")).toBe(false);
   });
   it("shows the old sidebar when off and the 12 places when on", () => {
     const { unmount } = render(<ShellGate>x</ShellGate>);
