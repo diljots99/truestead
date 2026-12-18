@@ -1,17 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { UX_FLAG_COOKIE, UX_FLAG_ON } from "@/lib/nav";
 
 function currentlyOn(): boolean {
-  return typeof document !== "undefined" && document.cookie.split("; ").includes(`${UX_FLAG_COOKIE}=${UX_FLAG_ON}`);
+  return document.cookie.split("; ").includes(`${UX_FLAG_COOKIE}=${UX_FLAG_ON}`);
 }
+
+/** The cookie only changes through this switch, which reloads the page, so there is nothing to watch. */
+const subscribe = () => () => {};
 
 /** Turns the new design on or off for this browser; takes effect on the next page load, and changes no data. */
 export function NewDesignSwitch({ compact = false }: { compact?: boolean }) {
-  const [on] = useState(currentlyOn);
+  // The server cannot read the cookie here, so hydration starts "off" and updates straight after.
+  const on = useSyncExternalStore(subscribe, currentlyOn, () => false);
   const [busy, setBusy] = useState(false);
 
   async function change(next: boolean) {
