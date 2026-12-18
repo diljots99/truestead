@@ -49,8 +49,8 @@ describe("account page, new design", () => {
     await userEvent.setup().click(screen.getByRole("tab", { name: "Details" }));
     expect(screen.getByText("holder editor")).toBeTruthy();
   });
-  it("is the old single page with the switch off", async () => {
-    flag = undefined;
+  it("is the old single page with the old design chosen", async () => {
+    flag = "old";
     render(await view());
     expect(screen.queryAllByRole("tab")).toHaveLength(0);
     expect(screen.getByText("holder editor")).toBeTruthy();

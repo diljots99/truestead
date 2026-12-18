@@ -56,7 +56,8 @@ describe("To review", () => {
     await userEvent.setup().click(screen.getByRole("tab", { name: "Transfers (2)" }));
     expect(screen.getByText("transfers list")).toBeTruthy();
   });
-  it("is the old categorise page with the switch off", async () => {
+  it("is the old categorise page with the old design chosen", async () => {
+    flag = "old";
     render(await resolveBody(ReviewPage()));
     expect(screen.getByRole("heading", { name: "To categorise" })).toBeTruthy();
     expect(screen.queryAllByRole("tab")).toHaveLength(0);
@@ -72,7 +73,8 @@ describe("loan page", () => {
     await userEvent.setup().click(screen.getByRole("tab", { name: "Schedule and payments" }));
     expect(screen.getByText("payments")).toBeTruthy();
   });
-  it("keeps today's single page with the switch off", async () => {
+  it("keeps today's single page with the old design chosen", async () => {
+    flag = "old";
     render((await LoanPage({ params: Promise.resolve({ id: "l1" }) })) as ReactElement);
     expect(screen.queryAllByRole("tab")).toHaveLength(0);
     expect(screen.getByText("schedule")).toBeTruthy();
