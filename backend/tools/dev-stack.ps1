@@ -36,6 +36,9 @@ Write-Host "Using database $Database"
 uv run python manage.py migrate --noinput
 uv run python manage.py db_grants
 
+# The web server shares pooled database connections; opening one per request is slow on Windows.
+# $env:DB_POOL = "0" before running this turns it off.
+if (-not $env:DB_POOL) { $env:DB_POOL = "1" }
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$backend'; uv run python manage.py runserver 8000"
 Set-Location (Join-Path $root "frontend")
 if (-not (Test-Path "node_modules")) { pnpm install }
