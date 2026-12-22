@@ -15,14 +15,24 @@ beforeEach(() => {
   serverGet.mockReset();
   serverGet.mockImplementation(async (p: string) => {
     if (p === "/properties/p1") return property;
-    if (p === "/properties/p1/units") return { items: [{ id: "u1", name: "Ground", type: "flat", asking_rent: "12000.00", status: "let" }, { id: "u2", name: "First", type: "flat", asking_rent: null, status: "vacant" }] };
-    if (p === "/properties/p1/tenancies") return { items: [tenancy] };
-    if (p === "/properties/p1/tickets") return { items: [{ id: "k1", issue: "Leaking tap", status: "open", priority: "normal", cost_bearer: "owner" }] };
-    if (p === "/properties/p1/meters") return { items: [{ id: "m1", kind: "sub", utility: "electricity", unit_id: "u1", identifier: null, active: true, provider: "Sample Power", meter_number: "••12", note: "" }] };
-    if (p === "/tenancies/t1/rent") return { items: [{ id: "r1", period: "2026-12", due_date: "2026-12-05", amount: "12000.00", received: "0.00", status: "overdue" }], arrears: {}, advance_held: "0" };
-    if (p === "/tenancies/t1/deposit") return { held: "24000.00" };
-    if (p === "/tenancies/t1/rent-receipts") return [];
-    if (p === "/tenancies/t1/bills") return { items: [] };
+    if (p === "/property-portfolio?property_id=p1") {
+      const nested = {
+        rent: { items: [{ id: "r1", period: "2026-12", due_date: "2026-12-05", amount: "12000.00", received: "0.00", status: "overdue" }], arrears: {}, advance_held: "0" },
+        deposit: { held: "24000.00" },
+        receipts: [],
+        bills: [],
+      };
+      return {
+        properties: [property],
+        scopes: [{
+          property_id: "p1",
+          units: [{ id: "u1", name: "Ground", type: "flat", asking_rent: "12000.00", status: "let" }, { id: "u2", name: "First", type: "flat", asking_rent: null, status: "vacant" }],
+          tenancies: [{ ...tenancy, ...nested }],
+          tickets: [{ id: "k1", issue: "Leaking tap", status: "open", priority: "normal", cost_bearer: "owner" }],
+          meters: [{ id: "m1", kind: "sub", utility: "electricity", unit_id: "u1", identifier: null, active: true, provider: "Sample Power", meter_number: "••12", note: "" }],
+        }],
+      };
+    }
     if (p === "/assets/a1/property") return { property_type: "house", city: null, locality: null, pin_code: null, area_sqft: null, address_set: false, registry_ref_set: false, property_tax_ref_last4: null, possession_person_ids: [] };
     if (p === "/assets/a1") return { holders: [{ person_id: "h1", legal_pct: "100" }], current_value: { value: { amount: "9000000.00", currency: "INR" } } };
     if (p === "/people") return { results: [{ id: "h1", display_name: "Sample Owner" }] };
