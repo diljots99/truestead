@@ -4,6 +4,8 @@ import os
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+from pfm.common.db_pool import reset_session
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -38,7 +40,13 @@ def env_bool(name: str, default: bool = False) -> bool:
     return os.environ.get(name, str(default)).lower() in {"1", "true", "yes", "on"}
 
 
-def database_from_url(url: str) -> dict[str, object]:
+# Opening a PostgreSQL connection costs far more than a query, so `DB_POOL=1` keeps connections
+# open and shares them between requests. Off by default: a pool must not be shared by forked
+# processes (Celery's prefork workers), so switch it on per web process.
+DB_POOL_MAX_SIZE = int(env("DB_POOL_MAX_SIZE", "20"))
+
+
+def database_from_url(url: str, *, pooled: bool = False) -> dict[str, object]:
     parsed = urlparse(url)
     if parsed.scheme not in {"postgres", "postgresql"}:
         raise RuntimeError(
@@ -54,7 +62,16 @@ def database_from_url(url: str) -> dict[str, object]:
         "HOST": parsed.hostname or "",
         "PORT": str(parsed.port or ""),
         "CONN_MAX_AGE": 0,
-        "OPTIONS": {"connect_timeout": 5},
+        # With a pool, drop a connection the server has closed (for example after a restart).
+        "CONN_HEALTH_CHECKS": pooled,
+        "OPTIONS": {
+            "connect_timeout": 5,
+            **(
+                {"pool": {"min_size": 2, "max_size": DB_POOL_MAX_SIZE, "reset": reset_session}}
+                if pooled
+                else {}
+            ),
+        },
         "TEST": {"NAME": os.environ.get("TEST_DB_NAME", "test_truestead")},
     }
 
@@ -169,7 +186,7 @@ TEMPLATES = [
     }
 ]
 
-DATABASES = {"default": database_from_url(env("DATABASE_URL"))}
+DATABASES = {"default": database_from_url(env("DATABASE_URL"), pooled=env_bool("DB_POOL", False))}
 # Role the application runs as at request time. It has no DELETE on ledger tables and no
 # UPDATE/DELETE on append-only tables (research R4, R8). Migrations run as the owner role.
 APP_DB_ROLE = env("APP_DB_ROLE", "pfm_app")

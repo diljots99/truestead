@@ -90,6 +90,13 @@ development-only middleware (`pfm/common/dev_admin.py`) installed only when `DJA
 the admin are both on; the API keeps row-level security as before. It is on when `DJANGO_DEBUG=1` and can be
 set with `ENABLE_DJANGO_ADMIN=0|1`. Production builds do not show the link.
 
+## Connection pooling
+
+`DB_POOL=1` keeps database connections open and shares them between requests (`DB_POOL_MAX_SIZE`,
+default 20). `dev.cmd` switches it on for the web server. Before a connection is reused the household
+and role set on it are cleared (`backend/pfm/common/db_pool.py`); anything new that a request sets on
+the session must be cleared there too. Leave it off for Celery's prefork workers.
+
 ## Profiling slow requests
 
 Both switches need `DJANGO_DEBUG=1` and are off by default (names are in `.env.example`):
