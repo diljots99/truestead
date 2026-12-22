@@ -31,51 +31,50 @@ export interface PropertyScope {
   meters: Portfolio["meters"];
 }
 
-/** One property's units, tenancies (with rent, deposit, receipts and bills), repairs and meters. */
-export async function loadScope(p: Pick<ManagedProperty, "id" | "name">): Promise<PropertyScope> {
-  const [units, tenancies, tickets, meters] = await Promise.all([
-    serverGet<{ items: UnitRow[] }>(`/properties/${p.id}/units`),
-    serverGet<{ items: TenancyRow[] }>(`/properties/${p.id}/tenancies`),
-    serverGet<{ items: TicketRow[] }>(`/properties/${p.id}/tickets`),
-    serverGet<{ items: MeterRow[] }>(`/properties/${p.id}/meters`),
-  ]);
-  const tv = await Promise.all(
-    (tenancies?.items ?? []).map(async (t): Promise<TenancyView> => {
-      const [rent, dep, receipts, bills] = await Promise.all([
-        serverGet<{ items: RentRow[]; arrears: Record<string, string>; advance_held?: string }>(`/tenancies/${t.id}/rent`),
-        serverGet<{ held: string }>(`/tenancies/${t.id}/deposit`),
-        serverGet<RentReceipt[]>(`/tenancies/${t.id}/rent-receipts`),
-        serverGet<{ items: TenantBill[] }>(`/tenancies/${t.id}/bills`),
-      ]);
-      return {
-        ...t,
-        propertyId: p.id,
-        propertyName: p.name,
-        rent: rent?.items ?? [],
-        arrears: rent?.arrears ?? null,
-        deposit: dep?.held ?? null,
-        advance: rent?.advance_held ?? null,
-        receipts: receipts ?? [],
-        bills: bills?.items ?? [],
-      };
-    }),
-  );
+type PortfolioTenancy = TenancyRow & {
+  rent: { items: RentRow[]; arrears: Record<string, string>; advance_held?: string };
+  deposit: { held: string };
+  receipts: RentReceipt[];
+  bills: TenantBill[];
+};
+
+interface PortfolioResponse {
+  properties: ManagedProperty[];
+  scopes: { property_id: string; units: UnitRow[]; tenancies: PortfolioTenancy[]; tickets: TicketRow[]; meters: MeterRow[] }[];
+}
+
+function toScope(scope: PortfolioResponse["scopes"][number] | undefined, p: Pick<ManagedProperty, "id" | "name">): PropertyScope {
   const tag = { propertyId: p.id, propertyName: p.name };
   return {
-    units: (units?.items ?? []).map((u) => ({ ...u, ...tag })),
-    tenancies: tv,
-    tickets: (tickets?.items ?? []).map((t) => ({ ...t, ...tag })),
-    meters: (meters?.items ?? []).map((m) => ({ ...m, ...tag })),
+    units: (scope?.units ?? []).map((u) => ({ ...u, ...tag })),
+    tenancies: (scope?.tenancies ?? []).map(({ rent, deposit, receipts, bills, ...t }) => ({
+      ...t,
+      ...tag,
+      rent: rent.items,
+      arrears: rent.arrears,
+      deposit: deposit.held,
+      advance: rent.advance_held ?? null,
+      receipts,
+      bills,
+    })),
+    tickets: (scope?.tickets ?? []).map((t) => ({ ...t, ...tag })),
+    meters: (scope?.meters ?? []).map((m) => ({ ...m, ...tag })),
   };
 }
 
-/** Everything the Property screens need across all properties, from the existing endpoints. Null if the list fails. */
+/** One property's units, tenancies (with rent, deposit, receipts and bills), repairs and meters. */
+export async function loadScope(p: Pick<ManagedProperty, "id" | "name">): Promise<PropertyScope> {
+  const out = await serverGet<PortfolioResponse>(`/property-portfolio?property_id=${p.id}`);
+  return toScope(out?.scopes[0], p);
+}
+
+/** Everything the Property screens need across all properties, in one request. Null if it fails. */
 export async function loadPortfolio(): Promise<Portfolio | null> {
-  const list = await serverGet<{ items: ManagedProperty[] }>("/properties");
-  if (!list) return null;
-  const per = await Promise.all(list.items.map((p) => loadScope(p)));
+  const out = await serverGet<PortfolioResponse>("/property-portfolio");
+  if (!out) return null;
+  const per = out.properties.map((p) => toScope(out.scopes.find((s) => s.property_id === p.id), p));
   return {
-    properties: list.items,
+    properties: out.properties,
     units: per.flatMap((x) => x.units),
     tenancies: per.flatMap((x) => x.tenancies),
     tickets: per.flatMap((x) => x.tickets),

@@ -37,6 +37,14 @@ tags:
   - { name: Proofs }
 
 paths:
+  /property-portfolio:
+    get:
+      tags: [Properties]
+      summary: Every property with its units, tenancies, rent, repairs and meters in one request
+      parameters: [ { name: property_id, in: query, required: false, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: "properties, and one scope per property with units, tenancies (each with rent, deposit, receipts, bills), tickets and meters" }
+        '404': { description: No such property }
   /properties:
     get:
       tags: [Properties]

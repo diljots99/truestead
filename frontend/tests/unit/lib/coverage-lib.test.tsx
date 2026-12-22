@@ -174,31 +174,27 @@ describe("property portfolio", () => {
     expect(owed(tenancy as unknown as TenancyView)).toBe("60.00");
   });
 
-  it("copes with endpoints that return nothing", async () => {
-    serverGet.mockImplementation(async (path: string) => (path.endsWith("/tenancies") ? { items: [{ id: "t1" }] } : null));
-    const scope = await loadScope({ id: "p1", name: "House" });
-    expect(scope.units).toEqual([]);
-    expect(scope.tickets).toEqual([]);
-    expect(scope.meters).toEqual([]);
-    expect(scope.tenancies[0]).toMatchObject({ rent: [], arrears: null, deposit: null, advance: null, receipts: [], bills: [] });
+  it("copes with an answer that does not come back", async () => {
     serverGet.mockResolvedValue(null);
-    expect((await loadScope({ id: "p1", name: "House" })).tenancies).toEqual([]);
+    expect(await loadScope({ id: "p1", name: "House" })).toEqual({ units: [], tenancies: [], tickets: [], meters: [] });
     expect(await loadPortfolio()).toBeNull();
   });
 
-  it("gathers every property's rows and tags them", async () => {
-    serverGet.mockImplementation(async (path: string) => {
-      if (path === "/properties") return { items: [{ id: "p1", name: "House" }] };
-      if (path.endsWith("/units")) return { items: [{ id: "u1" }] };
-      if (path.endsWith("/tenancies")) return { items: [{ id: "t1" }] };
-      if (path.endsWith("/tickets")) return { items: [{ id: "k1" }] };
-      if (path.endsWith("/meters")) return { items: [{ id: "m1" }] };
-      if (path.endsWith("/rent")) return { items: [{ id: "r1" }], arrears: { a: "1" }, advance_held: "5" };
-      if (path.endsWith("/deposit")) return { held: "9" };
-      if (path.endsWith("/rent-receipts")) return [{ document_id: "d1" }];
-      return { items: [{ id: "b1" }] };
+  it("gathers every property's rows in one request and tags them", async () => {
+    const tenancy = {
+      id: "t1",
+      rent: { items: [{ id: "r1" }], arrears: { a: "1" }, advance_held: "5" },
+      deposit: { held: "9" },
+      receipts: [{ document_id: "d1" }],
+      bills: [{ id: "b1" }],
+    };
+    serverGet.mockResolvedValue({
+      properties: [{ id: "p1", name: "House" }],
+      scopes: [{ property_id: "p1", units: [{ id: "u1" }], tenancies: [tenancy], tickets: [{ id: "k1" }], meters: [{ id: "m1" }] }],
     });
     const all = await loadPortfolio();
+    expect(serverGet).toHaveBeenCalledTimes(1);
+    expect(serverGet).toHaveBeenCalledWith("/property-portfolio");
     expect(all?.units[0]).toMatchObject({ propertyName: "House" });
     expect(all?.tickets[0].propertyId).toBe("p1");
     expect(all?.meters).toHaveLength(1);

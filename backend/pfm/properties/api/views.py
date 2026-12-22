@@ -186,10 +186,102 @@ class PropertyDetailView(PropertiesView):
         )
 
 
+def unit_rows(p: m.ManagedProperty) -> list[dict[str, Any]]:
+    return [present_unit(u) for u in m.Unit.objects.filter(property=p)]
+
+
+def tenancy_rows(property_id: uuid.UUID, now: dt.date) -> list[tuple[m.Tenancy, dict[str, Any]]]:
+    rows = []
+    found = m.Tenancy.objects.filter(unit__property_id=property_id).select_related("unit")
+    for t in found.order_by("-start_date"):
+        row = present_tenancy(t)
+        row["unit_name"] = t.unit.name
+        row["arrears_total"] = str(rent.arrears_total(t, now))
+        rows.append((t, row))
+    return rows
+
+
+def rent_json(t: m.Tenancy, now: dt.date) -> dict[str, Any]:
+    items = [
+        {
+            "id": str(d.id),
+            "period": str(d.period),
+            "due_date": str(d.due_date),
+            "amount": str(d.amount),
+            "received": str(d.received),
+            "status": d.status,
+            "label": "Expected" if d.status == "expected" else d.status,
+        }
+        for d in rent.dues(t, now)
+    ]
+    return {
+        "items": items,
+        "arrears": {k: str(v) for k, v in rent.arrears(t, now).items()},
+        "advance_held": str(rent.advance_held(t)),
+    }
+
+
+def deposit_json(t: m.Tenancy) -> dict[str, Any]:
+    return {"held": str(deposits.held(t)), "currency": t.currency}
+
+
+def bill_rows(t: m.Tenancy) -> list[dict[str, Any]]:
+    return [present_bill(b) for b in m.TenantBill.objects.filter(tenancy=t).order_by("-period")]
+
+
+def meter_rows(p: m.ManagedProperty) -> list[dict[str, Any]]:
+    return [present_meter(x) for x in m.Meter.objects.filter(property=p)]
+
+
+def ticket_rows(p: m.ManagedProperty) -> list[dict[str, Any]]:
+    return [present_ticket(t) for t in m.Ticket.objects.filter(property=p)]
+
+
+def receipt_rows(t: m.Tenancy) -> list[dict[str, Any]]:
+    return [receipt_json(r) for r in rent_receipts.list_for(t)]
+
+
+class PortfolioView(PropertiesView):
+    """Everything the property screens show, in one request.
+
+    The screens used to call six routes per property and four per tenancy, all at once.
+    `?property_id=` narrows the answer to one property.
+    """
+
+    def get(self, request: Request) -> Response:
+        wanted = request.query_params.get("property_id")
+        found = (
+            [properties.get_property(uid(wanted, "property_id"))]
+            if wanted
+            else list(m.ManagedProperty.objects.order_by("name"))
+        )
+        now = today()
+        scopes = [
+            {
+                "property_id": str(p.id),
+                "units": unit_rows(p),
+                "tenancies": [
+                    {
+                        **row,
+                        "rent": rent_json(t, now),
+                        "deposit": deposit_json(t),
+                        "receipts": receipt_rows(t),
+                        "bills": bill_rows(t),
+                    }
+                    for t, row in tenancy_rows(p.id, now)
+                ],
+                "tickets": ticket_rows(p),
+                "meters": meter_rows(p),
+            }
+            for p in found
+        ]
+        return Response({"properties": [present_property(p) for p in found], "scopes": scopes})
+
+
 class UnitsView(PropertiesView):
     def get(self, request: Request, property_id: uuid.UUID) -> Response:
         p = properties.get_property(property_id)
-        return Response({"items": [present_unit(u) for u in m.Unit.objects.filter(property=p)]})
+        return Response({"items": unit_rows(p)})
 
     def post(self, request: Request, property_id: uuid.UUID) -> Response:
         p = properties.get_property(property_id)
@@ -240,14 +332,7 @@ class SharesView(PropertiesView):
 class TenancyCreateView(PropertiesView):
     def get(self, request: Request, property_id: uuid.UUID) -> Response:
         properties.get_property(property_id)
-        now = today()
-        items = []
-        for t in m.Tenancy.objects.filter(unit__property_id=property_id).order_by("-start_date"):
-            row = present_tenancy(t)
-            row["unit_name"] = t.unit.name
-            row["arrears_total"] = str(rent.arrears_total(t, now))
-            items.append(row)
-        return Response({"items": items})
+        return Response({"items": [row for _, row in tenancy_rows(property_id, today())]})
 
     def post(self, request: Request, property_id: uuid.UUID) -> Response:
         properties.get_property(property_id)
@@ -294,26 +379,7 @@ class TenancyView(PropertiesView):
 class RentView(PropertiesView):
     def get(self, request: Request, tenancy_id: uuid.UUID) -> Response:
         t = tenancies.get_tenancy(tenancy_id)
-        now = today()
-        items = [
-            {
-                "id": str(d.id),
-                "period": str(d.period),
-                "due_date": str(d.due_date),
-                "amount": str(d.amount),
-                "received": str(d.received),
-                "status": d.status,
-                "label": "Expected" if d.status == "expected" else d.status,
-            }
-            for d in rent.dues(t, now)
-        ]
-        return Response(
-            {
-                "items": items,
-                "arrears": {k: str(v) for k, v in rent.arrears(t, now).items()},
-                "advance_held": str(rent.advance_held(t)),
-            }
-        )
+        return Response(rent_json(t, today()))
 
 
 class MatchView(PropertiesView):
@@ -374,7 +440,7 @@ def late_fee_json(r: Any) -> dict[str, Any]:
 class DepositView(PropertiesView):
     def get(self, request: Request, tenancy_id: uuid.UUID) -> Response:
         t = tenancies.get_tenancy(tenancy_id)
-        return Response({"held": str(deposits.held(t)), "currency": t.currency})
+        return Response(deposit_json(t))
 
     def post(self, request: Request, tenancy_id: uuid.UUID) -> Response:
         t = tenancies.get_tenancy(tenancy_id)
@@ -450,7 +516,7 @@ def present_meter(x: m.Meter) -> dict[str, Any]:
 class MetersView(PropertiesView):
     def get(self, request: Request, property_id: uuid.UUID) -> Response:
         p = properties.get_property(property_id)
-        return Response({"items": [present_meter(x) for x in m.Meter.objects.filter(property=p)]})
+        return Response({"items": meter_rows(p)})
 
     def post(self, request: Request, property_id: uuid.UUID) -> Response:
         p = properties.get_property(property_id)
@@ -581,8 +647,7 @@ def present_bill(b: m.TenantBill) -> dict[str, Any]:
 class BillsView(PropertiesView):
     def get(self, request: Request, tenancy_id: uuid.UUID) -> Response:
         t = tenancies.get_tenancy(tenancy_id)
-        rows = m.TenantBill.objects.filter(tenancy=t).order_by("-period")
-        return Response({"items": [present_bill(b) for b in rows]})
+        return Response({"items": bill_rows(t)})
 
     def post(self, request: Request, tenancy_id: uuid.UUID) -> Response:
         t = tenancies.get_tenancy(tenancy_id)
@@ -618,7 +683,7 @@ def present_ticket(t: m.Ticket) -> dict[str, Any]:
 class TicketsView(PropertiesView):
     def get(self, request: Request, property_id: uuid.UUID) -> Response:
         p = properties.get_property(property_id)
-        return Response({"items": [present_ticket(t) for t in m.Ticket.objects.filter(property=p)]})
+        return Response({"items": ticket_rows(p)})
 
     def post(self, request: Request, property_id: uuid.UUID) -> Response:
         p = properties.get_property(property_id)
@@ -759,7 +824,7 @@ def receipt_json(r: Any) -> dict[str, Any]:
 class RentReceiptsView(PropertiesView):
     def get(self, request: Request, tenancy_id: uuid.UUID) -> Response:
         t = tenancies.get_tenancy(tenancy_id)
-        return Response([receipt_json(r) for r in rent_receipts.list_for(t)])
+        return Response(receipt_rows(t))
 
     def post(self, request: Request, tenancy_id: uuid.UUID) -> Response:
         t = tenancies.get_tenancy(tenancy_id)
