@@ -24,7 +24,12 @@ def test_a_partly_paid_row_counts_only_what_is_left() -> None:
 
 
 def test_closed_rows_are_left_out() -> None:
-    rows = [row("paid", "500.00"), row("waived", None), row("cancelled", "9.00"), row("skipped", "1")]
+    rows = [
+        row("paid", "500.00"),
+        row("waived", None),
+        row("cancelled", "9.00"),
+        row("skipped", "1"),
+    ]
     assert totals(rows) == (Decimal(0), 0)
 
 

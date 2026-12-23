@@ -1,4 +1,4 @@
-"""T153 (SC-008a): every reference bill reads to the exact amount and due date, or waits for review."""
+"""T153 (SC-008a): each reference bill reads to the exact amount and due date, or awaits review."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from pfm.obligations.application import bill_reader, ports
-from tests.integration.obligations.conftest import call, folks, new_obligation  # noqa: F401
+from tests.integration.obligations.conftest import call, new_obligation
 
 pytestmark = pytest.mark.django_db
 BILLS = Path(__file__).resolve().parents[3].parent / "tests" / "fixtures" / "anonymised" / "bills"
