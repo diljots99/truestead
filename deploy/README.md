@@ -15,7 +15,7 @@ browser warns about the local certificate).
 
 | Task | Command |
 |---|---|
-| Upgrade | `git pull && ./deploy.sh` |
+| Upgrade | `./deploy.sh backup`, then `git pull && ./deploy.sh` |
 | State, logs, stop | `./deploy.sh status`, `./deploy.sh logs`, `./deploy.sh stop` |
 | Settings | edit `deploy/.env`, then `./deploy.sh` |
 
@@ -34,22 +34,36 @@ browser warns about the local certificate).
 
 Only the proxy is published. The script builds the images itself if it cannot download them.
 
-## Back up
-
-Back up **`deploy/.env`** first and keep it apart from the data: it holds `DOCUMENT_MASTER_KEY`,
-without which stored files cannot be read by anyone.
+## Back up and restore
 
 ```sh
-docker compose exec -T postgres pg_dump -U truestead -Fc truestead > truestead.dump
-docker run --rm -v truestead_storagedata:/data -v "$PWD":/out alpine tar czf /out/documents.tgz /data
+./deploy.sh backup                      # into backups/<date and time>/
+./deploy.sh restore backups/20270101-020000
 ```
 
-Stop the app before the second command for a consistent copy. Practise a restore before relying on it.
+A backup holds the database, the documents and **`.env`, with the keys that unlock them**. Store it
+encrypted and away from the server. The app is stopped while it copies, so schedule it for a quiet
+hour, for example with cron: `0 2 * * * cd /opt/truestead/deploy && ./deploy.sh backup`.
+Old folders are not removed for you.
+
+Restoring **replaces everything** on the server, after asking you to type `restore`. On a new server,
+clone the repository, copy the backup there and run `restore`. Both are tested on every change.
+
+This covers the bundled database and storage. With managed services, use the provider's backups.
 
 ## Email
 
-Reminders and password messages need an SMTP provider: set `EMAIL_HOST`, `EMAIL_PORT`,
-`EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS=1` and `EMAIL_FROM`.
+Reminders and password messages need a mail provider. For SMTP set `EMAIL_HOST`, `EMAIL_PORT`,
+`EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS=1` and `EMAIL_FROM`. For a provider's own
+API, set `EMAIL_BACKEND` to an [Anymail](https://anymail.dev) backend and its `ANYMAIL_*` settings.
+
+## Watching it
+
+- **Crash reports**: set `SENTRY_DSN` to a Sentry or self-hosted GlitchTip project. Request bodies,
+  headers, addresses, variables and error text are removed first. Off by default.
+- **Jobs**: `docker compose --profile monitor up -d` starts Flower on the server's port 5555, user
+  `admin`, password `FLOWER_PASSWORD` in `.env`. Reach it with `ssh -L 5555:localhost:5555 server`.
+- **HTTPS only**: once your domain works, set `HSTS_SECONDS=31536000` and run `./deploy.sh`.
 
 ## Cloud providers
 
@@ -62,7 +76,7 @@ Using a provider's managed services instead has **not been tested**. The setting
 |---|---|---|---|---|
 | PostgreSQL 16+ | `DATABASE_URL=...?sslmode=require` | RDS | Cloud SQL | Database for PostgreSQL |
 | Redis | `CELERY_BROKER_URL`, `CACHE_URL` | ElastiCache | Memorystore | Azure Cache |
-| Documents | `S3_*` | S3 (leave endpoint and keys empty to use the machine's role; set `S3_REGION`) | Cloud Storage with HMAC keys | no S3 API: keep SeaweedFS |
+| Documents | `S3_*` | S3 (leave endpoint and keys empty to use the machine's role; set `S3_REGION`) | Cloud Storage with HMAC keys | Blob Storage: `STORAGE_BACKEND=azure`, `AZURE_STORAGE_CONNECTION_STRING`, `AZURE_CONTAINER` |
 | Mail | `EMAIL_*` | SES | any SMTP provider | any SMTP provider |
 
 Check these before choosing managed PostgreSQL:
