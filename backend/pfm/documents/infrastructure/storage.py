@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import time
 from typing import Protocol
 
@@ -95,13 +96,45 @@ class S3ObjectStore:  # pragma: no cover - exercised against MinIO in CI, skippe
         return out
 
 
+class AzureBlobStore:  # pragma: no cover - exercised against Azurite in the deploy test
+    def __init__(self) -> None:
+        from azure.storage.blob import BlobServiceClient  # imported lazily, like boto3
+
+        service = BlobServiceClient.from_connection_string(settings.AZURE_STORAGE_CONNECTION_STRING)
+        self.container = service.get_container_client(settings.AZURE_CONTAINER)
+
+    def put(self, key: str, data: bytes) -> None:
+        self.container.upload_blob(key, data, overwrite=True)
+
+    def get(self, key: str) -> bytes:
+        body: bytes = self.container.download_blob(key).readall()
+        return body
+
+    def delete(self, key: str) -> None:
+        from azure.core.exceptions import ResourceNotFoundError
+
+        # Deleting what is already gone succeeds, as it does on S3.
+        with contextlib.suppress(ResourceNotFoundError):
+            self.container.delete_blob(key)
+
+    def exists(self, key: str) -> bool:
+        return bool(self.container.get_blob_client(key).exists())
+
+    def list_objects(self) -> list[tuple[str, float]]:
+        return [(b.name, b.last_modified.timestamp()) for b in self.container.list_blobs()]
+
+
 _store: ObjectStore | None = None
 
 
 def get_store() -> ObjectStore:
     global _store
     if _store is None:
-        _store = MemoryObjectStore() if settings.STORAGE_BACKEND == "memory" else S3ObjectStore()
+        backends: dict[str, type[ObjectStore]] = {
+            "memory": MemoryObjectStore,
+            "azure": AzureBlobStore,
+        }
+        _store = backends.get(settings.STORAGE_BACKEND, S3ObjectStore)()
     return _store
 
 

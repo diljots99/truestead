@@ -12,6 +12,9 @@ class Command(BaseCommand):
     help = "Create S3_BUCKET if it does not exist."
 
     def handle(self, *args: Any, **options: Any) -> None:
+        if settings.STORAGE_BACKEND == "azure":
+            self._azure()
+            return
         if settings.STORAGE_BACKEND != "s3":
             self.stdout.write("Documents are not stored in S3; nothing to create.")
             return
@@ -36,3 +39,14 @@ class Command(BaseCommand):
             )
             client.create_bucket(Bucket=settings.S3_BUCKET, **options_)
             self.stdout.write(f"Created the bucket {settings.S3_BUCKET}.")
+
+    def _azure(self) -> None:
+        from azure.core.exceptions import ResourceExistsError
+        from azure.storage.blob import BlobServiceClient
+
+        service = BlobServiceClient.from_connection_string(settings.AZURE_STORAGE_CONNECTION_STRING)
+        try:
+            service.create_container(settings.AZURE_CONTAINER)
+            self.stdout.write(f"Created the container {settings.AZURE_CONTAINER}.")
+        except ResourceExistsError:
+            pass

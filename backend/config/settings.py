@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlparse
 
 from pfm.common.db_pool import reset_session
+from pfm.common.error_tracking import start_error_tracking
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -282,6 +283,9 @@ S3_BUCKET = env("S3_BUCKET", "truestead-documents")
 S3_ACCESS_KEY_ID = env("S3_ACCESS_KEY_ID", "")
 S3_SECRET_ACCESS_KEY = env("S3_SECRET_ACCESS_KEY", "")
 S3_REGION = env("S3_REGION", "")
+# STORAGE_BACKEND=azure keeps documents in Azure Blob Storage.
+AZURE_STORAGE_CONNECTION_STRING = env("AZURE_STORAGE_CONNECTION_STRING", "")
+AZURE_CONTAINER = env("AZURE_CONTAINER", "truestead-documents")
 DOCUMENT_MAX_BYTES = int(env("DOCUMENT_MAX_BYTES", "") or 50 * 1024 * 1024)  # 50 MB (FR-001)
 # F09 document vault (research R5, R7, R11, R14, R15, R17).
 DOCUMENT_SEARCH_KEY = env("DOCUMENT_SEARCH_KEY", "")
@@ -333,6 +337,10 @@ MAIL_COLLECTION_INTERVAL_MINUTES = int(env("MAIL_COLLECTION_INTERVAL_MINUTES", "
 
 # --- Bills, obligations and reminders (F08): channel providers. Credentials are deployment
 # configuration, never stored in the database. Development uses MailHog and a fake Telegram.
+# SMTP by default. For a provider's own API set EMAIL_BACKEND to one of Anymail's, for example
+# anymail.backends.amazon_ses.EmailBackend, with its ANYMAIL_* settings.
+EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
+globals().update({k: v for k, v in os.environ.items() if k.startswith("ANYMAIL_")})
 EMAIL_HOST = env("EMAIL_HOST", "localhost")
 EMAIL_PORT = int(env("EMAIL_PORT", "") or 1025)
 EMAIL_FROM = env("EMAIL_FROM", "reminders@truestead.invalid")
@@ -345,3 +353,6 @@ TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_BOT_NAME = env("TELEGRAM_BOT_NAME", "")
 VAPID_PRIVATE_KEY = env("VAPID_PRIVATE_KEY", "")
 VAPID_PUBLIC_KEY = env("VAPID_PUBLIC_KEY", "")
+
+# Crash reports, off unless SENTRY_DSN is set. Sentry or a self-hosted GlitchTip both accept them.
+start_error_tracking(env("SENTRY_DSN", ""), env("SENTRY_ENVIRONMENT", "production"))

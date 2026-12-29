@@ -6,7 +6,7 @@ import pytest
 from django.test import Client, override_settings
 
 from config.settings import database_from_url
-from pfm.common import probes
+from pfm.common import error_tracking, probes
 
 pytestmark = pytest.mark.django_db
 
@@ -39,3 +39,42 @@ def test_sign_up_can_be_closed() -> None:
         {"email": "x@example.test", "password1": "test-only-pw-1", "password2": "test-only-pw-1"},
     )
     assert b"closed" in response.content.lower()
+
+
+def test_crash_reports_carry_no_household_data() -> None:
+    import sentry_sdk
+    from sentry_sdk.transport import Transport
+
+    sent: list[dict[str, object]] = []
+
+    class Capture(Transport):
+        def capture_envelope(self, envelope: object) -> None:
+            sent.extend(i.payload.json for i in envelope.items if i.type == "event")  # type: ignore[attr-defined]
+
+    assert error_tracking.start_error_tracking("", "test") is False
+    assert error_tracking.start_error_tracking(
+        "https://key@errors.example.test/1", "test", transport=Capture
+    )
+    try:
+        balance = "secret-local-4111111111111111"
+        sentry_sdk.add_breadcrumb(message="secret-breadcrumb")
+        sentry_sdk.set_user({"email": "secret@example.test"})
+        try:
+            raise ValueError(f"secret-exception-text {balance[:6]}")
+        except ValueError:
+            sentry_sdk.capture_exception()
+        sentry_sdk.capture_message("secret@example.test paid 123456789012")
+    finally:
+        sentry_sdk.init()  # off again for the other tests
+    # A report quotes the source around an error (this test's own lines). That is code, not data.
+    for event in sent:
+        for error in event.get("exception", {}).get("values", []):  # type: ignore[attr-defined]
+            for frame in error["stacktrace"]["frames"]:
+                assert "vars" not in frame
+                for quoted in ("pre_context", "context_line", "post_context"):
+                    frame.pop(quoted, None)
+    text = repr(sent)
+    assert len(sent) == 2 and "ValueError" in text
+    for secret in ("secret-local", "secret-breadcrumb", "secret@", "123456789012"):
+        assert secret not in text
+    assert "value" not in sent[0]["exception"]["values"][0]  # type: ignore[index]
