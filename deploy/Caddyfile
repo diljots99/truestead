@@ -1,6 +1,7 @@
 # A real domain name gets an HTTPS certificate automatically; "localhost" gets a local one.
 {$SITE_ADDRESS} {
 	encode gzip
+	header Strict-Transport-Security "max-age={$HSTS_SECONDS:0}"
 	# Django answers these; everything else, including /api/ux-flag, is the web app.
 	@api path /api/v1/* /api/auth/* /healthz /readyz
 	handle @api {
