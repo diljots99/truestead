@@ -5,8 +5,11 @@ from __future__ import annotations
 import datetime as dt
 import json
 import uuid
+from collections.abc import AsyncIterator, Iterator
 from typing import Any
 
+from asgiref.sync import sync_to_async
+from django.core.handlers.asgi import ASGIRequest
 from django.db import transaction
 from django.http import HttpResponse, StreamingHttpResponse
 from rest_framework import status
@@ -436,11 +439,22 @@ class ExportStreamView(APIView):
     def get(self, request: Request, token: str) -> StreamingHttpResponse:
         require_owner(request)
         body = export.stream(request_actor(request), audit_actor(request), token)
-        response = StreamingHttpResponse(body, content_type="application/zip")
+        # ASGI reads a plain iterator into memory before sending; an async one is sent as made.
+        asgi = isinstance(request._request, ASGIRequest)
+        response = StreamingHttpResponse(
+            _chunks_async(body) if asgi else body, content_type="application/zip"
+        )
         response["Content-Disposition"] = 'attachment; filename="truestead-documents.zip"'
         response["Cache-Control"] = "private, no-store"
         response["X-Content-Type-Options"] = "nosniff"
         return response
+
+
+async def _chunks_async(chunks: Iterator[bytes]) -> AsyncIterator[bytes]:
+    # On the request's own thread, so it keeps its connection.
+    step = sync_to_async(lambda: next(chunks, None))
+    while (chunk := await step()) is not None:
+        yield chunk
 
 
 def _plain(value: Any) -> Any:
