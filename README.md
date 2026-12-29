@@ -111,7 +111,7 @@ flowchart LR
     end
     PWA -- "generated OpenAPI client<br/>via same-site BFF" --> API
     API --> PG[("PostgreSQL 17<br/>triggers + row-level security")]
-    API --> S3[("S3 / MinIO<br/>envelope-encrypted files")]
+    API --> S3[("S3 or Azure Blob<br/>envelope-encrypted files")]
     API --> Q[["Celery + Redis<br/>recurring entries, imports"]]
 ```
 
@@ -134,7 +134,7 @@ Key design decisions (full reasoning in [docs/architecture.md](docs/architecture
 |---|---|
 | Back end | Python 3.13, Django 5.2 LTS, Django REST Framework, drf-spectacular, django-allauth (TOTP + passkeys) |
 | Front end | Next.js 16 (App Router), React 19, TypeScript strict, openapi-fetch, decimal.js |
-| Data | PostgreSQL 17, Redis 7, S3-compatible object storage (MinIO locally) |
+| Data | PostgreSQL 17, Redis 7, S3-compatible or Azure Blob storage (SeaweedFS locally) |
 | Jobs | Celery 5 |
 | Testing | pytest, Hypothesis, Testcontainers, schemathesis, mutmut, Vitest, Playwright |
 | Tooling | uv, pnpm, ruff, mypy, ESLint, import-linter, Docker Compose |
@@ -203,7 +203,7 @@ git clone https://github.com/<your-account>/truestead.git
 cd truestead
 cp .env.example backend/.env   # never commit .env; see docs/local-development.md
 cp frontend/.env.example frontend/.env.local
-docker compose --env-file backend/.env up -d postgres redis minio
+docker compose --env-file backend/.env up -d postgres redis storage
 
 cd backend
 uv sync
