@@ -97,6 +97,7 @@ jobs:
       - name: Create an owner and sign in
         run: |
           password=$(./deploy/deploy.sh user owner@example.test | sed -n 's/^OWNER_PASSWORD=//p')
+          (umask 077 && echo "$password" > "$RUNNER_TEMP/password")
           jar=$(mktemp)
           curl -fsk -c "$jar" -b "$jar" https://localhost/api/auth/login/ > /dev/null
           token=$(awk '$6=="csrftoken"{print $7}' "$jar")
@@ -116,6 +117,62 @@ jobs:
           done
           echo "text extraction: $now"
           test "$now" = done
+      - name: Containers do not run as root
+        run: |
+          cd deploy
+          for s in api worker web; do
+            uid=$(docker compose exec -T "$s" id -u)
+            echo "$s runs as user $uid"
+            test "$uid" != 0
+          done
+      - name: Back up, lose the server, restore
+        run: |
+          ./deploy/deploy.sh backup "$RUNNER_TEMP/backup"
+          (cd deploy && docker compose down -v && rm .env)
+          ./deploy/deploy.sh restore "$RUNNER_TEMP/backup" --yes
+          jar=$(mktemp)
+          curl -fsk -c "$jar" -b "$jar" https://localhost/api/auth/login/ > /dev/null
+          curl -sk -c "$jar" -b "$jar" -o /dev/null -H "Referer: https://localhost/" \
+            --data-urlencode "login=owner@example.test" \
+            --data-urlencode "password=$(cat "$RUNNER_TEMP/password")" \
+            --data-urlencode "csrfmiddlewaretoken=$(awk '$6=="csrftoken"{print $7}' "$jar")" \
+            https://localhost/api/auth/login/
+          id=$(curl -fsk -b "$jar" https://localhost/api/v1/documents | python3 -c 'import json,sys; print(json.load(sys.stdin)["results"][0]["id"])')
+          # The same bytes come back, so the database, the files and the keys all survived.
+          curl -fsk -b "$jar" "https://localhost/api/v1/documents/$id/content" | cmp - README.md
+          echo "restored: signed in and downloaded the same file"
+      - name: Documents in Azure Blob Storage
+        run: |
+          cd deploy
+          key=$(openssl rand -base64 32)
+          docker run -d --name azurite --network truestead_default -e AZURITE_ACCOUNTS="ci:$key" \
+            mcr.microsoft.com/azure-storage/azurite azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
+          sleep 5
+          docker compose run --rm -T --no-deps -e STORAGE_BACKEND=azure \
+            -e AZURE_STORAGE_CONNECTION_STRING="DefaultEndpointsProtocol=http;AccountName=ci;AccountKey=$key;BlobEndpoint=http://azurite:10000/ci;" \
+            api sh -c 'python manage.py ensure_bucket && python manage.py ensure_bucket && python manage.py shell -v 0 -c "
+          from pfm.documents.infrastructure.storage import AzureBlobStore, get_store
+          s = get_store()
+          assert isinstance(s, AzureBlobStore)
+          assert not s.exists(\"a/b\")
+          s.put(\"a/b\", b\"one\"); s.put(\"a/b\", b\"two\")
+          assert s.exists(\"a/b\") and s.get(\"a/b\") == b\"two\"
+          assert [k for k, _ in s.list_objects()] == [\"a/b\"]
+          s.delete(\"a/b\"); s.delete(\"a/b\")
+          assert not s.exists(\"a/b\")
+          print(\"azure store: ok\")
+          "'
+      - name: Job monitor asks for a password
+        run: |
+          cd deploy
+          docker compose --profile monitor up -d flower
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5555/ || true)
+            [ "$code" = 401 ] && break
+            sleep 2
+          done
+          echo "job monitor without a password: $code"
+          test "$code" = 401
       - name: Logs
         if: failure()
         run: cd deploy && docker compose ps -a && docker compose logs --tail=80
