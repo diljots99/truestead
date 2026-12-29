@@ -15,7 +15,7 @@ RUN pnpm build && pnpm prune --prod
 FROM node:22-slim
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 API_BASE_URL=http://api:8000
 WORKDIR /repo/frontend
-COPY --from=build /repo /repo
+COPY --from=build --chown=node:node /repo /repo
 USER node
 EXPOSE 3000
 CMD ["node_modules/.bin/next", "start"]

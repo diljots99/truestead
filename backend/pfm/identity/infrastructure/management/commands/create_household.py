@@ -8,6 +8,7 @@ docs/local-development.md).
 
 from __future__ import annotations
 
+import os
 import secrets
 from pathlib import Path
 from typing import Any
@@ -50,7 +51,11 @@ class Command(BaseCommand):
             owner.save(update_fields=["is_staff", "is_superuser"])
         EmailAddress.objects.create(user=owner, email=email, verified=True, primary=True)
         create_household(str(options["household"]), owner, str(options["name"]))
-        out = Path(settings.BASE_DIR).parent / ".env.local-users"
+        # A container's code folders are read-only to the app, so it is told where to write.
+        out = Path(
+            os.environ.get("OWNER_PASSWORD_FILE")
+            or Path(settings.BASE_DIR).parent / ".env.local-users"
+        )
         out.write_text(f"OWNER_EMAIL={email}\nOWNER_PASSWORD={password}\n", encoding="utf-8")
         self.stdout.write(
             self.style.SUCCESS(f"Household created. The password was written to {out.name}.")
