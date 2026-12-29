@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { MaskedNumber } from "@/components/accounts/MaskedNumber";
 import { CoverageState } from "@/components/accounts/CoverageMap";
 import { TransfersPanel } from "@/components/accounts/TransfersPanel";
 import { MissingStatements } from "@/components/triage/MissingStatements";
@@ -178,10 +179,12 @@ export async function GapList({
         {rows.map((r) => (
           <li key={`${r.account.id}-${r.month}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3">
             <span className="w-24 font-medium">{monthLabel(r.month)}</span>
-            <Link href={`/accounts/${r.account.id}`} className="underline">
-              {r.account.nickname}
-              {r.account.last4 ? ` ••${r.account.last4}` : ""}
-            </Link>
+            <span>
+              <Link href={`/accounts/${r.account.id}`} className="underline">
+                {r.account.nickname}
+              </Link>
+              {r.account.last4 ? <>{" "}<MaskedNumber accountId={r.account.id} last4={r.account.last4} compact /></> : null}
+            </span>
             <CoverageState state={r.state} />
           </li>
         ))}

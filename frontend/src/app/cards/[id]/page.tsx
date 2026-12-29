@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
+import { MaskedNumber } from "@/components/accounts/MaskedNumber";
 import { AccountFacts, AccountHead, AccountLines, CoverageTable, HolderHistory } from "@/components/accounts/AccountScreens";
 import { AccountTransactions } from "@/components/accounts/AccountTransactions";
 import { HoldingsEditor } from "@/components/accounts/HoldingsEditor";
@@ -134,7 +135,7 @@ async function CardView({ params }: { params: Promise<{ id: string }> }) {
       <header className="space-y-1">
         <h1 className="font-serif text-3xl font-semibold">{card.nickname}</h1>
         <p className="text-fg-secondary">
-          {card.last4 ? `Ending ${card.last4}` : "Card number not recorded"}
+          {card.last4 ? <MaskedNumber accountId={id} last4={card.last4} compact /> : "Card number not recorded"}
           {card.holders.length ? `, held by ${card.holders.map((h) => h.name).join(" and ")}` : ""}
         </p>
       </header>

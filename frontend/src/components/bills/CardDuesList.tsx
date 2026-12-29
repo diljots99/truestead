@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { MaskedNumber } from "@/components/accounts/MaskedNumber";
 import { BillStatusBadge } from "@/components/cards/BillStatusBadge";
 import { Money } from "@/components/Money";
 import { LinkButton } from "@/components/ui/Page";
@@ -19,9 +20,12 @@ export function CardDuesList({ bills }: { bills: CardBill[] }) {
       key: "bill",
       header: "Bill",
       render: (b) => (
-        <Link href={href(b)} className="font-medium text-fg-link underline">
-          {name(b)}
-        </Link>
+        <>
+          <Link href={href(b)} className="font-medium text-fg-link underline">
+            {b.card.nickname}
+          </Link>
+          {b.card.last4 ? <>{" "}<MaskedNumber accountId={b.account_id} last4={b.card.last4} compact /></> : null}
+        </>
       ),
     },
     { key: "due", header: "Due", render: (b) => (b.due_date ? displayDate(b.due_date) : "Unknown") },

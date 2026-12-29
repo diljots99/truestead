@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { MaskedNumber } from "@/components/accounts/MaskedNumber";
 import { OutsideTab, useCall, type TransfersPanelProps } from "@/components/accounts/TransfersPanel";
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
@@ -13,7 +14,14 @@ import type { components } from "@/lib/api/schema";
 type Side = components["schemas"]["TransferSide"];
 type Match = components["schemas"]["TransferMatch"];
 
-const accountName = (side: Side) => `${side.account.nickname}${side.account.last4 ? ` ··${side.account.last4}` : ""}`;
+// Sentences need plain text; table cells get the number with its eye button.
+const accountText = (side: Side) => `${side.account.nickname}${side.account.last4 ? ` ··${side.account.last4}` : ""}`;
+const accountName = (side: Side) => (
+  <span key={side.account.id}>
+    {side.account.nickname}
+    {side.account.last4 ? <>{" "}<MaskedNumber accountId={side.account.id} last4={side.account.last4} compact /></> : null}
+  </span>
+);
 
 /** The prototype's "All transfers": every pair with its state, then link two entries yourself. */
 export function TransfersScreen(props: TransfersPanelProps) {
@@ -101,7 +109,7 @@ export function TransfersScreen(props: TransfersPanelProps) {
 
   const rows = [
     ...proposals.map((p) => {
-      const name = `${accountName(p.outflow)} to ${accountName(p.inflow)}`;
+      const name = `${accountText(p.outflow)} to ${accountText(p.inflow)}`;
       return row(
         p.outflow,
         p.inflow,
@@ -113,7 +121,7 @@ export function TransfersScreen(props: TransfersPanelProps) {
       );
     }),
     ...pairs.map((m) => {
-      const name = `${accountName(m.outflow)} to ${accountName(m.inflow)}`;
+      const name = `${accountText(m.outflow)} to ${accountText(m.inflow)}`;
       return row(
         m.outflow,
         m.inflow,

@@ -1,6 +1,7 @@
 import { CircleAlert, CircleCheck, CircleDashed, Clock } from "lucide-react";
 import Link from "next/link";
 
+import { MaskedNumber } from "@/components/accounts/MaskedNumber";
 import { REASON_WORDS } from "@/lib/imports";
 
 interface Row {
@@ -52,7 +53,7 @@ export function MonthOverview({ month, rows }: { month: string; rows: Row[] }) {
               <tr key={r.account_id}>
                 <th scope="row" className="py-2 pr-3 font-normal">
                   {r.name}
-                  {r.last4 ? <span className="text-fg-secondary"> ••{r.last4}</span> : null}
+                  {r.last4 ? <>{" "}<MaskedNumber accountId={r.account_id} last4={r.last4} compact /></> : null}
                 </th>
                 <td className="py-2 pr-3">
                   <span className="inline-flex items-center gap-1">

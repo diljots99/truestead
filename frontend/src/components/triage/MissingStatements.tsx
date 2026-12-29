@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { MaskedNumber } from "@/components/accounts/MaskedNumber";
 import { AllCaughtUp } from "@/components/triage/AllCaughtUp";
 import { LinkButton } from "@/components/ui/Page";
 import type { components } from "@/lib/api/schema";
@@ -27,17 +28,22 @@ export function MissingStatements({ gaps, next }: { gaps: Gap[]; next?: string |
   return (
     <div className="space-y-3">
       {gaps.map((g) => {
-        const name = `${g.account.nickname}${g.account.last4 ? ` ··${g.account.last4}` : ""}`;
+        const name = g.account.nickname;
         const statement = g.statement_ids?.[0];
         const check = (g.state === "received_not_reconciled" || g.state === "broken") && statement;
         const title = `${name}: ${monthLabel(g.month)} ${TITLE[g.state] ?? "statement needs a look"}`;
         return (
           <section
             key={`${g.account.id}-${g.month}`}
-            aria-label={title}
+            aria-label={g.account.last4 ? `${title} (account ending ${g.account.last4})` : title}
             className="space-y-2 rounded-card border border-line-subtle bg-surface p-4"
           >
             <h2 className="text-base font-semibold">{title}</h2>
+            {g.account.last4 ? (
+              <p>
+                Account <MaskedNumber accountId={g.account.id} last4={g.account.last4} compact />
+              </p>
+            ) : null}
             <p>{BODY[g.state] ?? "Open the account to see what is needed."}</p>
             <div className="flex flex-wrap gap-2">
               {check ? (

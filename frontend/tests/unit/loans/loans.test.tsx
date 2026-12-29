@@ -32,7 +32,7 @@ describe("LoanCard", () => {
     );
     expect(screen.getByRole("link", { name: "Sample personal loan" })).toHaveAttribute("href", "/loans/l1");
     expect(screen.getByText(/Worked out from what you recorded/)).toBeInTheDocument();
-    expect(screen.getByText(/ending 9876/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show full number ending 9876" })).toBeInTheDocument();
   });
   it("never shows an unknown balance as zero, and flags someone else's name", () => {
     render(
