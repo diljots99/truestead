@@ -49,7 +49,7 @@ describe("card dues table", () => {
         ] as never}
       />,
     );
-    expect(screen.getByRole("link", { name: "Blue card ending 1234" })).toHaveAttribute("href", "/cards/a1/bills/s1");
+    expect(screen.getByRole("link", { name: "Blue card" })).toHaveAttribute("href", "/cards/a1/bills/s1");
     expect(screen.getByRole("link", { name: "Red card" })).toBeInTheDocument();
     expect(screen.getByText("Unknown")).toBeInTheDocument();
   });

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { MaskedNumber } from "@/components/accounts/MaskedNumber";
 import { DebtsSubNav } from "@/components/accounts/DebtsSubNav";
 import { BillStatusBadge } from "@/components/cards/BillStatusBadge";
 import { UtilisationBar } from "@/components/cards/UtilisationBar";
@@ -50,10 +51,12 @@ export function CardsScreen({ cards, util }: { cards: CardSummaryView[]; util: U
         rows={cards.map((c) => {
           const bill = c.latest_bill;
           return [
-            <Link key="n" href={`/cards/${c.account_id}`} className={link}>
-              {c.nickname}
-              {c.last4 ? ` ··${c.last4}` : ""}
-            </Link>,
+            <span key="n">
+              <Link href={`/cards/${c.account_id}`} className={link}>
+                {c.nickname}
+              </Link>
+              {c.last4 ? <>{" "}<MaskedNumber accountId={c.account_id} last4={c.last4} compact /></> : null}
+            </span>,
             <Money key="o" value={c.owed.total} />,
             <Money key="l" value={c.limit} reason="limit not recorded" />,
             c.utilisation.percent === null ? (

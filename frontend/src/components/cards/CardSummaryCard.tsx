@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { MaskedNumber } from "@/components/accounts/MaskedNumber";
 import { BillStatusBadge } from "@/components/cards/BillStatusBadge";
 import { UtilisationBar } from "@/components/cards/UtilisationBar";
 import { Money } from "@/components/Money";
@@ -17,7 +18,7 @@ export function CardSummaryCard({ card, threshold }: { card: CardSummaryView; th
             {card.nickname}
           </Link>
         </h3>
-        {card.last4 ? <span className="text-sm text-fg-secondary">ending {card.last4}</span> : null}
+        {card.last4 ? <MaskedNumber accountId={card.account_id} last4={card.last4} compact /> : null}
       </header>
       <p className="text-sm">
         <span className="text-fg-secondary">You owe </span>

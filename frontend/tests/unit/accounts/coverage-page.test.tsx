@@ -34,7 +34,7 @@ describe("the missing-statements page", () => {
     const items = screen.getAllByRole("listitem");
     expect(items[0]).toHaveTextContent("Jul 2026");
     expect(items[1]).toHaveTextContent("Sep 2026");
-    expect(screen.getByRole("link", { name: "HDFC Savings ••1234" })).toHaveAttribute("href", "/accounts/a1");
+    expect(screen.getByRole("link", { name: "HDFC Savings" })).toHaveAttribute("href", "/accounts/a1");
     expect(screen.getByRole("link", { name: "SBI Savings" })).toHaveAttribute("href", "/accounts/a2");
     expect(screen.getByRole("link", { name: "Show more" })).toHaveAttribute("href", "/coverage?cursor=50");
   });

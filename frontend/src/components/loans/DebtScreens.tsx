@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { MaskedNumber } from "@/components/accounts/MaskedNumber";
 import { DebtsSubNav } from "@/components/accounts/DebtsSubNav";
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
@@ -27,8 +28,8 @@ export function termLine(loan: LoanView, term: TermView | null): string {
   return parts.join(" · ") || statusWords(loan.outstanding_status);
 }
 
-const TILE = "block space-y-1 rounded-card border bg-surface p-4 hover:bg-surface-sunken";
-const name = (n: string, last4: string | null) => (last4 ? `${n} ··${last4}` : n);
+const STRETCHED = "after:absolute after:inset-0";
+const TILE = "relative block space-y-1 rounded-card border bg-surface p-4 hover:bg-surface-sunken";
 
 /** Cards and loans: a tile for each debt, then the chosen loan's prepayment sum and next six payments. */
 export function DebtsScreen({
@@ -66,13 +67,13 @@ export function DebtsScreen({
       ) : (
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {loans.map((loan) => (
-            <Link
-              key={loan.id}
-              href={`/loans/${loan.id}`}
-              aria-current={selected?.id === loan.id ? "true" : undefined}
-              className={`${TILE} ${selected?.id === loan.id ? "border-action-primary" : "border-line-subtle"}`}
-            >
-              <span className="block text-base font-semibold">{name(loan.nickname, loan.last4)}</span>
+            <div key={loan.id} className={`${TILE} ${selected?.id === loan.id ? "border-action-primary" : "border-line-subtle"}`}>
+              <span className="block text-base font-semibold">
+                <Link href={`/loans/${loan.id}`} aria-current={selected?.id === loan.id ? "true" : undefined} className={STRETCHED}>
+                  {loan.nickname}
+                </Link>
+                {loan.last4 ? <>{" "}<MaskedNumber accountId={loan.financial_account_id} last4={loan.last4} compact /></> : null}
+              </span>
               <span className="block font-serif text-3xl font-semibold">
                 <Money value={loan.outstanding} reason="not enough is recorded" />
               </span>
@@ -83,11 +84,16 @@ export function DebtsScreen({
               {loan.held_in_someone_elses_name ? (
                 <span className="block text-xs text-fg-secondary">Held in someone else&apos;s name</span>
               ) : null}
-            </Link>
+            </div>
           ))}
           {cards.map((card) => (
-            <Link key={card.account_id} href={`/cards/${card.account_id}`} className={`${TILE} border-line-subtle`}>
-              <span className="block text-base font-semibold">{name(card.nickname, card.last4)}</span>
+            <div key={card.account_id} className={`${TILE} border-line-subtle`}>
+              <span className="block text-base font-semibold">
+                <Link href={`/cards/${card.account_id}`} className={STRETCHED}>
+                  {card.nickname}
+                </Link>
+                {card.last4 ? <>{" "}<MaskedNumber accountId={card.account_id} last4={card.last4} compact /></> : null}
+              </span>
               <span className="block font-serif text-3xl font-semibold">
                 <Money value={card.owed.total} />
               </span>
@@ -95,7 +101,7 @@ export function DebtsScreen({
                 {card.latest_bill?.due_date ? `Due ${displayDate(card.latest_bill.due_date)}` : "No due date yet"} · limit{" "}
                 {card.limit ? formatMoney(card.limit).text : "Unknown"}
               </span>
-            </Link>
+            </div>
           ))}
         </div>
       )}

@@ -143,8 +143,27 @@ describe("MaskedNumber", () => {
     expect(screen.getByText("No number recorded")).toBeInTheDocument();
     rerender(<MaskedNumber accountId="a" last4="1234" hasFullNumber canReveal={false} />);
     expect(screen.getByText(/Only the owner or a legal holder/)).toBeInTheDocument();
-    rerender(<MaskedNumber accountId="a" last4="1234" hasFullNumber canReveal compact />);
+    rerender(<MaskedNumber accountId="a" last4="1234" compact />);
+    expect(screen.getByRole("button", { name: "Show full number ending 1234" })).toBeInTheDocument();
+    rerender(<MaskedNumber accountId="a" last4="1234" canReveal={false} compact />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("shows and hides the number from the eye button in a list", async () => {
+    POST.mockResolvedValue({ data: { account_number: "000111229012" } });
+    render(<MaskedNumber accountId="acc-1" last4="9012" compact />);
+    await userEvent.click(screen.getByRole("button", { name: "Show full number ending 9012" }));
+    expect(await screen.findByText("000111229012")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Hide number ending 9012" }));
+    expect(screen.queryByText("000111229012")).not.toBeInTheDocument();
+    expect(screen.getByText("••9012")).toBeInTheDocument();
+  });
+
+  it("says beside the eye button when the number cannot be shown", async () => {
+    POST.mockResolvedValue({ error: { code: "no_full_number", detail: "No full number was saved for this account, only the last four digits." } });
+    render(<MaskedNumber accountId="acc-1" last4="9012" compact />);
+    await userEvent.click(screen.getByRole("button", { name: "Show full number ending 9012" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/only the last four digits|Couldn't show the number/);
   });
 
   it("reveals for a while, can copy, then hides again", async () => {

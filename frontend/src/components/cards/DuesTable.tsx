@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { MaskedNumber } from "@/components/accounts/MaskedNumber";
 import { BillStatusBadge } from "@/components/cards/BillStatusBadge";
 import { Money } from "@/components/Money";
 import type { CardBill } from "@/lib/cards";
@@ -26,8 +27,8 @@ export function DuesTable({ bills }: { bills: CardBill[] }) {
             <th scope="row" className="text-left font-normal">
               <Link href={`/cards/${bill.account_id}/bills/${bill.statement_id}`} className="underline">
                 {bill.card.nickname}
-                {bill.card.last4 ? ` ending ${bill.card.last4}` : ""}
               </Link>
+              {bill.card.last4 ? <>{" "}<MaskedNumber accountId={bill.account_id} last4={bill.card.last4} compact /></> : null}
             </th>
             <td>{bill.due_date ? displayDate(bill.due_date) : "Unknown"}</td>
             <td className="text-right">

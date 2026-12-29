@@ -96,7 +96,7 @@ describe("missing statements", () => {
         }
       />,
     );
-    expect(screen.getByRole("heading", { name: "missing ··1234: Nov 2026 statement is missing" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "missing: Nov 2026 statement is missing" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Reconcile" })).toHaveAttribute(
       "href",
       "/accounts/a-received_not_reconciled/statements/s1",

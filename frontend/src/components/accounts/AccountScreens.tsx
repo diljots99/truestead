@@ -34,18 +34,17 @@ export function holderNames(account: Account): string {
 export function AccountTileCard({ account, today }: { account: Account; today: string }) {
   const holders = holderNames(account);
   return (
-    <Link
-      href={`/accounts/${account.id}`}
-      className="block space-y-1 rounded-card border border-line-subtle bg-surface p-4 hover:bg-surface-sunken"
-    >
-      <span className="block text-base font-semibold">{account.nickname}</span>
+    <div className="relative block space-y-1 rounded-card border border-line-subtle bg-surface p-4 hover:bg-surface-sunken">
+      <Link href={`/accounts/${account.id}`} className="block text-base font-semibold after:absolute after:inset-0">
+        {account.nickname}
+      </Link>
       <span className="block font-serif text-3xl font-semibold">
         <Money value={account.balance ?? null} reason={account.balance_status === "Unknown" ? "opening balance not known" : undefined} />
       </span>
       <span className="block text-sm text-fg-secondary">
         {typeLabel(account.type)}{" "}
         {account.last4 ? (
-          <MaskedNumber accountId={account.id} last4={account.last4} hasFullNumber={Boolean(account.has_full_number)} canReveal={false} compact />
+          <MaskedNumber accountId={account.id} last4={account.last4} compact />
         ) : null}
         {holders ? ` · ${holders}` : ""}
       </span>
@@ -56,7 +55,7 @@ export function AccountTileCard({ account, today }: { account: Account; today: s
       {account.warnings && account.warnings.length > 0 ? (
         <span className="block text-sm text-warning-fg">This may be a duplicate of another account.</span>
       ) : null}
-    </Link>
+    </div>
   );
 }
 

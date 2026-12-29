@@ -77,9 +77,11 @@ describe("debts screen", () => {
         schedule={{ projection_available: true, reason: null, assumptions: [], rows }}
       />,
     );
-    expect(screen.getByRole("link", { name: /Home loan ··7007/ })).toHaveTextContent("shown below");
-    expect(screen.getByRole("link", { name: /Car loan/ })).toHaveTextContent("not enough is recorded");
-    expect(screen.getByRole("link", { name: /Rewards Card/ })).toHaveTextContent("Due 18 Dec 2026 · limit ₹2,00,000.00");
+    const tile = (name: string) => screen.getByRole("link", { name }).closest("div");
+    expect(tile("Home loan")).toHaveTextContent("shown below");
+    expect(screen.getByRole("button", { name: "Show full number ending 7007" })).toBeInTheDocument();
+    expect(tile("Car loan")).toHaveTextContent("not enough is recorded");
+    expect(tile("Rewards Card")).toHaveTextContent("Due 18 Dec 2026 · limit ₹2,00,000.00");
     expect(screen.getByRole("heading", { name: "What if you prepay the home loan?" })).toBeInTheDocument();
     expect(screen.getAllByRole("row")).toHaveLength(7);
   });
@@ -98,7 +100,7 @@ describe("debts screen", () => {
     );
     expect(screen.getByText(/1 with an unknown balance is left out/)).toBeInTheDocument();
     expect(screen.getByText("No rate is recorded.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Rewards Card/ })).toHaveTextContent("No due date yet · limit Unknown");
+    expect(screen.getByRole("link", { name: "Rewards Card" }).closest("div")).toHaveTextContent("No due date yet · limit Unknown");
     rerender(<DebtsScreen {...base} totals={{ total_outstanding: money("1"), my_share: money("1"), unknown_count: 2 } as never} loans={[loan()]} selected={loan()} schedule={null} />);
     expect(screen.getByText(/2 with an unknown balance are left out/)).toBeInTheDocument();
     expect(screen.getByText(/isn't enough recorded/)).toBeInTheDocument();

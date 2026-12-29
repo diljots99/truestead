@@ -278,7 +278,7 @@ describe("CalendarList and card dues", () => {
     const bill = (id: string, last4: string | null, due: string | null) =>
       ({ statement_id: id, account_id: id, card: { nickname: `Card ${id}`, last4 }, due_date: due, total_due: inr("10.00"), remaining: null, status: "due", on_time: null }) as unknown as CardBill;
     render(<CardDuesList bills={[bill("1", "4004", "2026-12-18"), bill("2", null, null)]} />);
-    expect(screen.getByRole("link", { name: "Card 1 ending 4004" })).toHaveAttribute("href", "/cards/1/bills/1");
+    expect(screen.getByRole("link", { name: "Card 1" })).toHaveAttribute("href", "/cards/1/bills/1");
     expect(screen.getByRole("link", { name: /^Details ?of Card 2$/ })).toBeInTheDocument();
     expect(screen.getAllByText("Unknown").length).toBeGreaterThan(0);
   });

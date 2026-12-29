@@ -238,7 +238,7 @@ describe("CardSummaryCard", () => {
   it("shows what is owed, the bar and the latest bill with its due date", () => {
     render(<CardSummaryCard card={base} threshold="30" />);
     expect(screen.getByRole("link", { name: "OneCard" })).toHaveAttribute("href", "/cards/c1");
-    expect(screen.getByText("ending 4321")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show full number ending 4321" })).toBeInTheDocument();
     expect(screen.getByText("Over your 30% mark")).toBeInTheDocument();
     expect(screen.getByText("Overdue")).toBeInTheDocument();
     expect(screen.getByText("due 7 Nov 2026")).toBeInTheDocument();
