@@ -106,6 +106,16 @@ jobs:
           curl -fsk -b "$jar" https://localhost/api/v1/people
           curl -fsk -b "$jar" -F "file=@README.md;filename=note.txt" -H "Referer: https://localhost/" \
             -H "X-CSRFToken: $(awk '$6=="csrftoken"{print $7}' "$jar")" https://localhost/api/v1/documents
+      - name: The worker reads the uploaded file
+        run: |
+          status="from pfm.documents.infrastructure.models import DocumentText; print(*DocumentText.unscoped.values_list('status', flat=True))"
+          for i in $(seq 1 30); do
+            now=$(cd deploy && docker compose exec -T -e DB_RUNTIME_ROLE= api python manage.py shell -v 0 -c "$status")
+            [ "$now" = done ] && break
+            sleep 2
+          done
+          echo "text extraction: $now"
+          test "$now" = done
       - name: Logs
         if: failure()
         run: cd deploy && docker compose ps -a && docker compose logs --tail=80
