@@ -12,6 +12,7 @@ on:
       - "backend/**"
       - "frontend/**"
       - "design-system/**"
+      - "deploy/**"
   workflow_dispatch:
 
 permissions:
@@ -65,3 +66,38 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  # Installs the whole stack the way a deployment team would, and signs in through it.
+  deploy-smoke:
+    name: deploy script
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    env:
+      API_IMAGE: truestead-api:smoke
+      WEB_IMAGE: truestead-web:smoke
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: ./deploy/deploy.sh
+      - name: Probes, pages and database role
+        run: |
+          curl -fsk https://localhost/readyz
+          curl -fsk https://localhost/sign-in > /dev/null
+          role=$(cd deploy && docker compose exec -T api python manage.py shell -c \
+            "from django.db import connection; c=connection.cursor(); c.execute('select current_user'); print(c.fetchone()[0])")
+          test "$role" = pfm_app
+      - name: Create an owner and sign in
+        run: |
+          password=$(./deploy/deploy.sh user owner@example.test | sed -n 's/^OWNER_PASSWORD=//p')
+          jar=$(mktemp)
+          curl -fsk -c "$jar" -b "$jar" https://localhost/api/auth/login/ > /dev/null
+          token=$(awk '$6=="csrftoken"{print $7}' "$jar")
+          curl -sk -c "$jar" -b "$jar" -o /dev/null -H "Referer: https://localhost/" \
+            --data-urlencode "login=owner@example.test" --data-urlencode "password=$password" \
+            --data-urlencode "csrfmiddlewaretoken=$token" https://localhost/api/auth/login/
+          curl -fsk -b "$jar" https://localhost/api/v1/people
+          curl -fsk -b "$jar" -F "file=@README.md;filename=note.txt" -H "Referer: https://localhost/" \
+            -H "X-CSRFToken: $(awk '$6=="csrftoken"{print $7}' "$jar")" https://localhost/api/v1/documents
+      - name: Logs
+        if: failure()
+        run: cd deploy && docker compose ps -a && docker compose logs --tail=80

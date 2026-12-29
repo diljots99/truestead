@@ -1,0 +1,12 @@
+# A real domain name gets an HTTPS certificate automatically; "localhost" gets a local one.
+{$SITE_ADDRESS} {
+	encode gzip
+	# Django answers these; everything else, including /api/ux-flag, is the web app.
+	@api path /api/v1/* /api/auth/* /healthz /readyz
+	handle @api {
+		reverse_proxy api:8000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}
