@@ -10,4 +10,5 @@ COPY . .
 # Debug stays off unless the environment turns it on; with it off a secret key is required.
 ENV PATH="/app/.venv/bin:$PATH" DJANGO_DEBUG=0
 EXPOSE 8000
-CMD ["gunicorn", "config.wsgi", "-b", "0.0.0.0:8000"]
+# ASGI. WEB_CONCURRENCY sets the number of worker processes.
+CMD ["uvicorn", "config.asgi:application", "--host", "0.0.0.0", "--port", "8000"]
