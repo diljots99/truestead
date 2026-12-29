@@ -29,6 +29,10 @@ owes, earns and spends, kept in one honest book of record.*
 > was produced in the open with an AI pair and a human owner making every decision. See the
 > [roadmap](docs/roadmap.md) for status and the [handoff](docs/handoff.md) to continue the work.
 
+## Deploy it
+
+On any Linux server with Docker: see [deploy/README.md](deploy/README.md).
+
 ## What Truestead is
 
 Most personal-finance apps are expense trackers: they import transactions, guess categories and draw
