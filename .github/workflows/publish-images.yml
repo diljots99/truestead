@@ -82,9 +82,10 @@ jobs:
       - name: Probes, pages and database role
         run: |
           curl -fsk https://localhost/readyz
-          curl -fsk https://localhost/sign-in > /dev/null
-          role=$(cd deploy && docker compose exec -T api python manage.py shell -c \
+          curl -fsk -o /dev/null -w "sign-in page %{http_code}\n" https://localhost/sign-in
+          role=$(cd deploy && docker compose exec -T api python manage.py shell -v 0 -c \
             "from django.db import connection; c=connection.cursor(); c.execute('select current_user'); print(c.fetchone()[0])")
+          echo "database role: $role"
           test "$role" = pfm_app
       - name: Storage refuses strangers
         run: |
