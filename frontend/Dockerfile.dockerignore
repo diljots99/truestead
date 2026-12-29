@@ -5,7 +5,7 @@
 **/node_modules
 **/.next
 **/.env*
-**/coverage
-**/test-results
-**/playwright-report
+frontend/coverage
+frontend/test-results
+frontend/playwright-report
 **/*.tsbuildinfo
