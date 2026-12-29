@@ -1,0 +1,12 @@
+# Keep secrets, the local database and caches out of the API image.
+**/.env*
+.pgdata
+.pgdata.log
+.venv
+**/__pycache__
+**/.pytest_cache
+.hypothesis
+.mypy_cache
+.ruff_cache
+.coverage*
+tests

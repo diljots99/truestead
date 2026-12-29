@@ -7,4 +7,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN pip install --no-cache-dir uv && uv sync --frozen --no-dev
 COPY . .
-ENV PATH="/app/.venv/bin:$PATH"
+# Debug stays off unless the environment turns it on; with it off a secret key is required.
+ENV PATH="/app/.venv/bin:$PATH" DJANGO_DEBUG=0
+EXPOSE 8000
+CMD ["gunicorn", "config.wsgi", "-b", "0.0.0.0:8000"]

@@ -53,7 +53,7 @@ services:
     ports: ["8765:8000"]
     depends_on: [api]
   web:
-    build: ./frontend
+    build: { context: ., dockerfile: frontend/Dockerfile }
     environment:
       API_BASE_URL: http://api:8000
     ports: ["3000:3000"]
