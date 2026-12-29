@@ -32,7 +32,7 @@ services:
     command: sh -c "python manage.py migrate --noinput && python manage.py db_grants && python manage.py ensure_bucket"
     depends_on:
       postgres: { condition: service_healthy }
-      minio: { condition: service_started }
+      storage: { condition: service_healthy }
 
   api:
     <<: *api
@@ -74,14 +74,19 @@ services:
     command: redis-server --appendonly yes
     volumes: [redisdata:/data]
 
-  minio:
-    image: minio/minio:latest
+  # S3-compatible document storage. Not published: only the app can reach it.
+  storage:
+    image: chrislusf/seaweedfs:4.59
     restart: unless-stopped
-    command: server /data
+    command: server -dir=/data -s3 -s3.port=8333 -master.volumeSizeLimitMB=1024
     environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-}
-    volumes: [miniodata:/data]
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-truestead}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY in .env}
+    volumes: [storagedata:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 8333"]
+      interval: 5s
+      retries: 30
 
   # Uploads are refused without a virus scanner. It needs about 3 GB of memory.
   clamav:
@@ -92,6 +97,6 @@ services:
 volumes:
   pgdata:
   redisdata:
-  miniodata:
+  storagedata:
   clamavdata:
   caddy_data:

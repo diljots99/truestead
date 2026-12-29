@@ -40,7 +40,7 @@ case "${1:-up}" in
     fi
     # Fetch the published images; build them here if there are none to fetch.
     docker compose pull || docker compose build
-    docker compose up -d --wait --wait-timeout 600 proxy web api worker postgres redis minio clamav
+    docker compose up -d --wait --wait-timeout 600 proxy web api worker postgres redis storage clamav
     echo "Running at https://$(grep '^SITE_ADDRESS=' .env | cut -d= -f2)"
     ;;
 esac
