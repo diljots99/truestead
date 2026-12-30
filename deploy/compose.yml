@@ -40,6 +40,9 @@ services:
     environment:
       DB_POOL: "1"
       DB_RUNTIME_ROLE: pfm_app
+      # Believe the proxy about who is calling, or everyone shares one sign-in rate limit. Safe
+      # because only the proxy and web can reach this service.
+      FORWARDED_ALLOW_IPS: "*"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=5)"]
       interval: 15s
