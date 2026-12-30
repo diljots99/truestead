@@ -105,6 +105,11 @@ jobs:
             --data-urlencode "login=owner@example.test" --data-urlencode "password=$password" \
             --data-urlencode "csrfmiddlewaretoken=$token" https://localhost/api/auth/login/
           curl -fsk -b "$jar" https://localhost/api/v1/people
+          # The API must see the caller's address, not the proxy's, for per-address rate limits.
+          (cd deploy
+           proxy=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(docker compose ps -q proxy)")
+           docker compose logs api | grep -q "api/auth/login"
+           if docker compose logs api | grep "api/auth/login" | grep -q "$proxy:"; then echo "the API sees the proxy's address"; exit 1; fi)
           curl -fsk -b "$jar" -F "file=@README.md;filename=note.txt" -H "Referer: https://localhost/" \
             -H "X-CSRFToken: $(awk '$6=="csrftoken"{print $7}' "$jar")" https://localhost/api/v1/documents
       - name: The worker reads the uploaded file
@@ -128,6 +133,13 @@ jobs:
       - name: Back up, lose the server, restore
         run: |
           ./deploy/deploy.sh backup "$RUNNER_TEMP/backup"
+          # A mistyped command changes nothing, and a damaged backup is refused with the data intact.
+          if ./deploy/deploy.sh stauts; then exit 1; fi
+          cp -r "$RUNNER_TEMP/backup" "$RUNNER_TEMP/broken"
+          head -c 4000 "$RUNNER_TEMP/backup/database.dump" > "$RUNNER_TEMP/broken/database.dump"
+          if ./deploy/deploy.sh restore "$RUNNER_TEMP/broken" --yes; then exit 1; fi
+          curl -fsk https://localhost/readyz
+          (cd deploy && test "$(docker compose exec -T postgres psql -U truestead -d truestead -tAc 'select count(*) from auth_user')" = 1)
           (cd deploy && docker compose down -v && rm .env)
           ./deploy/deploy.sh restore "$RUNNER_TEMP/backup" --yes
           jar=$(mktemp)

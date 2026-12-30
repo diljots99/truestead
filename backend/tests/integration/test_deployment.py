@@ -2,11 +2,19 @@
 
 from __future__ import annotations
 
+import logging
+from pathlib import Path
+
+import boto3  # type: ignore[import-untyped]
 import pytest
+from azure.core.exceptions import ResourceExistsError
+from azure.storage.blob import BlobServiceClient
+from botocore.exceptions import ClientError  # type: ignore[import-untyped]
+from django.core.management import call_command
 from django.test import Client, override_settings
 
 from config.settings import database_from_url
-from pfm.common import error_tracking, probes
+from pfm.common import error_tracking, output_files, probes
 
 pytestmark = pytest.mark.django_db
 
@@ -46,10 +54,14 @@ def test_crash_reports_carry_no_household_data() -> None:
     from sentry_sdk.transport import Transport
 
     sent: list[dict[str, object]] = []
+    everything: list[bytes] = []
 
     class Capture(Transport):
         def capture_envelope(self, envelope: object) -> None:
-            sent.extend(i.payload.json for i in envelope.items if i.type == "event")  # type: ignore[attr-defined]
+            for item in envelope.items:  # type: ignore[attr-defined]
+                everything.append(item.payload.get_bytes())
+                if item.type == "event":
+                    sent.append(item.payload.json)
 
     assert error_tracking.start_error_tracking("", "test") is False
     assert error_tracking.start_error_tracking(
@@ -64,6 +76,10 @@ def test_crash_reports_carry_no_household_data() -> None:
         except ValueError:
             sentry_sdk.capture_exception()
         sentry_sdk.capture_message("secret@example.test paid 123456789012")
+        log = logging.getLogger("pfm.test")
+        log.warning("paid %s", "secret-log-argument")
+        log.error("failed for %s", "secret-log-argument")
+        sentry_sdk.flush()
     finally:
         sentry_sdk.init()  # off again for the other tests
     # A report quotes the source around an error (this test's own lines). That is code, not data.
@@ -75,6 +91,83 @@ def test_crash_reports_carry_no_household_data() -> None:
                     frame.pop(quoted, None)
     text = repr(sent)
     assert len(sent) == 2 and "ValueError" in text
+    assert b"secret-log-argument" not in b"".join(everything)
     for secret in ("secret-local", "secret-breadcrumb", "secret@", "123456789012"):
         assert secret not in text
     assert "value" not in sent[0]["exception"]["values"][0]  # type: ignore[index]
+
+
+def test_readiness_reports_a_failing_database_and_cache(monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(*args: object, **kwargs: object) -> None:
+        raise OSError("unreachable")
+
+    monkeypatch.setattr(probes.connection, "cursor", broken)
+    monkeypatch.setattr(probes.cache, "set", broken)
+    assert probes.ready() == {"database": False, "cache": False}
+
+
+def test_an_image_can_say_where_secret_files_go(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv("PFM_OUTPUT_DIR", raising=False)
+    usual = output_files.output_file(".env.local-token")
+    assert usual.name == output_files.shown(usual) == ".env.local-token"
+    monkeypatch.setenv("PFM_OUTPUT_DIR", str(tmp_path))
+    moved = output_files.output_file(".env.local-token")
+    assert moved == tmp_path / ".env.local-token" and output_files.shown(moved) == str(moved)
+
+
+class FakeS3:
+    def __init__(self, code: str) -> None:
+        self.code, self.created = code, []  # type: ignore[var-annotated]
+
+    def head_bucket(self, **kwargs: str) -> None:
+        if self.code:
+            raise ClientError({"Error": {"Code": self.code}}, "HeadBucket")
+
+    def create_bucket(self, **kwargs: object) -> None:
+        self.created.append(kwargs)
+
+
+@pytest.mark.parametrize(("code", "made"), [("", 0), ("404", 1)])
+def test_the_bucket_is_created_only_when_it_is_missing(
+    monkeypatch: pytest.MonkeyPatch, code: str, made: int
+) -> None:
+    fake = FakeS3(code)
+    monkeypatch.setattr(boto3, "client", lambda *a, **k: fake)
+    with override_settings(STORAGE_BACKEND="s3", S3_REGION="ap-south-1"):
+        call_command("ensure_bucket")
+    assert len(fake.created) == made
+    if made:
+        assert fake.created[0]["CreateBucketConfiguration"] == {"LocationConstraint": "ap-south-1"}
+
+
+def test_refused_storage_keys_are_reported_not_worked_around(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = FakeS3("403")
+    monkeypatch.setattr(boto3, "client", lambda *a, **k: fake)
+    with override_settings(STORAGE_BACKEND="s3"), pytest.raises(ClientError):
+        call_command("ensure_bucket")
+    assert fake.created == []
+
+
+@pytest.mark.parametrize("exists", [False, True])
+def test_the_azure_container_is_created_once(monkeypatch: pytest.MonkeyPatch, exists: bool) -> None:
+    made: list[str] = []
+
+    class Service:
+        def create_container(self, name: str) -> None:
+            if exists:
+                raise ResourceExistsError("there already")
+            made.append(name)
+
+    monkeypatch.setattr(BlobServiceClient, "from_connection_string", lambda *a, **k: Service())
+    with override_settings(STORAGE_BACKEND="azure", AZURE_CONTAINER="docs"):
+        call_command("ensure_bucket")
+    assert made == ([] if exists else ["docs"])
+
+
+def test_nothing_is_created_for_documents_kept_in_memory() -> None:
+    with override_settings(STORAGE_BACKEND="memory"):
+        call_command("ensure_bucket")
