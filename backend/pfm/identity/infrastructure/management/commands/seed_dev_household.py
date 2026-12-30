@@ -7,15 +7,14 @@ root; they are never printed or committed. Sample data only: no real financial d
 from __future__ import annotations
 
 import secrets
-from pathlib import Path
 from typing import Any
 
 from allauth.account.models import EmailAddress
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
+from pfm.common.output_files import output_file, shown
 from pfm.common.tenancy import tenant_context
 from pfm.identity.application.membership import (
     actor_for,
@@ -59,12 +58,12 @@ class Command(BaseCommand):
             )
             if options.get("with_forecast_history"):
                 run_forecast_seed_hooks(actor_for(owner.pk))
-        out = Path(settings.BASE_DIR).parent / ".env.dev-users"
+        out = output_file(".env.dev-users")
         out.write_text(
             f"OWNER_EMAIL={OWNER_EMAIL}\nOWNER_PASSWORD={owner_pw}\n"
             f"MEMBER_EMAIL={MEMBER_EMAIL}\nMEMBER_PASSWORD={member_pw}\n",
             encoding="utf-8",
         )
         self.stdout.write(
-            self.style.SUCCESS(f"Household created. Test credentials written to {out.name}.")
+            self.style.SUCCESS(f"Household created. Test credentials written to {shown(out)}.")
         )

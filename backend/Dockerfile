@@ -16,7 +16,7 @@ WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
 COPY . .
 # Debug stays off unless the environment turns it on; with it off a secret key is required.
-ENV PATH="/app/.venv/bin:$PATH" DJANGO_DEBUG=0 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ENV PATH="/app/.venv/bin:$PATH" DJANGO_DEBUG=0 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PFM_OUTPUT_DIR=/tmp
 # The code stays owned by root, so the running app cannot change it.
 USER app
 EXPOSE 8000

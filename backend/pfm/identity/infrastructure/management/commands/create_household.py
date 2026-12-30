@@ -8,17 +8,15 @@ docs/local-development.md).
 
 from __future__ import annotations
 
-import os
 import secrets
-from pathlib import Path
 from typing import Any
 
 from allauth.account.models import EmailAddress
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
+from pfm.common.output_files import output_file, shown
 from pfm.identity.application.membership import create_household
 
 
@@ -51,12 +49,8 @@ class Command(BaseCommand):
             owner.save(update_fields=["is_staff", "is_superuser"])
         EmailAddress.objects.create(user=owner, email=email, verified=True, primary=True)
         create_household(str(options["household"]), owner, str(options["name"]))
-        # A container's code folders are read-only to the app, so it is told where to write.
-        out = Path(
-            os.environ.get("OWNER_PASSWORD_FILE")
-            or Path(settings.BASE_DIR).parent / ".env.local-users"
-        )
+        out = output_file(".env.local-users")
         out.write_text(f"OWNER_EMAIL={email}\nOWNER_PASSWORD={password}\n", encoding="utf-8")
         self.stdout.write(
-            self.style.SUCCESS(f"Household created. The password was written to {out.name}.")
+            self.style.SUCCESS(f"Household created. The password was written to {shown(out)}.")
         )
