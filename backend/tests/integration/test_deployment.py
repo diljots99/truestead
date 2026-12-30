@@ -77,8 +77,10 @@ def test_crash_reports_carry_no_household_data() -> None:
             sentry_sdk.capture_exception()
         sentry_sdk.capture_message("secret@example.test paid 123456789012")
         log = logging.getLogger("pfm.test")
-        log.warning("paid %s", "secret-log-argument")
-        log.error("failed for %s", "secret-log-argument")
+        # Joined at run time: a report quotes this file, so the whole word must not be in it.
+        argument = "-".join(("secret", "log", "argument"))
+        log.warning("paid %s", argument)
+        log.error("failed for %s", argument)
         sentry_sdk.flush()
     finally:
         sentry_sdk.init()  # off again for the other tests
