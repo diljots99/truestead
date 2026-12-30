@@ -46,7 +46,8 @@ encrypted and away from the server. The app is stopped while it copies, so sched
 hour, for example with cron: `0 2 * * * cd /opt/truestead/deploy && ./deploy.sh backup`.
 Old folders are not removed for you.
 
-Restoring **replaces everything** on the server, after asking you to type `restore`. On a new server,
+Restoring **replaces everything** on the server, after asking you to type `restore`. It loads the
+backup into a new database first, so a damaged one stops before anything is replaced. On a new server,
 clone the repository, copy the backup there and run `restore`. Both are tested on every change.
 
 This covers the bundled database and storage. With managed services, use the provider's backups.
@@ -102,4 +103,6 @@ Run the two images with these processes. No manifests are provided yet.
 - The load balancer sends `/api/v1/*` and `/api/auth/*` to the API and everything else to web.
 - The published web image expects the API at `http://api:8000`. For another address, rebuild it
   with `--build-arg API_BASE_URL=...`; that name must also be in `DJANGO_ALLOWED_HOSTS`.
+- Set `FORWARDED_ALLOW_IPS` on the API to the load balancer's address range. Without it everyone
+  shares one sign-in rate limit.
 - Set `TRUST_PROXY_HEADERS=1` only when the load balancer sets `X-Forwarded-Proto` itself.
