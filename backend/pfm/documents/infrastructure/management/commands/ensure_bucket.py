@@ -31,7 +31,10 @@ class Command(BaseCommand):
         )
         try:
             client.head_bucket(Bucket=settings.S3_BUCKET)
-        except ClientError:
+        except ClientError as error:
+            # Only a missing bucket is created; refused keys must be reported as what they are.
+            if error.response["Error"]["Code"] not in {"404", "NoSuchBucket"}:
+                raise
             options_ = (
                 {"CreateBucketConfiguration": {"LocationConstraint": region}}
                 if region and region != "us-east-1"
