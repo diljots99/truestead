@@ -2,11 +2,11 @@
 name = "truestead-backend"
 version = "0.1.0"
 description = "Truestead API: double-entry personal finance for Indian households"
-requires-python = ">=3.13,<3.14"
+requires-python = ">=3.15,<3.16"
 license = "MIT"
 authors = [{ name = "Diljot Singh" }]
 dependencies = [
-    "django>=5.2,<5.3",
+    "django>=6.1,<6.2",
     "djangorestframework>=3.16,<3.19",
     "drf-spectacular>=0.28",
     "django-allauth[mfa]>=65.0",
@@ -93,7 +93,7 @@ exclude_also = [
 # ---------------------------------------------------------------- ruff
 [tool.ruff]
 line-length = 100
-target-version = "py313"
+target-version = "py315"
 extend-exclude = ["*/migrations/*"]
 
 [tool.ruff.lint]
@@ -119,7 +119,7 @@ ignore = ["S101", "RUF012"]
 
 # ---------------------------------------------------------------- mypy
 [tool.mypy]
-python_version = "3.13"
+python_version = "3.15"
 strict = true
 plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 exclude = ["migrations/", "tests/"]
