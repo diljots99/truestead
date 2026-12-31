@@ -48,7 +48,7 @@ def pytest_configure(config: pytest.Config) -> None:
     if not url:
         from testcontainers.postgres import PostgresContainer
 
-        _container = PostgresContainer("postgres:17-alpine", driver=None)
+        _container = PostgresContainer("postgres:19-alpine", driver=None)
         _container.start()
         url = _container.get_connection_url()
     from django.db import connections

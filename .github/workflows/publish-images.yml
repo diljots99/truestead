@@ -130,6 +130,13 @@ jobs:
             echo "$s runs as user $uid"
             test "$uid" != 0
           done
+      - name: The app image's backup client matches the database server
+        run: |
+          cd deploy
+          server=$(docker compose exec -T postgres psql -U truestead -d truestead -tAc 'show server_version' | cut -d. -f1)
+          client=$(docker compose exec -T worker pg_dump --version | awk '{print $3}' | cut -d. -f1)
+          echo "server $server, client $client"
+          test "$client" -ge "$server"
       - name: Back up, lose the server, restore
         run: |
           ./deploy/deploy.sh backup "$RUNNER_TEMP/backup"

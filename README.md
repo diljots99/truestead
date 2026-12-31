@@ -100,7 +100,7 @@ flowchart LR
     subgraph Client
         PWA["Next.js 16 PWA<br/>(React 19, TypeScript strict)"]
     end
-    subgraph API["Django 5.2 API  /api/v1"]
+    subgraph API["Django 6.1 API  /api/v1"]
         direction TB
         common["common<br/>money · tenancy · idempotency"]
         identity["identity<br/>households · members · MFA"]
@@ -110,7 +110,7 @@ flowchart LR
         later["accounts · ingestion · budgets ·<br/>loans · investments · … (later)"]
     end
     PWA -- "generated OpenAPI client<br/>via same-site BFF" --> API
-    API --> PG[("PostgreSQL 17<br/>triggers + row-level security")]
+    API --> PG[("PostgreSQL 19<br/>triggers + row-level security")]
     API --> S3[("S3 or Azure Blob<br/>envelope-encrypted files")]
     API --> Q[["Celery + Redis<br/>recurring entries, imports"]]
 ```
@@ -132,9 +132,9 @@ Key design decisions (full reasoning in [docs/architecture.md](docs/architecture
 
 | Layer | Technology |
 |---|---|
-| Back end | Python 3.13, Django 5.2 LTS, Django REST Framework, drf-spectacular, django-allauth (TOTP + passkeys) |
+| Back end | Python 3.14, Django 6.1, Django REST Framework, drf-spectacular, django-allauth (TOTP + passkeys) |
 | Front end | Next.js 16 (App Router), React 19, TypeScript strict, openapi-fetch, decimal.js |
-| Data | PostgreSQL 17, Redis 7, S3-compatible or Azure Blob storage (SeaweedFS locally) |
+| Data | PostgreSQL 19, Redis 8, S3-compatible or Azure Blob storage (SeaweedFS locally) |
 | Jobs | Celery 5 |
 | Testing | pytest, Hypothesis, Testcontainers, schemathesis, mutmut, Vitest, Playwright |
 | Tooling | uv, pnpm, ruff, mypy, ESLint, import-linter, Docker Compose |
@@ -195,8 +195,8 @@ Read the full story, including prompts, workflow and lessons learned, in
 > There is no runnable application yet. The commands below are the planned developer workflow from
 > [F01's quickstart](specs/001-ledger-core/quickstart.md) and will work once F01's setup tasks land.
 
-**Prerequisites:** Docker with Compose v2, Python 3.13 with [uv](https://docs.astral.sh/uv/),
-Node 22 LTS with [pnpm](https://pnpm.io/).
+**Prerequisites:** Docker with Compose v2, Python 3.14 with [uv](https://docs.astral.sh/uv/),
+Node 26 with [pnpm](https://pnpm.io/).
 
 ```bash
 git clone https://github.com/<your-account>/truestead.git

@@ -22,12 +22,12 @@ flowchart TB
         ui["Pages and forms<br/>plain-language, mobile-friendly"]
         bff["Backend-for-frontend<br/>same-site session cookie, CSRF"]
     end
-    subgraph api["backend/ (Django 5.2 modular monolith)"]
+    subgraph api["backend/ (Django 6.1 modular monolith)"]
         rest["REST API /api/v1<br/>DRF + drf-spectacular"]
         mods["Modules<br/>common · identity · audit · documents · ledger · …"]
         worker["Celery worker<br/>recurring entries, imports, reminders"]
     end
-    pg[("PostgreSQL 17")]
+    pg[("PostgreSQL 19")]
     obj[("S3-compatible storage")]
     redis[("Redis 7")]
 

@@ -1,7 +1,8 @@
 # The web app. Build from the repository root, because the design tokens live in ../design-system:
 #   docker build -f frontend/Dockerfile -t truestead-web .
 FROM node:26-slim AS build
-RUN corepack enable
+# Node 25 and later ship without corepack. Keep in step with packageManager in package.json.
+RUN npm install --global pnpm@10.12.1
 WORKDIR /repo/frontend
 COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile

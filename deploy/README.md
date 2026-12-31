@@ -19,6 +19,10 @@ browser warns about the local certificate).
 | State, logs, stop | `./deploy.sh status`, `./deploy.sh logs`, `./deploy.sh stop` |
 | Settings | edit `deploy/.env`, then `./deploy.sh` |
 
+**A server installed before the beta** runs PostgreSQL 17, and PostgreSQL 19 cannot open its data.
+Before pulling: `./deploy.sh backup`. Then `docker compose down`, `docker volume rm truestead_pgdata`,
+`git pull`, `./deploy.sh` and `./deploy.sh restore backups/<that folder>`.
+
 ## What runs
 
 | Service | Image | Purpose |

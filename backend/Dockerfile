@@ -5,9 +5,13 @@ RUN pip install --no-cache-dir uv && UV_COMPILE_BYTECODE=1 uv sync --frozen --no
 
 FROM python:3.14-slim
 # F09 worker tools: OCR (five languages), backup copy and encryption, database dump.
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# postgresql-client comes from the PostgreSQL project: pg_dump refuses a server newer than itself,
+# and Debian's own package is older than the server in deploy/compose.yml.
+RUN apt-get update && apt-get install -y --no-install-recommends postgresql-common \
+    && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+    && apt-get install -y --no-install-recommends \
     tesseract-ocr tesseract-ocr-eng tesseract-ocr-hin tesseract-ocr-pan tesseract-ocr-urd \
-    tesseract-ocr-pus rclone age postgresql-client libheif1 \
+    tesseract-ocr-pus rclone age postgresql-client-19 libheif1 \
     && rm -rf /var/lib/apt/lists/*
 # tessdata_best models (research R8) replace the distribution's fast models when mounted or copied
 # into /usr/share/tesseract-ocr/5/tessdata; the benchmark command reports which are in use.

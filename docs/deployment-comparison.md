@@ -7,7 +7,7 @@ a generator for new Django projects. It is a source of ideas, not something to m
 
 | Area | cookiecutter-django | Truestead |
 |---|---|---|
-| Django and Python | Django 6.0, Python 3.14 | Django 5.2 (LTS), Python 3.13 |
+| Django and Python | Django 6.0, Python 3.14 | Django 6.1, Python 3.14 |
 | Settings | environment variables; separate base, local, production files | environment variables; one file |
 | Users | custom user model | Django's own user |
 | Sign-in | django-allauth; sign-up can be switched off | django-allauth with passkeys and MFA; sign-up switch added |
