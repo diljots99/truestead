@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import time
 from typing import Protocol
 
@@ -47,9 +48,11 @@ class S3ObjectStore:  # pragma: no cover - exercised against MinIO in CI, skippe
         self._bucket = settings.S3_BUCKET
         self._client = boto3.client(
             "s3",
-            endpoint_url=settings.S3_ENDPOINT_URL,
-            aws_access_key_id=settings.S3_ACCESS_KEY_ID,
-            aws_secret_access_key=settings.S3_SECRET_ACCESS_KEY,
+            # Empty means "work it out": AWS's own endpoint, and the machine's or role's keys.
+            endpoint_url=settings.S3_ENDPOINT_URL or None,
+            region_name=settings.S3_REGION or None,
+            aws_access_key_id=settings.S3_ACCESS_KEY_ID or None,
+            aws_secret_access_key=settings.S3_SECRET_ACCESS_KEY or None,
         )
 
     @classmethod
@@ -93,13 +96,45 @@ class S3ObjectStore:  # pragma: no cover - exercised against MinIO in CI, skippe
         return out
 
 
+class AzureBlobStore:  # pragma: no cover - exercised against Azurite in the deploy test
+    def __init__(self) -> None:
+        from azure.storage.blob import BlobServiceClient  # imported lazily, like boto3
+
+        service = BlobServiceClient.from_connection_string(settings.AZURE_STORAGE_CONNECTION_STRING)
+        self.container = service.get_container_client(settings.AZURE_CONTAINER)
+
+    def put(self, key: str, data: bytes) -> None:
+        self.container.upload_blob(key, data, overwrite=True)
+
+    def get(self, key: str) -> bytes:
+        body: bytes = self.container.download_blob(key).readall()
+        return body
+
+    def delete(self, key: str) -> None:
+        from azure.core.exceptions import ResourceNotFoundError
+
+        # Deleting what is already gone succeeds, as it does on S3.
+        with contextlib.suppress(ResourceNotFoundError):
+            self.container.delete_blob(key)
+
+    def exists(self, key: str) -> bool:
+        return bool(self.container.get_blob_client(key).exists())
+
+    def list_objects(self) -> list[tuple[str, float]]:
+        return [(b.name, b.last_modified.timestamp()) for b in self.container.list_blobs()]
+
+
 _store: ObjectStore | None = None
 
 
 def get_store() -> ObjectStore:
     global _store
     if _store is None:
-        _store = MemoryObjectStore() if settings.STORAGE_BACKEND == "memory" else S3ObjectStore()
+        backends: dict[str, type[ObjectStore]] = {
+            "memory": MemoryObjectStore,
+            "azure": AzureBlobStore,
+        }
+        _store = backends.get(settings.STORAGE_BACKEND, S3ObjectStore)()
     return _store
 
 

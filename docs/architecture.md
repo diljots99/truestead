@@ -176,7 +176,7 @@ justified in writing.
 
 ## Deployment
 
-Docker Compose runs PostgreSQL, Redis, MinIO, the API, the worker and the web app. Truestead is designed
+Docker Compose runs PostgreSQL, Redis, SeaweedFS, the API, the worker and the web app. Truestead is designed
 for self-hosting by a single household first and is multi-tenant ready, but sign-up and billing are
 out of scope.
 

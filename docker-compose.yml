@@ -11,20 +11,20 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U truestead"]
       interval: 5s
-  mailhog:
-    image: mailhog/mailhog:v1.0.1
+  mailpit:   # catches mail; read it on http://localhost:8025
+    image: axllent/mailpit:latest
     ports: ["1025:1025", "8025:8025"]
   redis:
     image: redis:7-alpine
     ports: ["6379:6379"]
-  minio:
-    image: minio/minio:latest
-    command: server /data --console-address ":9001"
+  storage:   # S3-compatible document storage
+    image: chrislusf/seaweedfs:4.59
+    command: server -dir=/data -s3 -s3.port=9000 -ip.bind=0.0.0.0
     environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-change-me}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-change-me-too}
-    ports: ["9000:9000", "9001:9001"]
-    volumes: [miniodata:/data]
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-change-me}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-change-me-too}
+    ports: ["9000:9000"]
+    volumes: [storagedata:/data]
   clamav:
     image: clamav/clamav:stable
     expose: ["3310"]   # internal network only: no published port
@@ -42,7 +42,7 @@ services:
   worker:
     build: ./backend
     env_file: .env
-    command: celery -A config worker -B -l info
+    command: celery -A config worker -B -l info -Q celery,extraction -s /tmp/celerybeat-schedule
     depends_on: [api, redis]
   assistant-mcp:
     # The connector adapter (F03): an MCP server that only calls the platform's own API.
@@ -61,4 +61,4 @@ services:
     depends_on: [api]
 volumes:
   pgdata:
-  miniodata:
+  storagedata:

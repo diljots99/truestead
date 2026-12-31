@@ -2,9 +2,10 @@
 
 import os
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qsl, unquote, urlparse
 
 from pfm.common.db_pool import reset_session
+from pfm.common.error_tracking import start_error_tracking
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -46,7 +47,7 @@ def env_bool(name: str, default: bool = False) -> bool:
 DB_POOL_MAX_SIZE = int(env("DB_POOL_MAX_SIZE", "20"))
 
 
-def database_from_url(url: str, *, pooled: bool = False) -> dict[str, object]:
+def database_from_url(url: str, *, pooled: bool = False, role: str = "") -> dict[str, object]:
     parsed = urlparse(url)
     if parsed.scheme not in {"postgres", "postgresql"}:
         raise RuntimeError(
@@ -66,6 +67,10 @@ def database_from_url(url: str, *, pooled: bool = False) -> dict[str, object]:
         "CONN_HEALTH_CHECKS": pooled,
         "OPTIONS": {
             "connect_timeout": 5,
+            # Managed databases are configured in the URL, e.g. ?sslmode=verify-full.
+            **{k: v for k, v in parse_qsl(parsed.query) if k in {"sslmode", "sslrootcert"}},
+            # Every connection starts as this role, and RESET ROLE returns to it.
+            **({"options": f"-c role={role}"} if role else {}),
             **(
                 {"pool": {"min_size": 2, "max_size": DB_POOL_MAX_SIZE, "reset": reset_session}}
                 if pooled
@@ -130,6 +135,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # First, so a load balancer can probe by IP address without being on DJANGO_ALLOWED_HOSTS.
+    "pfm.common.probes.ProbeMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -186,7 +193,15 @@ TEMPLATES = [
     }
 ]
 
-DATABASES = {"default": database_from_url(env("DATABASE_URL"), pooled=env_bool("DB_POOL", False))}
+# DB_RUNTIME_ROLE=pfm_app makes this process work under row-level security and without DELETE on
+# the ledger. Set it on the web server only: migrations and workers need the owner's role.
+DATABASES = {
+    "default": database_from_url(
+        env("DATABASE_URL"),
+        pooled=env_bool("DB_POOL", False),
+        role=env("DB_RUNTIME_ROLE", ""),
+    )
+}
 # Role the application runs as at request time. It has no DELETE on ledger tables and no
 # UPDATE/DELETE on append-only tables (research R4, R8). Migrations run as the owner role.
 APP_DB_ROLE = env("APP_DB_ROLE", "pfm_app")
@@ -202,6 +217,9 @@ LOGIN_URL = "/api/auth/login/"
 ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
+ACCOUNT_ADAPTER = "pfm.identity.application.signup.AccountAdapter"
+# Set ALLOW_SIGNUP=0 on a server others can reach: owners are then created with create_household.
+ALLOW_SIGNUP = env_bool("ALLOW_SIGNUP", True)
 MFA_SUPPORTED_TYPES = ["totp", "webauthn", "recovery_codes"]
 MFA_PASSKEY_LOGIN_ENABLED = True
 REPORTS_REAUTH_WINDOW_SECONDS = int(os.environ.get("REPORTS_REAUTH_WINDOW_SECONDS", "300"))
@@ -217,6 +235,9 @@ CSRF_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
+# TRUST_PROXY_HEADERS=1 only behind a proxy or load balancer that sets X-Forwarded-Proto itself.
+if env_bool("TRUST_PROXY_HEADERS", False):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 LANGUAGE_CODE = "en-in"
 TIME_ZONE = "Asia/Kolkata"
@@ -261,6 +282,10 @@ S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", "http://localhost:9000")
 S3_BUCKET = env("S3_BUCKET", "truestead-documents")
 S3_ACCESS_KEY_ID = env("S3_ACCESS_KEY_ID", "")
 S3_SECRET_ACCESS_KEY = env("S3_SECRET_ACCESS_KEY", "")
+S3_REGION = env("S3_REGION", "")
+# STORAGE_BACKEND=azure keeps documents in Azure Blob Storage.
+AZURE_STORAGE_CONNECTION_STRING = env("AZURE_STORAGE_CONNECTION_STRING", "")
+AZURE_CONTAINER = env("AZURE_CONTAINER", "truestead-documents")
 DOCUMENT_MAX_BYTES = int(env("DOCUMENT_MAX_BYTES", "") or 50 * 1024 * 1024)  # 50 MB (FR-001)
 # F09 document vault (research R5, R7, R11, R14, R15, R17).
 DOCUMENT_SEARCH_KEY = env("DOCUMENT_SEARCH_KEY", "")
@@ -312,10 +337,22 @@ MAIL_COLLECTION_INTERVAL_MINUTES = int(env("MAIL_COLLECTION_INTERVAL_MINUTES", "
 
 # --- Bills, obligations and reminders (F08): channel providers. Credentials are deployment
 # configuration, never stored in the database. Development uses MailHog and a fake Telegram.
+# SMTP by default. For a provider's own API set EMAIL_BACKEND to one of Anymail's, for example
+# anymail.backends.amazon_ses.EmailBackend, with its ANYMAIL_* settings.
+EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
+globals().update({k: v for k, v in os.environ.items() if k.startswith("ANYMAIL_")})
 EMAIL_HOST = env("EMAIL_HOST", "localhost")
 EMAIL_PORT = int(env("EMAIL_PORT", "") or 1025)
 EMAIL_FROM = env("EMAIL_FROM", "reminders@truestead.invalid")
+# Sign-in and sign-up mail uses the same sender, so any SMTP provider works for both.
+DEFAULT_FROM_EMAIL = EMAIL_FROM
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", False)
 TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_BOT_NAME = env("TELEGRAM_BOT_NAME", "")
 VAPID_PRIVATE_KEY = env("VAPID_PRIVATE_KEY", "")
 VAPID_PUBLIC_KEY = env("VAPID_PUBLIC_KEY", "")
+
+# Crash reports, off unless SENTRY_DSN is set. Sentry or a self-hosted GlitchTip both accept them.
+start_error_tracking(env("SENTRY_DSN", ""), env("SENTRY_ENVIRONMENT", "production"))
