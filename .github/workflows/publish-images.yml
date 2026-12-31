@@ -38,7 +38,7 @@ jobs:
             context: .
             dockerfile: frontend/Dockerfile
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v3
       - name: Sign in to GitHub Packages
         if: github.event_name != 'pull_request'
@@ -76,7 +76,7 @@ jobs:
       API_IMAGE: truestead-api:smoke
       WEB_IMAGE: truestead-web:smoke
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install
         run: ./deploy/deploy.sh
       - name: Probes, pages and database role
