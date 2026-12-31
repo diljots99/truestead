@@ -6,7 +6,7 @@ requires-python = ">=3.13,<3.14"
 license = "MIT"
 authors = [{ name = "Diljot Singh" }]
 dependencies = [
-    "django>=5.2,<5.3",
+    "django>=5.2,<6.2",
     "djangorestframework>=3.16,<3.17",
     "drf-spectacular>=0.28",
     "django-allauth[mfa]>=65.0",
