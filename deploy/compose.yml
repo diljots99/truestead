@@ -61,7 +61,7 @@ services:
 
   # The job monitor, only with `docker compose --profile monitor up -d`. Local to the server.
   flower:
-    image: mher/flower:2.0
+    image: mher/flower:2.1
     profiles: [monitor]
     restart: unless-stopped
     command: celery --broker=redis://redis:6379/0 flower
