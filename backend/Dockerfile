@@ -7,4 +7,8 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN pip install --no-cache-dir uv && uv sync --frozen --no-dev
 COPY . .
-ENV PATH="/app/.venv/bin:$PATH"
+# Debug stays off unless the environment turns it on; with it off a secret key is required.
+ENV PATH="/app/.venv/bin:$PATH" DJANGO_DEBUG=0
+EXPOSE 8000
+# ASGI. WEB_CONCURRENCY sets the number of worker processes.
+CMD ["uvicorn", "config.asgi:application", "--host", "0.0.0.0", "--port", "8000"]

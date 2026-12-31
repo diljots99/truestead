@@ -13,6 +13,7 @@ import hashlib
 import io
 import json
 import re
+import uuid
 import zipfile
 from collections.abc import Iterator
 from datetime import timedelta
@@ -25,7 +26,7 @@ from django.db.models import Sum
 from pfm.audit.application.services import AuditActor
 from pfm.common.clock import get_clock
 from pfm.common.problems import Problem
-from pfm.common.tenancy import current_tenant_id
+from pfm.common.tenancy import current_tenant_id, tenant_context
 from pfm.documents.application import audit as vault_audit
 from pfm.documents.application import links, services
 from pfm.documents.infrastructure.models import Document, DocumentDetail
@@ -134,7 +135,19 @@ def _index_row(document: Document, path: str) -> dict[str, Any]:
 
 def stream(actor: Actor, audit: AuditActor, token: str) -> Iterator[bytes]:
     check_token(actor, token)
-    return _generate(audit)
+    return _for_household(current_tenant_id(), _generate(audit))
+
+
+def _for_household(tenant_id: uuid.UUID, chunks: Iterator[bytes]) -> Iterator[bytes]:
+    """The server reads the body after the request has let go of the household, so each chunk is
+    made with it active again. Entered and left per chunk: under ASGI each may run in its own
+    copy of the context."""
+    while True:
+        with tenant_context(tenant_id):
+            chunk = next(chunks, None)
+        if chunk is None:
+            return
+        yield chunk
 
 
 def _generate(audit: AuditActor) -> Iterator[bytes]:

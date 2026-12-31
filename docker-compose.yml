@@ -35,7 +35,8 @@ services:
   api:
     build: ./backend
     env_file: .env
-    command: sh -c "python manage.py migrate && python manage.py db_grants && gunicorn config.wsgi -b 0.0.0.0:8000"
+    environment: { DB_POOL: "1" }   # ASGI keeps no connection between requests without a pool
+    command: sh -c "python manage.py migrate && python manage.py db_grants && uvicorn config.asgi:application --host 0.0.0.0 --port 8000"
     ports: ["8000:8000"]
     depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_started } }
   worker:
@@ -53,7 +54,7 @@ services:
     ports: ["8765:8000"]
     depends_on: [api]
   web:
-    build: ./frontend
+    build: { context: ., dockerfile: frontend/Dockerfile }
     environment:
       API_BASE_URL: http://api:8000
     ports: ["3000:3000"]

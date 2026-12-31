@@ -1,0 +1,11 @@
+# Only these two folders go into the web image; nothing local or secret.
+*
+!frontend
+!design-system
+**/node_modules
+**/.next
+**/.env*
+frontend/coverage
+frontend/test-results
+frontend/playwright-report
+**/*.tsbuildinfo
