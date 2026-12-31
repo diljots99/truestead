@@ -1,19 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 
+import { MaskedNumber } from "@/components/accounts/MaskedNumber";
+import { AccountFacts, AccountHead, AccountLines, CoverageTable, HolderHistory } from "@/components/accounts/AccountScreens";
 import { AccountTransactions } from "@/components/accounts/AccountTransactions";
+import { HoldingsEditor } from "@/components/accounts/HoldingsEditor";
+import { CardBills, CardFigures } from "@/components/cards/CardScreens";
 import { BillStatusBadge } from "@/components/cards/BillStatusBadge";
 import { ManualBillForm } from "@/components/cards/ManualBillForm";
 import { PointsChain } from "@/components/cards/PointsChain";
 import { UtilisationBar } from "@/components/cards/UtilisationBar";
 import { Money } from "@/components/Money";
+import { Tabs } from "@/components/ui/Tabs";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { CardBill, CardSummaryView, PointsRow } from "@/lib/cards";
 import { transactionsTableFor } from "@/lib/accountsApi";
 import { cardsGet } from "@/lib/cardsApi";
+import { serverApi } from "@/lib/bff";
 import { displayDate } from "@/lib/dates";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { requestToday } from "@/lib/today";
 
 export const metadata: Metadata = { title: "Credit card" };
 
@@ -36,12 +44,98 @@ async function CardView({ params }: { params: Promise<{ id: string }> }) {
       </Alert>
     );
   }
+  if (await newDesignOn()) {
+    // New design (specs/026): the prototype's account tabs, with the card's own figures under Details.
+    const api = await serverApi();
+    const today = await requestToday();
+    const [account, versions, people, coverage, lines] = await Promise.all([
+      api.GET("/financial-accounts/{accountId}", { params: { path: { accountId: id } } }),
+      api.GET("/financial-accounts/{accountId}/holdings", { params: { path: { accountId: id } } }),
+      api.GET("/people", { params: { query: { active: true } } }),
+      api.GET("/financial-accounts/{accountId}/coverage", { params: { path: { accountId: id } } }),
+      api.GET("/financial-accounts/{accountId}/transactions", {
+        params: { path: { accountId: id }, query: { order: "newest", page_size: 25 } },
+      }),
+    ]);
+    const a = account.data;
+    if (!a) {
+      return (
+        <Alert tone="warning" title="Card not found">
+          It may belong to someone else in the household.
+        </Alert>
+      );
+    }
+    const panels: Record<string, ReactNode> = {
+      transactions: (
+        <AccountLines lines={lines.data?.results ?? []} more={Boolean(lines.data?.next)} ledgerAccountId={a.ledger_account_id} owing />
+      ),
+      statements: (
+        <div className="space-y-4">
+          <CardBills cardId={id} bills={bills?.results ?? []} />
+          <CoverageTable accountId={id} months={coverage.data?.months ?? []} expected={a.statements_expected} />
+          <ManualBillForm accountId={id} />
+        </div>
+      ),
+      details: (
+        <div className="space-y-6">
+          <AccountFacts
+            account={a}
+            change={
+              <>
+                <HolderHistory history={versions.data ?? []} />
+                <HoldingsEditor
+                  accountId={id}
+                  people={(people.data?.results ?? []).map((p) => ({ id: p.id, display_name: p.display_name }))}
+                  today={today}
+                  initial={(a.current_holders?.shares ?? []).map((s) => ({
+                    personId: s.person_id,
+                    legal: s.legal_pct,
+                    responsibility: s.responsibility_pct,
+                    linked: s.legal_pct === s.responsibility_pct,
+                  }))}
+                />
+              </>
+            }
+          />
+          <CardFigures card={card} threshold={settings?.utilisation_threshold ?? "30"} trend={trend?.points ?? []} />
+          <section aria-labelledby="points" className="space-y-2">
+            <h2 id="points" className="text-lg font-semibold">
+              Reward points
+            </h2>
+            <PointsChain rows={rewards?.history ?? []} flags={rewards?.flags ?? []} />
+          </section>
+          <nav aria-label="More about this card" className="flex gap-4 text-sm">
+            <Link href={`/cards/${id}/emi`} className="underline">
+              Card EMIs
+            </Link>
+            <Link href={`/cards/${id}/settings`} className="underline">
+              Card settings
+            </Link>
+          </nav>
+        </div>
+      ),
+    };
+    return (
+      <div className="space-y-4">
+        <AccountHead account={a} />
+        <Tabs
+          label="Account sections"
+          tabs={[
+            { id: "transactions", label: "Transactions" },
+            { id: "statements", label: "Statements" },
+            { id: "details", label: "Details" },
+          ]}
+          panels={panels}
+        />
+      </div>
+    );
+  }
   return (
     <div className="max-w-reading space-y-8">
       <header className="space-y-1">
         <h1 className="font-serif text-3xl font-semibold">{card.nickname}</h1>
         <p className="text-fg-secondary">
-          {card.last4 ? `Ending ${card.last4}` : "Card number not recorded"}
+          {card.last4 ? <MaskedNumber accountId={id} last4={card.last4} compact /> : "Card number not recorded"}
           {card.holders.length ? `, held by ${card.holders.map((h) => h.name).join(" and ")}` : ""}
         </p>
       </header>

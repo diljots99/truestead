@@ -8,6 +8,9 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { serverGet } from "@/lib/bff";
 import type { ShareGrant, SharedView } from "@/lib/networth";
 
+import { PageHeader } from "@/components/ui/Page";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+
 export const metadata: Metadata = { title: "Share your totals" };
 
 async function View() {
@@ -22,7 +25,7 @@ async function View() {
   return (
     <div className="space-y-8">
       {grants ? (
-        <ShareManager grants={grants} candidates={candidates} />
+        <ShareManager grants={grants} candidates={candidates} proto={await newDesignOn()} />
       ) : (
         <Alert tone="info" title="Sharing is for the household owner">
           Only the owner can choose who sees their totals.
@@ -33,7 +36,17 @@ async function View() {
   );
 }
 
-export default function SharingPage() {
+export default async function SharingPage() {
+  if (await newDesignOn()) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Sharing" />
+        <Suspense fallback={<Skeleton label="Loading sharing" rows={3} />}>
+          <View />
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <div>

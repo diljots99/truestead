@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { SuggestionCard } from "@/components/credit/SuggestionCard";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { CreditSuggestionsScreen } from "@/components/wealth/CreditScreens";
 import type { SuggestionRow } from "@/lib/credit";
 import { creditGet } from "@/lib/creditApi";
 
@@ -18,6 +20,7 @@ async function View() {
       </Alert>
     );
   }
+  if (await newDesignOn()) return <CreditSuggestionsScreen items={data.items} />;
   if (data.items.length === 0) {
     return <p className="text-fg-secondary">No suggestions right now.</p>;
   }
@@ -30,7 +33,14 @@ async function View() {
   );
 }
 
-export default function Page() {
+export default async function Page() {
+  if (await newDesignOn()) {
+    return (
+      <Suspense fallback={<Skeleton label="Loading suggestions" rows={3} />}>
+        <View />
+      </Suspense>
+    );
+  }
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Suggestions</h1>

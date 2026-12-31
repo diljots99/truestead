@@ -7,7 +7,16 @@ const HEIGHT = 200;
 
 /** The score at each month-end as one line on one 0 to 100 axis. A month with no score is a gap,
  * never a zero. The same numbers are always available as a table. */
-export function HistoryChart({ history, loading = false }: { history: History | null; loading?: boolean }) {
+export function HistoryChart({
+  history,
+  loading = false,
+  table = true,
+}: {
+  history: History | null;
+  loading?: boolean;
+  /** Off when the page already lists the same months in a table. */
+  table?: boolean;
+}) {
   if (loading) return <Skeleton label="Loading the history" rows={3} />;
   if (history === null) {
     return (
@@ -76,6 +85,7 @@ export function HistoryChart({ history, loading = false }: { history: History | 
           Some recorded facts changed after a month ended. The stored score is kept.
         </p>
       ) : null}
+      {table ? (
       <details>
         <summary className="cursor-pointer text-sm">View as table</summary>
         <table className="mt-2 w-full text-left text-sm">
@@ -102,6 +112,7 @@ export function HistoryChart({ history, loading = false }: { history: History | 
           </tbody>
         </table>
       </details>
+      ) : null}
     </figure>
   );
 }

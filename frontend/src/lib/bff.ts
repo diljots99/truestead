@@ -22,13 +22,14 @@ export async function serverApi() {
     .map((c) => `${c.name}=${c.value}`)
     .join("; ");
   const csrf = jar.get("csrftoken")?.value ?? "";
-  const client = createClient<paths>({
+  return createClient<paths>({
     baseUrl: `${API_BASE_URL}/api/v1`,
     headers: { cookie: cookieHeader, "X-CSRFToken": csrf, Referer: API_BASE_URL },
-  });
-  // An expired or invalid session: go to sign-in rather than showing "couldn't load" on every page.
-  client.use({
-    async onResponse({ response }) {
+    // An expired or invalid session: go to sign-in rather than showing "couldn't load" on every page.
+    // This wraps fetch instead of using a middleware: openapi-fetch gives each middleware call a
+    // Math.random() id, which Next.js rejects while prerendering.
+    fetch: async (request) => {
+      const response = await fetch(request);
       if (response.status === 403 || response.status === 401) {
         const problem = (await response
           .clone()
@@ -39,7 +40,6 @@ export async function serverApi() {
       return response;
     },
   });
-  return client;
 }
 
 /**

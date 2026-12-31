@@ -7,6 +7,9 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { bureauLabel, flagLabel, scaleText, scoreText, type Score } from "@/lib/credit";
 import { creditGet } from "@/lib/creditApi";
 import { displayDate } from "@/lib/dates";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { CreditOverviewScreen } from "@/components/wealth/CreditScreens";
+import type { AccountRow } from "@/lib/credit";
 
 export const metadata: Metadata = { title: "Credit" };
 
@@ -33,6 +36,16 @@ async function View() {
   }
   if (data.members.length === 0) {
     return <p className="text-fg-secondary">No credit reports yet. Add one from Reports.</p>;
+  }
+  if (await newDesignOn()) {
+    const accounts = await Promise.all(
+      data.members.map(async (m) => {
+        const latest = m.latest[0];
+        const res = latest ? await creditGet<{ accounts: AccountRow[] }>(`/reports/${latest.report_id}/accounts`) : null;
+        return { member: m.display_name, rows: res?.accounts ?? [] };
+      }),
+    );
+    return <CreditOverviewScreen overview={data} accounts={accounts.filter((a) => a.rows.length > 0)} />;
   }
   return (
     <ul className="space-y-3">
@@ -65,7 +78,14 @@ async function View() {
   );
 }
 
-export default function Page() {
+export default async function Page() {
+  if (await newDesignOn()) {
+    return (
+      <Suspense fallback={<Skeleton label="Loading credit overview" rows={3} />}>
+        <View />
+      </Suspense>
+    );
+  }
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Credit</h1>

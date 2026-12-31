@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -14,6 +15,7 @@ from pfm.accounts.infrastructure import repositories
 from pfm.accounts.infrastructure.models import FinancialAccount
 from pfm.audit.application.services import AuditActor
 from pfm.common.problems import NotVisible
+from pfm.common.shares import Share
 from pfm.identity.application.membership import Actor
 from pfm.ledger.application import accounts_port
 
@@ -76,6 +78,18 @@ def system_loan_account(account_id: uuid.UUID) -> LoanAccount | None:
     if account is None or account.type not in LOAN_TYPES:
         return None
     return _dto(account)
+
+
+def every_loan_account() -> list[LoanAccount]:
+    """Every loan taken or given, closed ones too."""
+    rows = repositories.accounts().filter(type__in=[t.value for t in LOAN_TYPES])
+    return [_dto(a) for a in rows.order_by("nickname", "id")]
+
+
+def shares_over(
+    account_ids: Sequence[uuid.UUID], days: Sequence[dt.date]
+) -> dict[tuple[uuid.UUID, dt.date], tuple[Share, ...]]:
+    return holdings.shares_over(account_ids, days)
 
 
 def visible_ids(actor: Actor) -> set[uuid.UUID]:

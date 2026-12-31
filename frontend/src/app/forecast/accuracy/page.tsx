@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { AccuracySummary } from "@/components/forecast/AccuracySummary";
+import { AccuracyBody } from "@/components/plan/ForecastBodies";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { Accuracy, AccuracyRecord } from "@/lib/forecast";
@@ -21,6 +23,7 @@ async function AccuracyView() {
       </Alert>
     );
   }
+  if (await newDesignOn()) return <AccuracyBody summary={summary} records={records?.results ?? []} />;
   return <AccuracySummary summary={summary} records={records?.results ?? []} />;
 }
 

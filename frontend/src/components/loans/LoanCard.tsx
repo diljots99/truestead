@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { MaskedNumber } from "@/components/accounts/MaskedNumber";
 import { Money } from "@/components/Money";
 import { KIND_LABEL, type LoanView, statusWords } from "@/lib/loans";
 
@@ -12,7 +13,7 @@ export function LoanCard({ loan }: { loan: LoanView }) {
       </Link>
       <p className="text-sm text-fg-secondary">
         {KIND_LABEL[loan.kind] ?? loan.kind}
-        {loan.last4 ? ` · ending ${loan.last4}` : ""}
+        {loan.last4 ? <>{" · "}<MaskedNumber accountId={loan.financial_account_id} last4={loan.last4} compact /></> : null}
       </p>
       <p className="mt-2">
         {loan.outstanding ? <Money value={loan.outstanding} /> : "Balance unknown"}

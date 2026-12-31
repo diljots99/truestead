@@ -4,7 +4,10 @@ import { Suspense } from "react";
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { TrialBalanceScreen } from "@/components/records/TrialBalanceScreen";
+import { PageHeader } from "@/components/ui/Page";
 import { serverApi } from "@/lib/bff";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { displayDate } from "@/lib/dates";
 import { requestToday } from "@/lib/today";
 
@@ -18,6 +21,14 @@ async function TrialBalanceTable() {
     return <Alert tone="warning" title="Only the household owner can see the trial balance" />;
   }
   const rows = data.rows ?? [];
+  if (await newDesignOn()) {
+    return (
+      <div className="space-y-2">
+        <p className="text-sm text-fg-muted">As of {displayDate(asOf)}</p>
+        <TrialBalanceScreen rows={rows as never} totals={(data.totals_by_currency ?? []) as never} />
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <p className="text-sm text-fg-muted">As of {displayDate(asOf)}</p>
@@ -77,7 +88,17 @@ async function TrialBalanceTable() {
   );
 }
 
-export default function TrialBalancePage() {
+export default async function TrialBalancePage() {
+  if (await newDesignOn()) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Trial balance" description="Accounting view. Debits and credits always balance." />
+        <Suspense fallback={<Skeleton label="Loading the trial balance" rows={6} />}>
+          <TrialBalanceTable />
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Trial balance</h1>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Money } from "@/components/Money";
+import { ProtoTable } from "@/components/ui/Page";
 import { BUTTON_SECONDARY } from "@/components/ui/field";
 import { problemText } from "@/lib/categories";
 import { dateWords } from "@/lib/networth";
@@ -25,7 +26,7 @@ export async function fetchRecomputation(
 
 /** Saved comparisons. Reopening one shows what you saw then beside today's figures, and says what
  * changed in the inputs, so a different answer is never a surprise. */
-export function AnalysisList({ analyses }: { analyses: AnalysisSummary[] }) {
+export function AnalysisList({ analyses, newDesign = false }: { analyses: AnalysisSummary[]; newDesign?: boolean }) {
   const [open, setOpen] = useState<{ id: string; data: Recomputation } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -40,6 +41,20 @@ export function AnalysisList({ analyses }: { analyses: AnalysisSummary[] }) {
   }
   return (
     <div className="space-y-4">
+      {newDesign ? (
+        <ProtoTable
+          caption="Saved comparisons, then and now"
+          columns={[{ h: "Saved on" }, { h: "Comparison" }, { h: "How" }, { h: "Action" }]}
+          rows={analyses.map((a) => [
+            dateWords(a.as_of),
+            a.title,
+            MODE_WORDS[a.mode],
+            <button key="b" type="button" className={BUTTON_SECONDARY} onClick={() => reopen(a.id)}>
+              Compare with today<span className="sr-only">: {a.title}</span>
+            </button>,
+          ])}
+        />
+      ) : (
       <ul className="space-y-2">
         {analyses.map((a) => (
           <li
@@ -58,6 +73,7 @@ export function AnalysisList({ analyses }: { analyses: AnalysisSummary[] }) {
           </li>
         ))}
       </ul>
+      )}
       {problem ? (
         <p role="alert" className="text-sm text-danger-fg">
           {problem}

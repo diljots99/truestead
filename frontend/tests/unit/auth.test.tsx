@@ -14,6 +14,7 @@ describe("routing helpers", () => {
     expect(needsSignIn("/review", false)).toBe(true);
     expect(needsSignIn("/", false)).toBe(true);
     expect(needsSignIn("/review", true)).toBe(false);
+    expect(needsSignIn("/fonts/ibm-plex-sans-latin-400-normal.woff2", false)).toBe(false);
     for (const open of ["/sign-in", "/api/auth/login/", "/api/v1/schema", "/_next/static/x.js", "/favicon.ico", "/admin/login/", "/static/admin/css/base.css"]) {
       expect(needsSignIn(open, false)).toBe(false);
     }
@@ -118,6 +119,16 @@ describe("SignInForm", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("That email and password don't match.");
     expect(assign).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
+  });
+
+  it("does not call a missing security cookie a wrong password (UX-010)", async () => {
+    render(<SignInForm next="/" />);
+    fetchMock.mockResolvedValue({ url: "http://localhost:3000/api/auth/login/", redirected: false, status: 403, text: async () => "" });
+    await fill();
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("wasn't ready yet");
+    expect(alert).not.toHaveTextContent("don't match");
   });
 
   it("says so when too many tries have locked sign-in for a while", async () => {

@@ -22,6 +22,16 @@ export function categoryOptions(rows: components["schemas"]["Category"][]): Cate
     }));
 }
 
+/** The "Uncategorised" category of each kind, or undefined when the household has none to go back to. */
+export function uncategorisedIds(
+  rows: components["schemas"]["Category"][],
+): { expense: string; income: string } | undefined {
+  const find = (kind: string) => rows.find((c) => c.is_uncategorised && c.kind === kind)?.id;
+  const expense = find("expense");
+  const income = find("income");
+  return expense && income ? { expense, income } : undefined;
+}
+
 /** Problem-details text from an API error, or a plain fallback. Never a bare error code. */
 export function problemText(error: unknown, fallback: string): string {
   const detail = (error as { detail?: unknown } | undefined)?.detail;

@@ -25,6 +25,8 @@ from pfm.categorisation.infrastructure.models import (
 from pfm.common.clock import get_clock
 from pfm.common.problems import Conflict, NotVisible, Problem
 from pfm.common.tenancy import current_tenant_id
+from pfm.identity.application.membership import Actor
+from pfm.ledger.application.entries import get_entry
 from pfm.ledger.infrastructure.models import JournalEntry
 
 
@@ -274,6 +276,43 @@ def get_payee(payee_id: uuid.UUID) -> Payee:
     if payee is None:
         raise NotVisible("No such payee.")
     return payee  # type: ignore[no-any-return]
+
+
+def of_entry(actor: Actor, entry_id: uuid.UUID) -> dict[str, Any]:
+    """Who an entry is linked to; both fields are None when it is not linked."""
+    get_entry(actor, entry_id)
+    payee = current_payee(entry_id)
+    return {
+        "payee_id": str(payee.id) if payee else None,
+        "payee_name": payee.name if payee else None,
+    }
+
+
+@transaction.atomic
+def link_entry(
+    actor: Actor, entry_id: uuid.UUID, payee_id: uuid.UUID | None, name: str, audit: AuditActor
+) -> dict[str, Any]:
+    """The owner says who an entry was with. A name adds that payee (or reuses the same name);
+    neither an id nor a name removes the link. Earlier links stay as earlier versions."""
+    get_entry(actor, entry_id)
+    before = current_payee(entry_id)
+    payee = get_payee(payee_id) if payee_id else None
+    name = " ".join(name.split())[:200]
+    if payee is None and name:
+        payee = Payee.objects.filter(name__iexact=name, merged_into__isnull=True).first()
+        if payee is None:
+            payee = Payee.objects.create(name=name)
+            record_audit(audit, "create", "payee", payee.id, after={"name": name})
+    _write(entry_id, payee, "owner")
+    record_audit(
+        audit,
+        "update",
+        "entry_payee",
+        entry_id,
+        before={"payee_id": str(before.id) if before else None},
+        after={"payee_id": str(payee.id) if payee else None},
+    )
+    return of_entry(actor, entry_id)
 
 
 @transaction.atomic

@@ -4,6 +4,8 @@ import { HoldingForm } from "@/components/investments/HoldingForm";
 import { Alert } from "@/components/ui/Alert";
 import { serverApi } from "@/lib/bff";
 import { requestToday } from "@/lib/today";
+import { InvestmentsFormScreen } from "@/components/wealth/InvestmentsScreens";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 
 export const metadata: Metadata = { title: "Add an investment" };
 
@@ -12,9 +14,8 @@ export default async function NewHoldingPage() {
   const people = await api.GET("/people", { params: { query: { active: true } } });
   const list = people.data?.results ?? [];
   const owner = list.find((p) => p.relationship === "self" || p.is_platform_user);
-  return (
-    <main className="space-y-4 p-6">
-      <h1 className="text-2xl">Add an investment</h1>
+  const form = (
+    <>
       {people.data ? (
         <HoldingForm
           people={list.map((p) => ({ id: p.id, display_name: p.display_name }))}
@@ -26,6 +27,19 @@ export default async function NewHoldingPage() {
           Try again in a moment.
         </Alert>
       )}
+    </>
+  );
+  if (await newDesignOn()) {
+    return (
+      <InvestmentsFormScreen title="Add an investment" current="/investments/holdings/new">
+        {form}
+      </InvestmentsFormScreen>
+    );
+  }
+  return (
+    <main className="space-y-4 p-6">
+      <h1 className="text-2xl">Add an investment</h1>
+      {form}
     </main>
   );
 }

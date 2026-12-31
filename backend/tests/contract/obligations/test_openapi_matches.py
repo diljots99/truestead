@@ -19,6 +19,7 @@ F08_PREFIXES = (
     "/matches",
     "/match-proposals",
     "/payment-credits",
+    "/bill-payments",
     "/advance-coverage",
     "/mandates",
     "/autopay-checks",

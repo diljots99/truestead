@@ -1,5 +1,6 @@
 "use client";
 
+import Decimal from "decimal.js";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -30,11 +31,14 @@ export function SplitEditor({
   categories,
   people,
   today,
+  proto = false,
 }: {
   accounts: { id: string; name: string; type: string }[];
   categories: CategoryOption[];
   people: PersonOption[];
   today: string;
+  /** The new design's wording and field order (specs/026); the fields and the request are the same. */
+  proto?: boolean;
 }) {
   const router = useRouter();
   const [totalText, setTotalText] = useState("");
@@ -109,7 +113,50 @@ export function SplitEditor({
     router.push(`/entries/${entry.id}`);
   }
 
+  const amountField = (part: Part, index: number) => (
+    <div className="space-y-1">
+      <label htmlFor={`part-amount-${index}`} className="block text-sm">
+        Part {index + 1} amount{proto ? " (₹)" : ""}
+      </label>
+      <input
+        id={`part-amount-${index}`}
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder="0.00"
+        value={part.amount}
+        onChange={(e) => change(index, { amount: e.target.value })}
+        className={`${FIELD} tabular text-right`}
+      />
+      {extraPaisa === index ? (
+        <p className="text-xs text-fg-secondary">Carries the extra paisa so the parts add up.</p>
+      ) : null}
+    </div>
+  );
+
+  const categoryField = (part: Part, index: number) => (
+    <div className="space-y-1">
+      <label htmlFor={`part-category-${index}`} className="block text-sm">
+        Part {index + 1} category
+      </label>
+      <select
+        id={`part-category-${index}`}
+        value={part.category}
+        disabled={Boolean(part.owedBy)}
+        onChange={(e) => change(index, { category: e.target.value })}
+        className={FIELD}
+      >
+        <option value="">Uncategorised: decide later</option>
+        {expenseCategories.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
   const balanced = left === "0.00";
+  const money2 = (amount: string) => <Money value={{ amount, currency: "INR" }} />;
   return (
     <form
       className="max-w-reading space-y-5"
@@ -127,7 +174,7 @@ export function SplitEditor({
 
       <div className="space-y-1">
         <label htmlFor="split-total" className="block text-sm font-medium">
-          Total paid
+          {proto ? "Total paid (₹)" : "Total paid"}
         </label>
         <input
           id="split-total"
@@ -160,42 +207,8 @@ export function SplitEditor({
         <legend className="text-sm font-medium">Parts</legend>
         {parts.map((part, index) => (
           <div key={index} className="grid gap-2 rounded-card border border-line-subtle p-3 sm:grid-cols-3">
-            <div className="space-y-1">
-              <label htmlFor={`part-amount-${index}`} className="block text-sm">
-                Part {index + 1} amount
-              </label>
-              <input
-                id={`part-amount-${index}`}
-                inputMode="decimal"
-                autoComplete="off"
-                placeholder="0.00"
-                value={part.amount}
-                onChange={(e) => change(index, { amount: e.target.value })}
-                className={`${FIELD} tabular text-right`}
-              />
-              {extraPaisa === index ? (
-                <p className="text-xs text-fg-secondary">Carries the extra paisa so the parts add up.</p>
-              ) : null}
-            </div>
-            <div className="space-y-1">
-              <label htmlFor={`part-category-${index}`} className="block text-sm">
-                Part {index + 1} category
-              </label>
-              <select
-                id={`part-category-${index}`}
-                value={part.category}
-                disabled={Boolean(part.owedBy)}
-                onChange={(e) => change(index, { category: e.target.value })}
-                className={FIELD}
-              >
-                <option value="">Uncategorised: decide later</option>
-                {expenseCategories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {proto ? categoryField(part, index) : amountField(part, index)}
+            {proto ? amountField(part, index) : categoryField(part, index)}
             <div className="space-y-1">
               <label htmlFor={`part-owed-${index}`} className="block text-sm">
                 Part {index + 1} owed back by
@@ -231,6 +244,11 @@ export function SplitEditor({
           "Enter the total to see how much is left to place."
         ) : balanced ? (
           "Everything is placed. The parts add up to the total."
+        ) : proto ? (
+          <>
+            The parts total {money2(new Decimal(total as string).minus(left).toFixed(2))}; the payment is{" "}
+            {money2(total as string)}. They must be equal.
+          </>
         ) : left.startsWith("-") ? (
           <>
             The parts add up to <Money value={{ amount: left.slice(1), currency: "INR" }} /> more than the total.
@@ -255,7 +273,7 @@ export function SplitEditor({
         <input id="split-description" name="description" maxLength={500} className={FIELD} />
       </div>
       <button type="submit" disabled={busy || !balanced} aria-busy={busy || undefined} className={BUTTON_PRIMARY}>
-        {busy ? "Recording…" : "Record split payment"}
+        {busy ? "Recording…" : proto ? "Record split" : "Record split payment"}
       </button>
     </form>
   );

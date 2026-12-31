@@ -10,6 +10,8 @@ import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import { BUTTON_SECONDARY } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { EntryDetail } from "@/components/ledger/EntryDetail";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { serverApi } from "@/lib/bff";
 import { categoryOptions } from "@/lib/categories";
 import { displayDate } from "@/lib/dates";
@@ -19,6 +21,7 @@ export const metadata: Metadata = { title: "Entry" };
 
 async function EntryView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (await newDesignOn()) return <EntryDetail id={id} />;
   const api = await serverApi();
   const [{ data: entry }, { data: audit }, { data: cats }] = await Promise.all([
     api.GET("/entries/{entryId}", { params: { path: { entryId: id } } }),

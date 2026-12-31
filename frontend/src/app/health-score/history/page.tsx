@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { HealthHistoryScreen } from "@/components/home/HealthHistoryScreen";
 import { ChangeExplanation } from "@/components/health/ChangeExplanation";
 import { HistoryChart } from "@/components/health/HistoryChart";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverGet } from "@/lib/bff";
 import type { Explanation, History } from "@/lib/health";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 
 export const metadata: Metadata = { title: "Score history" };
 
@@ -17,6 +19,7 @@ async function View({ searchParams }: { searchParams: Promise<Record<string, str
   const explanation = latest
     ? await serverGet<Explanation>(`/health-score/history/${latest}/explanation?settings_view=${view}`)
     : null;
+  if (await newDesignOn()) return <HealthHistoryScreen history={history} explanation={explanation} view={view} />;
   return (
     <div className="space-y-6">
       <p className="text-sm">
@@ -35,11 +38,18 @@ async function View({ searchParams }: { searchParams: Promise<Record<string, str
   );
 }
 
-export default function HistoryPage({
+export default async function HistoryPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  if (await newDesignOn()) {
+    return (
+      <Suspense fallback={<Skeleton label="Loading the history" rows={4} />}>
+        <View searchParams={searchParams} />
+      </Suspense>
+    );
+  }
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Score history</h1>

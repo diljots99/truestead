@@ -12,7 +12,7 @@ and its third-batch amendment), `docs/requirements/requirements-register.md` and
 
 **Traces to**: R-008 (Loan Management), R-034 (predict future loan outstanding), R-044 (floating
 rates, EMI and foreclosure), R-002 (loans of all types), R-060 (holders and responsibility — for
-example a gold loan in the owner's mother's name that the owner repays), B-002 (loan principal is
+example a gold loan in a relative's name that the user repays), B-002 (loan principal is
 not expense; principal and interest kept separate). Constitution Principles I and II (primary), III,
 VI, X, XI; Scope of Records "Loans of all types".
 
@@ -85,8 +85,8 @@ that the ledger balances.
 1. **Given** no loans, **When** the owner adds a home loan with outstanding principal ₹32,40,000.00
    as of 01-Apr-2026 from the lender's statement, **Then** the loan shows that outstanding as
    Verified, linked to the statement in the vault, and an opening-balance entry exists in the ledger.
-2. **Given** a gold loan in the owner's mother's name that the owner repays, **When** recorded with
-   the mother as legal holder and the owner 100% responsible, **Then** it counts as the owner's debt
+2. **Given** a gold loan in a relative's name that the user repays, **When** recorded with
+   the relative as legal holder and the user 100% responsible, **Then** it counts as the owner's debt
    in the default view and is marked as held in someone else's name (F02 rules).
 3. **Given** a loan whose current outstanding is not known, **When** recorded, **Then** its
    outstanding shows as unknown, not zero, until a statement or the owner establishes it.
@@ -298,19 +298,19 @@ the pledge link, and that the renewal links old and new loans.
 
 ### User Story 8 - Refinancing and loan history (Priority: P3)
 
-The owner refinanced an InCred personal loan into a new InCred loan (top-up), and earlier moved a home
+A borrower may refinance a personal loan into a larger one from the same lender (top-up), or move a home
 loan between banks by balance transfer. Each new loan is linked to the one it replaced, the old loan's
 closure is matched to the new loan's disbursal, and the full history remains visible.
 
 **Why this priority**: Required for complete history (Principle I and catalogue notes), but rare.
 
-**Independent Test**: Record an InCred loan closed by a new InCred loan's disbursal; confirm the old
+**Independent Test**: Record a loan closed by a new loan's disbursal; confirm the old
 loan closes at zero, the new loan's opening outstanding includes the old balance plus any top-up, the
 two are linked, and nothing counts as income or spending.
 
 **Acceptance Scenarios**:
 
-1. **Given** an InCred loan with ₹1,20,000.00 outstanding, **When** a new InCred loan of ₹2,00,000.00
+1. **Given** a personal loan with ₹1,20,000.00 outstanding, **When** a new loan of ₹2,00,000.00
    is disbursed, ₹1,20,000.00 used to close the old loan and ₹80,000.00 paid to savings, **Then** the
    old loan closes at ₹0.00, the new loan starts at ₹2,00,000.00, they are linked as refinanced,
    savings rises by ₹80,000.00, and no income or spending is recorded (processing fees excepted).

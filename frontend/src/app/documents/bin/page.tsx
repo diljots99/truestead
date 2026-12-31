@@ -5,7 +5,10 @@ import { Suspense } from "react";
 import { DocumentBin } from "@/components/documents/DocumentBin";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { BinScreen } from "@/components/records/BinScreen";
+import { PageHeader } from "@/components/ui/Page";
 import { serverApi } from "@/lib/bff";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 
 export const metadata: Metadata = { title: "Bin" };
 
@@ -19,10 +22,24 @@ async function Bin() {
       </Alert>
     );
   }
+  if (await newDesignOn()) return <BinScreen rows={data.results ?? []} />;
   return <DocumentBin rows={data.results ?? []} />;
 }
 
-export default function BinPage() {
+export default async function BinPage() {
+  if (await newDesignOn()) {
+    return (
+      <div className="space-y-4">
+        <Link href="/documents" className="text-sm underline">
+          All documents
+        </Link>
+        <PageHeader title="Bin" />
+        <Suspense fallback={<Skeleton label="Loading the bin" rows={3} />}>
+          <Bin />
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <Link href="/documents" className="text-sm underline">

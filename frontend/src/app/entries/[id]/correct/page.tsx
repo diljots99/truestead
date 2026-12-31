@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { CorrectionForm } from "@/components/ledger/CorrectionForm";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { EntryDetail } from "@/components/ledger/EntryDetail";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { serverApi } from "@/lib/bff";
 import { categoryOptions } from "@/lib/categories";
 import { requestToday } from "@/lib/today";
@@ -13,6 +15,7 @@ export const metadata: Metadata = { title: "Correct an entry" };
 
 async function CorrectLoader({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (await newDesignOn()) return <EntryDetail id={id} />;
   const api = await serverApi();
   const [entry, accounts, categories] = await Promise.all([
     api.GET("/entries/{entryId}", { params: { path: { entryId: id } } }),
@@ -63,7 +66,13 @@ async function CorrectLoader({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-export default function CorrectPage({ params }: { params: Promise<{ id: string }> }) {
+async function Body({ params }: { params: Promise<{ id: string }> }) {
+  const loader = (
+    <Suspense fallback={<Skeleton label="Loading the entry" rows={5} />}>
+      <CorrectLoader params={params} />
+    </Suspense>
+  );
+  if (await newDesignOn()) return loader;
   return (
     <div className="space-y-6">
       <div>
@@ -73,9 +82,15 @@ export default function CorrectPage({ params }: { params: Promise<{ id: string }
           in the history.
         </p>
       </div>
-      <Suspense fallback={<Skeleton label="Loading the entry" rows={5} />}>
-        <CorrectLoader params={params} />
-      </Suspense>
+      {loader}
     </div>
+  );
+}
+
+export default function CorrectPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense fallback={<Skeleton label="Loading the entry" rows={5} />}>
+      <Body params={params} />
+    </Suspense>
   );
 }

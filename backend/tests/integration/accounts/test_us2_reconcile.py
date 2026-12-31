@@ -509,3 +509,21 @@ def test_statement_rules_and_visibility(
         {"kind": "income", "date": "2026-10-10", "description": "Interest", "amount": inr("10.00")},
     )
     assert income.status_code == 201 and income.json()["marked_count"] == 1
+
+
+def test_accounts_say_the_day_they_are_checked_to(
+    owner_client: APIClient, october: dict[str, Any]
+) -> None:
+    """Feature 026: the account list and detail give the last reconciled day, or null."""
+    account = october["account"]
+    url = f"/api/v1/financial-accounts/{account['id']}"
+    assert owner_client.get(url).json()["checked_to"] is None
+    sid = statement(
+        owner_client, account["id"], "2026-10-01", "2026-10-31", "20000.00", "18240.00"
+    ).json()["id"]
+    in_period = [ln for ln in lines(owner_client, sid) if ln["in_period"]]
+    mark(owner_client, sid, [in_period[0]["journal_line_id"]])
+    assert post(owner_client, f"/statements/{sid}/reconcile").status_code == 200
+    assert owner_client.get(url).json()["checked_to"] == "2026-10-31"
+    listed = owner_client.get("/api/v1/financial-accounts").json()["results"]
+    assert {r["id"]: r["checked_to"] for r in listed}[account["id"]] == "2026-10-31"

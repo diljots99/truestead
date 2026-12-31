@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { Alert } from "@/components/ui/Alert";
+import { KeyValue, NotAvailableYet, PageHeader, ProtoCard } from "@/components/ui/Page";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { creditGet } from "@/lib/creditApi";
 
@@ -21,6 +23,23 @@ async function View() {
       <Alert tone="danger" title="Couldn't load credit settings">
         Only the household owner can see these. Try again in a moment.
       </Alert>
+    );
+  }
+  if (await newDesignOn()) {
+    return (
+      <div className="space-y-4">
+        <ProtoCard title="Credit report reminders and checks">
+          <KeyValue
+            rows={[
+              ["Utilisation to flag", `${Math.round(Number(s.utilisation_threshold) * 100)}%`],
+              ["Days before a closed record counts as late to update", String(s.closed_open_delay_days)],
+              ["Days between dispute reviews", String(s.dispute_review_interval_days)],
+              ["Kinds of record bureaus do not carry", s.non_reporting_kinds.join(", ").replaceAll("_", " ") || "None"],
+            ]}
+          />
+        </ProtoCard>
+        <NotAvailableYet>Changing these values here is not available yet. A reminder to add a report on a schedule is not stored.</NotAvailableYet>
+      </div>
     );
   }
   return (
@@ -45,7 +64,17 @@ async function View() {
   );
 }
 
-export default function Page() {
+export default async function Page() {
+  if (await newDesignOn()) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Credit" />
+        <Suspense fallback={<Skeleton label="Loading settings" rows={3} />}>
+          <View />
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Credit settings</h1>

@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { NewAccountForm } from "@/components/accounts/NewAccountForm";
 import { NewAccountPanel } from "@/components/accounts/NewAccountPanel";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
 import { moneyAccounts } from "@/lib/accounts";
 import { requestToday } from "@/lib/today";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 
 export const metadata: Metadata = { title: "Add an account" };
 
@@ -26,8 +28,9 @@ async function NewAccount() {
   }
   const list = people.data.results ?? [];
   const owner = list.find((p) => p.relationship === "self" || p.is_platform_user);
+  const Form = (await newDesignOn()) ? NewAccountForm : NewAccountPanel;
   return (
-    <NewAccountPanel
+    <Form
       linkable={moneyAccounts(accounts.data?.results ?? [])}
       institutions={institutions.data
         .filter((i) => i.code)

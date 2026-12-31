@@ -2,13 +2,18 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { BillStatusBadge } from "@/components/cards/BillStatusBadge";
+import { type CardBillLine, CardBillScreen } from "@/components/cards/CardScreens";
 import { FactStatusBadge } from "@/components/ledger/FactStatusBadge";
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { type CardBill, FLAG_WORDS, factWord } from "@/lib/cards";
+import { toAccountRow } from "@/lib/accountTransactions";
+import { transactionsTableFor } from "@/lib/accountsApi";
+import { serverApi } from "@/lib/bff";
+import { type CardBill, FLAG_WORDS, factWord, type PointsRow } from "@/lib/cards";
 import { cardsGet } from "@/lib/cardsApi";
 import { displayDate } from "@/lib/dates";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 
 export const metadata: Metadata = { title: "Card bill" };
 
@@ -21,6 +26,30 @@ async function BillView({ params }: { params: Promise<{ id: string; statementId:
         It may belong to someone else in the household.
       </Alert>
     );
+  }
+  if (await newDesignOn()) {
+    const [statement, rewards, table] = await Promise.all([
+      cardsGet<{ statement_date: string; period_start: string | null; period_end: string | null }>(
+        `/cards/${id}/statements/${statementId}`,
+      ),
+      cardsGet<{ history: PointsRow[] }>(`/cards/${id}/rewards`),
+      transactionsTableFor(id),
+    ]);
+    let lines: CardBillLine[] | null = null;
+    if (statement?.period_start && statement.period_end && table) {
+      const api = await serverApi();
+      const found = await api.GET("/financial-accounts/{accountId}/transactions", {
+        params: {
+          path: { accountId: id },
+          query: { from: statement.period_start, to: statement.period_end, order: "oldest", page_size: 100 },
+        },
+      });
+      lines = (found.data?.results ?? [])
+        .map((l) => toAccountRow(l, table.ledgerAccountId))
+        .flatMap((r) => (r.credit ? [{ entryId: r.entryId, date: r.date, description: r.description, amount: r.credit }] : []));
+    }
+    const points = rewards?.history.find((p) => p.statement_date === statement?.statement_date)?.closing ?? null;
+    return <CardBillScreen bill={bill} cardId={id} points={points} lines={lines} />;
   }
   return (
     <div className="max-w-reading space-y-6">

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { HealthSettingsScreen } from "@/components/home/HealthSettingsScreen";
 import { SettingsForm } from "@/components/health/SettingsForm";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverGet } from "@/lib/bff";
 import { type Score, type Settings, dateWords } from "@/lib/health";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 
 export const metadata: Metadata = { title: "Score settings" };
 
@@ -19,6 +21,9 @@ async function View() {
     serverGet<Score>("/health-score"),
     serverGet<Versions>("/health-score/settings/versions"),
   ]);
+  if (await newDesignOn()) {
+    return <HealthSettingsScreen settings={settings} score={score} versions={versions?.items ?? null} />;
+  }
   if (!settings || !score) {
     return (
       <Alert tone="danger" title="Couldn't load your settings">
@@ -45,7 +50,14 @@ async function View() {
   );
 }
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
+  if (await newDesignOn()) {
+    return (
+      <Suspense fallback={<Skeleton label="Loading your settings" rows={4} />}>
+        <View />
+      </Suspense>
+    );
+  }
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Score settings</h1>

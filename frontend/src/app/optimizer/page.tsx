@@ -5,6 +5,8 @@ import { CapacityBreakdown } from "@/components/optimizer/CapacityBreakdown";
 import { Evaluator } from "@/components/optimizer/Evaluator";
 import { LoanCostTable } from "@/components/optimizer/LoanCostTable";
 import { AssumptionsPanel } from "@/components/optimizer/AssumptionsPanel";
+import { OptimizerBody } from "@/components/plan/OptimizerBodies";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { Capacity, LoanCostsResponse } from "@/lib/optimizer";
@@ -24,6 +26,7 @@ async function OptimizerView() {
       </Alert>
     );
   }
+  if (await newDesignOn()) return <OptimizerBody capacity={capacity} costs={costs} />;
   const safe = capacity.unknown_parts.length === 0 ? capacity.capacity.amount : "";
   return (
     <div className="space-y-8">
@@ -45,14 +48,17 @@ async function OptimizerView() {
   );
 }
 
-export default function OptimizerPage() {
+export default async function OptimizerPage() {
+  const newDesign = await newDesignOn();
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Prepay your loans</h1>
-      <p className="text-sm text-fg-secondary">
+      {newDesign ? null : (
+        <p className="text-sm text-fg-secondary">
         Compare ways to use spare money on your loans. This is guidance: you make any prepayment with your
         lender.
-      </p>
+        </p>
+      )}
       <Suspense fallback={<Skeleton label="Working out what you can prepay" rows={5} />}>
         <OptimizerView />
       </Suspense>

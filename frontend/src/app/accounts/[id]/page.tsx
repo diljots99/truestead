@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { cookies } from "next/headers";
+import { Suspense, type ReactNode } from "react";
 
+import { AccountFacts, AccountHead, AccountLines, CoverageTable, HolderHistory } from "@/components/accounts/AccountScreens";
 import { AccountUpiIds } from "@/components/accounts/AccountUpiIds";
 import { AccountTransactions } from "@/components/accounts/AccountTransactions";
 import { DepositDetail } from "@/components/accounts/DepositTerms";
@@ -13,6 +15,8 @@ import { OpeningBalanceForm } from "@/components/ledger/OpeningBalanceForm";
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Tabs } from "@/components/ui/Tabs";
+import { isUxFlagOn, UX_FLAG_COOKIE } from "@/lib/nav/uxFlag";
 import { moneyAccounts, natureWords, typeLabel } from "@/lib/accounts";
 import { serverApi } from "@/lib/bff";
 import { displayDate } from "@/lib/dates";
@@ -57,6 +61,87 @@ async function AccountView({ params }: { params: Promise<{ id: string }> }) {
   const current = a.current_holders;
   const peopleList = (people.data?.results ?? []).map((p) => ({ id: p.id, display_name: p.display_name }));
   const canEdit = Boolean(people.data); // the owner can list people; members can too, but writes are refused
+  const newDesign = isUxFlagOn((await cookies()).get(UX_FLAG_COOKIE)?.value);
+  if (newDesign) {
+    // New design (specs/026): the prototype's Transactions, Statements and Details tabs.
+    const lines = await api.GET("/financial-accounts/{accountId}/transactions", {
+      params: { path: { accountId: id }, query: { order: "newest", page_size: 25 } },
+    });
+    const initialShares = (current?.shares ?? []).map((s) => ({
+      personId: s.person_id,
+      legal: s.legal_pct,
+      responsibility: s.responsibility_pct,
+      linked: s.legal_pct === s.responsibility_pct,
+    }));
+    const panels: Record<string, ReactNode> = {
+      transactions: (
+        <AccountLines
+          lines={lines.data?.results ?? []}
+          more={Boolean(lines.data?.next)}
+          ledgerAccountId={a.ledger_account_id}
+          owing={a.type === "credit_card" || a.type === "loan"}
+        />
+      ),
+      statements: (
+        <div className="space-y-4">
+          <CoverageTable accountId={a.id} months={coverage.data?.months ?? []} expected={a.statements_expected} />
+          <Link href="/coverage" className="text-sm underline">
+            See every missing statement
+          </Link>
+          <section aria-label="Add a statement" className="space-y-2">
+            <h2 className="text-base font-semibold">Add a statement</h2>
+            <StatementForm accountId={a.id} currency={a.currency} today={today} />
+          </section>
+        </div>
+      ),
+      details: (
+        <div className="space-y-6">
+          <AccountFacts
+            account={a}
+            change={
+              <>
+                <HolderHistory history={history} />
+                <HoldingsEditor accountId={a.id} people={peopleList} today={today} initial={initialShares} />
+                {!canEdit ? <p className="text-sm text-fg-muted">Only the owner can change this.</p> : null}
+              </>
+            }
+          />
+          {deposit?.data ? (
+            <DepositDetail
+              deposit={deposit.data}
+              linkable={moneyAccounts(all?.data?.results ?? [])}
+              today={today}
+              canEdit={Boolean(people.data)}
+            />
+          ) : null}
+          {!a.opening_balance_known ? (
+            <section aria-labelledby="opening-heading" className="space-y-3">
+              <h2 id="opening-heading" className="text-lg font-semibold">
+                Set the opening balance
+              </h2>
+              <OpeningBalanceForm accountId={a.id} accountType={a.type === "credit_card" ? "liability" : "asset"} today={today} financial />
+            </section>
+          ) : null}
+        </div>
+      ),
+      upi: <AccountUpiIds accountId={a.id} canEdit={canEdit} />,
+    };
+    return (
+      <div className="space-y-4">
+        <AccountHead account={a} />
+        <Tabs
+          label="Account sections"
+          tabs={[
+            { id: "transactions", label: "Transactions" },
+            { id: "statements", label: "Statements" },
+            { id: "details", label: "Details" },
+            { id: "upi", label: "UPI ids" },
+          ]}
+          panels={panels}
+        />
+      </div>
+    );
+  }
   return (
     <div className="max-w-reading space-y-8">
       <header className="space-y-1">

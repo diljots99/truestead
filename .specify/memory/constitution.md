@@ -1,4 +1,8 @@
 <!--
+Sync Impact Report (1.8.1)
+- Version change: 1.8.0 → 1.8.1 (PATCH: an example in Principle I reworded; no rule changes).
+- Templates requiring updates: none
+
 Sync Impact Report (1.8.0)
 - Version change: 1.7.0 → 1.8.0 (MINOR: Development Workflow adds a live-pull-request and
   small-commits rule). Source: owner instruction (2026-12-04), after parallel feature builds
@@ -83,8 +87,8 @@ hold a complete, authoritative record of every financial account of every type l
   policy, whoever its legal holder is. Every item MUST record, separately:
   - **legal holder(s):** the people named on the account, each with their legal share;
   - **economic responsibility:** who actually bears the cost or benefit, and in what share. This
-    defaults to the legal share and can be overridden, for example a gold loan in the owner's
-    mother's name that the owner is responsible for repaying.
+    defaults to the legal share and can be overridden, for example a gold loan in a relative's
+    name that the user is responsible for repaying.
 
   Net worth and every other "mine" figure MUST be computed on **economic responsibility** by
   default. A legal-ownership view MUST also be available. Both views MUST show which items are
@@ -459,4 +463,4 @@ Tracking. Requirements are traced through `docs/requirements/requirements-regist
 `docs/requirements/feature-catalogue.md`. Targets marked "(proposed)" become binding when the owner
 confirms them (PATCH amendment).
 
-**Version**: 1.8.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-04
+**Version**: 1.8.1 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-17

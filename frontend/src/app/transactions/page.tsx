@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 
 import { Transactions } from "@/components/transactions/Transactions";
 import { Alert } from "@/components/ui/Alert";
+import { PageHeader } from "@/components/ui/Page";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
 import { categoryOptions } from "@/lib/categories";
+import { householdToday } from "@/lib/dates";
+import { isUxFlagOn, UX_FLAG_COOKIE } from "@/lib/nav/uxFlag";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { apiQuery, filtersFromParams, pagePath } from "@/lib/transactions";
 
 export const metadata: Metadata = { title: "Transactions" };
@@ -53,6 +58,7 @@ async function List({
     .flat()
     .sort((a, b) => a.label.localeCompare(b.label));
   const { data: categories } = await api.GET("/categories");
+  const newDesign = isUxFlagOn((await cookies()).get(UX_FLAG_COOKIE)?.value);
   return (
     <Transactions
       key={pagePath(filters)}
@@ -61,7 +67,23 @@ async function List({
       categories={categoryOptions(categories ?? []).map((c) => ({ value: c.id, label: c.name }))}
       initial={data.results ?? []}
       next={data.next ?? null}
+      presetsToday={newDesign ? householdToday() : undefined}
     />
+  );
+}
+
+async function Heading() {
+  if (await newDesignOn()) {
+    return <PageHeader title="Transactions" description="Search, filter and fix anything that moved." />;
+  }
+  return (
+    <>
+      <h1 className="font-serif text-3xl font-semibold">Transactions</h1>
+      <p className="max-w-reading text-fg-secondary">
+        Everything that moved, across every account. Pick Categorised to browse by what it was for, or
+        Uncategorised to see what still needs a category.
+      </p>
+    </>
   );
 }
 
@@ -72,11 +94,9 @@ export default function TransactionsPage({
 }) {
   return (
     <div className="space-y-4">
-      <h1 className="font-serif text-3xl font-semibold">Transactions</h1>
-      <p className="max-w-reading text-fg-secondary">
-        Everything that moved, across every account. Pick Categorised to browse by what it was for, or
-        Uncategorised to see what still needs a category.
-      </p>
+      <Suspense fallback={<h1 className="font-serif text-3xl font-semibold">Transactions</h1>}>
+        <Heading />
+      </Suspense>
       <Suspense fallback={<Skeleton label="Loading your transactions" rows={6} />}>
         <List searchParams={searchParams} />
       </Suspense>

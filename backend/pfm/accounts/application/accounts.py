@@ -75,6 +75,7 @@ def account_json(
     day: dt.date,
     names: dict[uuid.UUID, str],
     warnings: Sequence[dict[str, str]] = (),
+    checked: dt.date | None = None,
 ) -> dict[str, Any]:
     valid = [v for v in versions if v.effective_from <= day]
     current = max(valid, key=lambda v: v.effective_from) if valid else None
@@ -100,6 +101,7 @@ def account_json(
         "has_full_number": account.number_ciphertext is not None,
         "opening_balance_known": account.opening_balance_known,
         "statements_expected": account.statements_expected,
+        "checked_to": checked.isoformat() if checked else None,
         "credit_limit": balances.money_json(Money(card.credit_limit, account.currency))
         if card
         else None,
@@ -126,6 +128,7 @@ def list_accounts(
     names = holdings.person_names()
     ledger_balances = balances.balances_for(rows, day)
     versions = repositories.versions_for_accounts([a.id for a in rows])
+    checked = repositories.checked_to([a.id for a in rows])
     results, pairs = [], []
     for account in rows:
         shares = holdings.shares_for_versions(versions.get(account.id, []), day)
@@ -138,7 +141,16 @@ def list_accounts(
             day,
             names,
         )
-        results.append(account_json(account, figures, versions.get(account.id, []), day, names))
+        results.append(
+            account_json(
+                account,
+                figures,
+                versions.get(account.id, []),
+                day,
+                names,
+                checked=checked.get(account.id),
+            )
+        )
         pairs.append((account, figures))
     return {"next_cursor": None, "results": results, "totals": balances.totals(pairs)}
 
@@ -157,7 +169,8 @@ def account_detail(
     shares = holdings.shares_for_versions(versions, day)
     balance = balances.balances_for([account], day)[account.ledger_account_id]
     figures = balances.compute(account, balance, shares, actor.person_id, basis, day, names)
-    return account_json(account, figures, versions, day, names, warnings)
+    checked = repositories.checked_to([account.id]).get(account.id)
+    return account_json(account, figures, versions, day, names, warnings, checked)
 
 
 def balance_view(

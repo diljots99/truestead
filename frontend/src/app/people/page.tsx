@@ -3,6 +3,8 @@ import { Suspense } from "react";
 
 import { PeopleManager } from "@/components/accounts/PeopleManager";
 import { Alert } from "@/components/ui/Alert";
+import { LinkButton, PageHeader } from "@/components/ui/Page";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
 
@@ -18,10 +20,24 @@ async function PeopleView() {
       </Alert>
     );
   }
-  return <PeopleManager people={data.results ?? []} canEdit />;
+  return <PeopleManager people={data.results ?? []} canEdit proto={await newDesignOn()} />;
 }
 
-export default function PeoplePage() {
+export default async function PeoplePage() {
+  if (await newDesignOn()) {
+    return (
+      <div className="space-y-4">
+        <PageHeader
+          title="Household members"
+          description="Who is in the household: who holds or pays for your accounts, and who owes you money. They don't need to use Truestead."
+          actions={<LinkButton href="#add-member" primary>Add a member</LinkButton>}
+        />
+        <Suspense fallback={<Skeleton label="Loading household members" rows={4} />}>
+          <PeopleView />
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className="space-y-6">
       <div>

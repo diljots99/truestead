@@ -6,6 +6,8 @@ import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { CoverageData } from "@/lib/insurance";
 import { insuranceGet } from "@/lib/insuranceApi";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { CoverScreen } from "@/components/wealth/InsuranceScreens";
 
 export const metadata: Metadata = { title: "Cover" };
 
@@ -18,10 +20,18 @@ async function View() {
       </Alert>
     );
   }
+  if (await newDesignOn()) return <CoverScreen data={data} />;
   return <CoverageSummary data={data} />;
 }
 
-export default function Page() {
+export default async function Page() {
+  if (await newDesignOn()) {
+    return (
+      <Suspense fallback={<Skeleton label="Loading cover" rows={5} />}>
+        <View />
+      </Suspense>
+    );
+  }
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Who is covered</h1>

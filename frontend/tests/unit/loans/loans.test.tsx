@@ -12,7 +12,7 @@ const loan = (over: Partial<LoanView> = {}): LoanView => ({
   id: "l1",
   financial_account_id: "a1",
   kind: "personal",
-  nickname: "InCred Personal",
+  nickname: "Sample personal loan",
   last4: "9876",
   lifecycle: "active",
   outstanding: inr("2295000.00"),
@@ -30,9 +30,9 @@ describe("LoanCard", () => {
         <LoanCard loan={loan()} />
       </ul>,
     );
-    expect(screen.getByRole("link", { name: "InCred Personal" })).toHaveAttribute("href", "/loans/l1");
+    expect(screen.getByRole("link", { name: "Sample personal loan" })).toHaveAttribute("href", "/loans/l1");
     expect(screen.getByText(/Worked out from what you recorded/)).toBeInTheDocument();
-    expect(screen.getByText(/ending 9876/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show full number ending 9876" })).toBeInTheDocument();
   });
   it("never shows an unknown balance as zero, and flags someone else's name", () => {
     render(

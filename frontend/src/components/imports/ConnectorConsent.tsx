@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD } from "@/components/ui/field";
+import { ProtoTable } from "@/components/ui/Page";
 import { call, shortDate } from "@/lib/imports";
 
 const SCOPES: [string, string][] = [
@@ -29,7 +30,7 @@ interface Grant {
  * The consent page for the assistant connector (FR-009c): says plainly what the assistant can and
  * cannot do, issues a token that is shown once, and lets the owner revoke it at once.
  */
-export function ConnectorConsent({ grants }: { grants: Grant[] }) {
+export function ConnectorConsent({ grants, proto = false }: { grants: Grant[]; proto?: boolean }) {
   const router = useRouter();
   const [name, setName] = useState("My assistant");
   const [picked, setPicked] = useState<string[]>(SCOPES.map(([s]) => s));
@@ -92,7 +93,26 @@ export function ConnectorConsent({ grants }: { grants: Grant[] }) {
           <code className="break-all">{token}</code>
         </Alert>
       )}
-      <ul className="space-y-2">
+      {proto ? (
+        <ProtoTable
+          caption="Assistants with access"
+          columns={[{ h: "Name" }, { h: "May" }, { h: "Access until" }, { h: "Action" }]}
+          empty="No assistant is connected."
+          rows={grants.map((g) => [
+            g.client_name,
+            g.scopes.length === 0 ? "Nothing" : g.scopes.every((x) => x.endsWith(":read") || x.endsWith("read_for_review")) ? "Read only" : "Read and propose changes",
+            g.revoked_at ? "Removed" : shortDate(g.expires_at),
+            g.revoked_at ? (
+              "–"
+            ) : (
+              <button key="a" type="button" className={BUTTON_SECONDARY} onClick={() => void revoke(g.id)}>
+                Revoke<span className="sr-only"> {g.client_name}</span>
+              </button>
+            ),
+          ])}
+        />
+      ) : null}
+      <ul className={proto ? "hidden" : "space-y-2"}>
         {grants.map((g) => (
           <li key={g.id} className="flex flex-wrap items-center gap-3 rounded-card border border-line-subtle bg-surface p-3 text-sm">
             <span className="flex-1">

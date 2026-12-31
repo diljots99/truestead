@@ -34,6 +34,7 @@ urlpatterns = [
     path("payees/<uuid:payee_id>/upi-ids", v.PayeeUpiIdsView.as_view()),
     path("upi-ids/<uuid:upi_id>", v.UpiIdDetailView.as_view()),
     path("upi-ids/<uuid:upi_id>/rescan", v.UpiIdRescanView.as_view()),
+    path("entries/<uuid:entry_id>/payee", v.EntryPayeeView.as_view()),
     path("entries/<uuid:entry_id>/associations", v.EntryAssociationsView.as_view()),
     path("associations/<uuid:association_id>", v.AssociationDetailView.as_view()),
 ]

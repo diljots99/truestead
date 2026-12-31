@@ -10,10 +10,13 @@ import zipfile
 from typing import Any
 
 import pytest
+from asgiref.sync import async_to_sync
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import AsyncClient
 from rest_framework.test import APIClient
 
 from pfm.audit.infrastructure.models import AuditRecord
+from pfm.common import tenancy
 from pfm.documents.application import export, extraction
 from pfm.documents.infrastructure.models import Document
 
@@ -136,3 +139,37 @@ def test_an_empty_vault_exports_an_empty_archive_and_names_are_made_safe(
     zf = archive(owner_client, owner_client.post("/api/v1/document-exports").json()["token"])
     assert all(".." not in n and "?" not in n for n in zf.namelist())
     assert Document.objects.count() == 2
+
+
+def test_the_export_streams_after_the_request_has_let_go_of_the_household(
+    owner_client: APIClient, monkeypatch: pytest.MonkeyPatch, f09: dict[str, bytes]
+) -> None:
+    """A server reads the body after the middleware has cleared the household."""
+    reauth(monkeypatch)
+    put(owner_client, f09["note.txt"], "note.txt")
+    asked = owner_client.post("/api/v1/document-exports").json()
+    response = owner_client.get(f"/api/v1/document-exports/{asked['token']}")
+    tenancy.deactivate_tenant()
+    zf = zipfile.ZipFile(io.BytesIO(b"".join(response.streaming_content)))
+    assert any(name.endswith("-note.txt") for name in zf.namelist())
+
+
+def test_over_asgi_the_export_is_sent_chunk_by_chunk(
+    owner_client: APIClient,
+    household: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    f09: dict[str, bytes],
+) -> None:
+    reauth(monkeypatch)
+    put(owner_client, f09["note.txt"], "note.txt")
+    asked = owner_client.post("/api/v1/document-exports").json()
+    client = AsyncClient()
+    client.force_login(household["owner"], backend="django.contrib.auth.backends.ModelBackend")
+
+    async def download() -> bytes:
+        response = await client.get(f"/api/v1/document-exports/{asked['token']}")
+        assert response.status_code == 200 and response.is_async
+        return b"".join([chunk async for chunk in response.streaming_content])
+
+    zf = zipfile.ZipFile(io.BytesIO(async_to_sync(download)()))
+    assert any(name.endswith("-note.txt") for name in zf.namelist())

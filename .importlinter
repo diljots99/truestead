@@ -1155,6 +1155,7 @@ ignore_imports =
     pfm.properties.infrastructure.tasks -> pfm.**
     pfm.properties.infrastructure.adapters.** -> pfm.**
     pfm.properties.infrastructure.wiring -> pfm.**
+    pfm.properties.infrastructure.apps -> pfm.**
 
 [importlinter:contract:properties-domain-pure]
 name = Properties domain code never imports Django or DRF (F22)

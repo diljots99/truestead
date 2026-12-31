@@ -341,7 +341,7 @@ def test_dashboard_composition_and_reproducibility(api: Any, register: Any, sour
         "reason": "no_forecast_yet",
         "projection": False,
     }
-    assert "Mutual funds" in a["not_yet_tracked"] and "Bank accounts" not in a["not_yet_tracked"]
+    assert a["not_yet_tracked"] == ["Owed by companies"]
     assert a["balance_sheet"]["net_worth"]["amount"] == "1000.00"
     sources("forecast", FakeForecast(None))
     assert api("").json()["forecast"]["reason"] == "no_forecast_yet"

@@ -3,7 +3,10 @@ import { Suspense } from "react";
 
 import { DocumentLibrary, type LibraryParams } from "@/components/documents/DocumentLibrary";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { DocumentsScreen } from "@/components/records/DocumentsScreen";
+import { LinkButton, PageHeader } from "@/components/ui/Page";
 import { serverApi } from "@/lib/bff";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 
 export const metadata: Metadata = { title: "Documents" };
 
@@ -20,6 +23,18 @@ async function Library({ searchParams }: { searchParams: Promise<LibraryParams> 
     api.GET("/document-types"),
     api.GET("/document-vault/health"),
   ]);
+  if (await newDesignOn()) {
+    return (
+      <DocumentsScreen
+        rows={list.data?.results ?? []}
+        types={types.data ?? []}
+        q={params.q ?? ""}
+        next={list.data?.next_cursor ?? null}
+        alerts={health.data?.alerts ?? []}
+        failed={!list.data}
+      />
+    );
+  }
   return (
     <DocumentLibrary
       rows={list.data?.results ?? []}
@@ -32,7 +47,21 @@ async function Library({ searchParams }: { searchParams: Promise<LibraryParams> 
   );
 }
 
-export default function DocumentsPage({ searchParams }: { searchParams: Promise<LibraryParams> }) {
+export default async function DocumentsPage({ searchParams }: { searchParams: Promise<LibraryParams> }) {
+  if (await newDesignOn()) {
+    return (
+      <div className="space-y-4">
+        <PageHeader
+          title="Documents"
+          description="Every statement, receipt, policy and paper, kept exactly as you gave it. Search by any word inside, in English, Hindi, Punjabi, Urdu or Pashto."
+          actions={<LinkButton href="#upload" primary>Upload</LinkButton>}
+        />
+        <Suspense fallback={<Skeleton label="Loading documents" rows={5} />}>
+          <Library searchParams={searchParams} />
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className="space-y-6">
       <div>

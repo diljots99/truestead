@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { Money } from "@/components/Money";
+import { PayslipScreen } from "@/components/payroll/PayslipScreens";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Display";
 import { Breadcrumbs } from "@/components/ui/Layout";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
 import { displayDate } from "@/lib/dates";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { displayMonth, inr, lines, matchWords } from "@/lib/payroll";
 
 export const metadata: Metadata = { title: "Payslip" };
@@ -77,6 +79,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       </Alert>
     );
   }
+  if (await newDesignOn()) return <PayslipScreen slip={data} />;
   const month = displayMonth(data.period ?? "");
   const words = matchWords(data.match_state);
   return (
@@ -111,13 +114,34 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-export default function PayslipPage({ params }: { params: Promise<{ id: string }> }) {
+function OldFrame({ children }: { children: ReactNode }) {
   return (
     <div className="space-y-4">
       <Breadcrumbs items={[{ label: "Payroll", href: "/payroll" }, { label: "Payslip" }]} />
-      <Suspense fallback={<Skeleton label="Loading the payslip" rows={5} />}>
-        <Detail params={params} />
-      </Suspense>
+      {children}
     </div>
+  );
+}
+
+async function Body({ params }: { params: Promise<{ id: string }> }) {
+  if (await newDesignOn()) return <Detail params={params} />;
+  return (
+    <OldFrame>
+      <Detail params={params} />
+    </OldFrame>
+  );
+}
+
+export default function PayslipPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense
+      fallback={
+        <OldFrame>
+          <Skeleton label="Loading the payslip" rows={5} />
+        </OldFrame>
+      }
+    >
+      <Body params={params} />
+    </Suspense>
   );
 }

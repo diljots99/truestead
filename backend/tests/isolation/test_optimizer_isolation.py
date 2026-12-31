@@ -15,7 +15,7 @@ from tests.integration.loans.conftest import actor, audit, bank, folks, make_loa
 
 pytestmark = pytest.mark.django_db
 BASE = "/api/v1/optimizer"
-SECRETS = ("InCred Personal", "Car loan", "2295000")
+SECRETS = ("Sample personal loan", "Car loan", "2295000")
 
 
 def key() -> dict[str, str]:

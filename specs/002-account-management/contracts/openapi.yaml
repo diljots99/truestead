@@ -921,6 +921,7 @@ components:
             has_full_number: { type: boolean }
             opening_balance_known: { type: boolean }
             statements_expected: { type: boolean }
+            checked_to: { type: [string, 'null'], format: date, description: 'Last day of the latest reconciled statement; null when never reconciled' }
             credit_limit: { oneOf: [ { $ref: '../../001-ledger-core/contracts/openapi.yaml#/components/schemas/Money' }, { type: 'null' } ] }
             current_holders: { $ref: '#/components/schemas/HoldingVersion' }
             notes: { type: [string, 'null'] }

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 
 from django.db.models import QuerySet
@@ -28,6 +28,9 @@ class PaymentLine:
     amount: Decimal
     currency: str
     ledger_account_id: uuid.UUID
+    account_name: str = ""
+    # Where the entry came from, as recorded at posting (empty for imports and plain records).
+    source_ref: dict[str, object] = field(default_factory=dict)
 
 
 def _dto(row: JournalLine) -> PaymentLine:
@@ -41,6 +44,8 @@ def _dto(row: JournalLine) -> PaymentLine:
         row.amount,
         row.currency,
         row.ledger_account_id,
+        row.ledger_account.name,
+        dict(row.entry.source_ref or {}),
     )
 
 
@@ -53,7 +58,7 @@ def _outgoing() -> QuerySet[JournalLine]:
             ledger_account__is_system=False,
         )
         .exclude(entry__kind=JournalEntry.Kind.REVERSAL)
-        .select_related("entry")
+        .select_related("entry", "ledger_account")
     )
 
 
@@ -70,6 +75,16 @@ def get_line(line_id: uuid.UUID) -> PaymentLine | None:
     """A posted outgoing line by id, or None."""
     row = _outgoing().filter(id=line_id).first()
     return _dto(row) if row else None
+
+
+def get_lines(line_ids: list[uuid.UUID]) -> list[PaymentLine]:
+    """Posted outgoing lines among these ids, newest first."""
+    rows = _outgoing().filter(id__in=line_ids).order_by("-entry__entry_date", "-entry__created_at")
+    return [_dto(r) for r in rows]
+
+
+def is_reversed(entry_id: uuid.UUID) -> bool:
+    return JournalEntry.objects.filter(reverses_entry_id=entry_id).exists()
 
 
 def reversed_entry_id(entry_id: uuid.UUID) -> uuid.UUID | None:

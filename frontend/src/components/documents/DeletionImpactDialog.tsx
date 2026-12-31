@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
+import { useOptionalToast } from "@/components/ui/Toast";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/components/ui/field";
-import { api, csrfToken } from "@/lib/api/client";
+import { api, csrfToken, newIdempotencyKey } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 import { problemText } from "@/lib/categories";
 
@@ -28,6 +29,7 @@ export function DeletionImpactDialog({
   const [reauth, setReauth] = useState(false);
   const [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const toaster = useOptionalToast();
 
   useEffect(() => {
     const d = dialog.current;
@@ -55,6 +57,15 @@ export function DeletionImpactDialog({
     setBusy(false);
     if (response.status === 401) return setReauth(true);
     if (error) return setProblem(problemText(error, "Couldn't delete this document."));
+    // New design: the document is in the bin for 30 days, so say so and offer to put it back.
+    toaster?.toast("Document moved to the bin.", {
+      undo: async () => {
+        await api.POST("/document-bin/{documentId}/restore", {
+          params: { path: { documentId }, header: { "Idempotency-Key": newIdempotencyKey() } },
+          headers: { "X-CSRFToken": csrfToken() },
+        });
+      },
+    });
     onDeleted();
   }
 

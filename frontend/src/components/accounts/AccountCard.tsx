@@ -26,7 +26,7 @@ export function AccountCard({ account, basis }: { account: Account; basis: "resp
           <p className="text-sm text-fg-secondary">
             {typeLabel(account.type)}
             {account.institution ? ` · ${account.institution.name}` : ""} ·{" "}
-            <MaskedNumber accountId={account.id} last4={account.last4} hasFullNumber={Boolean(account.has_full_number)} canReveal={false} compact />
+            <MaskedNumber accountId={account.id} last4={account.last4} compact />
           </p>
         </div>
         <div className="text-right">

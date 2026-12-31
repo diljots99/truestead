@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { Money } from "@/components/Money";
+import { PayslipsScreen } from "@/components/payroll/PayslipScreens";
 import { PayslipTable } from "@/components/payroll/PayslipTable";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { inr } from "@/lib/payroll";
 
 export const metadata: Metadata = { title: "Payroll" };
@@ -26,6 +28,9 @@ async function Payslips({ searchParams }: { searchParams: Promise<{ year?: strin
     );
   }
   const totals = data.year_totals ?? [];
+  if (await newDesignOn()) {
+    return <PayslipsScreen key={year ?? "all"} initial={data.items ?? []} next={data.next ?? null} totals={totals} year={year} />;
+  }
   const link = "rounded-control border border-line-default px-3 py-1 text-sm";
   return (
     <div className="space-y-6">
@@ -107,7 +112,7 @@ async function Payslips({ searchParams }: { searchParams: Promise<{ year?: strin
   );
 }
 
-export default function PayrollPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
+function OldFrame({ children }: { children: ReactNode }) {
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Payroll</h1>
@@ -116,9 +121,30 @@ export default function PayrollPage({ searchParams }: { searchParams: Promise<{ 
         net pay is matched to the credit in your bank account when there is one. A slip that is not matched is
         normal when that bank statement is not loaded yet.
       </p>
-      <Suspense fallback={<Skeleton label="Loading your payslips" rows={5} />}>
-        <Payslips searchParams={searchParams} />
-      </Suspense>
+      {children}
     </div>
+  );
+}
+
+async function Body({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
+  if (await newDesignOn()) return <Payslips searchParams={searchParams} />;
+  return (
+    <OldFrame>
+      <Payslips searchParams={searchParams} />
+    </OldFrame>
+  );
+}
+
+export default function PayrollPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
+  return (
+    <Suspense
+      fallback={
+        <OldFrame>
+          <Skeleton label="Loading your payslips" rows={5} />
+        </OldFrame>
+      }
+    >
+      <Body searchParams={searchParams} />
+    </Suspense>
   );
 }

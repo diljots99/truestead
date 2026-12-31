@@ -12,6 +12,7 @@ export interface LoanView {
   outstanding_status: "Verified" | "Derived" | "Unknown";
   as_of: string;
   next_due: string | null;
+  emi_day?: number | null;
   held_in_someone_elses_name: boolean;
 }
 

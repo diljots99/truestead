@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+
 import { CreditNav } from "@/components/credit/CreditNav";
 
-export default function CreditLayout({ children }: { children: ReactNode }) {
+export default async function CreditLayout({ children }: { children: ReactNode }) {
   return (
     <div className="space-y-4">
-      <CreditNav />
+      {(await newDesignOn()) ? null : <CreditNav />}
       {children}
     </div>
   );

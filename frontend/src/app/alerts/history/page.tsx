@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { RemindersPage } from "@/app/alerts/RemindersPage";
 import { DeliveryHistory } from "@/components/obligations/DeliveryHistory";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import type { DeliveryRow } from "@/lib/obligations";
 import { obligationsGet } from "@/lib/obligationsApi";
 
@@ -21,7 +23,8 @@ async function Loader() {
   return <DeliveryHistory rows={data.items} />;
 }
 
-export default function DeliveryHistoryPage() {
+export default async function DeliveryHistoryPage() {
+  if (await newDesignOn()) return <RemindersPage />;
   return (
     <div className="space-y-6">
       <h1 className="font-serif text-3xl font-semibold">What was sent</h1>

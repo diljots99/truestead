@@ -59,6 +59,16 @@ def shares_for(account_id: uuid.UUID, day: dt.date) -> tuple[Share, ...]:
     return shares_for_versions(repositories.versions(account_id), day)
 
 
+def shares_over(
+    account_ids: Sequence[uuid.UUID], days: Sequence[dt.date]
+) -> dict[tuple[uuid.UUID, dt.date], tuple[Share, ...]]:
+    """The shares of many accounts on many dates, from one read of their versions."""
+    versions = repositories.versions_for_accounts(list(account_ids))
+    return {
+        (a, day): shares_for_versions(versions.get(a, []), day) for a in account_ids for day in days
+    }
+
+
 def _snapshot(shares: Sequence[Share]) -> list[dict[str, str]]:
     return [
         {

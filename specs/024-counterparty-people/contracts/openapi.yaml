@@ -90,6 +90,19 @@ paths:
         - { in: path, name: upiId, required: true, schema: { type: string, format: uuid } }
       responses:
         '204': { description: Removed }
+  /entries/{entryId}/payee:
+    parameters: [ { in: path, name: entryId, required: true, schema: { type: string, format: uuid } } ]
+    get:
+      tags: [Payees]
+      summary: Who an entry is linked to (both null when not linked)
+      responses:
+        '200': { description: Link, content: { application/json: { schema: { $ref: '#/components/schemas/EntryPayee' } } } }
+    put:
+      tags: [Payees]
+      summary: Say who an entry was with (owner); a name adds or reuses a payee, an empty body removes the link
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { payee_id: { type: [string, 'null'], format: uuid }, name: { type: string } } } } } }
+      responses:
+        '200': { description: Link, content: { application/json: { schema: { $ref: '#/components/schemas/EntryPayee' } } } }
   /entries/{entryId}/associations:
     parameters: [ { in: path, name: entryId, required: true, schema: { type: string, format: uuid } } ]
     get:
@@ -118,6 +131,11 @@ paths:
         '204': { description: Removed }
 components:
   schemas:
+    EntryPayee:
+      type: object
+      properties:
+        payee_id: { type: [string, 'null'], format: uuid }
+        payee_name: { type: [string, 'null'] }
     UpiId:
       type: object
       properties:

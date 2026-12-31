@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD } from "@/components/ui/field";
+import { ProtoTable } from "@/components/ui/Page";
 import { call, shortDate } from "@/lib/imports";
 
 interface Mailbox {
@@ -26,7 +27,7 @@ const STATUS_WORDS: Record<string, string> = {
 };
 
 /** Mailboxes the household lets Truestead read, only from the senders listed (FR-027, SC-007). */
-export function MailboxSettings({ mailboxes }: { mailboxes: Mailbox[] }) {
+export function MailboxSettings({ mailboxes, proto = false }: { mailboxes: Mailbox[]; proto?: boolean }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({ address: "", host: "imap.gmail.com", password: "", start: "", sender: "", accepts: "statements" });
@@ -61,7 +62,26 @@ export function MailboxSettings({ mailboxes }: { mailboxes: Mailbox[] }) {
         Truestead asks your mail provider only for messages from those addresses, since the date you choose. Nothing else is
         listed or downloaded, and it can never send, move or delete mail.
       </Alert>
-      <ul className="space-y-3">
+      {proto ? (
+        <ProtoTable
+          caption="Connected mailboxes"
+          columns={[{ h: "Mailbox" }, { h: "Reads from" }, { h: "Since" }, { h: "Action" }]}
+          empty="No mailbox is connected."
+          rows={mailboxes.map((m) => [
+            <span key="m">
+              {m.address}
+              <span className="block text-sm text-fg-secondary">{STATUS_WORDS[m.status] ?? m.status}</span>
+              {m.last_error ? <span className="block text-sm text-danger-fg">{m.last_error}</span> : null}
+            </span>,
+            (m.senders ?? []).map((s) => s.sender_address).join(", "),
+            shortDate(m.start_date),
+            <button key="a" type="button" className={BUTTON_SECONDARY} onClick={() => void disconnect(m.id)}>
+              Disconnect<span className="sr-only"> {m.address} and forget the password</span>
+            </button>,
+          ])}
+        />
+      ) : null}
+      <ul className={proto ? "hidden" : "space-y-3"}>
         {mailboxes.map((m) => (
           <li key={m.id} className="space-y-1 rounded-card border border-line-subtle bg-surface p-4">
             <p className="font-medium">{m.address}</p>
@@ -75,7 +95,7 @@ export function MailboxSettings({ mailboxes }: { mailboxes: Mailbox[] }) {
             </button>
           </li>
         ))}
-        {mailboxes.length === 0 && <li className="text-sm text-fg-secondary">No mailbox is connected.</li>}
+        {!proto && mailboxes.length === 0 && <li className="text-sm text-fg-secondary">No mailbox is connected.</li>}
       </ul>
       <form
         className="grid max-w-xl gap-3 rounded-card border border-line-subtle bg-surface p-4"

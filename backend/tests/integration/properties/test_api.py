@@ -133,3 +133,34 @@ def test_errors_and_access(owner_client: APIClient, member: Any, fakes: Fakes) -
         ).status_code
         == 404
     )
+
+
+def test_portfolio_answers_what_the_single_routes_answer(
+    owner_client: APIClient, tenancy: Any, django_assert_max_num_queries: Any
+) -> None:
+    pid = str(tenancy.unit.property_id)
+    with django_assert_max_num_queries(60):
+        out = owner_client.get(f"{BASE}/property-portfolio").json()
+    assert [p["id"] for p in out["properties"]] == [pid]
+    scope = out["scopes"][0]
+
+    def get(path: str) -> Any:
+        return owner_client.get(f"{BASE}{path}").json()
+
+    for name in ("units", "tickets", "meters"):
+        assert scope[name] == get(f"/properties/{pid}/{name}")["items"]
+    row = scope["tenancies"][0]
+    nested = {k: row.pop(k) for k in ("rent", "deposit", "receipts", "bills")}
+    assert row == get(f"/properties/{pid}/tenancies")["items"][0]
+    assert nested["rent"] == get(f"/tenancies/{tenancy.id}/rent")
+    assert nested["deposit"] == get(f"/tenancies/{tenancy.id}/deposit")
+    assert nested["receipts"] == get(f"/tenancies/{tenancy.id}/rent-receipts")
+    assert nested["bills"] == get(f"/tenancies/{tenancy.id}/bills")["items"]
+    assert get(f"/property-portfolio?property_id={pid}")["scopes"][0]["property_id"] == pid
+
+
+def test_portfolio_rejects_an_unknown_property(owner_client: APIClient, fakes: Fakes) -> None:
+    missing = owner_client.get(f"{BASE}/property-portfolio?property_id={uuid.uuid4()}")
+    assert missing.status_code == 404
+    assert owner_client.get(f"{BASE}/property-portfolio?property_id=x").status_code == 422
+    assert owner_client.get(f"{BASE}/property-portfolio").json() == {"properties": [], "scopes": []}

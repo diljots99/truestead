@@ -7,15 +7,14 @@ let it expire. See docs/mcp.md.
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from pfm.audit.application.services import AuditActor
+from pfm.common.output_files import output_file, shown
 from pfm.common.problems import Problem
 from pfm.common.tenancy import tenant_context
 from pfm.identity.application.membership import actor_for, user_tenant_id
@@ -58,7 +57,7 @@ class Command(BaseCommand):
                 )
             except Problem as problem:
                 raise CommandError(str(problem.detail)) from problem
-        out = Path(settings.BASE_DIR).parent / ".env.local-token"
+        out = output_file(".env.local-token")
         out.write_text(
             f"TRUESTEAD_API_URL=http://localhost:8000/api/v1\nTRUESTEAD_TOKEN={token}\n",
             encoding="utf-8",
@@ -67,6 +66,6 @@ class Command(BaseCommand):
         self.stdout.write(
             self.style.SUCCESS(
                 f"Created a {kind} token valid until {grant.expires_at:%d %b %Y}. "
-                f"It was written to {out.name}."
+                f"It was written to {shown(out)}."
             )
         )

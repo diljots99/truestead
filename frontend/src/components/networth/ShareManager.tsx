@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD } from "@/components/ui/field";
+import { ProtoTable } from "@/components/ui/Page";
 import { csrfToken, newIdempotencyKey } from "@/lib/api/client";
 import { dateWords, type ShareGrant } from "@/lib/networth";
 
@@ -16,6 +17,8 @@ export interface Candidate {
 interface Props {
   grants: ShareGrant[];
   candidates: Candidate[];
+  /** The new design lists who sees your totals as a table. */
+  proto?: boolean;
 }
 
 async function send(path: string, body: unknown, key: string): Promise<string | null> {
@@ -32,7 +35,7 @@ async function send(path: string, body: unknown, key: string): Promise<string | 
 
 /** Give someone a read-only view of your totals, or take it back. Sharing is yours to give and to
  * withdraw; what they see is only the headline totals. */
-export function ShareManager({ grants, candidates }: Props) {
+export function ShareManager({ grants, candidates, proto = false }: Props) {
   const router = useRouter();
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -67,6 +70,18 @@ export function ShareManager({ grants, candidates }: Props) {
         <h2 className="font-medium">Who can see your totals</h2>
         {grants.length === 0 ? (
           <p className="text-sm text-fg-secondary">Nobody yet. Only you can see your totals.</p>
+        ) : proto ? (
+          <ProtoTable
+            caption="People who can see your totals"
+            columns={[{ h: "Person" }, { h: "Sees" }, { h: "Action" }]}
+            rows={grants.map((g) => [
+              names.get(g.grantee_person_id) ?? "Someone in your household",
+              "Totals only",
+              <button key="a" type="button" className={BUTTON_SECONDARY} disabled={busy} onClick={() => act(`/dashboard/shares/${g.id}/withdraw`, {})}>
+                Stop sharing<span className="sr-only"> with {names.get(g.grantee_person_id) ?? "this person"}</span>
+              </button>,
+            ])}
+          />
         ) : (
           <ul className="space-y-2">
             {grants.map((g) => (

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { MaskedNumber } from "@/components/accounts/MaskedNumber";
 import { Money } from "@/components/Money";
 import { Alert } from "@/components/ui/Alert";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD } from "@/components/ui/field";
@@ -41,7 +42,7 @@ export interface TransfersPanelProps {
 }
 
 /** One call at a time, with the same error handling everywhere: say what went wrong, then refresh. */
-function useCall() {
+export function useCall() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -65,7 +66,7 @@ function SideView({ side, verb }: { side: Side; verb: string }) {
     <p>
       <span className="text-fg-secondary">{verb} </span>
       <strong>{side.account.nickname}</strong>
-      {side.account.last4 ? <span className="text-fg-muted"> ••{side.account.last4}</span> : null}
+      {side.account.last4 ? <>{" "}<MaskedNumber accountId={side.account.id} last4={side.account.last4} compact /></> : null}
       {side.entry_date ? <span className="text-fg-secondary"> · {displayDate(side.entry_date)}</span> : null}{" "}
       <Money value={side.amount} />
       {side.description ? <span className="text-fg-muted"> · {side.description}</span> : null}
@@ -409,7 +410,7 @@ function OutsideRow({
   );
 }
 
-function OutsideTab(props: Omit<TransfersPanelProps, "proposals" | "autoLinked" | "linked" | "entries">) {
+export function OutsideTab(props: Omit<TransfersPanelProps, "proposals" | "autoLinked" | "linked" | "entries">) {
   if (props.outside.length === 0) return <Empty>No money is waiting for you to say what it was.</Empty>;
   return (
     <div className="space-y-3">

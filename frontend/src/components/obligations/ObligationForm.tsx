@@ -33,15 +33,26 @@ export interface Person {
 export function ObligationForm({
   people,
   editing,
+  newDesign = false,
+  heading,
+  schedule: firstSchedule = "monthly",
+  onSaved,
 }: {
   people: Person[];
   editing?: { id: string; payee_label: string };
+  /** New design: the prototype's labels. */
+  newDesign?: boolean;
+  /** Overrides the heading; empty leaves it out (a dialog has its own title). */
+  heading?: string;
+  schedule?: string;
+  onSaved?: () => void;
 }) {
+  const title = heading ?? (editing ? "Rename" : newDesign ? "Add a repeating bill" : "Add a bill or payment");
   const { send, problem } = useSend();
   const [payee, setPayee] = useState(editing?.payee_label ?? "");
   const [kind, setKind] = useState("bill");
   const [amount, setAmount] = useState("");
-  const [schedule, setSchedule] = useState("monthly");
+  const [schedule, setSchedule] = useState(firstSchedule);
   const [anchor, setAnchor] = useState("");
   const [who, setWho] = useState(people[0]?.id ?? "");
   const [offsets, setOffsets] = useState("");
@@ -53,7 +64,7 @@ export function ObligationForm({
       return;
     }
     const days = parseDays(offsets);
-    await send("POST", "/obligations", {
+    const saved = await send("POST", "/obligations", {
       kind,
       payee_label: payee,
       terms: {
@@ -67,11 +78,12 @@ export function ObligationForm({
         reminder_offsets: days.length > 0 ? days : null,
       },
     });
+    if (saved) onSaved?.();
   }
 
   return (
     <form onSubmit={(e) => void submit(e)} className="max-w-reading space-y-3">
-      <h2 className="text-xl font-semibold">{editing ? "Rename" : "Add a bill or payment"}</h2>
+      {title ? <h2 className="text-xl font-semibold">{title}</h2> : null}
       <FormProblem text={problem} />
       <label htmlFor="payee" className="block text-sm font-medium">
         Who is it paid to
@@ -90,7 +102,7 @@ export function ObligationForm({
             ))}
           </select>
           <label htmlFor="amount" className="block text-sm font-medium">
-            Amount
+            {newDesign ? "Amount (₹, blank if it changes)" : "Amount"}
           </label>
           <input
             id="amount"
@@ -116,7 +128,7 @@ export function ObligationForm({
             ))}
           </select>
           <label htmlFor="anchor" className="block text-sm font-medium">
-            Next due date
+            {newDesign ? "Next due" : "Next due date"}
           </label>
           <input
             id="anchor"

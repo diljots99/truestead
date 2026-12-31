@@ -29,6 +29,13 @@ class Actor:
         return self.role == Membership.Role.OWNER
 
 
+def reader_for(acting_person: uuid.UUID | None) -> Actor:
+    """The actor a read-only source filters visibility for: nobody means the owner, who sees all."""
+    if acting_person is None:
+        return Actor(user_id=0, role=Membership.Role.OWNER, person_id=uuid.UUID(int=0))
+    return Actor(user_id=0, role=Membership.Role.MEMBER, person_id=acting_person)
+
+
 def user_tenant_id(user_id: int) -> uuid.UUID | None:
     """Look up the user's household before any tenant is active (SECURITY DEFINER function)."""
     with connection.cursor() as cursor:

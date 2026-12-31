@@ -12,7 +12,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from pfm.common import registry
+from pfm.common import memo, registry
 from pfm.common.networth_contract import (
     FactStatus,
     Kind,
@@ -50,6 +50,14 @@ def _unavailable_item(module: str) -> ValuedItem:
 
 
 def collect(
+    dates: Sequence[dt.date], scope_people: Sequence[uuid.UUID] | None, acting: uuid.UUID | None
+) -> Collected:
+    """Inside `memo.read_scope()` the same question asks the contributors only once."""
+    key = ("networth-collect", tuple(dates), acting)
+    return memo.cached(key, lambda: _collect(dates, scope_people, acting))
+
+
+def _collect(
     dates: Sequence[dt.date], scope_people: Sequence[uuid.UUID] | None, acting: uuid.UUID | None
 ) -> Collected:
     result = Collected({d: [] for d in dates})

@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 
 import { ArrearsAgeing } from "@/components/properties/ArrearsAgeing";
 import { LateFeeForm } from "@/components/properties/LateFeeForm";
 import { ReceiptForm } from "@/components/properties/ReceiptForm";
+import { TenancyNew } from "@/components/properties/TenancyScreens";
 import { Alert } from "@/components/ui/Alert";
 import { serverGet } from "@/lib/bff";
 import { formatMoney } from "@/lib/format/money";
 import { dateWords } from "@/lib/health";
+import { isUxFlagOn, UX_FLAG_COOKIE } from "@/lib/nav/uxFlag";
 import { inr, outstanding, rentStatusWords, type Bucket, type RentRow, type TenancyRow } from "@/lib/properties";
 
 export const metadata: Metadata = { title: "Tenancy" };
@@ -17,8 +20,17 @@ interface RentResponse {
   advance_held: string;
 }
 
-export default async function TenancyPage({ params }: { params: Promise<{ tenancyId: string }> }) {
-  const { tenancyId } = await params;
+export default async function TenancyPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string; tenancyId: string }>;
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const { id, tenancyId } = await params;
+  const { tab } = await searchParams;
+  const newDesign = isUxFlagOn((await cookies()).get(UX_FLAG_COOKIE)?.value);
+  if (newDesign) return <TenancyNew propertyId={id} tenancyId={tenancyId} tab={tab ?? "summary"} />;
   const [tenancy, rent] = await Promise.all([
     serverGet<TenancyRow>(`/tenancies/${tenancyId}`),
     serverGet<RentResponse>(`/tenancies/${tenancyId}/rent`),

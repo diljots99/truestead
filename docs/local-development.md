@@ -49,7 +49,7 @@ Open <http://localhost:3000>. Sign in as `owner@truestead.test`; the generated p
 no `--env-file` flag is needed.
 
 `.env.example` is already set for this path: documents are kept in memory (lost on restart) and
-background jobs run inline, so you need no Redis, MinIO or worker. The Docker route below is
+background jobs run inline, so you need no Redis, storage server or worker. The Docker route below is
 optional.
 
 To run the tests against this same database: `cd backend; uv run pytest`. `start-db.ps1` already
@@ -90,6 +90,13 @@ development-only middleware (`pfm/common/dev_admin.py`) installed only when `DJA
 the admin are both on; the API keeps row-level security as before. It is on when `DJANGO_DEBUG=1` and can be
 set with `ENABLE_DJANGO_ADMIN=0|1`. Production builds do not show the link.
 
+## Connection pooling
+
+`DB_POOL=1` keeps database connections open and shares them between requests (`DB_POOL_MAX_SIZE`,
+default 20). `dev.cmd` switches it on for the web server. Before a connection is reused the household
+and role set on it are cleared (`backend/pfm/common/db_pool.py`); anything new that a request sets on
+the session must be cleared there too. Leave it off for Celery's prefork workers.
+
 ## Profiling slow requests
 
 Both switches need `DJANGO_DEBUG=1` and are off by default (names are in `.env.example`):
@@ -119,7 +126,7 @@ Django superuser, with a generated password written to `.env.local-users` (it re
 | [uv](https://docs.astral.sh/uv/) | recent | Python environment and commands for `backend/` |
 | Python | 3.13 (uv installs it for you) | Django backend |
 | Node.js + [pnpm](https://pnpm.io/) | Node 22 LTS or newer | Next.js frontend |
-| Docker with Compose v2 | recent | PostgreSQL, Redis, MinIO (**optional**, see [no Docker](#running-without-docker)) |
+| Docker with Compose v2 | recent | PostgreSQL, Redis, SeaweedFS (**optional**, see [no Docker](#running-without-docker)) |
 
 ## 1. Create the environment files
 
@@ -139,8 +146,7 @@ Then edit `backend/.env`:
 
 - `DJANGO_SECRET_KEY`: any long random string.
 - `POSTGRES_PASSWORD`: choose one, and use the same password inside `DATABASE_URL`.
-- `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY`: choose any values (MinIO needs a secret of 8+
-  characters). They become the MinIO root login.
+- `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY`: choose any values; the storage server accepts them.
 - `DOCUMENT_MASTER_KEY`: generate one with
   `python -c "import base64,secrets;print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"`.
   If you lose it, documents stored under it can no longer be decrypted. Empty is accepted while
@@ -158,7 +164,7 @@ Then edit `backend/.env`:
 From the repository root:
 
 ```powershell
-docker compose --env-file backend/.env up -d postgres redis minio
+docker compose --env-file backend/.env up -d postgres redis storage
 ```
 
 `--env-file backend/.env` makes Compose use the same passwords as the backend. This starts:
@@ -167,7 +173,7 @@ docker compose --env-file backend/.env up -d postgres redis minio
 |---|---|---|
 | PostgreSQL 17 | 5432 | database `truestead`, user `truestead` |
 | Redis | 6379 | Celery broker |
-| MinIO | 9000 (API), 9001 (console) | log in to the console at <http://localhost:9001> with the S3 keys from `backend/.env`; create a bucket named like `S3_BUCKET` (`truestead-documents`) |
+| SeaweedFS | 9000 (S3 API) | documents; after the first start create the bucket with `python manage.py ensure_bucket` |
 
 ## 3. Run the backend
 
@@ -265,5 +271,5 @@ Without those two variables the end-to-end tests skip themselves.
 | `pnpm` is not recognized | pnpm is not installed. Run `npm install -g pnpm` (or `corepack enable`) and open a new terminal. To skip it, `npx next dev` starts the frontend if `frontend/node_modules` already exists. |
 | `connection refused` to the database | `start-db.ps1` is not running (Terminal 1), or it was restarted on a new port: run Django again so it reads the new `.env`. |
 | Sign-in works but pages show 502 or network errors | Django is not running on the address in `API_BASE_URL`. |
-| Document upload fails | MinIO bucket missing (create it in the console), or switch to `STORAGE_BACKEND=memory`. |
+| Document upload fails | Bucket missing (run `python manage.py ensure_bucket`), or switch to `STORAGE_BACKEND=memory`. |
 | CSRF or cookie errors in the browser | Use <http://localhost:3000> (not `127.0.0.1`), matching `CSRF_TRUSTED_ORIGINS`. |

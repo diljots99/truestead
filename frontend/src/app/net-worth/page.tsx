@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { ChartsView } from "@/app/net-worth/ChartsView";
 import { BalanceSheetView } from "@/components/networth/BalanceSheetView";
 import { UnknownPanel } from "@/components/networth/UnknownPanel";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { BalanceSheet } from "@/lib/networth";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { Controls, type SearchParams, chosenFrom, dashboardGet } from "@/lib/networthApi";
 
 export const metadata: Metadata = { title: "What you own and owe" };
@@ -33,7 +35,14 @@ async function SheetView({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
-export default function NetWorthPage({ searchParams }: { searchParams: SearchParams }) {
+export default async function NetWorthPage({ searchParams }: { searchParams: SearchParams }) {
+  if (await newDesignOn()) {
+    return (
+      <Suspense fallback={<Skeleton label="Loading your net worth" rows={5} />}>
+        <ChartsView searchParams={searchParams} path="/net-worth" breakdown />
+      </Suspense>
+    );
+  }
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">What you own and what you owe</h1>

@@ -8,7 +8,7 @@ type Props = { allocation: Pick<AllocationView, "classes" | "total" | "target"> 
 
 /** Share of each class as direct-labelled bars: the four biggest, the rest as "Other classes". The
  * same numbers are one click away as a table (no meaning is carried by colour alone). */
-export function AllocationChart({ allocation }: Props) {
+export function AllocationChart({ allocation, hideTable = false }: Props & { hideTable?: boolean }) {
   const sorted = [...allocation.classes].sort((a, b) => Number(b.percent) - Number(a.percent));
   const head = sorted.slice(0, MAX_SERIES);
   const rest = sorted.slice(MAX_SERIES);
@@ -33,10 +33,12 @@ export function AllocationChart({ allocation }: Props) {
           </li>
         ))}
       </ul>
-      <details>
-        <summary className="cursor-pointer text-sm">View as table</summary>
-        <AllocationTable allocation={allocation} />
-      </details>
+      {hideTable ? null : (
+        <details>
+          <summary className="cursor-pointer text-sm">View as table</summary>
+          <AllocationTable allocation={allocation} />
+        </details>
+      )}
     </figure>
   );
 }

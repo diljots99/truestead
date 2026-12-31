@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { DisposableIncomeTable } from "@/components/forecast/DisposableIncomeTable";
 import { NoForecast } from "@/components/forecast/NoForecast";
 import { ProjectionLabel } from "@/components/forecast/ProjectionLabel";
+import { DisposableBody } from "@/components/plan/DisposableBody";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { DisposableMonth } from "@/lib/forecast";
 import { forecastGet } from "@/lib/forecastApi";
@@ -20,6 +22,7 @@ async function DisposableView({ searchParams }: { searchParams: Search }) {
     `/disposable-income?view=${view}`,
   );
   if (body === null) return <NoForecast />;
+  if (await newDesignOn()) return <DisposableBody months={body.months} view={body.view} />;
   return (
     <div className="space-y-4">
       <ProjectionLabel />

@@ -425,3 +425,12 @@ The salary slip reader, payslip records and bank-credit matching are built (`spe
 ## Property record details (025)
 
 Built: registry and tax references, possession, owner-only audited reveal, electricity connection details on meters, running costs per property, and the read-only sections on the property page (`specs/025-property-record-details`). Still open: forms in the UI to add and edit these (they are written through the API for now), showing the loans against a property on its page, and an upload place for electricity bills in the document vault (only after the owner agrees).
+
+## 010 Net Worth Dashboard: contributors
+
+- **System-account balances not counted**: split-expense and rent receivables (`SYS-RECEIVABLES`),
+  insurer receivables, advance rent (`SYS-RENT-ADVANCE`), `SYS-PAYABLES` and cash in transit to
+  investments. Needs: a decision on which module reports each.
+- **History speed with all contributors**: investments and assets are valued one record at a time per
+  month-end. Needs: a measured run on a large household, then batching if it misses SC-007.
+

@@ -234,3 +234,19 @@ export function placeWords(d: Pick<PropertyDetails, "locality" | "city" | "pin_c
   const parts = [d.locality, d.city, d.pin_code].filter((p): p is string => Boolean(p));
   return parts.length > 0 ? parts.join(", ") : "Not recorded";
 }
+
+export interface TenantBill {
+  id: string;
+  number: string | null;
+  status: string;
+  period: string;
+  total: string;
+  lines: { kind: string; amount: string; description: string; computation?: unknown }[];
+}
+export interface RentReceipt {
+  document_id: string;
+  number: string;
+  from: string;
+  to: string;
+  amount: string;
+}

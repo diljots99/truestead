@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import "./fonts.css";
 import "./globals.css";
 
-import { ShellGate } from "@/components/layout/ShellGate";
+import { ShellSwitch } from "@/components/layout/ShellSwitch";
 
 export const metadata: Metadata = {
   title: { default: "Truestead", template: "%s · Truestead" },
@@ -24,7 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="antialiased" suppressHydrationWarning>
         {/* the current path is only known per request, so the shell streams in after prerendering */}
         <Suspense fallback={null}>
-          <ShellGate>{children}</ShellGate>
+          <ShellSwitch>{children}</ShellSwitch>
         </Suspense>
       </body>
     </html>

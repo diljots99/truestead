@@ -5,7 +5,8 @@ const WIDTH = 480;
 const HEIGHT = 120;
 
 /** One bureau's scores over time on that bureau's own scale, with a table underneath for screen readers. */
-export function ScoreHistoryChart({ series }: { series: HistorySeries }) {
+/** `hideTable` is for a screen that already lists every score in its own table. */
+export function ScoreHistoryChart({ series, hideTable = false }: { series: HistorySeries; hideTable?: boolean }) {
   const points = chartPoints(series, WIDTH, HEIGHT);
   const name = bureauLabel(series.bureau);
   return (
@@ -39,17 +40,19 @@ export function ScoreHistoryChart({ series }: { series: HistorySeries }) {
       ) : (
         <p className="mt-2 text-fg-secondary">No scored reports yet.</p>
       )}
-      <table className="mt-2 w-full text-sm">
-        <caption className="sr-only">{name} scores by report date</caption>
-        <tbody>
-          {series.points.map((p) => (
-            <tr key={p.report_id}>
-              <td>{displayDate(p.report_date)}</td>
-              <td className="text-right">{p.score.value === null ? "No score yet" : p.score.value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {hideTable ? null : (
+        <table className="mt-2 w-full text-sm">
+          <caption className="sr-only">{name} scores by report date</caption>
+          <tbody>
+            {series.points.map((p) => (
+              <tr key={p.report_id}>
+                <td>{displayDate(p.report_date)}</td>
+                <td className="text-right">{p.score.value === null ? "No score yet" : p.score.value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </section>
   );
 }

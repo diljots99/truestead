@@ -3,6 +3,7 @@ from django.urls import path
 from pfm.properties.api import views as v
 
 urlpatterns = [
+    path("property-portfolio", v.PortfolioView.as_view()),
     path("properties", v.PropertyListView.as_view()),
     path("properties/<uuid:property_id>", v.PropertyDetailView.as_view()),
     path("properties/<uuid:property_id>/units", v.UnitsView.as_view()),

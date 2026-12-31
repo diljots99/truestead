@@ -4,6 +4,8 @@ import { SuggestionRow } from "@/components/assets/SuggestionRow";
 import { Alert } from "@/components/ui/Alert";
 import type { SuggestionView } from "@/lib/assets";
 import { assetsGet } from "@/lib/assetsApi";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { SuggestionsScreen } from "@/components/wealth/AssetsScreens";
 
 export const metadata: Metadata = { title: "Asset suggestions" };
 
@@ -16,6 +18,7 @@ export default async function SuggestionsPage() {
       </Alert>
     );
   }
+  if (await newDesignOn()) return <SuggestionsScreen items={out.items} />;
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">Asset suggestions</h1>

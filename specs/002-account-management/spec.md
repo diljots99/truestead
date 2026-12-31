@@ -67,8 +67,8 @@ linked on both sides so they are never counted as income or spending.
 The owner adds each account they track: an HDFC savings account, an SBI salary account, a cash
 wallet, an ICICI credit card. For each they pick the institution and type, give it a nickname, enter
 the last digits of the account number, an opening balance and date, and record who legally holds it
-and who is economically responsible for it. For an account in their mother's name that the owner
-actually funds, the legal holder is the mother and the economic responsibility is the owner.
+and who is economically responsible for it. For an account in a relative's name that the user
+actually funds, the legal holder is the relative and the economic responsibility is the user.
 
 **Why this priority**: Nothing can be recorded, reconciled or totalled until accounts exist. Holder
 and responsibility capture is a constitution rule (Principle I, R-060) and is hard to add later.
@@ -86,7 +86,7 @@ view, and a "held in someone else's name" marker on the third.
 2. **Given** a joint account with ₹40,000.00 held 50/50 by the owner and their spouse, **When** the
    owner views their accounts in the default view, **Then** the account shows ₹40,000.00 in total and
    ₹20,000.00 as the owner's share.
-3. **Given** a savings account legally in the owner's mother's name with the owner 100% responsible,
+3. **Given** a savings account legally in a relative's name with the user 100% responsible,
    **When** the owner views their accounts, **Then** the full balance counts as the owner's in the
    default (responsibility) view, counts as ₹0.00 for the owner in the legal-ownership view, and is
    marked as held in someone else's name in both.

@@ -4,6 +4,9 @@ import { Suspense } from "react";
 import { NoForecast } from "@/components/forecast/NoForecast";
 import { ProjectionLabel } from "@/components/forecast/ProjectionLabel";
 import { RangeText } from "@/components/forecast/RangeText";
+import { ItemsBody } from "@/components/plan/ForecastBodies";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { serverGet } from "@/lib/bff";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { Item } from "@/lib/forecast";
 import { forecastGet } from "@/lib/forecastApi";
@@ -12,8 +15,14 @@ import { dateWords } from "@/lib/networth";
 export const metadata: Metadata = { title: "What is expected" };
 
 async function ItemsView() {
-  const page = await forecastGet<{ results: Item[] }>("/items?limit=200");
+  const [page, accounts] = await Promise.all([
+    forecastGet<{ results: Item[] }>("/items?limit=200"),
+    serverGet<{ results: { id: string; nickname: string }[] }>("/financial-accounts"),
+  ]);
   if (page === null) return <NoForecast />;
+  if (await newDesignOn()) {
+    return <ItemsBody items={page.results} accounts={(accounts?.results ?? []).map((a) => ({ id: a.id, name: a.nickname }))} />;
+  }
   return (
     <div className="space-y-4">
       <ProjectionLabel />

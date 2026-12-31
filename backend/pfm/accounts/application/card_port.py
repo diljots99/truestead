@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -14,6 +15,7 @@ from pfm.accounts.application import accounts, holdings
 from pfm.accounts.infrastructure import repositories
 from pfm.accounts.infrastructure.models import FinancialAccount
 from pfm.common.problems import NotVisible
+from pfm.common.shares import Share
 from pfm.identity.application.membership import Actor
 from pfm.ledger.application import accounts_port
 
@@ -36,6 +38,8 @@ class CardAccount:
     network: str | None
     open_date: dt.date
     credit_limit_at_registration: Decimal | None
+    close_date: dt.date | None = None
+    opening_balance_known: bool = True
 
 
 def _dto(account: FinancialAccount) -> CardAccount:
@@ -50,6 +54,8 @@ def _dto(account: FinancialAccount) -> CardAccount:
         network=card.network if card else None,
         open_date=account.open_date,
         credit_limit_at_registration=card.credit_limit if card else None,
+        close_date=account.close_date,
+        opening_balance_known=account.opening_balance_known,
     )
 
 
@@ -75,6 +81,18 @@ def system_card(account_id: uuid.UUID) -> CardAccount | None:
     if account is None or account.type != FinancialAccount.Type.CREDIT_CARD:
         return None
     return _dto(account)
+
+
+def every_card() -> list[CardAccount]:
+    """Every card account, closed and replaced ones too: a past date still owes what it owed."""
+    rows = repositories.accounts().filter(type=FinancialAccount.Type.CREDIT_CARD)
+    return [_dto(a) for a in rows.order_by("nickname", "id")]
+
+
+def shares_over(
+    account_ids: Sequence[uuid.UUID], days: Sequence[dt.date]
+) -> dict[tuple[uuid.UUID, dt.date], tuple[Share, ...]]:
+    return holdings.shares_over(account_ids, days)
 
 
 def holders(account_id: uuid.UUID, day: dt.date) -> list[Holder]:

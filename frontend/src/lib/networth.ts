@@ -254,6 +254,12 @@ export const CAUSE_WORDS: Record<string, string> = {
   not_explained: "Not explained yet",
   market_change: "Market movement",
   other: "Other changes",
+  // retirement contributions (UX-008): never show the raw key
+  epf_employee: "Your EPF contribution",
+  epf_employer: "Your employer's EPF contribution",
+  nps_employee: "Your NPS contribution",
+  nps_employer: "Your employer's NPS contribution",
+  eps_employer: "Your employer's EPS contribution",
 };
 
 export function causeWords(cause: string): string {
@@ -331,4 +337,12 @@ export function dashboardQuery(params: { scope?: string; basis?: string; as_of?:
   if (params.as_of) q.set("as_of", params.as_of);
   const text = q.toString();
   return text ? `?${text}` : "";
+}
+
+/** The dates "why it changed" should cover for a history: its first and last recorded points, or null
+ * when there are not two to compare. */
+export function explanationRange(history: History | null): { from: string; to: string } | null {
+  const recorded = history?.points.filter((p) => !p.nothing_recorded) ?? [];
+  if (recorded.length < 2) return null;
+  return { from: recorded[0].period_end, to: recorded[recorded.length - 1].period_end };
 }

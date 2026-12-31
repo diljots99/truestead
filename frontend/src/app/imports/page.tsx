@@ -3,17 +3,20 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { ImportStatusBadge } from "@/components/imports/ImportStatusBadge";
+import { ImportsScreen } from "@/components/imports/ImportsScreen";
 import { MonthOverview } from "@/components/imports/MonthOverview";
 import { PostedToday } from "@/components/imports/PostedToday";
 import { UploadStatements } from "@/components/imports/UploadStatements";
 import { Alert } from "@/components/ui/Alert";
+import { PageHeader } from "@/components/ui/Page";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { serverApi } from "@/lib/bff";
 import { monthOf, REASON_WORDS, shortDate } from "@/lib/imports";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 
 export const metadata: Metadata = { title: "Statements" };
 
-async function Overview() {
+async function Overview({ newDesign = false }: { newDesign?: boolean }) {
   const api = await serverApi();
   const month = monthOf(new Date());
   const [overview, queue, today, recent] = await Promise.all([
@@ -26,6 +29,21 @@ async function Overview() {
     return <Alert tone="danger" title="Statements couldn't be loaded" live>Try again in a moment.</Alert>;
   }
   const waiting = queue.data?.results ?? [];
+  if (newDesign) {
+    const accounts = await api.GET("/financial-accounts", { params: { query: { basis: "responsibility" } } });
+    const names = Object.fromEntries(
+      (accounts.data?.results ?? []).map((a) => [a.id, a.last4 ? `${a.nickname} ··${a.last4}` : a.nickname]),
+    );
+    return (
+      <ImportsScreen
+        waiting={waiting}
+        recent={recent.data?.results ?? []}
+        today={today.data ?? []}
+        overview={overview.data?.accounts ?? []}
+        accounts={names}
+      />
+    );
+  }
   return (
     <div className="space-y-8">
       {waiting.length > 0 && (
@@ -67,7 +85,20 @@ async function Overview() {
   );
 }
 
-export default function ImportsPage() {
+async function Body() {
+  if (await newDesignOn()) {
+    return (
+      <div className="space-y-4">
+        <PageHeader
+          title="Imports"
+          description="Statements waiting for you and recent imports. Nothing is posted until its checks pass."
+        />
+        <Suspense fallback={<Skeleton label="Loading statements" rows={5} />}>
+          <Overview newDesign />
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className="space-y-6">
       <div>
@@ -81,5 +112,13 @@ export default function ImportsPage() {
         <Overview />
       </Suspense>
     </div>
+  );
+}
+
+export default function ImportsPage() {
+  return (
+    <Suspense fallback={<Skeleton label="Loading statements" rows={5} />}>
+      <Body />
+    </Suspense>
   );
 }

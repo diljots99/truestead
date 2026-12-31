@@ -16,6 +16,8 @@ import {
 import { creditGet } from "@/lib/creditApi";
 import { displayDate } from "@/lib/dates";
 import { requestToday } from "@/lib/today";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
+import { CreditReportScreen } from "@/components/wealth/CreditScreens";
 
 export const metadata: Metadata = { title: "Credit report" };
 
@@ -33,6 +35,21 @@ async function View({ id }: { id: string }) {
     );
   }
   const today = await requestToday();
+  if (await newDesignOn()) {
+    return (
+      <CreditReportScreen
+        report={report}
+        flags={<FlagList flags={flags.items} />}
+        accounts={
+          <ul className="space-y-2">
+            {accounts.accounts.map((a) => (
+              <AccountMatchRow key={a.id} account={a} today={today} />
+            ))}
+          </ul>
+        }
+      />
+    );
+  }
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">

@@ -1,0 +1,190 @@
+# Builds the two container images and publishes them to GitHub Packages (ghcr.io).
+# A pull request only builds them, so a broken Dockerfile is caught before it is merged.
+name: Publish images
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - ".github/workflows/publish-images.yml"
+      - "backend/**"
+      - "frontend/**"
+      - "design-system/**"
+      - "deploy/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    name: ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: api
+            context: backend
+            dockerfile: backend/Dockerfile
+          - image: web
+            context: .
+            dockerfile: frontend/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Sign in to GitHub Packages
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Work out the tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}-${{ matrix.image }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=sha
+            type=ref,event=pr
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  # Installs the whole stack the way a deployment team would, and signs in through it.
+  deploy-smoke:
+    name: deploy script
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    env:
+      API_IMAGE: truestead-api:smoke
+      WEB_IMAGE: truestead-web:smoke
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: ./deploy/deploy.sh
+      - name: Probes, pages and database role
+        run: |
+          curl -fsk https://localhost/readyz
+          curl -fsk -o /dev/null -w "sign-in page %{http_code}\n" https://localhost/sign-in
+          role=$(cd deploy && docker compose exec -T api python manage.py shell -v 0 -c \
+            "from django.db import connection; c=connection.cursor(); c.execute('select current_user'); print(c.fetchone()[0])")
+          echo "database role: $role"
+          test "$role" = pfm_app
+      - name: Storage refuses strangers
+        run: |
+          code=$(cd deploy && docker compose exec -T api python -c "
+          import urllib.request, urllib.error
+          try: print(urllib.request.urlopen('http://storage:8333/truestead-documents').status)
+          except urllib.error.HTTPError as e: print(e.code)")
+          test "$code" = 403
+      - name: Create an owner and sign in
+        run: |
+          password=$(./deploy/deploy.sh user owner@example.test | sed -n 's/^OWNER_PASSWORD=//p')
+          (umask 077 && echo "$password" > "$RUNNER_TEMP/password")
+          jar=$(mktemp)
+          curl -fsk -c "$jar" -b "$jar" https://localhost/api/auth/login/ > /dev/null
+          token=$(awk '$6=="csrftoken"{print $7}' "$jar")
+          curl -sk -c "$jar" -b "$jar" -o /dev/null -H "Referer: https://localhost/" \
+            --data-urlencode "login=owner@example.test" --data-urlencode "password=$password" \
+            --data-urlencode "csrfmiddlewaretoken=$token" https://localhost/api/auth/login/
+          curl -fsk -b "$jar" https://localhost/api/v1/people
+          # The API must see the caller's address, not the proxy's, for per-address rate limits.
+          (cd deploy
+           proxy=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(docker compose ps -q proxy)")
+           docker compose logs api | grep -q "api/auth/login"
+           if docker compose logs api | grep "api/auth/login" | grep -q "$proxy:"; then echo "the API sees the proxy's address"; exit 1; fi)
+          curl -fsk -b "$jar" -F "file=@README.md;filename=note.txt" -H "Referer: https://localhost/" \
+            -H "X-CSRFToken: $(awk '$6=="csrftoken"{print $7}' "$jar")" https://localhost/api/v1/documents
+      - name: The worker reads the uploaded file
+        run: |
+          status="from pfm.documents.infrastructure.models import DocumentText; print(*DocumentText.unscoped.values_list('status', flat=True))"
+          for i in $(seq 1 30); do
+            now=$(cd deploy && docker compose exec -T -e DB_RUNTIME_ROLE= api python manage.py shell -v 0 -c "$status")
+            [ "$now" = done ] && break
+            sleep 2
+          done
+          echo "text extraction: $now"
+          test "$now" = done
+      - name: Containers do not run as root
+        run: |
+          cd deploy
+          for s in api worker web; do
+            uid=$(docker compose exec -T "$s" id -u)
+            echo "$s runs as user $uid"
+            test "$uid" != 0
+          done
+      - name: Back up, lose the server, restore
+        run: |
+          ./deploy/deploy.sh backup "$RUNNER_TEMP/backup"
+          # A mistyped command changes nothing, and a damaged backup is refused with the data intact.
+          if ./deploy/deploy.sh stauts; then exit 1; fi
+          cp -r "$RUNNER_TEMP/backup" "$RUNNER_TEMP/broken"
+          head -c 4000 "$RUNNER_TEMP/backup/database.dump" > "$RUNNER_TEMP/broken/database.dump"
+          if ./deploy/deploy.sh restore "$RUNNER_TEMP/broken" --yes; then exit 1; fi
+          curl -fsk https://localhost/readyz
+          (cd deploy && test "$(docker compose exec -T postgres psql -U truestead -d truestead -tAc 'select count(*) from auth_user')" = 1)
+          (cd deploy && docker compose down -v && rm .env)
+          ./deploy/deploy.sh restore "$RUNNER_TEMP/backup" --yes
+          jar=$(mktemp)
+          curl -fsk -c "$jar" -b "$jar" https://localhost/api/auth/login/ > /dev/null
+          curl -sk -c "$jar" -b "$jar" -o /dev/null -H "Referer: https://localhost/" \
+            --data-urlencode "login=owner@example.test" \
+            --data-urlencode "password=$(cat "$RUNNER_TEMP/password")" \
+            --data-urlencode "csrfmiddlewaretoken=$(awk '$6=="csrftoken"{print $7}' "$jar")" \
+            https://localhost/api/auth/login/
+          id=$(curl -fsk -b "$jar" https://localhost/api/v1/documents | python3 -c 'import json,sys; print(json.load(sys.stdin)["results"][0]["id"])')
+          # The same bytes come back, so the database, the files and the keys all survived.
+          curl -fsk -b "$jar" "https://localhost/api/v1/documents/$id/content" | cmp - README.md
+          echo "restored: signed in and downloaded the same file"
+      - name: Documents in Azure Blob Storage
+        run: |
+          cd deploy
+          key=$(openssl rand -base64 32)
+          docker run -d --name azurite --network truestead_default -e AZURITE_ACCOUNTS="ci:$key" \
+            mcr.microsoft.com/azure-storage/azurite azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
+          sleep 5
+          docker compose run --rm -T --no-deps -e STORAGE_BACKEND=azure \
+            -e AZURE_STORAGE_CONNECTION_STRING="DefaultEndpointsProtocol=http;AccountName=ci;AccountKey=$key;BlobEndpoint=http://azurite:10000/ci;" \
+            api sh -c 'python manage.py ensure_bucket && python manage.py ensure_bucket && python manage.py shell -v 0 -c "
+          from pfm.documents.infrastructure.storage import AzureBlobStore, get_store
+          s = get_store()
+          assert isinstance(s, AzureBlobStore)
+          assert not s.exists(\"a/b\")
+          s.put(\"a/b\", b\"one\"); s.put(\"a/b\", b\"two\")
+          assert s.exists(\"a/b\") and s.get(\"a/b\") == b\"two\"
+          assert [k for k, _ in s.list_objects()] == [\"a/b\"]
+          s.delete(\"a/b\"); s.delete(\"a/b\")
+          assert not s.exists(\"a/b\")
+          print(\"azure store: ok\")
+          "'
+      - name: Job monitor asks for a password
+        run: |
+          cd deploy
+          docker compose --profile monitor up -d flower
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5555/ || true)
+            [ "$code" = 401 ] && break
+            sleep 2
+          done
+          echo "job monitor without a password: $code"
+          test "$code" = 401
+      - name: Logs
+        if: failure()
+        run: cd deploy && docker compose ps -a && docker compose logs --tail=80

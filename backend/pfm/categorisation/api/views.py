@@ -478,6 +478,27 @@ class UpiIdRescanView(APIView):
         return Response(payees.rescan_upi_id(upi_ids.get(upi_id), audit_actor(request)))
 
 
+class EntryPayeeView(APIView):
+    permission_classes = [IsHouseholdMember]
+
+    def get(self, request: Request, entry_id: uuid.UUID) -> Response:
+        return Response(payees.of_entry(request_actor(request), entry_id))
+
+    def put(self, request: Request, entry_id: uuid.UUID) -> Response:
+        require_owner(request)
+        data = _body(request)
+        payee_id = _uuid(data["payee_id"], "payee_id") if data.get("payee_id") else None
+        return Response(
+            payees.link_entry(
+                request_actor(request),
+                entry_id,
+                payee_id,
+                str(data.get("name") or ""),
+                audit_actor(request),
+            )
+        )
+
+
 class EntryAssociationsView(APIView):
     permission_classes = [IsHouseholdMember]
 

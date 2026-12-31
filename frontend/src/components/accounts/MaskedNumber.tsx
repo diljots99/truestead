@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Eye } from "lucide-react";
+import { Copy, Eye, EyeOff } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { BUTTON_SECONDARY } from "@/components/ui/field";
@@ -17,16 +17,17 @@ type Phase = "masked" | "loading" | "revealed";
 export function MaskedNumber({
   accountId,
   last4,
-  hasFullNumber,
-  canReveal,
+  hasFullNumber = true,
+  canReveal = true,
   compact = false,
   seconds = 30,
 }: {
   accountId: string;
   last4: string | null | undefined;
-  hasFullNumber: boolean;
-  canReveal: boolean;
-  /** Show only the masked text, with no reveal control (for lists). */
+  /** Leave out where the screen doesn't know: asking then says if only four digits were saved. */
+  hasFullNumber?: boolean;
+  canReveal?: boolean;
+  /** One line with an eye button, for lists, tables and headers. */
   compact?: boolean;
   seconds?: number;
 }) {
@@ -54,7 +55,6 @@ export function MaskedNumber({
     return <span className="text-fg-muted">No number recorded</span>;
   }
   const masked = <span className="font-mono">••{last4}</span>;
-  if (compact) return masked;
 
   async function reveal() {
     setPhase("loading");
@@ -79,6 +79,52 @@ export function MaskedNumber({
   async function copy() {
     await navigator.clipboard.writeText(number);
     setCopied(true);
+  }
+
+  function hide() {
+    setPhase("masked");
+    setNumber("");
+  }
+
+  const confirmLink = needsReauth ? (
+    <>
+      {" "}
+      <a className="underline" href={`/api/auth/reauthenticate/?next=${encodeURIComponent(window.location.pathname)}`}>
+        Confirm it&apos;s you
+      </a>
+      , then try again.
+    </>
+  ) : null;
+
+  if (compact) {
+    if (!canReveal) return masked;
+    const shown = phase === "revealed";
+    const Icon = shown ? EyeOff : Eye;
+    return (
+      // Above a card's stretched link, so the button is not swallowed by it.
+      <span className="relative z-10 inline-flex flex-wrap items-center gap-1 align-middle">
+        {shown ? <span className="font-mono">{number}</span> : masked}
+        <button
+          type="button"
+          disabled={phase === "loading"}
+          aria-busy={phase === "loading" || undefined}
+          aria-label={shown ? `Hide number ending ${last4}` : `Show full number ending ${last4}`}
+          onClick={() => (shown ? hide() : void reveal())}
+          className="inline-flex size-8 items-center justify-center rounded-control text-fg-secondary hover:bg-surface-sunken"
+        >
+          <Icon aria-hidden="true" className="size-4" />
+        </button>
+        <span role="status" className="sr-only">
+          {shown ? `Number shown for ${seconds} seconds.` : ""}
+        </span>
+        {problem ? (
+          <span role="alert" className="text-sm text-danger-fg">
+            {problem}
+            {confirmLink}
+          </span>
+        ) : null}
+      </span>
+    );
   }
 
   return (
@@ -117,15 +163,7 @@ export function MaskedNumber({
       {problem ? (
         <p role="alert" className="text-sm text-danger-fg">
           {problem}
-          {needsReauth ? (
-            <>
-              {" "}
-              <a className="underline" href={`/api/auth/reauthenticate/?next=${encodeURIComponent(window.location.pathname)}`}>
-                Confirm it&apos;s you
-              </a>
-              , then try again.
-            </>
-          ) : null}
+          {confirmLink}
         </p>
       ) : null}
     </div>

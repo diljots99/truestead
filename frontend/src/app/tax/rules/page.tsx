@@ -3,6 +3,8 @@ import { Suspense } from "react";
 
 import { RuleSetReview } from "@/components/tax/RuleSetReview";
 import { Alert } from "@/components/ui/Alert";
+import { RulesBody } from "@/components/plan/TaxBodies";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { Draft, RuleSetVersion } from "@/lib/tax";
 import { taxContext, taxGet } from "@/lib/taxApi";
@@ -22,16 +24,20 @@ async function View({ params }: { params: Params }) {
     );
   }
   const drafts = await taxGet<{ items: Draft[] }>("/rule-set-drafts");
+  if (await newDesignOn()) return <RulesBody versions={versions.items} drafts={drafts?.items ?? []} owner={drafts !== null} />;
   return <RuleSetReview versions={versions.items} drafts={drafts?.items ?? []} owner={drafts !== null} />;
 }
 
-export default function Page({ searchParams }: { searchParams: Params }) {
+export default async function Page({ searchParams }: { searchParams: Params }) {
+  const newDesign = await newDesignOn();
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-3xl font-semibold">Tax rules</h1>
-      <p className="max-w-reading text-fg-secondary">
+      {newDesign ? null : (
+        <p className="max-w-reading text-fg-secondary">
         The rules each estimate uses. You approve them; nothing is estimated without approval.
-      </p>
+        </p>
+      )}
       <Suspense fallback={<Skeleton label="Loading" rows={5} />}>
         <View params={searchParams} />
       </Suspense>

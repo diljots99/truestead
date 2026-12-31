@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { AnalysisList } from "@/components/optimizer/AnalysisList";
 import { Alert } from "@/components/ui/Alert";
+import { newDesignOn } from "@/lib/nav/uxFlagServer";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { AnalysisSummary } from "@/lib/optimizer";
 import { optimizerGet } from "@/lib/optimizerApi";
@@ -18,7 +19,7 @@ async function AnalysesView() {
       </Alert>
     );
   }
-  return <AnalysisList analyses={page.results} />;
+  return <AnalysisList analyses={page.results} newDesign={await newDesignOn()} />;
 }
 
 export default function AnalysesPage() {
