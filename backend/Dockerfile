@@ -1,9 +1,9 @@
-FROM python:3.13-slim AS build
+FROM python:3.15-slim AS build
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN pip install --no-cache-dir uv && UV_COMPILE_BYTECODE=1 uv sync --frozen --no-dev
 
-FROM python:3.13-slim
+FROM python:3.15-slim
 # F09 worker tools: OCR (five languages), backup copy and encryption, database dump.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     tesseract-ocr tesseract-ocr-eng tesseract-ocr-hin tesseract-ocr-pan tesseract-ocr-urd \
