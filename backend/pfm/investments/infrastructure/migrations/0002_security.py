@@ -29,6 +29,20 @@ ALTER TABLE invest_discrepancy ADD CONSTRAINT invest_discrepancy_document_fk
   FOREIGN KEY (source_document_id) REFERENCES document(id) ON DELETE RESTRICT;
 """
 
+REVERSE_FOREIGN_KEYS = """
+ALTER TABLE invest_holding DROP CONSTRAINT IF EXISTS invest_holding_ledger_fk;
+ALTER TABLE invest_holding DROP CONSTRAINT IF EXISTS invest_holding_instrument_fk;
+ALTER TABLE invest_holding_instrument_version DROP CONSTRAINT IF EXISTS invest_hiv_instrument_fk;
+ALTER TABLE invest_holder_share DROP CONSTRAINT IF EXISTS invest_holder_share_person_fk;
+ALTER TABLE invest_transaction DROP CONSTRAINT IF EXISTS invest_txn_entry_fk;
+ALTER TABLE invest_transaction DROP CONSTRAINT IF EXISTS invest_txn_counterpart_fk;
+ALTER TABLE invest_transaction DROP CONSTRAINT IF EXISTS invest_txn_document_fk;
+ALTER TABLE invest_corporate_action DROP CONSTRAINT IF EXISTS invest_action_instrument_fk;
+ALTER TABLE invest_stated_value DROP CONSTRAINT IF EXISTS invest_stated_document_fk;
+ALTER TABLE invest_metal_item DROP CONSTRAINT IF EXISTS invest_metal_document_fk;
+ALTER TABLE invest_discrepancy DROP CONSTRAINT IF EXISTS invest_discrepancy_document_fk;
+"""
+
 # invest_transaction is append-only except three columns that the cash-leg match and the posting
 # step set once: journal_entry_id (null to a value), cash_leg_status and counterpart_entry_id.
 TRANSACTION_GUARD = """
@@ -103,7 +117,7 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunSQL(FOREIGN_KEYS, migrations.RunSQL.noop),
+        migrations.RunSQL(FOREIGN_KEYS, REVERSE_FOREIGN_KEYS),
         migrations.RunSQL(TRANSACTION_GUARD, "DROP TRIGGER IF EXISTS invest_transaction_append_only ON invest_transaction;"),
         migrations.RunSQL(ALLOCATION_GUARD, "DROP TRIGGER IF EXISTS invest_lot_allocation_append_only ON invest_lot_allocation;"),
         *tenant_table_ops("invest_transaction"),
