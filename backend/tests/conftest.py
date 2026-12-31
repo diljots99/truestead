@@ -86,6 +86,20 @@ def as_owner_role() -> Iterator[None]:
 
 
 @pytest.fixture(autouse=True)
+def _keep_statement_registries() -> Iterator[None]:
+    """Modules register statement kinds and readers once, at start-up. Some tests empty these
+    registries, so put them back or every later test that needs one fails."""
+    from pfm.ingestion.application import kinds, readers
+
+    saved_kinds = dict(kinds._kinds)
+    saved_readers = list(readers._extra_builtins)
+    yield
+    kinds._kinds.clear()
+    kinds._kinds.update(saved_kinds)
+    readers._extra_builtins[:] = saved_readers
+
+
+@pytest.fixture(autouse=True)
 def _test_master_key(settings: Any) -> None:
     """A fixed test-only master key (Django switches DEBUG off under test)."""
     settings.DOCUMENT_MASTER_KEY = "dGVzdC1vbmx5LW1hc3Rlci1rZXktMzItYnl0ZXMtISE"
