@@ -1,6 +1,6 @@
 # The web app. Build from the repository root, because the design tokens live in ../design-system:
 #   docker build -f frontend/Dockerfile -t truestead-web .
-FROM node:22-slim AS build
+FROM node:26-slim AS build
 RUN corepack enable
 WORKDIR /repo/frontend
 COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
@@ -12,7 +12,7 @@ ARG API_BASE_URL=http://api:8000
 ENV API_BASE_URL=$API_BASE_URL NEXT_TELEMETRY_DISABLED=1
 RUN pnpm build && pnpm prune --prod
 
-FROM node:22-slim
+FROM node:26-slim
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 API_BASE_URL=http://api:8000
 WORKDIR /repo/frontend
 COPY --from=build --chown=node:node /repo /repo
