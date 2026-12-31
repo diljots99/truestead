@@ -45,7 +45,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - name: Tesseract with the five F09 language models
         run: |
           sudo apt-get update
@@ -108,7 +108,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - run: uv sync --frozen
       - name: Property tests (>= 10,000 examples, SC-002)
         run: uv run pytest -m property --hypothesis-profile=nightly
@@ -154,7 +154,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - name: Generator tests (references, layering, contrast)
         run: pip install pytest && pytest design-system/tools -q
       - name: Generated token files match the committed ones
