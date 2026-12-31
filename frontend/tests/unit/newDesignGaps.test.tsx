@@ -125,6 +125,11 @@ describe("month locking table", () => {
     render(<PeriodsManager proto enabled={false} periods={periods as never} />);
     expect(screen.getByText("Turn locking on to lock it")).toBeInTheDocument();
   });
+
+  it("draws a period the server sent without a month", () => {
+    render(<PeriodsManager proto enabled periods={[{ state: "open" }] as never} />);
+    expect(screen.getByText("Open")).toBeInTheDocument();
+  });
 });
 
 describe("sharing table", () => {
@@ -163,6 +168,11 @@ describe("access screens", () => {
     );
     expect(screen.getByText("Role not found")).toBeInTheDocument();
     expect(screen.getByText("Person not found")).toBeInTheDocument();
+  });
+
+  it("says when a role is for people outside the household", () => {
+    render(<RolePage id="accountant" people={people} />);
+    expect(screen.getByText(/For people outside the household/)).toBeInTheDocument();
   });
 
   it("lists everyone, and shows what is known about each", () => {
