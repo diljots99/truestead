@@ -43,7 +43,7 @@ class MoneyField(serializers.Field):  # type: ignore[type-arg]
             self.fail("invalid")
         try:
             return Money(data["amount"], data.get("currency", "INR"))
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             self.fail("invalid")
             raise  # pragma: no cover (fail always raises)
 

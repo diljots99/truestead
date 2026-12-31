@@ -8,7 +8,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 from django.db import transaction
 
@@ -83,7 +83,7 @@ def set_minimum(
             before,
             minimum_json(row),
         )
-    return row
+    return cast("models.AccountMinimum", row)
 
 
 # ---------------------------------------------------------------- planned items
@@ -360,4 +360,4 @@ def decide_outlier(entry_id: uuid.UUID, include: bool, audit: AuditActor) -> mod
         before,
         {"entry_id": str(entry_id), "include": include},
     )
-    return row
+    return cast("models.OutlierDecision", row)

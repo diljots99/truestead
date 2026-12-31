@@ -24,6 +24,6 @@ class EmailChannel:
             )
         except smtplib.SMTPRecipientsRefused:
             return SendResult(False, "invalid_address")
-        except (smtplib.SMTPException, OSError):
+        except smtplib.SMTPException, OSError:
             return SendResult(False, "provider_unavailable")
         return SendResult(True)

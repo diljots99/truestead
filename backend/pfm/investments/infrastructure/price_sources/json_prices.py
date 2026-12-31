@@ -19,7 +19,7 @@ def parse(text: str, *, identifier_type: str, source: str) -> Iterator[Quote]:
         on = dt.date.fromisoformat(data["date"])
         currency = str(data.get("currency", "INR"))
         prices = dict(data["prices"])
-    except (ValueError, KeyError, TypeError):
+    except ValueError, KeyError, TypeError:
         return
     for symbol, raw in prices.items():
         price = positive(str(raw))

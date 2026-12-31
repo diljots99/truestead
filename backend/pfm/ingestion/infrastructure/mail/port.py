@@ -68,7 +68,7 @@ def parse_message(raw: bytes, message_id: str) -> MailItem:
     sender = parseaddr(str(message["From"] or ""))[1].lower()
     try:
         received = parsedate_to_datetime(str(message["Date"]))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         received = dt.datetime.now(dt.UTC)
     if received.tzinfo is None:
         received = received.replace(tzinfo=dt.UTC)

@@ -82,7 +82,7 @@ class LedgerAdapter:
             return None
         try:
             entry = JournalEntry.objects.get(id=uuid.UUID(ref.id), state="posted")
-        except (JournalEntry.DoesNotExist, ValueError):
+        except JournalEntry.DoesNotExist, ValueError:
             return None
         flow = queries.entry_cash_flow([entry.id]).get(entry.id, ZERO)
         return LedgerEntryView(ref, abs(flow), entry.entry_date, entry.description)

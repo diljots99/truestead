@@ -47,6 +47,6 @@ class IsHouseholdMember(BasePermission):
             return False
         try:
             actor = request_actor(request)
-        except (Membership.DoesNotExist, TenantNotSet):
+        except Membership.DoesNotExist, TenantNotSet:
             return False  # signed in, but not a member of any household
         return actor.role != Membership.Role.GUEST  # guests reach only /api/v1/guest/*

@@ -32,7 +32,7 @@ class IsHouseholdMemberNoGuest(BasePermission):
             return False
         try:
             return request_actor(request).role != Membership.Role.GUEST
-        except (Membership.DoesNotExist, TenantNotSet):
+        except Membership.DoesNotExist, TenantNotSet:
             return False
 
 

@@ -35,7 +35,7 @@ class IsMemberOrGuest(BasePermission):
             return False
         try:
             request_actor(request)
-        except (Membership.DoesNotExist, TenantNotSet):
+        except Membership.DoesNotExist, TenantNotSet:
             return False
         return True
 

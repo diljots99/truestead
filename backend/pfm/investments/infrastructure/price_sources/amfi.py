@@ -34,7 +34,7 @@ def parse(text: str) -> Iterator[Nav]:
         try:
             nav = Decimal(parts[-2])
             on = dt.datetime.strptime(parts[-1], "%d-%b-%Y").replace(tzinfo=dt.UTC).date()
-        except (InvalidOperation, ValueError):
+        except InvalidOperation, ValueError:
             continue
         if nav <= 0:
             continue
