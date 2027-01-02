@@ -22,7 +22,7 @@ def paid_amount(due: PremiumDue) -> Decimal:
 
 
 def is_paid(due: PremiumDue) -> bool:
-    return paid_amount(due) >= due.amount
+    return bool(paid_amount(due) >= due.amount)
 
 
 def due_facts(policy: Policy) -> list[status_rules.DueFact]:

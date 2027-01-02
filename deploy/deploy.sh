@@ -39,7 +39,8 @@ backup() {
   docker compose up -d --wait postgres
   # Nothing may write while the database and the files are copied, so they match each other.
   running=$(docker compose ps --status running --services | grep -E '^(api|worker|storage)$' || true)
-  trap '[ -z "$running" ] || docker compose start $running >/dev/null' EXIT
+  # Wait until they are healthy again, so the app answers as soon as this command returns.
+  trap '[ -z "$running" ] || docker compose up -d --wait --no-deps --no-recreate $running >/dev/null' EXIT
   docker compose stop api worker storage
   # A file gets its real name only once it is complete.
   docker compose exec -T postgres pg_dump -U truestead -Fc truestead > "$dir/database.dump.partial"

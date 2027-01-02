@@ -50,7 +50,7 @@ def _refuse(reason: str) -> Sniffed:
 def _zip(data: bytes) -> Sniffed:
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
-    except (zipfile.BadZipFile, ValueError):
+    except zipfile.BadZipFile, ValueError:
         return _refuse("unsupported")
     infos = archive.infolist()
     total = sum(i.file_size for i in infos)

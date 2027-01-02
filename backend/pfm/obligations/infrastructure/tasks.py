@@ -38,16 +38,16 @@ def subscription_check(today: dt.date | None = None) -> int:
     return _each_tenant(lambda: subscription_checks.daily(today))
 
 
-@shared_task(name="obligations.generate_occurrences")
+@shared_task(name="obligations.generate_occurrences")  # type: ignore[untyped-decorator]
 def generate_occurrences_task() -> int:
     return generate_occurrences()
 
 
-@shared_task(name="obligations.autopay_check")
+@shared_task(name="obligations.autopay_check")  # type: ignore[untyped-decorator]
 def autopay_check_task() -> int:
     return autopay_check()
 
 
-@shared_task(name="obligations.subscription_check")
+@shared_task(name="obligations.subscription_check")  # type: ignore[untyped-decorator]
 def subscription_check_task() -> int:
     return subscription_check()

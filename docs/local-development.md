@@ -6,7 +6,7 @@ data, and the quality gates. Everything here is development-only; nothing uses r
 ## Quick start (no Docker)
 
 Four terminals' worth of commands, copy-paste in order. You need only [uv](https://docs.astral.sh/uv/)
-and Node.js 22+ with pnpm (`npm install -g pnpm` if you do not have it).
+and Node.js 26+ with pnpm (`npm install -g pnpm` if you do not have it).
 
 **Why not SQLite?** Truestead keeps the ledger honest inside the database itself: row-level security
 between households, triggers that refuse unbalanced or edited entries, and an overlap constraint
@@ -124,8 +124,8 @@ Django superuser, with a generated password written to `.env.local-users` (it re
 | Tool | Version | Used for |
 |---|---|---|
 | [uv](https://docs.astral.sh/uv/) | recent | Python environment and commands for `backend/` |
-| Python | 3.13 (uv installs it for you) | Django backend |
-| Node.js + [pnpm](https://pnpm.io/) | Node 22 LTS or newer | Next.js frontend |
+| Python | 3.14 (uv installs it for you) | Django backend |
+| Node.js + [pnpm](https://pnpm.io/) | Node 26 or newer | Next.js frontend |
 | Docker with Compose v2 | recent | PostgreSQL, Redis, SeaweedFS (**optional**, see [no Docker](#running-without-docker)) |
 
 ## 1. Create the environment files
@@ -171,7 +171,7 @@ docker compose --env-file backend/.env up -d postgres redis storage
 
 | Service | Port | Notes |
 |---|---|---|
-| PostgreSQL 17 | 5432 | database `truestead`, user `truestead` |
+| PostgreSQL 19 | 5432 | database `truestead`, user `truestead` |
 | Redis | 6379 | Celery broker |
 | SeaweedFS | 9000 (S3 API) | documents; after the first start create the bucket with `python manage.py ensure_bucket` |
 
@@ -245,7 +245,7 @@ pnpm test --coverage
 
 Backend tests need PostgreSQL 16+. Set `TEST_DATABASE_URL` in `backend/.env` to use one you already
 run (for example the `dev_postgres.py` server); leave it empty to have Testcontainers start
-PostgreSQL 17 (needs Docker).
+PostgreSQL 19 (needs Docker).
 
 ### End-to-end tests
 

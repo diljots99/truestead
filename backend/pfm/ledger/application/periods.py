@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 from collections.abc import Callable
+from typing import cast
 
 from django.db import transaction
 
@@ -151,7 +152,7 @@ def lock(month: str, actor: Actor, audit: AuditActor) -> Period:
         period=period, action=PeriodEvent.Action.LOCK, by=audit.actor_id, at=get_clock().now()
     )
     record_audit(audit, "lock", "period", period.id, after={"month": month})
-    return period
+    return cast("Period", period)
 
 
 @transaction.atomic

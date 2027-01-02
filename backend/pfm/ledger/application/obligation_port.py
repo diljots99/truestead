@@ -96,10 +96,6 @@ def reversed_entry_id(entry_id: uuid.UUID) -> uuid.UUID | None:
     )
 
 
-def is_reversed(entry_id: uuid.UUID) -> bool:
-    return JournalEntry.objects.filter(reverses_entry_id=entry_id).exists()
-
-
 def last_activity(ledger_account_id: uuid.UUID) -> dt.date | None:
     """Date of the newest posted line on an account."""
     return (

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import datetime as dt
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 from pfm.audit.application.services import SYSTEM
 from pfm.common import fieldcrypt
@@ -58,7 +58,7 @@ def pick_occurrence(ob: Obligation, due: dt.date) -> Occurrence | None:
     rows.sort(key=lambda o: abs((o.due_date - due).days))
     if len(rows) > 1 and abs((rows[0].due_date - due).days) == abs((rows[1].due_date - due).days):
         return None
-    return rows[0]
+    return cast("Occurrence | None", rows[0])
 
 
 def receive_bill(read: BillRead) -> ReceiveResult:

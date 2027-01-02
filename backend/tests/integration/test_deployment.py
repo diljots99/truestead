@@ -99,6 +99,13 @@ def test_crash_reports_carry_no_household_data() -> None:
     assert "value" not in sent[0]["exception"]["values"][0]  # type: ignore[index]
 
 
+def test_a_log_message_in_a_crash_report_is_scrubbed() -> None:
+    event = {"logentry": {"message": "paid 123456789012", "params": ["secret"]}}
+    scrubbed = error_tracking.scrub_event(event, None)
+    assert set(scrubbed["logentry"]) == {"message"}
+    assert "123456789012" not in scrubbed["logentry"]["message"]
+
+
 def test_readiness_reports_a_failing_database_and_cache(monkeypatch: pytest.MonkeyPatch) -> None:
     def broken(*args: object, **kwargs: object) -> None:
         raise OSError("unreachable")

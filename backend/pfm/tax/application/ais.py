@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import uuid
-from typing import Any
+from typing import Any, cast
 
 from pfm.audit.application.services import AuditActor
 from pfm.common.clock import get_clock
@@ -143,7 +143,7 @@ def import_document(
         None,
         {"id": str(imp.id), "status": imp.status, "kind": kind, "financial_year": fy},
     )
-    return imp
+    return cast("m.AisImport", imp)
 
 
 def recompute(person_id: uuid.UUID, imp: m.AisImport) -> rec.Reconciliation:

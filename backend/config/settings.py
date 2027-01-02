@@ -99,6 +99,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",  # search vectors, GIN indexes and array fields
     "django.contrib.admin",  # development-only; see ENABLE_DJANGO_ADMIN and config/urls.py
     "rest_framework",
     "drf_spectacular",

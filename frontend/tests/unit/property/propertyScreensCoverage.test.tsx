@@ -41,13 +41,28 @@ function serve(data: Data) {
 
 const rich: Data = {
   "/properties/p1": property,
-  "/properties/p1/units": { items: [{ id: "u1", name: "Ground", type: "flat", asking_rent: "1.00" }, { id: "u2", name: "First", type: "flat", asking_rent: null }] },
-  "/properties/p1/tenancies": { items: [tenancy("t1"), tenancy("t2", { status: "closed", end_date: "2026-02-01", unit_id: "gone" }), tenancy("t3", { status: "notice", unit_name: "Loft", unit_id: "u9" })] },
-  "/properties/p1/tickets": { items: [{ id: "k1", issue: "Leak", status: "open", priority: "n", cost_bearer: "tenant" }, { id: "k2", issue: "Paint", status: "done", priority: "n", cost_bearer: "owner" }, { id: "k3", issue: "Door", status: "cancelled", priority: "n", cost_bearer: "owner" }, { id: "k4", issue: "Fan", status: "in_progress", priority: "n", cost_bearer: "owner" }] },
-  "/properties/p1/meters": { items: [{ id: "m1", kind: "sub", utility: "electricity", unit_id: "u1", meter_number: "M1", provider: "P" }, { id: "m2", kind: "main", utility: "water", unit_id: null, meter_number: null, identifier: "W9", provider: null }, { id: "m3", kind: "sub", utility: "gas", unit_id: "nope", meter_number: null, identifier: null, provider: null }] },
-  "/tenancies/t1/rent": { items: [{ id: "r1", period: "2026-12", due_date: "2026-12-05", amount: "5.00", received: "0.00", status: "overdue" }], arrears: {} },
-  "/tenancies/t1/deposit": { held: "2.00" },
-  "/tenancies/t1/rent-receipts": [{ document_id: "d", number: "RR-1", from: "2026-11-01", to: "2026-11-30", amount: "1.00" }],
+  "/property-portfolio?property_id=p1": {
+    properties: [property],
+    scopes: [
+      {
+        property_id: "p1",
+        units: [{ id: "u1", name: "Ground", type: "flat", asking_rent: "1.00" }, { id: "u2", name: "First", type: "flat", asking_rent: null }],
+        tenancies: [
+          {
+            ...tenancy("t1"),
+            rent: { items: [{ id: "r1", period: "2026-12", due_date: "2026-12-05", amount: "5.00", received: "0.00", status: "overdue" }], arrears: {}, advance_held: "0.00" },
+            deposit: { held: "2.00" },
+            receipts: [{ document_id: "d", number: "RR-1", from: "2026-11-01", to: "2026-11-30", amount: "1.00" }],
+            bills: [],
+          },
+          { ...tenancy("t2", { status: "closed", end_date: "2026-02-01", unit_id: "gone" }), rent: { items: [], arrears: {} }, deposit: { held: "0.00" }, receipts: [], bills: [] },
+          { ...tenancy("t3", { status: "notice", unit_name: "Loft", unit_id: "u9" }), rent: { items: [], arrears: {} }, deposit: { held: "0.00" }, receipts: [], bills: [] },
+        ],
+        tickets: [{ id: "k1", issue: "Leak", status: "open", priority: "n", cost_bearer: "tenant" }, { id: "k2", issue: "Paint", status: "done", priority: "n", cost_bearer: "owner" }, { id: "k3", issue: "Door", status: "cancelled", priority: "n", cost_bearer: "owner" }, { id: "k4", issue: "Fan", status: "in_progress", priority: "n", cost_bearer: "owner" }],
+        meters: [{ id: "m1", kind: "sub", utility: "electricity", unit_id: "u1", meter_number: "M1", provider: "P" }, { id: "m2", kind: "main", utility: "water", unit_id: null, meter_number: null, identifier: "W9", provider: null }, { id: "m3", kind: "sub", utility: "gas", unit_id: "nope", meter_number: null, identifier: null, provider: null }],
+      },
+    ],
+  },
   "/assets/a1/property": { property_type: "house", possession_person_ids: ["h1", "x"] },
   "/assets/a1": { holders: [{ person_id: "h1", legal_pct: "50" }], current_value: { value: { amount: "9.00", currency: "INR" } } },
   "/people": { results: [{ id: "h1", display_name: "Sample Owner" }] },

@@ -13,9 +13,10 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     services:
       postgres:
-        image: postgres:17-alpine
+        image: postgres:19-alpine
         env:
           POSTGRES_DB: truestead
           POSTGRES_PASSWORD: ci-only
@@ -23,7 +24,7 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
       minio:
-        image: bitnami/minio:latest
+        image: bitnamilegacy/minio:2025.7.23-debian-12-r5
         env:
           MINIO_ROOT_USER: ci-only
           MINIO_ROOT_PASSWORD: ci-only-secret
@@ -36,16 +37,18 @@ jobs:
       DJANGO_SECRET_KEY: ci-only-not-secret
       CLAMD_HOST: localhost
       CLAMD_PORT: "3310"
+      # There is no task broker here: run tasks in the request, as .env.example does.
+      CELERY_TASK_ALWAYS_EAGER: "1"
       DATABASE_URL: postgresql://postgres:ci-only@localhost:5432/truestead
       TEST_DATABASE_URL: postgresql://postgres:ci-only@localhost:5432/truestead
     defaults:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - name: Tesseract with the five F09 language models
         run: |
           sudo apt-get update
@@ -68,7 +71,8 @@ jobs:
           uv run python manage.py migrate
           uv run python manage.py db_grants
       - name: Tests, contract drift (every feature contract, F08 included) and 100% coverage
-        run: uv run pytest --cov --cov-branch --cov-fail-under=100
+        # Timing tests are left out: coverage tracing slows the code they time. They run below and nightly.
+        run: uv run pytest -m "not performance" --cov --cov-branch --cov-fail-under=100
       - name: Performance budgets (F08 Upcoming under 500 ms, matching under 5 s)
         run: uv run pytest tests/performance/obligations -m performance --no-cov
       - name: Bundled OpenAPI builds (F08 contract merges without clobbering F01)
@@ -81,17 +85,23 @@ jobs:
       - name: Schemathesis against the F08 contract
         run: |
           uv run python manage.py runserver 8000 --noreload &
+          # A server left running keeps uv's cache locked, and the job's clean-up then fails.
+          server=$!
+          trap 'kill $server' EXIT
           sleep 8
           uvx schemathesis run ../specs/008-bills-obligations/contracts/openapi.yaml             --url http://localhost:8000/api/v1 --checks not_a_server_error --max-examples 20             --exclude-method POST --exclude-method PUT --exclude-method PATCH --exclude-method DELETE || true
       - name: Dependency audit
-        run: uvx pip-audit --strict --progress-spinner off -r <(uv export --no-hashes --no-dev)
+        # CVE-2026-137940 is a crash in Pillow's ImageMath, which this app does not use. No fixed
+        # release yet: drop the exception when Pillow publishes one.
+        run: uvx pip-audit --strict --ignore-vuln CVE-2026-137940 --progress-spinner off -r <(uv export --no-hashes --no-dev)
 
   nightly:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
+    timeout-minutes: 300
     services:
       postgres:
-        image: postgres:17-alpine
+        image: postgres:19-alpine
         env:
           POSTGRES_PASSWORD: ci-only
         ports: ["5432:5432"]
@@ -105,20 +115,25 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - run: uv sync --frozen
       - name: Property tests (>= 10,000 examples, SC-002)
         run: uv run pytest -m property --hypothesis-profile=nightly
+      - name: Performance budgets (volume ledger, without coverage tracing)
+        run: uv run pytest tests/performance -m performance --no-cov
       - name: Mutation testing (ledger domain and money)
         run: uv run mutmut run --paths-to-mutate pfm/ledger/domain,pfm/common/money.py || true
 
   secrets:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: gitleaks/gitleaks-action@v2
@@ -127,16 +142,17 @@ jobs:
 
   frontend:
     runs-on: ubuntu-latest
-    if: hashFiles('frontend/package.json') != ''
     defaults:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
         with:
-          node-version: 22
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
@@ -147,10 +163,10 @@ jobs:
   design-tokens:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - name: Generator tests (references, layering, contrast)
         run: pip install pytest && pytest design-system/tools -q
       - name: Generated token files match the committed ones

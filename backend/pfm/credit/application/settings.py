@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Any, cast
 
 from django.db import transaction
 
@@ -131,7 +131,7 @@ def add_alias(audit: AuditActor, lender_name: str, institution_code: str) -> Len
         row.id,
         after={"alias": norm, "institution_code": institution_code, "created": created},
     )
-    return row
+    return cast("LenderAlias", row)
 
 
 @transaction.atomic

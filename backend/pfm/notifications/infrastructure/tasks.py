@@ -35,11 +35,11 @@ def purge_old(now: dt.datetime | None = None) -> int:
     return total
 
 
-@shared_task(name="notifications.dispatch_tick")
+@shared_task(name="notifications.dispatch_tick")  # type: ignore[untyped-decorator]
 def dispatch_tick() -> int:
     return dispatch_all()
 
 
-@shared_task(name="notifications.purge_old")
+@shared_task(name="notifications.purge_old")  # type: ignore[untyped-decorator]
 def purge_old_task() -> int:
     return purge_old()

@@ -118,7 +118,7 @@ def _decode(cursor: str | None) -> int:
         return 0
     try:
         offset = int(json.loads(base64.urlsafe_b64decode(cursor.encode()))["o"])
-    except (ValueError, KeyError, TypeError):
+    except ValueError, KeyError, TypeError:
         raise BadQuery("That page link isn't valid.") from None
     if offset < 0:
         raise BadQuery("That page link isn't valid.")

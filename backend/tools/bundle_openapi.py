@@ -1,4 +1,6 @@
-"""Join the F01, F02, F09, F03, F08 and F11 OpenAPI contracts into one file for client generation (T005, T008).
+"""Join the F01, F02, F09, F03, F08 and F11 OpenAPI contracts into one file (T005, T008).
+
+The bundle is the input for client generation.
 
 F02's contract refers to F01's shared components (Money, Problem, ...) by relative file path. This
 rewrites those to local references and merges the two documents, so `openapi-typescript` sees one
@@ -35,7 +37,9 @@ def _merge(
     and Money shapes in its own file; the earlier definitions must stay).
     """
     merged = dict(base)
-    merged["paths"] = {**extra["paths"], **base["paths"]} if base_wins else {**base["paths"], **extra["paths"]}
+    merged["paths"] = (
+        {**extra["paths"], **base["paths"]} if base_wins else {**base["paths"], **extra["paths"]}
+    )
     components = dict(base.get("components", {}))
     for kind, items in extra.get("components", {}).items():
         # A later contract re-declares F01's shared components as aliases; once merged they would

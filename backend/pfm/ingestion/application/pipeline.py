@@ -280,7 +280,7 @@ def evaluate(imp: Import, audit: AuditActor = SYSTEM) -> Import:
     """Gate, account, duplicates and review items from the staged lines. Idempotent."""
     imp = Import.objects.select_for_update().get(id=imp.id)
     if imp.state in ("posting", "posted", "undone"):
-        return imp
+        return cast("Import", imp)
     st = ExtractedStatement.objects.get(import_obj=imp)
     lines = current_lines(imp)
     desired: dict[str, dict[str, Any]] = {}

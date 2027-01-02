@@ -1,4 +1,4 @@
-"""T082 (SC-004): no alert is scheduled for a paid, waived, cancelled, skipped or covered occurrence."""
+"""T082 (SC-004): no alert is scheduled for a paid, waived, cancelled, skipped or covered row."""
 
 from __future__ import annotations
 

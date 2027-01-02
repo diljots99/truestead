@@ -61,7 +61,7 @@ services:
 
   # The job monitor, only with `docker compose --profile monitor up -d`. Local to the server.
   flower:
-    image: mher/flower:2.0
+    image: mher/flower:2.1
     profiles: [monitor]
     restart: unless-stopped
     command: celery --broker=redis://redis:6379/0 flower
@@ -71,20 +71,20 @@ services:
     depends_on: [redis]
 
   postgres:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: truestead
       POSTGRES_USER: truestead
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-    volumes: [pgdata:/var/lib/postgresql/data]
+    volumes: [pgdata:/var/lib/postgresql]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U truestead -d truestead"]
       interval: 5s
       retries: 20
 
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     restart: unless-stopped
     command: redis-server --appendonly yes
     volumes: [redisdata:/data]
