@@ -85,6 +85,9 @@ jobs:
       - name: Schemathesis against the F08 contract
         run: |
           uv run python manage.py runserver 8000 --noreload &
+          # A server left running keeps uv's cache locked, and the job's clean-up then fails.
+          server=$!
+          trap 'kill $server' EXIT
           sleep 8
           uvx schemathesis run ../specs/008-bills-obligations/contracts/openapi.yaml             --url http://localhost:8000/api/v1 --checks not_a_server_error --max-examples 20             --exclude-method POST --exclude-method PUT --exclude-method PATCH --exclude-method DELETE || true
       - name: Dependency audit
