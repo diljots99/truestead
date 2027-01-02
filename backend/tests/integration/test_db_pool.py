@@ -7,8 +7,10 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
+from django.contrib.postgres.signals import register_type_handlers
 from django.db import connection
 from django.db.backends.postgresql.base import DatabaseWrapper
+from django.db.backends.signals import connection_created
 
 from pfm.common.db_pool import reset_session
 
@@ -31,12 +33,15 @@ def pooled() -> Iterator[Any]:
     options = {**connection.settings_dict["OPTIONS"]}
     options["pool"] = {"min_size": 0, "max_size": 1, "reset": reset_session}
     wrapper = DatabaseWrapper({**connection.settings_dict, "OPTIONS": options}, "pool_test")
+    # django.contrib.postgres looks a new connection up by alias; this one is not in settings.
+    connection_created.disconnect(register_type_handlers)
     try:
         yield wrapper
     finally:
         wrapper.close()
         wait_until_returned(wrapper)
         wrapper.close_pool()
+        connection_created.connect(register_type_handlers)
 
 
 def row(wrapper: Any, sql: str) -> Any:
